@@ -9,9 +9,9 @@ const host = await createLab({
   labId: 'dungeon-art-tuning-lab',
   root,
   title: '地牢美术调试 Lab',
-  description: '在连续地面上用 WASD 移动主角，调整俯视镜头和脚底偏移。',
+  description: '用 WASD 移动主角，调整俯视镜头和脚底偏移；出生点东侧的斜楼梯可以验证接触导向。',
   badge: '',
-  modules: ['dungeon-config', 'player-appearance'],
+  modules: ['dungeon-config', 'player-appearance', 'dungeon-contact-response-debug'],
   catalog: dungeonLabModuleCatalog,
 });
 

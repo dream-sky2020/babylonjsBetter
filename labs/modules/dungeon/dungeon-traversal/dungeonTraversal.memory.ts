@@ -4,7 +4,7 @@ import type { DungeonTraversalStorage } from '@/core/dungeon-traversal/dungeonTr
 
 type TraversalFields = Pick<DungeonTraversalWorld, 'actors' | 'occupantIdsByTile' | 'pathReservationsByTile'>;
 export type DungeonTraversalStateData = { loadId: number; presetKey: string } & TraversalFields
-  & Partial<Pick<DungeonTraversalStorage, 'pathReservationTileIndicesByActor'>>;
+  & Partial<Pick<DungeonTraversalStorage, 'pathReservationTileIndicesByActor' | 'bodies' | 'colliders'>>;
 export type DungeonTraversalOwnedData = DungeonTraversalStateData & DungeonTraversalStorage;
 export const allocateDungeonTraversalStateData = (loadId: number, presetKey: string, tileCount: number): DungeonTraversalOwnedData => ({
   loadId, presetKey, bodies: new Map(), colliders: new Map(), bodyIdByEntity: new Map(), bodyIdsBySide: new Map(), bodyIdsByCell: new Map(), cellsByBody: new Map(), actors: new Map(), pathReservationTileIndicesByActor: new Map(),

@@ -120,7 +120,7 @@ export const dungeonInteractionLabModule: LabModule = {
     const attemptStatus = createLabStatus('等待移动尝试。'); attemptStatus.dataset.movementAttemptStatus = '';
     const agentAttemptStatus = createLabStatus('等待 Agent 移动尝试。');
     const outcomeText: Record<DungeonMovementAttemptOutcome, string> = {
-      claimed: '已由规则接管', 'swap-started': '已进入换位', 'push-started': '已进入推动',
+      claimed: '已由规则接管', 'swap-started': '已进入换位', 'push-started': '已进入推动', 'guide-started': '已进入导向',
       blocked: '确认受阻', 'arbitration-rejected': '仲裁未通过',
     };
     const showAttempt = (attemptId: number, actorId: string, outcome: DungeonMovementAttemptOutcome) => {

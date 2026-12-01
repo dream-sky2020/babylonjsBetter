@@ -482,8 +482,8 @@ export const playerMovementLabModule: LabModule = {
         : result.blockedReason === 'map-boundary'
           ? `玩家尝试向 ${direction} 移动，即将被地图边界挡回。`
         : result.completed
-        ? `玩家瞬移到 (${result.to.tileX}, ${result.to.tileY})，朝向 ${direction}。`
-        : `开始移动到 (${result.to.tileX}, ${result.to.tileY})，同时转向 ${direction}。`);
+        ? `玩家瞬移到 (${result.to.tileX}, ${result.to.tileY})，朝向 ${result.direction}。`
+        : `开始移动到 (${result.to.tileX}, ${result.to.tileY})，同时转向 ${result.direction}。`);
       if (result.completed) {
         observeStep(result);
         if (result.stopContinuation) clearDirectionalInput();

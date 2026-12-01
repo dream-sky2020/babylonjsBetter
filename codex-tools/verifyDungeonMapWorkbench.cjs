@@ -45,7 +45,7 @@ app.whenReady().then(async () => {
       require(entityRows.length === 1, 'Search did not filter the tree');entityRows[0].click();await wait(100);change(search, '');
       change(field('运动能力'), 'movable');await wait(100);
       change(document.querySelector('.component-add-row select'), 'spatial-interaction');await wait(100);document.querySelector('.component-add-row button').click();await wait(200);
-      change(field('玩家推动响应'), 'swap');await wait(100);
+      change(field('玩家接触响应'), 'swap');await wait(100);
       require(![...document.querySelector('.component-add-row select').options].some(option => option.value === 'spatial-interaction'), 'Unique component still offered twice');
       const headings = [...document.querySelectorAll('.component-card > .editor-inspector-section-heading')];
       require(headings.length >= 3 && headings.every(heading => heading.getAttribute('aria-expanded') === 'true'), 'Component sections not simultaneously available');
@@ -66,7 +66,7 @@ app.whenReady().then(async () => {
       require(document.querySelector('.dungeon-map-3d__canvas')?.width > 0, '3D view failed after layout change');
       [...document.querySelectorAll('.selection-mode-toolbar button')].find(button => button.textContent === '概览').click();await wait(150);
       button('✓ 校验通过')?.click();await wait(100);require(document.querySelector('.map-workbench-issues'), 'Validation drawer missing');button('关闭').click();
-      field('玩家推动响应').scrollIntoView({ block: 'center', behavior: 'instant' });await wait(100);
+      field('玩家接触响应').scrollIntoView({ block: 'center', behavior: 'instant' });await wait(100);
       require(document.querySelector('#root').scrollTop === 0 && rect('.map-workbench-document-bar').top === 0, 'Inspector scrolled the whole workbench');
       require(rect('.map-workbench-status').bottom <= innerHeight + 1, 'Status bar left viewport');
       return { passed: true, width: saved.left, checks: ['three columns', 'rename and tree synchronization', 'undo redo', 'search and selection', 'component editing', 'unique component filter', 'expanded component groups', 'settings dialog', 'keyboard resize and persistence', 'multi-container batch editing', '3D view switch', 'validation drawer', 'independent inspector scrolling'] };

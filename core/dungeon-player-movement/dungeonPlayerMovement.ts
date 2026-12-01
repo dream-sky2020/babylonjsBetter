@@ -5,7 +5,8 @@ import type {
   DungeonRuntimePlayerPosition,
   DungeonRuntimeWorldPosition,
 } from '../dungeon-runtime';
-import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID } from '../dungeon-traversal/index.ts';
+import { getDungeonRuntimeNeighbor } from '../dungeon-runtime/dungeonRuntimeMap.ts';
+import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, type DungeonTraversalBlockedReason } from '../dungeon-traversal/index.ts';
 import { getDungeonMapTerrainProperties } from '../map-document/dungeonMapDocument.terrain.ts';
 import { createDungeonMovementAttemptId, isDungeonMovementArbitrationRejection, type DungeonMovementAttemptOutcome } from '../dungeon-movement/dungeonMovementAttempt.ts';
 import {
@@ -79,11 +80,24 @@ export type DungeonPlayerMovementResult = {
   to: DungeonRuntimePlayerPosition;
   blockedReason?: 'direction-not-supported' | 'map-boundary' | 'movement-obstacle' | 'movement-in-progress';
   blockedObstacleIds?: readonly string[];
+  traversalBlockedReason?: DungeonTraversalBlockedReason;
 };
+
+export type DungeonPlayerContactResponse = Readonly<{
+  kind: 'push' | 'swap' | 'guide';
+  entityIds: readonly string[];
+  requestedDirection: DungeonMovementDirection;
+  requestedTo: DungeonRuntimePlayerPosition;
+  candidateDirection?: DungeonMovementDirection;
+  candidateTo?: DungeonRuntimePlayerPosition;
+  reason?: string;
+  blockingEntityIds?: readonly string[];
+}>;
 
 export type DungeonPlayerMovementAttemptResolution = DungeonPlayerMovementResult & {
   attemptId: number;
   outcome: DungeonMovementAttemptOutcome;
+  contactResponse?: DungeonPlayerContactResponse;
 };
 
 export type DungeonPlayerMovementInspectionOptions = Pick<
@@ -160,7 +174,7 @@ export const inspectDungeonPlayerMovement = (
     if (blockedReason !== 'map-boundary' || (options.restrictToMapBounds ?? true)) {
       return {
         started: false, completed: false, direction, from, to, blockedReason,
-        blockedObstacleIds: traversal.blockingEntityIds,
+        blockedObstacleIds: traversal.blockingEntityIds, traversalBlockedReason: traversal.blockedReason,
       };
     }
   }
@@ -250,6 +264,77 @@ const resolveStepTurnDuration = (
   options: DungeonPlayerMovementOptions,
 ): number => Math.min(movementDurationSeconds, resolveTurnDuration(yawDelta, options));
 
+const beginClearPlayerStep = (
+  runtime: DungeonRuntime,
+  inspection: DungeonPlayerMovementResult,
+  options: DungeonPlayerMovementOptions,
+): { accepted: true; result: DungeonPlayerMovementResult }
+  | { accepted: false; reason?: string; blockingEntityIds: readonly string[] } => {
+  const { direction, from, to } = inspection;
+  const fromWorldPosition: DungeonRuntimeWorldPosition = [...runtime.playerWorldPosition];
+  const stepVector = getDungeonMovementDirectionVector(direction);
+  const crossedSeam = insideMap(runtime,from) && insideMap(runtime,to)
+    && (Math.abs(to.tileX-from.tileX)>1 || Math.abs(to.tileY-from.tileY)>1);
+  const resolvedTarget = options.resolveWorldPosition(crossedSeam
+    ? {tileX:from.tileX+stepVector.x,tileY:from.tileY+stepVector.y} : to);
+  const toWorldPosition: DungeonRuntimeWorldPosition = [resolvedTarget[0], resolvedTarget[1], resolvedTarget[2]];
+  const targetFacing = (options.faceMovementDirection ?? true)
+    ? resolveDungeonCardinalFacing(direction) : runtime.playerFacing;
+  const targetYaw = (options.faceMovementDirection ?? true)
+    ? getDungeonMovementDirectionYaw(direction) : DIRECTION_YAWS[targetFacing];
+  const yawDelta = shortestAngleDelta(runtime.playerWorldRotationY, targetYaw);
+  const movementDurationSeconds = resolveMovementDuration(
+    distance3d(fromWorldPosition, toWorldPosition), direction, options,
+  );
+  const turnDurationSeconds = resolveStepTurnDuration(yawDelta, movementDurationSeconds, options);
+  if (options.teleport) {
+    runtime.movementResolver.cancelActor(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID);
+    runtime.traversal.moveActor(
+      DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
+      positionIndex(runtime, to),
+      undefined,
+      { allowOutsideMap: true, ignoreDynamicOccupancy: options.restrictMovementObstacles === false },
+    );
+    runtime.playerPosition = { ...to };
+    runtime.playerWorldPosition = [...toWorldPosition];
+    runtime.playerFacing = targetFacing;
+    runtime.playerWorldRotationY += yawDelta;
+    runtime.playerMovement = null;
+    return { accepted: true, result: { started: true, completed: true, direction, from, to } };
+  }
+  const requestResult = runtime.movementResolver.requestMove({
+    actorId: DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
+    direction,
+    durationSeconds: movementDurationSeconds,
+    commitProgress: runtime.movementResolver.config.commitProgress,
+    basePriority: runtime.movementResolver.config.playerBasePriority,
+    progressWeight: runtime.movementResolver.config.progressWeight,
+    checkTerrain: options.restrictMovementObstacles ?? true,
+    checkStaticObstacles: options.restrictMovementObstacles ?? true,
+    ignoreDynamicOccupancy: options.restrictMovementObstacles === false,
+    ...(!insideMap(runtime, from) || !insideMap(runtime, to) ? { outsideMapStep: { toTileIndex: positionIndex(runtime, to) } } : {}),
+  });
+  if (!requestResult.accepted || !requestResult.request) {
+    return { accepted: false, reason: requestResult.blockedReason, blockingEntityIds: requestResult.blockingEntityIds };
+  }
+  runtime.playerMovement = {
+    kind: 'move',
+    requestId: requestResult.request.id,
+    direction,
+    targetFacing,
+    from,
+    to,
+    fromWorldPosition,
+    toWorldPosition,
+    fromWorldRotationY: runtime.playerWorldRotationY,
+    toWorldRotationY: runtime.playerWorldRotationY + yawDelta,
+    elapsedSeconds: 0,
+    movementDurationSeconds,
+    turnDurationSeconds,
+  };
+  return { accepted: true, result: { started: true, completed: false, direction, from, to } };
+};
+
 /**
  * 验证一次格步移动并创建运行时过渡。该函数不会在非瞬移模式下立刻提交目标格，
  * 调用方需要每帧调用 updateDungeonPlayerMovement()。
@@ -261,22 +346,60 @@ export const startDungeonPlayerMovement = (
 ): DungeonPlayerMovementResult => {
   const inspection = inspectDungeonPlayerMovement(runtime, direction, options);
   let interactionFailure: DungeonPlayerMovementResult['interactionFailure'];
+  let contactResponse: DungeonPlayerContactResponse | undefined;
   const { from, to } = inspection;
   if (inspection.blockedReason && (options.scriptedStep || inspection.blockedReason === 'movement-in-progress')) return inspection;
   const contactId = inspection.blockedReason === 'map-boundary' || inspection.blockedReason === 'movement-obstacle'
     ? createDungeonMovementAttemptId() : undefined;
   const report = (outcome: DungeonMovementAttemptOutcome, result = inspection) =>
-    options.onMovementAttemptResolved?.({ ...result, attemptId: contactId ?? createDungeonMovementAttemptId(), outcome });
+    options.onMovementAttemptResolved?.({ ...result, attemptId: contactId ?? createDungeonMovementAttemptId(), outcome,
+      ...(contactResponse ? { contactResponse } : {}) });
   if (contactId !== undefined && options.onBlockedAttempt?.(inspection, contactId)) {
     report('claimed');
     return { ...inspection, handled: true };
   }
-  if (inspection.blockedReason === 'movement-obstacle' && !options.teleport) {
+  if (inspection.blockedReason === 'movement-obstacle') {
+    const guides = (inspection.blockedObstacleIds ?? []).map(id => runtime.traversal.body(id))
+      .filter(body => body?.enabled && body.blocksMovement && body.onPlayerPush === 'guide');
+    if (guides.length) {
+      const destinationDirections = new Set(guides.flatMap(body => {
+        const output = body?.guideDirections?.[direction];
+        return output ? [output] : [];
+      }));
+      contactResponse = {
+        kind: 'guide', entityIds: guides.flatMap(body => body ? [body.entityId] : []),
+        requestedDirection: direction, requestedTo: to,
+        reason: destinationDirections.size ? 'guide-conflict' : 'guide-unconfigured',
+      };
+      if (destinationDirections.size === 1) {
+        const [candidateDirection] = destinationDirections;
+        const candidate = inspectDungeonPlayerMovement(runtime, candidateDirection, options);
+        contactResponse = { ...contactResponse, candidateDirection, candidateTo: candidate.to,
+          reason: candidate.traversalBlockedReason ?? candidate.blockedReason, blockingEntityIds: candidate.blockedObstacleIds };
+        if (!candidate.blockedReason) {
+          const step = beginClearPlayerStep(runtime, candidate, options);
+          if (step.accepted === true) {
+            report('guide-started', { ...step.result, blockedObstacleIds: inspection.blockedObstacleIds });
+            return step.result;
+          }
+          contactResponse = { ...contactResponse, reason: step.reason ?? 'movement-obstacle', blockingEntityIds: step.blockingEntityIds };
+        }
+      }
+    }
+  }
+  if (inspection.blockedReason === 'movement-obstacle' && !contactResponse && !options.teleport) {
     const world = runtime.traversal;
     const targets = [...(world.occupantIdsByTile[positionIndex(runtime, to)] ?? [])]
       .map(id => world.body(id)).filter(body => body?.enabled && body.blocksMovement);
     const target = targets.length === 1 ? targets[0] : undefined;
     const actionKind = target?.onPlayerPush;
+    if (target && (actionKind === 'swap' || actionKind === 'push')) {
+      const offset = getDungeonMovementDirectionVector(direction);
+      const candidateTo = actionKind === 'swap' ? from : isDungeonDiagonalDirection(direction) ? undefined
+        : getDungeonRuntimeNeighbor(runtime.map, to, direction) ?? { tileX: to.tileX + offset.x, tileY: to.tileY + offset.y };
+      contactResponse = { kind: actionKind, entityIds: [target.entityId], requestedDirection: direction,
+        requestedTo: to, candidateDirection: direction, candidateTo };
+    }
     if (target && (actionKind === 'swap' || actionKind === 'push' && !isDungeonDiagonalDirection(direction))) {
       // Ignoring only the selected body must leave a legal step: walls, terrain and
       // other blockers cannot be bypassed by choosing a push/swap response.
@@ -308,6 +431,8 @@ export const startDungeonPlayerMovement = (
         interactionFailure = { kind: actionKind, reason: step.blockedReason, blockingEntityIds: step.blockingEntityIds };
       }
     }
+    if (contactResponse) contactResponse = { ...contactResponse,
+      reason: interactionFailure?.reason ?? 'direction-not-supported', blockingEntityIds: interactionFailure?.blockingEntityIds };
   }
   // Action admission failed before a physical interaction began. Report the
   // executor's decision without staging a misleading collision animation.
@@ -366,75 +491,13 @@ export const startDungeonPlayerMovement = (
     return { ...startBlockedAttempt(inspection.blockedReason, inspection.blockedObstacleIds),
       ...(interactionFailure ? { interactionFailure } : {}) };
   }
-  const fromWorldPosition: DungeonRuntimeWorldPosition = [...runtime.playerWorldPosition];
-  const stepVector = getDungeonMovementDirectionVector(direction);
-  const crossedSeam = insideMap(runtime,from) && insideMap(runtime,to)
-    && (Math.abs(to.tileX-from.tileX)>1 || Math.abs(to.tileY-from.tileY)>1);
-  const resolvedTarget = options.resolveWorldPosition(crossedSeam
-    ? {tileX:from.tileX+stepVector.x,tileY:from.tileY+stepVector.y} : to);
-  const toWorldPosition: DungeonRuntimeWorldPosition = [resolvedTarget[0], resolvedTarget[1], resolvedTarget[2]];
-  const targetFacing = (options.faceMovementDirection ?? true)
-    ? resolveDungeonCardinalFacing(direction) : runtime.playerFacing;
-  const targetYaw = (options.faceMovementDirection ?? true)
-    ? getDungeonMovementDirectionYaw(direction) : DIRECTION_YAWS[targetFacing];
-  const yawDelta = shortestAngleDelta(runtime.playerWorldRotationY, targetYaw);
-  const movementDurationSeconds = resolveMovementDuration(
-    distance3d(fromWorldPosition, toWorldPosition), direction, options,
-  );
-  const turnDurationSeconds = resolveStepTurnDuration(yawDelta, movementDurationSeconds, options);
-  if (options.teleport) {
-    runtime.movementResolver.cancelActor(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID);
-    runtime.traversal.moveActor(
-      DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
-      positionIndex(runtime, to),
-      undefined,
-      { allowOutsideMap: true, ignoreDynamicOccupancy: options.restrictMovementObstacles === false },
-    );
-    runtime.playerPosition = { ...to };
-    runtime.playerWorldPosition = [...toWorldPosition];
-    runtime.playerFacing = targetFacing;
-    runtime.playerWorldRotationY += yawDelta;
-    runtime.playerMovement = null;
-    return { started: true, completed: true, direction, from, to };
-  }
-  const requestResult = runtime.movementResolver.requestMove({
-    actorId: DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
-    direction,
-    durationSeconds: movementDurationSeconds,
-    commitProgress: runtime.movementResolver.config.commitProgress,
-    basePriority: runtime.movementResolver.config.playerBasePriority,
-    progressWeight: runtime.movementResolver.config.progressWeight,
-    checkTerrain: options.restrictMovementObstacles ?? true,
-    checkStaticObstacles: options.restrictMovementObstacles ?? true,
-    ignoreDynamicOccupancy: options.restrictMovementObstacles === false,
-    ...(!insideMap(runtime, from) || !insideMap(runtime, to) ? { outsideMapStep: { toTileIndex: positionIndex(runtime, to) } } : {}),
+  const step = beginClearPlayerStep(runtime, inspection, options);
+  if (step.accepted === true) return step.result;
+  report(isDungeonMovementArbitrationRejection(step.reason) ? 'arbitration-rejected' : 'blocked', {
+    ...inspection, blockedObstacleIds: step.blockingEntityIds,
   });
-  if (!requestResult.accepted || !requestResult.request) {
-    report(isDungeonMovementArbitrationRejection(requestResult.blockedReason) ? 'arbitration-rejected' : 'blocked', {
-      ...inspection, blockedObstacleIds: requestResult.blockingEntityIds,
-    });
-    if (options.scriptedStep) return { ...inspection, blockedReason: 'movement-obstacle', blockedObstacleIds: requestResult.blockingEntityIds };
-    return startBlockedAttempt(
-      requestResult.blockedReason === 'map-boundary' ? 'map-boundary' : 'movement-obstacle',
-      requestResult.blockingEntityIds,
-    );
-  }
-  runtime.playerMovement = {
-    kind: 'move',
-    requestId: requestResult.request.id,
-    direction,
-    targetFacing,
-    from,
-    to,
-    fromWorldPosition,
-    toWorldPosition,
-    fromWorldRotationY: runtime.playerWorldRotationY,
-    toWorldRotationY: runtime.playerWorldRotationY + yawDelta,
-    elapsedSeconds: 0,
-    movementDurationSeconds,
-    turnDurationSeconds,
-  };
-  return { started: true, completed: false, direction, from, to };
+  if (options.scriptedStep) return { ...inspection, blockedReason: 'movement-obstacle', blockedObstacleIds: step.blockingEntityIds };
+  return startBlockedAttempt(step.reason === 'map-boundary' ? 'map-boundary' : 'movement-obstacle', step.blockingEntityIds);
 };
 
 const resolveTurnFacing = (

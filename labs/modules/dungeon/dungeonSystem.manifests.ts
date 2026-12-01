@@ -37,6 +37,7 @@ export const dungeonSystemManifests: Readonly<Record<string, LabSystemManifest>>
   'dungeon-entity-visual-loader': manifest('system', '加载并释放地图实体声明的视觉实例', [], ['提供 dungeon:entity-visuals'], ['参与候选地图视觉准备'], '地图加载与卸载'),
   'dungeon-visual-object-control': manifest('system', '为实体视觉实例应用命名状态', [], ['提供 dungeon:visual-object-control'], ['初始化和切图'], '通过状态指令更新已加载对象'),
   'dungeon-interaction': manifest('system', '交互目标仲裁、原有 Lab 配置和实体 Debug', [], ['提供 dungeon:interaction、dungeon:interaction-inputs；使用地图动作执行器'], [], '同步仲裁、异步互斥；Debug 仅开启时 presentation / 320 / 20Hz'),
+  'dungeon-contact-response-debug': manifest('debug', '显示推动、换位与导向的配置和最近判定', [], ['读取空间世界与玩家移动尝试'], [], '开启后随场景投影；关闭后释放显示层与订阅'),
   'dungeon-interact-trigger': manifest('system', '采集玩家按键和 Agent 主动交互', [], ['使用统一交互路由'], ['订阅 Agent 交互意图'], '主动交互时'),
   'dungeon-spatial-trigger': manifest('system', '采集格步完成及移动受阻', [], ['使用统一交互路由'], ['消费 PlayerStepCompleted / 100、玩家和 Agent 受阻尝试'], '格步及通行尝试时'),
   'dungeon-variable-trigger': manifest('system', '判断变量条件是否刚成立', [], ['使用地图动作执行器'], ['订阅 dungeon.variable.changed'], '按地图规则顺序执行'),

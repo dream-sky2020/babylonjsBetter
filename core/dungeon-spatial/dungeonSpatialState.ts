@@ -2,7 +2,7 @@ import type { DungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts'
 import type { DungeonTraversalActor } from '../dungeon-traversal/dungeonTraversal.ts';
 import type { SpatialBodyDefinition } from './dungeonSpatialDefinition.ts';
 import type { ISpatialColliderComponent } from '../entity/components/spatial-collider.component.ts';
-import type { PlayerPushResponse } from '../entity/components/spatial-interaction.component.ts';
+import type { PlayerGuideDirections, PlayerPushResponse } from '../entity/components/spatial-interaction.component.ts';
 
 export type SpatialBody = DungeonTraversalActor & {
   bodyId: string; entityId: string; mobility: 'fixed' | 'movable'; pushable: boolean;
@@ -12,6 +12,7 @@ export type SpatialBody = DungeonTraversalActor & {
   colliderIds: string[]; source: 'map' | 'actor';
   initialTileIndex: number; initialEnabled: boolean;
   onPlayerPush: PlayerPushResponse;
+  guideDirections?: PlayerGuideDirections;
   boundaries?: { ax: number; ay: number; bx: number; by: number }[];
   worldPosition?: [number, number, number]; worldRotationY?: number;
 };
@@ -45,6 +46,8 @@ export function installSpatialDefinitions(state: SpatialState, actors: Map<strin
       id: definition.entityId, entityId: definition.entityId, bodyId: definition.id, kind: 'dynamic',
       mobility: definition.initial.mobility, pushable: definition.initial.pushable,
       onPlayerPush: definition.interaction?.enabled === false ? 'block' : definition.interaction?.onPlayerPush ?? 'block',
+      guideDirections: definition.interaction?.enabled !== false && definition.interaction?.onPlayerPush === 'guide'
+        ? definition.interaction.guideDirections : undefined,
       enabled, initialEnabled: enabled,
       get blocksMovement() { return this.colliderIds.some(id => { const c=state.colliders.get(id);return c?.enabled!==false&&c?.response==='block'; }); },
       set blocksMovement(value) { for(const id of this.colliderIds){const c=state.colliders.get(id);if(c)c.response=value?'block':'trigger';} },

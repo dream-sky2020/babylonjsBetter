@@ -28,8 +28,8 @@ app.whenReady().then(async () => {
           row.click();await wait(50);
           const fields=[...document.querySelectorAll('.map-workbench-inspector label')];
           const label=text=>fields.find(label=>label.querySelector('span')?.textContent===text);
-          check(label('玩家推动响应')?.querySelector('select').value==='swap','Wrong interaction mode');
-          check([...label('玩家推动响应').querySelector('select').options].map(option=>option.value).join('/')==='block/swap/push','Unexpected interaction choices');
+          check(label('玩家接触响应')?.querySelector('select').value==='swap','Wrong interaction mode');
+          check([...label('玩家接触响应').querySelector('select').options].map(option=>option.value).join('/')==='block/swap/push/guide','Unexpected interaction choices');
           check(label('运动能力')?.querySelector('select').value==='movable','Agent not movable');
           check(label('允许推动')?.querySelector('input').checked,'Agent not pushable');
           check(label('响应')?.querySelector('select').value==='block','Agent is still a nonblocking trigger');
@@ -41,7 +41,7 @@ app.whenReady().then(async () => {
       [...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='＋ Entity').click();await wait(150);
       const labels=[...document.querySelectorAll('.map-workbench-inspector label')];
       const field=text=>labels.find(label=>label.querySelector('span')?.textContent===text)?.querySelector('select');
-      check(field('玩家推动响应')?.value==='swap','New Agent did not default to swap');
+      check(field('玩家接触响应')?.value==='swap','New Agent did not default to swap');
       check(field('运动能力')?.value==='movable','New Agent is not movable');
       output.push({newAgentDefault:'swap',mobility:'movable'});
       return output;

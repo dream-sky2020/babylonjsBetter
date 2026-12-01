@@ -78,8 +78,13 @@ export function compileSpatialDefinitions(document: DungeonMapDocumentV2): {
     const interaction = interactions.get(row.entityId);
     if (interaction?.enabled !== false && interaction && interaction.onPlayerPush !== 'block') {
       const interactionPath = `components.spatial-interaction.${interaction.id}`;
-      if (row.mobility !== 'movable') add(interactionPath, '推动或换位响应需要可移动 Body。');
+      if ((interaction.onPlayerPush === 'push' || interaction.onPlayerPush === 'swap') && row.mobility !== 'movable') {
+        add(interactionPath, '推动或换位响应需要可移动 Body。');
+      }
       if (interaction.onPlayerPush === 'push' && row.pushable !== true) add(interactionPath, '推动响应需要在空间物体组件中开启“允许推动”。');
+      if (interaction.onPlayerPush === 'guide' && !shapes.some(shape => shape.enabled !== false && shape.response === 'block')) {
+        add(interactionPath, '导向响应需要启用的阻挡型空间碰撞形状。');
+      }
     }
     bodies.push({ id: row.id, entityId: row.entityId, anchor: structuredClone(anchor), initial: structuredClone(row) as DungeonMapDocumentComponent & ISpatialBodyComponent,
       colliders: structuredClone(shapes), ...(interaction ? { interaction: structuredClone(interaction) } : {}) });

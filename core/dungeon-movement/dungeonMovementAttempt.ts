@@ -1,4 +1,4 @@
-export type DungeonMovementAttemptOutcome = 'claimed' | 'swap-started' | 'push-started' | 'blocked' | 'arbitration-rejected';
+export type DungeonMovementAttemptOutcome = 'claimed' | 'swap-started' | 'push-started' | 'guide-started' | 'blocked' | 'arbitration-rejected';
 
 let nextAttemptId = 0;
 export const createDungeonMovementAttemptId = (): number => ++nextAttemptId;

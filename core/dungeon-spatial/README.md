@@ -4,7 +4,7 @@
 
 - `spatial-body`：初始启用、可移动/固定、可推动、朝向和移动规则引用；唯一 attachment 保存位置。
 - `spatial-collider`：可多实例，包含 block/trigger、导航 footprint、局部形状与偏移。组件 ID 即 Collider ID。
-- `spatial-interaction`：可选且唯一；onPlayerPush 为 block/swap/push，直接决定玩家尝试进入目标位置时阻挡、换位或推动，无需 Ctrl/Shift 等交互按键。缺省或禁用等于 block；push 要求 movable + pushable，swap 要求 movable。创建 Agent 时自动带此组件并设为 swap，通用组件自身仍默认 block。响应编译到 Body，玩家移动入口在既有受阻接管之后选择组动作；失败时受阻，不自动切换动作，不改变 Agent AI。
+- `spatial-interaction`：可选且唯一。onPlayerPush 支持 block、swap、push、guide，玩家移动接触时自动处理。缺省或禁用时为 block。push 要求 movable + pushable，swap 要求 movable，guide 要求启用的阻挡型 Collider。guideDirections 以地图方向为键，留空表示该方向继续阻挡。既有受阻接管优先，导向仅检查一次备用格步，沿用切角、边界、占位与预约判定。多个阻挡实体给出不同备用方向时受阻。新建 Agent 默认 swap，通用组件默认 block。
 - `agent-timing`：行动周期和仲裁优先级；优先级不是推动力量。
 - `compileSpatialDefinitions`：校验关系、身份、挂载与形状，返回全部定义或空结果加定位诊断；不分配运行态，不访问 Lab。
 

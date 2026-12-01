@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDungeonMapData } from '../map/dungeonMap.create.ts';
 import { migrateDungeonMapToDocumentV2 } from '../map-document/dungeonMapDocument.migrate.ts';
 import { DungeonMapDocumentStore } from '../map-document/dungeonMapDocument.store.ts';
 import { encodeDungeonMapDocumentV3, parseDungeonMapDocumentV3 } from '../map-document/dungeonMapDocument.storageV3.ts';
 import { createDungeonMapDocumentDelta, applyDungeonMapDocumentDelta } from '../map-document/dungeonMapDocument.delta.ts';
-import { componentDefinition as interaction } from '../entity/components/spatial-interaction.component.ts';
+import { componentDefinition as interaction, type PlayerGuideDirections } from '../entity/components/spatial-interaction.component.ts';
 import { createSpatialExampleDocument } from './dungeonSpatialExample.ts';
 import { compileSpatialDefinitions } from './dungeonSpatialDefinition.ts';
 import { createDungeonRuntime, setDungeonRuntimePlayerPosition } from '../dungeon-runtime/dungeonRuntime.ts';
 import { DUNGEON_DIAGONAL_MOVEMENT_DIRECTIONS, getDungeonMovementDirectionVector, type DungeonDiagonalDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
+import type { DungeonMapDocumentV2 } from '../map-document/dungeonMapDocument.types.ts';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
-import { startDungeonPlayerMovement } from '../dungeon-player-movement/dungeonPlayerMovement.ts';
+import { startDungeonPlayerMovement, updateDungeonPlayerMovement, type DungeonPlayerMovementAttemptResolution } from '../dungeon-player-movement/dungeonPlayerMovement.ts';
 import { DungeonPlayerSystem } from '../dungeon-player-movement/dungeonPlayerSystem.ts';
 import { DungeonPlayerStepEvents } from '../dungeon-player-movement/dungeonPlayerStepEvents.ts';
 import { componentDefinition as bodyComponent } from '../entity/components/spatial-body.component.ts';
@@ -58,6 +60,11 @@ test('one movement attempt carries its ID from contact to the final outcome', ()
       onMovementAttemptResolved(attempt) {
         assert.equal(attempt.attemptId, contactId);
         outcomes.push(attempt.outcome);
+        if (expected === 'push-started' || expected === 'swap-started') {
+          assert.equal(attempt.contactResponse?.kind, response);
+          assert.deepEqual(attempt.contactResponse?.entityIds, ['box']);
+          assert.deepEqual(attempt.contactResponse?.candidateTo, { tileX: response === 'push' ? 3 : 1, tileY: 2 });
+        }
       },
     });
     assert.ok(contactId > 0);
@@ -141,7 +148,7 @@ test('diagonal swaps retain priority takeover and cancellation recovery', () => 
 
 test('interaction component is optional, unique, validated and editable through map history, delta and v3', () => {
   assert.equal(interaction.createDefault().onPlayerPush, 'block');
-  assert.deepEqual(interaction.fields[0].options?.map(option => option.value), ['block', 'swap', 'push']);
+  assert.deepEqual(interaction.fields[0].options?.map(option => option.value), ['block', 'swap', 'push', 'guide']);
   assert.ok(interaction.allowedEntityTypes?.includes('spatial-object'));
   assert.equal(interaction.allowMultiple, false);
   const { doc } = fixture();
@@ -339,5 +346,146 @@ test('automatic push obeys the walking limit in world-speed and seconds-per-tile
       bodies.forEach((body,index)=>assert.ok(Math.hypot(...body.worldPosition!.map((value,axis)=>value-before[index][axis]))/dt<=limit+1e-7));
     }
     assert.equal(engine.isBusy('$dungeon-player'),false);assert.equal(runtime.playerPosition.tileX,2);
+  }
+});
+
+test('guide directions survive V3 and delta storage, and require a blocking collider', () => {
+  const { doc } = fixture();
+  const store = new DungeonMapDocumentStore(doc);
+  const guideDirections = { east: 'north', 'north-east': 'north' };
+  store.addComponent({ ...interaction.createDefault(), id: 'guide', entityId: 'box' });
+  store.updateComponent('guide', { onPlayerPush: 'guide', guideDirections });
+  const edited = store.getDocument();
+  const restored = parseDungeonMapDocumentV3(encodeDungeonMapDocumentV3(edited));
+  assert.deepEqual(compileSpatialDefinitions(restored).bodies.find(body => body.entityId === 'box')?.interaction?.guideDirections, guideDirections);
+  const delta = createDungeonMapDocumentDelta('spatial-example', doc, edited)!;
+  assert.deepEqual(applyDungeonMapDocumentDelta(doc, delta).components['spatial-interaction'], edited.components['spatial-interaction']);
+  for (const bad of [{ east: 'east' }, { center: 'north' }, { east: 'invalid' }, null, []]) {
+    const candidate = structuredClone(edited);
+    candidate.components['spatial-interaction'][0].guideDirections = bad;
+    assert.ok(compileSpatialDefinitions(candidate).issues.length);
+  }
+  edited.components['spatial-collider'].find(row => row.entityId === 'box')!.response = 'trigger';
+  assert.ok(compileSpatialDefinitions(edited).issues.some(issue => issue.message.includes('阻挡型空间碰撞形状')));
+});
+
+const guideRuntime = (guideDirections: PlayerGuideDirections, configure?: (doc: DungeonMapDocumentV2) => void) => {
+  const doc = createSpatialExampleDocument();
+  const body = doc.components['spatial-body'].find(row => row.entityId === 'box')!;
+  body.mobility = 'fixed';
+  body.pushable = false;
+  doc.components['spatial-collider'].find(row => row.entityId === 'box')!.footprint = 'full-tile';
+  doc.components['spatial-interaction'] = [{ ...interaction.createDefault(), id: 'box:guide',
+    entityId: 'box', onPlayerPush: 'guide', guideDirections }];
+  configure?.(doc);
+  const spawn = { tilePosition: { x: 1, y: 2 }, worldPosition: [1, 0, 2] } as unknown as DungeonPlayerSpawnBinding;
+  return createDungeonRuntime(doc, spawn, 'east');
+};
+
+test('one guide contact starts an ordinary step and retains the original attempted direction in Debug', () => {
+  const runtime = guideRuntime({ east: 'north' });
+  let attempt: DungeonPlayerMovementAttemptResolution | undefined;
+  let contactId: number | undefined;
+  const result = startDungeonPlayerMovement(runtime, 'east', {
+    ...options,
+    onBlockedAttempt(inspection, id) {
+      assert.deepEqual(inspection.blockedObstacleIds, ['box']);
+      contactId = id;
+      return false;
+    },
+    onMovementAttemptResolved(value) { attempt = value; },
+  });
+  assert.equal(result.direction, 'north');
+  assert.equal(runtime.playerMovement?.kind, 'move');
+  assert.equal(attempt?.outcome, 'guide-started');
+  assert.equal(attempt?.attemptId, contactId);
+  assert.equal(attempt?.contactResponse?.requestedDirection, 'east');
+  assert.deepEqual(attempt?.contactResponse?.requestedTo, { tileX: 2, tileY: 2 });
+  assert.deepEqual(attempt?.contactResponse?.candidateTo, { tileX: 1, tileY: 1 });
+  updateDungeonPlayerMovement(runtime, 1);
+  assert.deepEqual(runtime.playerPosition, { tileX: 1, tileY: 1 });
+  assert.deepEqual(runtime.traversal.body('box')?.logicalPosition, { tileX: 2, tileY: 2 });
+});
+
+test('unconfigured, unavailable and conflicting guide responses produce one original blocked attempt', () => {
+  const chain = guideRuntime({ east: 'south' }, doc => {
+    doc.components['spatial-attachment'].find(row => row.entityId === 'peer')!.targets = [{ kind: 'tile', tileId: doc.grid.tileIds[22] }];
+    doc.components['spatial-interaction'].push({ ...interaction.createDefault(), id: 'peer:guide',
+      entityId: 'peer', onPlayerPush: 'guide', guideDirections: { south: 'west' } });
+  });
+  const conflicting = guideRuntime({ east: 'north' }, doc => {
+    doc.components['spatial-attachment'].find(row => row.entityId === 'peer')!.targets = [{ kind: 'tile', tileId: doc.grid.tileIds[16] }];
+    doc.components['spatial-interaction'].push({ ...interaction.createDefault(), id: 'peer:guide',
+      entityId: 'peer', onPlayerPush: 'guide', guideDirections: { east: 'south' } });
+  });
+  const corner = guideRuntime({ east: 'north-east' });
+  corner.traversal.setActorMovementProfile('$dungeon-player', 'ground-eight-way');
+  for (const [runtime, reason] of [
+    [guideRuntime({ west: 'north' }), 'guide-unconfigured'],
+    [guideRuntime({ east: 'north-east' }), 'direction-not-supported'],
+    [corner, 'corner-blocked'],
+    [chain, 'movement-obstacle'],
+    [conflicting, 'guide-conflict'],
+  ] as const) {
+    const attempts: DungeonPlayerMovementAttemptResolution[] = [];
+    const result = startDungeonPlayerMovement(runtime, 'east', { ...options, onMovementAttemptResolved: attempt => attempts.push(attempt) });
+    assert.equal(result.blockedReason, 'movement-obstacle');
+    assert.equal(result.direction, 'east');
+    assert.ok(result.blockedObstacleIds?.includes('box'));
+    assert.equal(runtime.playerMovement?.kind, 'blocked');
+    assert.equal(attempts.length, 1);
+    assert.equal(attempts[0].outcome, 'blocked');
+    assert.equal(attempts[0].contactResponse?.reason, reason);
+    assert.equal(runtime.movementResolver.activeRequests.size, 0);
+  }
+});
+
+test('a higher-priority reservation rejects the proposed guide step without consuming it', () => {
+  const runtime = guideRuntime({ east: 'north' });
+  runtime.traversal.registerActor({ id: 'reserved-by', kind: 'agent', tileIndex: 7,
+    enabled: true, blocksMovement: true, movementProfileId: 'ground' });
+  assert.equal(runtime.movementResolver.requestMove({
+    actorId: 'reserved-by', direction: 'east', durationSeconds: 1, basePriority: 10000,
+  }).accepted, true);
+  let attempt: DungeonPlayerMovementAttemptResolution | undefined;
+  const result = startDungeonPlayerMovement(runtime, 'east', {
+    ...options, onMovementAttemptResolved(value) { attempt = value; },
+  });
+  assert.equal(result.blockedReason, 'movement-obstacle');
+  assert.deepEqual(result.blockedObstacleIds, ['box']);
+  assert.equal(attempt?.contactResponse?.reason, 'reservation-conflict');
+  assert.deepEqual(attempt?.contactResponse?.blockingEntityIds, ['reserved-by']);
+  assert.ok(runtime.movementResolver.getActiveRequest('reserved-by'));
+  assert.equal(runtime.movementResolver.getActiveRequest('$dungeon-player'), undefined);
+});
+
+test('scripted steps and contact interceptors retain priority over guide responses', () => {
+  const scripted = guideRuntime({ east: 'north' });
+  const result = startDungeonPlayerMovement(scripted, 'east', { ...options, scriptedStep: true });
+  assert.equal(result.blockedReason, 'movement-obstacle');
+  assert.equal(scripted.playerMovement, null);
+  const claimed = guideRuntime({ east: 'north' });
+  const attempts: DungeonPlayerMovementAttemptResolution[] = [];
+  assert.equal(startDungeonPlayerMovement(claimed, 'east', {
+    ...options, onBlockedAttempt: () => true, onMovementAttemptResolved: attempt => attempts.push(attempt),
+  }).handled, true);
+  assert.deepEqual(attempts.map(attempt => attempt.outcome), ['claimed']);
+  assert.equal(claimed.playerMovement, null);
+});
+
+test('art tuning stair preset redirects east and northeast around the same fixed obstruction', () => {
+  const preset = new URL('../../config/dungeonMapPresets/dungeon_art_tuning.json', import.meta.url);
+  const document = parseDungeonMapDocumentV3(JSON.parse(readFileSync(preset, 'utf8')));
+  const spawn = { tilePosition: { x: 12, y: 12 }, worldPosition: [12, 0, 12] } as unknown as DungeonPlayerSpawnBinding;
+  for (const input of ['east', 'north-east'] as const) {
+    const runtime = createDungeonRuntime(document, spawn, 'east');
+    runtime.traversal.setActorMovementProfile('$dungeon-player', 'ground-eight-way');
+    const result = startDungeonPlayerMovement(runtime, input, options);
+    assert.equal(result.direction, 'north');
+    assert.deepEqual(result.to, { tileX: 12, tileY: 11 });
+    updateDungeonPlayerMovement(runtime, 1);
+    const continued = startDungeonPlayerMovement(runtime, 'east', options);
+    assert.equal(continued.blockedReason, undefined);
+    assert.deepEqual(continued.to, { tileX: 13, tileY: 11 });
   }
 });

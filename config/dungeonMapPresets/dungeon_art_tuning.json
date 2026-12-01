@@ -17,6 +17,12 @@
   },
   "entities": [
     {
+      "id": "art-stair-guide",
+      "entityType": "obstacle",
+      "name": "斜楼梯 · 接触导向",
+      "enabled": true
+    },
+    {
       "id": "environment",
       "entityType": "map",
       "name": "美术调试场",
@@ -139,6 +145,18 @@
   ],
   "components": {
     "spatial-attachment": [
+      {
+        "id": "art-stair-guide:spatial-attachment",
+        "entityId": "art-stair-guide",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:13,12"
+          }
+        ]
+      },
       {
         "id": "environment:spatial-attachment",
         "entityId": "environment",
@@ -429,6 +447,17 @@
     ],
     "spatial-body": [
       {
+        "id": "art-stair-guide:spatial-body",
+        "entityId": "art-stair-guide",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "south",
+        "movementProfileId": "ground"
+      },
+      {
         "id": "art-tile-center:spatial-body",
         "entityId": "art-tile-center",
         "type": "spatial-body",
@@ -616,7 +645,51 @@
         "movementProfileId": "ground"
       }
     ],
+    "spatial-interaction": [
+      {
+        "id": "art-stair-guide:spatial-interaction",
+        "entityId": "art-stair-guide",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "guide",
+        "guideDirections": {
+          "east": "north",
+          "north-east": "north"
+        }
+      },
+      {
+        "id": "art-tile-center:spatial-interaction",
+        "entityId": "art-tile-center",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "guide",
+        "guideDirections": {
+          "north": "north-west",
+          "north-east": "north",
+          "east": "north-east",
+          "south-east": "east",
+          "south": "south-east",
+          "south-west": "south",
+          "west": "south-west",
+          "north-west": "west"
+        }
+      }
+    ],
     "spatial-collider": [
+      {
+        "id": "art-stair-guide:spatial-collider",
+        "entityId": "art-stair-guide",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
+        "radius": 0.25,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
+      },
       {
         "id": "art-tile-center:spatial-collider",
         "entityId": "art-tile-center",
