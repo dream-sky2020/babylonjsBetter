@@ -6,6 +6,7 @@ import type { DungeonPlayerMovementAttemptResolution } from '@/core/dungeon-play
 import { mapDungeonDisplayPosition } from '@/core/dungeon-view/dungeonOverheadView';
 import type { SpatialBody } from '@/core/dungeon-spatial/dungeonSpatialState';
 import { SPATIAL_CONTACT_DIRECTION_LABELS } from '@/core/entity/components/spatial-interaction.component';
+import { resolvePublicResourceUrl } from '@/core/resources/appAssetUrl';
 import { resolveDungeonMapTileWorldLayout } from '@/core/scene/dungeonMapSceneLayout';
 import { createLabField, createLabStatus, createLabSwitch, type LabModule } from '@/labs/kit';
 import { DUNGEON_GRID_MEMORY } from '../dungeon-grid/dungeonGrid.memory';
@@ -19,6 +20,7 @@ type ContactBody = SpatialBody & { onPlayerPush: ContactKind };
 const colors = { push: '#fcd34d', swap: '#c4b5fd', guide: '#6ee7b7' };
 const labels = { push: '推动', swap: '换位', guide: '导向' };
 const symbols = { push: '推', swap: '⇄', guide: '导' };
+const iconKinds = ['push', 'swap'] as const;
 const failureText: Readonly<Record<string, string>> = {
   'guide-unconfigured': '此输入方向未配置',
   'guide-conflict': '接触到的实体给出了不同导向',
@@ -78,12 +80,25 @@ export const dungeonContactResponseDebugLabModule: LabModule = {
     const status = createLabStatus('等待接触响应。');
     status.dataset.contactResponseAttempt = '';
     const legend = document.createElement('small');
-    legend.textContent = '推 · 推动　⇄ · 换位　导 · 导向。虚线是输入，实线是采用的格步，× 是被拒绝的落点。';
+    const icons = { push: new Image(16, 16), swap: new Image(16, 16) };
+    for (const kind of iconKinds) {
+      const icon = icons[kind];
+      icon.alt = '';
+      icon.hidden = true;
+      icon.style.verticalAlign = 'middle';
+      icon.addEventListener('load', () => { icon.hidden = false; }, { once: true });
+      legend.append(icon, ' ', labels[kind], '　');
+    }
+    legend.append('导 · 导向。虚线是输入，实线是采用的格步，× 是被拒绝的落点。');
     panel.content.append(toggle.row, selectionRow, detail, legend, status);
     selectionRow.hidden = detail.hidden = legend.hidden = status.hidden = true;
 
     let stopDrawing: (() => void) | undefined;
     const enable = () => {
+      for (const kind of iconKinds) {
+        const icon = icons[kind];
+        if (!icon.hasAttribute('src')) icon.src = resolvePublicResourceUrl(`dungeon-map/contact-response/${kind}.svg`);
+      }
       let source = traversal.current;
       let entries: ContactBody[] = [];
       let recent: { loadId: number; attempt: DungeonPlayerMovementAttemptResolution; expires: number } | undefined;
@@ -166,13 +181,20 @@ export const dungeonContactResponseDebugLabModule: LabModule = {
             if (!point) continue;
             ctx.globalAlpha = body.enabled && body.blocksMovement ? 1 : .38;
             const selected = body.entityId === selection.value;
-            ctx.fillStyle = '#101923';
-            ctx.fillRect(point.x - 10, point.y - 10, 20, 20);
-            ctx.strokeStyle = colors[kind];
+            const icon = kind === 'guide' ? undefined : icons[kind];
+            const badgeSize = icon ? 28 : 20;
+            ctx.beginPath();
+            ctx.roundRect(point.x - badgeSize / 2, point.y - badgeSize / 2, badgeSize, badgeSize, icon ? 5 : 0);
+            ctx.fillStyle = icon ? '#121c25' : '#101923';
+            ctx.fill();
+            ctx.strokeStyle = icon && !selected ? colors[kind] + '80' : colors[kind];
             ctx.lineWidth = selected ? 2 : 1;
-            ctx.strokeRect(point.x - 10, point.y - 10, 20, 20);
-            ctx.fillStyle = colors[kind];
-            ctx.fillText(symbols[kind], point.x, point.y + 1);
+            ctx.stroke();
+            if (icon?.naturalWidth) ctx.drawImage(icon, point.x - 10, point.y - 10, 20, 20);
+            else {
+              ctx.fillStyle = colors[kind];
+              ctx.fillText(symbols[kind], point.x, point.y + 1);
+            }
             if (kind === 'guide') {
               const outputs = new Set(Object.values(body.guideDirections ?? {}).filter(direction => direction !== undefined));
               for (const direction of selected ? outputs : [...outputs].slice(0, 1)) {

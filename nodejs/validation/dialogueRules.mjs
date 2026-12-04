@@ -75,11 +75,11 @@ export function validateWait(value) {
 }
 
 export function validateAction(value) {
-  if (!isRecord(value) || !['message', 'visual-state', 'shared-variable', 'service'].includes(get(value, 'type'))) {
+  if (!isRecord(value) || !['message', 'visual-state', 'shared-variable', 'shared-variable-input', 'service'].includes(get(value, 'type'))) {
     return ['map action shape is invalid']
   }
   const kind = value.type
-  const strings = {message: ['text'], ['visual-state']: ['targetEntityId', 'stateId', 'groupId', 'feedback'], ['shared-variable']: ['variableId'], service: ['commandId', 'successMessage']}
+  const strings = {message: ['text'], ['visual-state']: ['targetEntityId', 'stateId', 'groupId', 'feedback'], ['shared-variable']: ['variableId'], ['shared-variable-input']: ['input'], service: ['commandId', 'successMessage']}
   const errors = []
   if (strings[kind].some((key) => contains(value, key) && (!(typeof value[key] === 'string') || sizeOf(value[key]) > 256))) {
     errors.push('map action text fields are invalid')
@@ -97,7 +97,13 @@ export function validateAction(value) {
   if (kind === 'message' && contains(value, 'durationSeconds') && (!hasValue(number(value.durationSeconds)) || (0.5 > value.durationSeconds || value.durationSeconds > 15))) {
     errors.push('map message duration is invalid')
   }
-  if (kind === 'shared-variable') {
+  if (kind === 'shared-variable' || kind === 'shared-variable-input') {
+    if (kind === 'shared-variable-input' && (typeof value.input !== 'string' || value.input && !/^[\p{L}\p{N}_-]{1,64}$/u.test(value.input))) {
+      errors.push('map action input name is invalid')
+    }
+    if (contains(value, 'minimum') && (value.variableOperation !== 'add' || !Number.isSafeInteger(value.minimum))) {
+      errors.push('map variable minimum is invalid')
+    }
     const variableId = get(value, 'variableId')
     if (typeof variableId === 'string' && hasValue(variableId) && !/^(?:[a-z][a-z0-9_-]{0,63})$(?![\s\S])/.test(variableId)) {
       errors.push('map variable ID is invalid')
@@ -136,7 +142,15 @@ export function validateDocument(presetKey, preset) {
       if (!(typeof name === 'string') || (1 > sizeOf(name) || sizeOf(name) > 64) || [...name].some((ch) => !/^[\p{L}\p{N}]+$/u.test(ch) && !'_-'.includes(ch))) {
         errors.push(`${name}: invalid text variable name`)
       }
-      if (!isRecord(binding) || !(typeof get(binding, 'key') === 'string') || !Array.isArray(get(binding, 'path')) || !binding.path.every((part) => typeof part === 'string')) {
+      if (isRecord(binding) && binding.source === 'input') {
+        const item = binding.defaultValue
+        const typeMatches = binding.valueType === 'integer' ? Number.isSafeInteger(item)
+          : binding.valueType === 'string' ? typeof item === 'string' && sizeOf(item) <= 256 : typeof item === 'boolean'
+        if (!['value', 'shared-variable'].includes(binding.kind) || !['integer', 'boolean', 'string'].includes(binding.valueType)
+          || contains(binding, 'defaultValue') && (binding.kind !== 'value' || !typeMatches)) {
+          errors.push(`${name}: invalid dialogue input binding`)
+        }
+      } else if (!isRecord(binding) || !(typeof get(binding, 'key') === 'string') || !Array.isArray(get(binding, 'path')) || !binding.path.every((part) => typeof part === 'string')) {
         errors.push(`${name}: invalid text variable binding`)
       }
     }

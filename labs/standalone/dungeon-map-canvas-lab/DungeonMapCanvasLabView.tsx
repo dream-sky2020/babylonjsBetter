@@ -337,7 +337,9 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
             </select></label>;
           }
           if ((component.type === 'event' || component.type === 'variable-trigger') && field.path === 'action.uiPresetKey') {
-            return <DialogueUiPresetPicker key={field.path} component={component} label={field.label} onChange={value => setField(field, value)} />;
+            return <DialogueUiPresetPicker key={field.path} component={component} label={field.label} onChange={value => setField(field, value)}
+              variables={sharedVariables} onInputsChange={value => updateComponentById(entity.id, component.id,
+                '修改对话入参', current => valueWithPath(current, 'action.inputs', Object.keys(value).length ? value : undefined))} />;
           }
           if (component.type === 'event' && ['worldSides', 'localSides'].includes(field.path)) {
             if (component.directionSpace !== (field.path === 'worldSides' ? 'world' : 'target-local')) return null;

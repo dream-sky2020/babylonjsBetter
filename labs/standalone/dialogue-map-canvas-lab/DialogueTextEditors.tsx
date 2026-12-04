@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type Ref } from 'react';
 import { dialogueTextVariableNames, isDialogueTextVariableName, type DialogueTextBindings } from '@/core/dialogue-map';
+import { defaultSharedVariableValue, type SharedVariableType } from '@/core/entity/components/shared-variable.component';
 import { dialogueRuleCatalog } from './dialogueRuleCatalog';
 
 const emptyBindings: DialogueTextBindings = {};
@@ -11,7 +12,7 @@ export function DialogueTextBindingsEditor({ bindings = emptyBindings, onChange,
   const keyOptions = useId();
   const alias = name.trim();
   return <details className="create-preset" ref={panelRef}>
-    <summary>文本变量（{Object.keys(bindings).length}）</summary>
+    <summary>文本变量与入参（{Object.keys(bindings).length}）</summary>
     <div className="create-preset__body">
       <label className="field"><span>变量名称</span><input value={name} placeholder="例如 石障计数" onChange={event => setName(event.target.value)} /></label>
       <button disabled={!isDialogueTextVariableName(alias) || Object.hasOwn(bindings, alias)} onClick={() => {
@@ -21,10 +22,33 @@ export function DialogueTextBindingsEditor({ bindings = emptyBindings, onChange,
       <datalist id={keyOptions}>{dialogueRuleCatalog.memories.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</datalist>
       {Object.entries(bindings).map(([id, binding]) => <fieldset key={id} className="dialogue-rule-value">
         <legend>{`{${id}}`}</legend>
+        <label className="field"><span>变量来源</span><select value={binding.source === 'input' ? binding.kind : 'memory'} onChange={event => {
+          const kind = event.target.value;
+          onChange({ ...bindings, [id]: kind === 'memory' ? { key: '', path: [] }
+            : { source: 'input', kind: kind === 'value' ? 'value' : 'shared-variable', valueType: 'integer' } });
+        }}><option value="memory">固定共享内存绑定</option><option value="value">外部固定值</option>
+          <option value="shared-variable">外部共享变量引用</option></select></label>
+        {binding.source === 'input' ? <>
+          <label className="field"><span>入参类型</span><select value={binding.valueType} onChange={event =>
+            onChange({ ...bindings, [id]: { ...binding, valueType: event.target.value as SharedVariableType, defaultValue: undefined } })}>
+            <option value="integer">整数</option><option value="boolean">布尔值</option><option value="string">字符串</option>
+          </select></label>
+          {binding.kind === 'value' && <label><input type="checkbox" checked={binding.defaultValue !== undefined} onChange={event =>
+            onChange({ ...bindings, [id]: { ...binding, defaultValue: event.target.checked ? defaultSharedVariableValue(binding.valueType) : undefined } })} />使用默认值</label>}
+          {binding.defaultValue !== undefined && (binding.valueType === 'boolean'
+            ? <label><input type="checkbox" checked={binding.defaultValue === true} onChange={event =>
+              onChange({ ...bindings, [id]: { ...binding, defaultValue: event.target.checked } })} />默认值</label>
+            : <label className="field"><span>默认值</span><input type={binding.valueType === 'integer' ? 'number' : 'text'} step={1}
+              value={String(binding.defaultValue)} maxLength={256} onChange={event => {
+                const value = binding.valueType === 'integer' ? event.target.valueAsNumber : event.target.value;
+                if (typeof value === 'string' || Number.isSafeInteger(value)) onChange({ ...bindings, [id]: { ...binding, defaultValue: value } });
+              }} /></label>)}
+        </> : <>
         <label className="field"><span>共享内存 Key</span><input list={keyOptions} value={binding.key} onChange={event =>
           onChange({ ...bindings, [id]: { ...binding, key: event.target.value } })} /></label>
         <label className="field"><span>字段路径（留空读取根值）</span><input value={binding.path.join('.')} onChange={event =>
           onChange({ ...bindings, [id]: { ...binding, path: event.target.value ? event.target.value.split('.') : [] } })} /></label>
+        </>}
         <button onClick={() => onChange(Object.fromEntries(Object.entries(bindings).filter(([key]) => key !== id)))}>删除绑定</button>
       </fieldset>)}
     </div>

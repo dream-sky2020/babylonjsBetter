@@ -1,6 +1,13 @@
 # Logs
-# Public assets are synchronized separately through Drive.
-/public/
+# Public assets use Drive, with an allowlist for contact response SVG icons.
+/public/*
+!/public/resources/
+/public/resources/*
+!/public/resources/dungeon-map/
+/public/resources/dungeon-map/*
+!/public/resources/dungeon-map/contact-response/
+/public/resources/dungeon-map/contact-response/*
+!/public/resources/dungeon-map/contact-response/*.svg
 # Compressed archives (including uppercase extensions).
 *.[zZ][iI][pP]
 *.7[zZ]

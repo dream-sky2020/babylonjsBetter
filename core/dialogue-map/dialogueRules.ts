@@ -1,5 +1,6 @@
-import type { DialogueCondition, DialogueEffect, DialogueEditorNode, DialogueEventWait, DialogueMapAction, DialogueRuleCatalog, DialogueScalar, DialogueValue } from './dialogueMap.types.ts';
+import type { ConcreteDialogueMapAction, DialogueCondition, DialogueEffect, DialogueEditorNode, DialogueEventWait, DialogueMapAction, DialogueRuleCatalog, DialogueScalar, DialogueValue } from './dialogueMap.types.ts';
 import { isDungeonActorActionType } from '../dungeon-interaction/dungeonActorAction.ts';
+import { validateSharedVariableOperation } from '../entity/components/shared-variable.component.ts';
 import { validateDungeonMapAction } from '../entity/components/event.component.ts';
 import type { DialogueEditorDocument, DialogueTextBindings } from './dialogueMap.types.ts';
 import { dialogueTextVariableNames, isDialogueTextVariableName } from './dialogueText.ts';
@@ -60,8 +61,15 @@ export const parseDialogueEventWait = (value: unknown): DialogueEventWait => {
 
 export const parseDialogueMapAction = (value: unknown): DialogueMapAction => {
   const raw = object(value);
+  if (raw.type === 'shared-variable-input') {
+    if (typeof raw.input !== 'string' || (raw.input && !isDialogueTextVariableName(raw.input))) throw new Error('对话动作参数名无效。');
+    const action = structuredClone(raw) as Extract<DialogueMapAction, { type: 'shared-variable-input' }>;
+    const errors = validateDungeonMapAction({ ...action, type: 'shared-variable', variableId: 'input' }, false);
+    if (errors.length) throw new Error(errors.join('；'));
+    return action;
+  }
   if (!isDungeonActorActionType(raw.type) && !['message', 'visual-state', 'shared-variable', 'service'].some(type => raw.type === type)) throw new Error('不支持的对话地图动作。');
-  const action = structuredClone(raw) as DialogueMapAction;
+  const action = structuredClone(raw) as ConcreteDialogueMapAction;
   const errors = validateDungeonMapAction(action.type === 'shared-variable' && action.variableId === ''
     ? { ...action, variableId: undefined! } : action, false);
   if (errors.length) throw new Error(errors.join('；'));
@@ -75,7 +83,10 @@ export function migrateDialogueConditions(document: DialogueEditorDocument): voi
   const reserved = new Set([...document.graph.nodes.values()].flatMap(node => [...node.lines.values()].flatMap(line => dialogueTextVariableNames(line.text))));
   const formatValue = (value: DialogueValue): string => {
     if (value.type === 'literal') return JSON.stringify(value.value);
-    const known = Object.keys(bindings).find(name => bindings[name].key === value.key && JSON.stringify(bindings[name].path) === JSON.stringify(value.path));
+    const known = Object.keys(bindings).find(name => {
+      const binding = bindings[name];
+      return binding.source !== 'input' && binding.key === value.key && JSON.stringify(binding.path) === JSON.stringify(value.path);
+    });
     if (known) return `{${known}}`;
     const base = value.path.at(-1) || value.key.split('.').at(-1) || '变量';
     const stem = isDialogueTextVariableName(base) && base.length <= 55 ? base : '变量';
@@ -95,7 +106,7 @@ export function migrateDialogueConditions(document: DialogueEditorDocument): voi
     delete node.condition;
   }
 }
-export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: DialogueRuleCatalog): DialogueRuleIssue[] => {
+export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: DialogueRuleCatalog, bindings?: DialogueTextBindings): DialogueRuleIssue[] => {
   const issues: DialogueRuleIssue[] = [];
   const report = (message: string, severity: 'error' | 'warning' = 'error') => issues.push({ message, severity });
   const valueType = (value: DialogueValue): string | undefined => {
@@ -153,7 +164,19 @@ export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: Di
     entry?.fields.forEach(field => { if (node.mode === 'send' && field.required && !Object.hasOwn(effect.payload ?? {}, field.name)) report(`缺少必需参数：${field.name}`); });
     });
   }
-  if (node.kind === 'action') validateDungeonMapAction(node.action).forEach(message => report(message));
+  if (node.kind === 'action') {
+    const action = node.action;
+    if (action?.type === 'shared-variable-input') {
+      const binding = bindings && Object.hasOwn(bindings, action.input) ? bindings[action.input] : undefined;
+      if (binding?.source !== 'input' || binding.kind !== 'shared-variable') report(`「${action.input}」必须声明为共享变量引用。`);
+      else {
+        const operation = { ...action, type: 'shared-variable' as const, variableId: 'input' };
+        validateDungeonMapAction(operation).forEach(message => report(message));
+        const error = validateSharedVariableOperation(operation, binding.valueType);
+        if (error) report(error);
+      }
+    } else validateDungeonMapAction(action).forEach(message => report(message));
+  }
   return issues;
 };
 

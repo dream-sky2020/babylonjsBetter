@@ -162,6 +162,19 @@
     }
   ],
   "components": {
+    "shared-variable": [
+      {
+        "id": "environment:cardboard-box-potion-count",
+        "entityId": "environment",
+        "type": "shared-variable",
+        "version": 1,
+        "label": "纸箱剩余药水",
+        "variableId": "cardboard-box-potion-count",
+        "valueType": "integer",
+        "initialValue": 2,
+        "scope": "map"
+      }
+    ],
     "spatial-attachment": [
       {
         "id": "room-agent-patrol:spatial-attachment",
@@ -1399,11 +1412,16 @@
           "west"
         ],
         "action": {
-          "type": "visual-state",
-          "targetEntityId": "room-cardboard-box",
-          "operation": "next",
-          "groupId": "lid",
-          "feedback": "纸箱已{state}。"
+          "type": "dialogue",
+          "presetKey": "room_cardboard_box",
+          "entryNodeId": "open",
+          "inputs": {
+            "箱名": "开合纸箱",
+            "剩余数量": {
+              "kind": "shared-variable",
+              "variableId": "cardboard-box-potion-count"
+            }
+          }
         }
       }
     ],

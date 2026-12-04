@@ -1,6 +1,11 @@
 {
   "version": 1,
   "presets": {
+    "room_cardboard_box": {
+      "presetKey": "room_cardboard_box",
+      "name": "开合纸箱 · 引用入参",
+      "file": "room_cardboard_box.json"
+    },
     "dialogue_room_events": {
       "presetKey": "dialogue_room_events",
       "name": "对话测试室 · 发布与等待事件",

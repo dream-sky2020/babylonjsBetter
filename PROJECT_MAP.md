@@ -60,7 +60,7 @@ V6 对话预设可选的 `textVariables` 将对白中的 `{变量名}` 绑定到
 
 `dungeon_dialogue_test` 是独立的对话机制测试室。主测试场 (14,8) 按 E 进入，新地图 (1,6) 按 E 返回主场 (14,9)。共享变量台 (3,2) 用空路径读取本地图计数，并通过对话动作递增、复位及开关 (5,5) 石障。事件台 (6,2) 可发布任务事件，或等待 (7,3) 踏板并测试命中、超时和取消。两套 V6 对话预设分别维护。
 
-地牢对话按 Key 和字段路径从当前 Lab 共享内存注册表读取标量。空路径读取根值，查询不申请条目，也不返回可修改的共享对象。
+地牢对话按 Key 和字段路径从当前 Lab 共享内存注册表读取标量。对话也可声明外部固定值和共享变量引用。地图交互的 inputs 绑定这些参数，玩家输入或脚本触发命中规则后将参数交给对话。引用随地图会话生效，对话正文和判断实时读值，修改引用复用共享变量动作和变化事件。返回房间纸箱 (2,1) 用 room_cardboard_box 验证开合和数量扣减。空路径读取根值，查询不申请条目，也不返回可修改的共享对象。
 
 对话预设保存 V6，读取 V5 时将旧等待参数转为等值筛选，保留节点与连线。编辑器分别配置发布事件、等待事件、执行地图动作；独立流程预览手动模拟事件命中及超时。对话模块通过 Lab 通信发布及一次性等待，地牢入口把地图会话和既有动作执行器交给对话运行时。等待支持移动恢复、取消和超时出口；来自其他地图会话的事件不推进当前对话。地牢交互 Lab 的 (12,9) 测试点使用 `village_gate`，可测试发布任务事件、解除石障以及 (12,8) 踏板计数达标后恢复对话。
 
@@ -418,7 +418,7 @@ codex-tools/agentInteractionVerification.html 复用真实组合式模块和正�
 
 两个正式地图中现有 14 个 dungeon-agent（长廊 4、广场 10）的 spatial-interaction 统一设为 swap，普通移动碰撞即尝试换位。Agent 类型的默认组件包含空间交互，编辑器创建和批量创建时配置为 swap，同时保留 movable Body；通用空间交互组件自身仍默认 block，没有组件或禁用也阻挡。既有 pushable 能力及 Collider 保留，包括此前已设为 block 的 wisp，不修改 AI 参数或其他实体的响应。
 
-空间交互提供 block/swap/push/guide。guide 可配在固定或可动的阻挡实体上，guideDirections 按地图坐标映射至多八种输入，各方向可留空。绝对、相对及长按续步均走统一动作执行器，受阻接管规则优先。导向沿同一格步入口检查一次备用方向，墙、边界、移动模式、切角和预约约束均适用。多个阻挡实体指向不同备用方向时，本次移动受阻。美术调试 Lab 与交互测试 Lab 可开关独立的 dungeon-contact-response-debug 模块，读取空间实体及玩家接触判定以显示推动、换位和导向。说明与检查见 docs/agent-spatial-interaction-validation-2026-10-18.md。
+空间交互提供 block/swap/push/guide。guide 可配在固定或可动的阻挡实体上，guideDirections 按地图坐标映射至多八种输入，各方向可留空。绝对、相对及长按续步均走统一动作执行器，受阻接管规则优先。导向沿同一格步入口检查一次备用方向，墙、边界、移动模式、切角和预约约束均适用。多个阻挡实体指向不同备用方向时，本次移动受阻。美术调试 Lab 与交互测试 Lab 可开关独立的 dungeon-contact-response-debug 模块，读取空间实体及玩家接触判定以显示推动、换位和导向。推动和换位的标记及图例从 public/resources/dungeon-map/contact-response/ 读取 SVG。说明与检查见 docs/agent-spatial-interaction-validation-2026-10-18.md。
 
 ## 2026-10-18：旧空间预设的未保存误报
 
@@ -857,6 +857,8 @@ scripts/ 更名为 codex-tools/，集中保存辅助工具与资源处理档案�
 ## 2026-10-11：public 交由 Drive，同步取消 Git LFS
 
 按用户要求整个 public/ 改由 Drive 同步，.gitignore 忽略 /public/，现有 public 文件只从 Git 索引移除、本地保留。删除仓库 .gitattributes 的 LFS 跟踪，仓库 LFS hooks 卸载；public 外 app-icon.svg 与 chain/chain.png 转回普通 Git 文件。代码、配置和 scripts 中的资源清单仍由 Git 管理。新机器需在开发/构建前将对应版本的 public/ 放回仓库根目录，同步删除已移除资源。未重写历史或清除远程 LFS 对象，不影响其他仓库的全局 LFS 安装。
+
+当前 Git 白名单放行 public/resources/dungeon-map/contact-response/ 目录下的 SVG，供接触响应 Debug 使用。其余 public 资源由 Drive 同步。
 
 ## 2026-10-11：按剩余模型重建展示预设
 

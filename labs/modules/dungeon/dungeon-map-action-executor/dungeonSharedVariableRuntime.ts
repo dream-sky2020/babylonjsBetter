@@ -1,3 +1,4 @@
+import type { DialogueSharedVariableReference } from '@/core/dialogue-map/dialogueInputs';
 import { collectDungeonSharedVariables } from '@/core/dungeon-interaction/dungeonSharedVariables';
 import type { DungeonMapDocumentV2 } from '@/core/map-document';
 import { isSharedVariableValueOfType, validateSharedVariableOperation, type ISharedVariableComponent, type SharedVariableAction, type SharedVariableValue } from '@/core/entity/components/shared-variable.component';
@@ -14,7 +15,18 @@ export function createDungeonSharedVariableRuntime(memory: LabMemoryScope) {
   const allocated = new Map<string, Variable>();
   let current = new Map<string, Variable>();
   let currentLoadId = 0;
+  const getVariable = (loadId: number, id: string) => {
+    const variable = currentLoadId === loadId ? current.get(id) : undefined;
+    if (!variable) throw new Error(`当前地图没有共享变量「${id}」。`);
+    return variable;
+  };
   return {
+    reference(loadId: number, variableId: string): DialogueSharedVariableReference {
+      return {
+        kind: 'shared-variable', variableId, valueType: getVariable(loadId, variableId).declaration.valueType,
+        read: () => getVariable(loadId, variableId).handle.current,
+      };
+    },
     prepare(document: DungeonMapDocumentV2) {
       const { definitions, issues } = collectDungeonSharedVariables(document);
       if (issues.length) throw new Error(issues.map(issue => `${issue.path}: ${issue.message}`).join('\n'));
@@ -50,9 +62,7 @@ export function createDungeonSharedVariableRuntime(memory: LabMemoryScope) {
       currentLoadId = loadId;
     },
     execute(loadId: number, action: SharedVariableAction) {
-      const variable = currentLoadId === loadId ? current.get(action.variableId) : undefined;
-      if (!variable) throw new Error(`当前地图没有共享变量「${action.variableId}」。`);
-      const { declaration, handle } = variable;
+      const { declaration, handle } = getVariable(loadId, action.variableId);
       const error = validateSharedVariableOperation(action, declaration.valueType);
       if (error) throw new Error(error);
       let value = action.value;
@@ -62,6 +72,9 @@ export function createDungeonSharedVariableRuntime(memory: LabMemoryScope) {
         case 'reset': value = declaration.initialValue; break;
       }
       if (!isSharedVariableValueOfType(declaration.valueType, value)) throw new Error(`共享变量「${action.variableId}」的操作结果超出类型范围。`);
+      if (action.minimum !== undefined && Number(value) < action.minimum) {
+        throw new Error(`共享变量「${action.variableId}」的数量不足。`);
+      }
       const previous = handle.current;
       if (Object.is(previous, value)) return;
       handle.replace(value);

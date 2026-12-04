@@ -11,10 +11,11 @@ Keep `PROJECT_MAP.md` current when changing any of the following:
 
 The actual Git repository root is this directory. The surrounding workspace may contain another directory with the same name.
 
-The user manages the entire `public/` directory through Drive, separately from Git.
-Keep public assets locally for development and builds, but do not force-add them or
-re-enable Git LFS. Code, presets and resource manifests under `codex-tools/` stay in Git.
-New checkouts require restoring the matching public directory through Drive.
+The user manages public assets through Drive by default. The SVG files directly under
+`public/resources/dungeon-map/contact-response/` are on the Git allowlist in `.gitignore`.
+Keep Drive-managed assets locally for development and builds. Do not force-add ignored
+assets or re-enable Git LFS. Code, presets and resource manifests under `codex-tools/`
+stay in Git. New checkouts require restoring the matching Drive-managed assets.
 
 Model asset imports follow the user's 2026-10-08 preference documented in
 `codex-tools/model-assets/README.md`: include assets with unclear or missing license

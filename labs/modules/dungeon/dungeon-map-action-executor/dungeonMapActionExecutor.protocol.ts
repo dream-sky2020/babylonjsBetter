@@ -1,8 +1,10 @@
 import { createLabEvent } from '../../../kit/labCommunication.types.ts';
+import type { InteractionInputs } from '@/core/entity/components/event.component';
 import type { SharedVariableValue } from '@/core/entity/components/shared-variable.component';
 
 export type DungeonMapActionContext = {
   loadId: number; ruleId: string; sourceEntityId: string; actorId: string;
+  inputs?: InteractionInputs;
   actorLabel?: string; variableTrace?: readonly string[];
 };
 

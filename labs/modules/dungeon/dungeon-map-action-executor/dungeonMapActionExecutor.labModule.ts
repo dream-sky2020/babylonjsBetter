@@ -62,8 +62,10 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
         let text: string | undefined;
         switch (action.type) {
           case 'dialogue': {
+            const inputs = Object.fromEntries(Object.entries({ ...action.inputs, ...input.inputs }).map(([name, value]) =>
+              [name, typeof value === 'object' ? variables.reference(input.loadId, value.variableId) : value]));
             const result = context.services.invoke(LAB_DIALOGUE, 'start', [{
-              presetKey: action.presetKey, entryNodeId: action.entryNodeId, uiPresetKey: action.uiPresetKey,
+              presetKey: action.presetKey, entryNodeId: action.entryNodeId, uiPresetKey: action.uiPresetKey, inputs,
               map: {
                 loadId: input.loadId,
                 execute: next => executor.execute(next, { ...input, variableTrace: undefined }),
@@ -88,7 +90,8 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
           case 'shared-variable': {
             const change = variables.execute(input.loadId, action);
             if (change) void context.communication.publish(dungeonVariableChangedEvent, {
-              ...input, variableId: action.variableId, ...change,
+              loadId: input.loadId, ruleId: input.ruleId, sourceEntityId: input.sourceEntityId, actorId: input.actorId,
+              actorLabel: input.actorLabel, variableTrace: input.variableTrace, variableId: action.variableId, ...change,
             }).catch(error => console.error('发布共享变量变化失败。', error));
             break;
           }

@@ -1,3 +1,4 @@
+import { bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { CompiledDialogue } from '@/core/dialogue-map/dialogueCompiler';
 import type { LabUiOverlay } from '../ui-runtime/uiRuntime.service';
@@ -97,17 +98,19 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       // Capture this request; editing configuration affects only the next conversation.
       const preset = request.presetKey ?? options.config.preset, entry = request.entryNodeId ?? options.config.entry;
       const uiPreset = request.uiPresetKey ?? options.config['ui-preset'];
-      const current: Run = { token, request: { ...request }, uiPreset, controller: new AbortController() };
+      const current: Run = { token, request: { ...request, inputs: request.inputs && Object.fromEntries(Object.entries(request.inputs).map(([name, value]) =>
+        [name, typeof value === 'object' && value !== null ? { ...value } : value])) }, uiPreset, controller: new AbortController() };
       run = current;
       pending = true; status = 'loading'; error = ''; notify();
       try {
         const program = await options.load(preset, entry);
         if (disposed || token !== generation) return;
+        current.request.inputs = bindDialogueInputs(program.textVariables, current.request.inputs);
         const readMemory = current.request.map?.readMemory ?? options.readMemory;
         const playback = session.start(program, options.runEffect ? instruction => options.validateEffect?.(instruction, current.request) : undefined,
-          binding => readMemory?.(binding.key, binding.path),
+          (binding, name) => readDialogueBinding(binding, name, current.request.inputs, readMemory),
           (name, binding, error) => {
-            const reference = binding ? [binding.key, ...binding.path].join('.') : '未绑定';
+            const reference = binding?.source === 'input' ? '对话入参' : binding ? [binding.key, ...binding.path].join('.') : '未绑定';
             console.warn(`对话预设「${preset}」的文本变量「${name}」不可读（${reference}）。`, ...(error === undefined ? [] : [error]));
           });
         if (playback.status === 'ended') { status = 'ended'; return; }

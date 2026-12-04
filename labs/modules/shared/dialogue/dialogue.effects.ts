@@ -1,3 +1,4 @@
+import { isDialogueSharedVariableReference, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import type { DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { DialogueComparison, DialogueCondition, DialogueValue } from '@/core/dialogue-map/dialogueMap.types';
 import type { LabCommunicationScope } from '@/labs/kit/labCommunication';
@@ -47,12 +48,19 @@ export async function runDialogueEffect(
   readMemory = request.map?.readMemory,
 ): Promise<string | undefined> {
   if (instruction.kind === 'action') {
-    await request.map!.execute(instruction.action);
+    const action = instruction.action;
+    if (action.type === 'shared-variable-input') {
+      const { input, ...operation } = action;
+      const reference = request.inputs?.[input];
+      if (!isDialogueSharedVariableReference(reference)) throw new Error(`对话入参「${input}」缺少共享变量引用。`);
+      reference.read();
+      await request.map!.execute({ ...operation, type: 'shared-variable', variableId: reference.variableId });
+    } else await request.map!.execute(action);
     return instruction.next;
   }
   if (instruction.kind === 'condition') {
     const result = 'formula' in instruction
-      ? evaluateDialogueFormula(instruction.formula, binding => readMemory?.(binding.key, binding.path))
+      ? evaluateDialogueFormula(instruction.formula, (binding, name) => readDialogueBinding(binding, name, request.inputs, readMemory))
       : evaluateCondition(instruction.condition, request);
     const branch = result ? 'true' : 'false';
     const port = Object.keys(instruction.branches).find(id => instruction.branches[id] === branch);

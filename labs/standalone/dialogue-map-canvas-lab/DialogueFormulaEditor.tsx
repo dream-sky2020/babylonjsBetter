@@ -9,7 +9,7 @@ export function DialogueFormulaEditor({ formula, bindings, onChange, manage }: {
   let error = '';
   if (formula.trim()) {
     try {
-      compileDialogueFormula(formula, bindings, binding => dialogueRuleCatalog.memories.find(item => item.key === binding.key)
+      compileDialogueFormula(formula, bindings, binding => binding.source === 'input' ? undefined : dialogueRuleCatalog.memories.find(item => item.key === binding.key)
         ?.fields.find(field => JSON.stringify(field.path) === JSON.stringify(binding.path))?.valueType);
     } catch (failure) { error = failure instanceof Error ? failure.message : String(failure); }
   }

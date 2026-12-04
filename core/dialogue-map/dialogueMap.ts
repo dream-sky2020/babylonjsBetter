@@ -1,3 +1,4 @@
+import { parseDialogueInputBinding } from './dialogueInputs.ts';
 import { DIALOGUE_NODE_WHITESPACE_DEFAULTS } from './dialogueMap.types.ts';
 import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
 import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
@@ -83,6 +84,7 @@ export const parseDialogueEditorDocument = (value: unknown, expectedKey?: string
     document.textVariables = Object.fromEntries(Object.entries(object(raw.textVariables, '文本变量')).map(([alias, value]) => {
       const binding = object(value, '文本变量绑定');
       if (!isDialogueTextVariableName(alias)) throw new Error(`文本变量名无效：${alias}`);
+      if (binding.source === 'input') return [alias, parseDialogueInputBinding(binding)];
       return [alias, { key: string(binding.key), path: list(binding.path) }];
     }));
   }

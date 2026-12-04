@@ -1,3 +1,5 @@
+import { collectDungeonSharedVariables } from '@/core/dungeon-interaction/dungeonSharedVariables';
+import { isSharedVariableValueOfType } from '@/core/entity/components/shared-variable.component';
 import { DUNGEON_MAP_ACTION_EXECUTOR } from '../dungeon-map-action-executor/dungeonMapActionExecutor.labModule';
 import { DUNGEON_INTERACTION_SERVICE } from '@/core/dungeon-interaction/DungeonInteractionRouter';
 import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID } from '@/core/dungeon-traversal/dungeonTraversal';
@@ -37,7 +39,7 @@ export const dungeonDialogueInteractionLabModule: LabModule = {
             id: `dialogue:${match.id}`, entityId: match.entityId, label: match.label, priority: match.priority, rank: match.rank,
             async execute() {
               await executor.execute(action, { loadId: query.loadId, ruleId: match.id, sourceEntityId: match.entityId,
-                actorId: query.actorId ?? DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID });
+                actorId: query.actorId ?? DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, inputs: query.inputs });
               if (!disposed && player.current?.loadId === query.loadId && match.once && ['playing', 'ended'].includes(dialogue.inspect().status)) {
                 consumed.add(`${query.loadId}:${match.onceKey}`);
               }
@@ -49,11 +51,19 @@ export const dungeonDialogueInteractionLabModule: LabModule = {
     const offMap = context.communication.on(dungeonMapChangedEvent, () => consumed.clear());
     const offPreparation = assembly.registerPreparation('dungeon-dialogue-interaction', runtime => {
       const map = runtime.map.document;
+      const variables = collectDungeonSharedVariables(map).definitions;
       for (const raw of [...(map.components.event ?? []), ...(map.components['variable-trigger'] ?? [])]) {
           const event = raw as unknown as IEventComponent;
           if (event.enabled === false || event.action?.type !== 'dialogue' || map.entities.find(entity => entity.id === raw.entityId)?.enabled === false) continue;
           const action = event.action, story = stories[action.presetKey];
           if (!story || !story.graph.nodes.has(action.entryNodeId)) throw new Error(`地图 ${map.identity.presetKey} 的交互 ${raw.id} 引用了不存在的对话或入口。`);
+          for (const [name, value] of Object.entries(action.inputs ?? {})) {
+            const binding = story.textVariables && Object.hasOwn(story.textVariables, name) ? story.textVariables[name] : undefined;
+            const valid = binding?.source === 'input' && (binding.kind === 'shared-variable'
+              ? typeof value === 'object' && value !== null && variables.get(value.variableId)?.valueType === binding.valueType
+              : isSharedVariableValueOfType(binding.valueType, value));
+            if (!valid) throw new Error(`地图交互 ${raw.id} 的对话入参「${name}」类型不匹配或引用不存在。`);
+          }
           if (action.uiPresetKey) {
             const ui = interfaces[action.uiPresetKey];
             if (!ui) throw new Error(`地图交互 ${raw.id} 引用了不存在的 UI 预设：${action.uiPresetKey}。`);

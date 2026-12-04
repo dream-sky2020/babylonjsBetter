@@ -41,7 +41,8 @@ test('the room box blocks movement and accepts interaction from all four adjacen
     assert.ok(step.blockingEntityIds.includes(box), facing);
     const match = value.control.find(input(x, y, facing)).find(entry => entry.entityId === box);
     assert.deepEqual(match?.action, {
-      type: 'visual-state', targetEntityId: 'room-cardboard-box', operation: 'next', groupId: 'lid', feedback: '纸箱已{state}。',
+      type: 'dialogue', presetKey: 'room_cardboard_box', entryNodeId: 'open',
+      inputs: { 箱名: '开合纸箱', 剩余数量: { kind: 'shared-variable', variableId: 'cardboard-box-potion-count' } },
     });
   }
   assert.equal(value.control.find(input(1, 1, 'north')).some(entry => entry.entityId === box), false);

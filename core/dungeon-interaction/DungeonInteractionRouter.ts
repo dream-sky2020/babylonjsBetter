@@ -2,7 +2,7 @@ import { createServiceToken } from '../system-runtime/ServiceToken.ts';
 import type { DungeonMapDirection } from '../map/dungeonMap.types.ts';
 import type { DungeonMovementDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
 import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID } from '../dungeon-traversal/index.ts';
-import type { IEventComponent } from '../entity/components/event.component.ts';
+import type { IEventComponent, InteractionInputs } from '../entity/components/event.component.ts';
 export type InteractionQuery = {
   loadId: number; trigger: 'interact' | 'enter' | 'move-attempt';
   position: { tileX: number; tileY: number }; facing: DungeonMapDirection;
@@ -13,6 +13,7 @@ export type InteractionQuery = {
   movementPhase?: 'contact' | 'blocked';
   attemptId?: number;
   playerRules?: readonly IEventComponent[];
+  inputs?: InteractionInputs;
 };
 export const isAgentInteraction = (query: InteractionQuery): boolean =>
   !!query.actorId && query.actorId !== DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID;
@@ -54,6 +55,7 @@ export class DungeonInteractionRouter {
     if (query.trigger === 'enter' && (!query.from || query.from.tileX === query.position.tileX && query.from.tileY === query.position.tileY)) return false;
     const epoch = this.epoch;
     try {
+      if (query.inputs) query = { ...query, inputs: structuredClone(query.inputs) };
       const providers = [...this.providers.values()].filter(provider => notifyBlocked
         ? provider.acceptsBlockedMovement : !independent || provider.acceptsAgents);
       if (providers.some(provider => provider.blocked?.())) return !independent;

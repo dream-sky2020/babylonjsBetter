@@ -564,16 +564,22 @@ app.whenReady().then(async () => {
     await teleport(1, 1); await face('north');
     await key('KeyE');
     assert.equal(await page(lampState), 'closed', 'facing away from the box cannot open it');
-    for (const [x, y, facing, state, message] of [
-      [1, 1, 'east', 'open', '纸箱已打开。'], [2, 0, 'south', 'closed', '纸箱已关闭。'],
-      [3, 1, 'west', 'open', '纸箱已打开。'], [2, 2, 'north', 'closed', '纸箱已关闭。'],
-    ]) {
+    const boxText = text => `document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-node="dialogue-box"]')?.textContent.includes(${JSON.stringify(text)})`;
+    let remaining = 2;
+    for (const [x, y, facing] of [[1, 1, 'east'], [2, 0, 'south'], [3, 1, 'west'], [2, 2, 'north']]) {
       await teleport(x, y); await face(facing); await key('KeyE');
-      await wait(`${lampState} === '${state}' && Array.from(${messages}).some(item => item.textContent === '${message}')`);
+      const contents = () => remaining ? '还有 ' + remaining + ' 瓶药水' : '已经没有药水';
+      await wait(`${lampState} === 'open' && ${boxText(contents())}`);
+      if (remaining) {
+        await click('[data-dialogue-choice="loot:take"]');
+        remaining--;
+        await wait(boxText(contents()));
+      }
+      await click(`[data-dialogue-choice="${remaining ? 'loot' : 'empty'}:close"]`);
+      await wait(`${lampState} === 'closed' && !document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
     }
-    await wait(`${messages}.length === 0`);
     await selectVisual('room-agent-lamp');
-    checks.push('front interaction toggles the cardboard box from all four adjacent tiles');
+    checks.push('the box accepts interaction from all four sides and its dialogue reads and updates the same shared variable');
     await teleport(14, 2);
     await move('south', 14, 3);
     assert.equal(await page(`${messages}.length`), 0, 'the player takes the same north approach without triggering an Agent-only plate');

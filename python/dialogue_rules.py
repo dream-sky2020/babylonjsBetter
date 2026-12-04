@@ -59,11 +59,11 @@ def validate_wait(value):
     return errors
 
 def validate_action(value):
-    if not isinstance(value, dict) or value.get('type') not in ('message', 'visual-state', 'shared-variable', 'service'):
+    if not isinstance(value, dict) or value.get('type') not in ('message', 'visual-state', 'shared-variable', 'shared-variable-input', 'service'):
         return ['map action shape is invalid']
     kind = value['type']
     strings = {'message': ('text',), 'visual-state': ('targetEntityId', 'stateId', 'groupId', 'feedback'),
-               'shared-variable': ('variableId',), 'service': ('commandId', 'successMessage')}
+               'shared-variable': ('variableId',), 'shared-variable-input': ('input',), 'service': ('commandId', 'successMessage')}
     errors = []
     if any(key in value and (not isinstance(value[key], str) or len(value[key]) > 256) for key in strings[kind]):
         errors.append('map action text fields are invalid')
@@ -78,7 +78,12 @@ def validate_action(value):
         errors.append('map visual state operation is invalid')
     if kind == 'message' and 'durationSeconds' in value and (not _number(value['durationSeconds']) or not 0.5 <= value['durationSeconds'] <= 15):
         errors.append('map message duration is invalid')
-    if kind == 'shared-variable':
+    if kind in ('shared-variable', 'shared-variable-input'):
+        name = value.get('input')
+        if kind == 'shared-variable-input' and (not isinstance(name, str) or len(name) > 64 or any(not (ch.isalnum() or ch in '_-') for ch in name)):
+            errors.append('map action input name is invalid')
+        if 'minimum' in value and (value.get('variableOperation') != 'add' or type(value['minimum']) is not int or abs(value['minimum']) > 9007199254740991):
+            errors.append('map variable minimum is invalid')
         variable_id = value.get('variableId')
         if isinstance(variable_id, str) and variable_id and not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}', variable_id):
             errors.append('map variable ID is invalid')
@@ -108,7 +113,16 @@ def validate_document(preset_key, preset):
         for name, binding in bindings.items():
             if not isinstance(name, str) or not 1 <= len(name) <= 64 or any(not (ch.isalnum() or ch in '_-') for ch in name):
                 errors.append(f'{name}: invalid text variable name')
-            if not isinstance(binding, dict) or not isinstance(binding.get('key'), str) or not isinstance(binding.get('path'), list) or not all(isinstance(part, str) for part in binding['path']):
+            if isinstance(binding, dict) and binding.get('source') == 'input':
+                item = binding.get('defaultValue')
+                kind, value_type = binding.get('kind'), binding.get('valueType')
+                type_matches = (type(item) is int and abs(item) <= 9007199254740991 if value_type == 'integer'
+                                else isinstance(item, str) and len(item) <= 256 if value_type == 'string' else type(item) is bool)
+                if kind not in ('value', 'shared-variable') or value_type not in ('integer', 'boolean', 'string') or (
+                    'defaultValue' in binding and (kind != 'value' or not type_matches)
+                ):
+                    errors.append(f'{name}: invalid dialogue input binding')
+            elif not isinstance(binding, dict) or not isinstance(binding.get('key'), str) or not isinstance(binding.get('path'), list) or not all(isinstance(part, str) for part in binding['path']):
                 errors.append(f'{name}: invalid text variable binding')
     graph = preset.get('graph')
     if not isinstance(graph, dict) or not isinstance(graph.get('nodes'), dict) or not isinstance(graph.get('edges'), dict):

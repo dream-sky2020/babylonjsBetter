@@ -25,6 +25,7 @@ export type SharedVariableAction = {
   variableId: string;
   variableOperation?: SharedVariableOperation;
   value?: SharedVariableValue;
+  minimum?: number;
 };
 
 export const isSharedVariableId = (id: unknown): id is string =>
@@ -50,6 +51,7 @@ export function validateSharedVariable(component: ISharedVariableComponent): str
 
 export function validateSharedVariableOperation(action: SharedVariableAction, type: SharedVariableType): string | undefined {
   const operation = action.variableOperation ?? 'set';
+  if (action.minimum !== undefined && (operation !== 'add' || type !== 'integer' || !Number.isSafeInteger(action.minimum))) return '下限只适用于整数加减。';
   if (operation === 'add' && (type !== 'integer' || !Number.isSafeInteger(action.value))) return '加减操作需要整数变量和整数操作值。';
   if (operation === 'toggle' && type !== 'boolean') return '只有布尔变量可以翻转。';
   if (operation === 'set' && !isSharedVariableValueOfType(type, action.value)) return '设置值必须符合目标变量类型。';

@@ -100,7 +100,7 @@ export const dungeonInteractionLabModule: LabModule = {
               let result: ReturnType<typeof executor.execute>;
               try {
                 result = executor.execute(action, { loadId: query.loadId, ruleId: match.id, sourceEntityId: match.entityId,
-                  actorId, actorLabel: match.actorLabel });
+                  actorId, actorLabel: match.actorLabel, inputs: query.inputs });
               } catch (error) {
                 release();
                 throw error;

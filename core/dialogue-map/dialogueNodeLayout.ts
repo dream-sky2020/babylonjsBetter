@@ -81,8 +81,8 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
       const label = visualStateOperationOptions.find(option => option.value === operation)?.label;
       text = [action.targetEntityId || '视觉状态', label, operation === 'set' ? action.stateId : action.groupId].filter(Boolean).join(' · ');
     }
-    if (action?.type === 'shared-variable') {
-      const variable = action.variableId || '共享变量';
+    if (action?.type === 'shared-variable' || action?.type === 'shared-variable-input') {
+      const variable = action.type === 'shared-variable-input' ? '{' + action.input + '}' : action.variableId || '共享变量';
       const value = action.value === undefined ? '？' : JSON.stringify(action.value);
       switch (action.variableOperation ?? 'set') {
         case 'add': text = `${variable} ${typeof action.value === 'number' && action.value < 0 ? '−' : '+'}${typeof action.value === 'number' ? Math.abs(action.value) : value}`; break;

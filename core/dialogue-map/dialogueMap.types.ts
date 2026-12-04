@@ -1,3 +1,4 @@
+import type { SharedVariableAction, SharedVariableType, SharedVariableValue } from '../entity/components/shared-variable.component.ts';
 export const DIALOGUE_MAP_GRID_SIZE = 24;
 export type DialogueNodeShape = 'rectangle' | 'rounded' | 'diamond' | 'hexagon' | 'pill' | 'document';
 export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action';
@@ -24,7 +25,10 @@ export type DialogueNodeDisplay = {
 export type DialogueEditorLine = { id: string; speaker: string; text: string };
 export type DialogueInputPort = { id: string; label?: string };
 export type DialogueScalar = string | number | boolean | null;
-export type DialogueTextBinding = { key: string; path: string[] };
+export type DialogueInputBinding = {
+  source: 'input'; kind: 'value' | 'shared-variable'; valueType: SharedVariableType; defaultValue?: SharedVariableValue;
+};
+export type DialogueTextBinding = { source?: undefined; key: string; path: string[] } | DialogueInputBinding;
 export type DialogueTextBindings = Record<string, DialogueTextBinding>;
 export type DialogueValue =
   | { type: 'literal'; value: DialogueScalar }
@@ -40,7 +44,11 @@ export type DialogueEventWait = {
   timeoutMs?: number;
   allowMovement?: boolean;
 };
-export type DialogueMapAction = Exclude<ExecutableInteractionAction, { type: 'dialogue' }>;
+export type ConcreteDialogueMapAction = Exclude<ExecutableInteractionAction, { type: 'dialogue' }>;
+export type DialogueSharedVariableInputAction = Omit<SharedVariableAction, 'type' | 'variableId'> & {
+  type: 'shared-variable-input'; input: string;
+};
+export type DialogueMapAction = ConcreteDialogueMapAction | DialogueSharedVariableInputAction;
 export type DialogueMemoryCatalogEntry = {
   key: string; label: string;
   fields: Array<{ path: string[]; label: string; valueType: 'number' | 'string' | 'boolean' | 'null'; nullable?: boolean }>;

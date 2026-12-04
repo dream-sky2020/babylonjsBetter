@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "room_cardboard_box",
+  "name": "开合纸箱 · 引用入参",
+  "textVariables": {
+    "箱名": {
+      "source": "input",
+      "kind": "value",
+      "valueType": "string"
+    },
+    "剩余数量": {
+      "source": "input",
+      "kind": "shared-variable",
+      "valueType": "integer"
+    }
+  },
+  "graph": {
+    "nodes": {
+      "open": {
+        "id": "open",
+        "title": "打开纸箱",
+        "position": {
+          "x": 0,
+          "y": 60
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "open:in": {
+            "id": "open:in"
+          }
+        },
+        "inputOrder": [
+          "open:in"
+        ],
+        "outputs": {
+          "open:next": {
+            "id": "open:next",
+            "label": "完成",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "open:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "visual-state",
+          "targetEntityId": "room-cardboard-box",
+          "stateId": "open"
+        }
+      },
+      "check": {
+        "id": "check",
+        "title": "检查剩余数量",
+        "position": {
+          "x": 360,
+          "y": 60
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "check:in": {
+            "id": "check:in"
+          }
+        },
+        "inputOrder": [
+          "check:in"
+        ],
+        "outputs": {
+          "port:check:output:true": {
+            "id": "port:check:output:true",
+            "label": "成立",
+            "branch": "true"
+          },
+          "port:check:output:false": {
+            "id": "port:check:output:false",
+            "label": "不成立",
+            "branch": "false"
+          }
+        },
+        "outputOrder": [
+          "port:check:output:true",
+          "port:check:output:false"
+        ],
+        "kind": "condition",
+        "formula": "{剩余数量} > 0"
+      },
+      "loot": {
+        "id": "loot",
+        "title": "查看内容",
+        "position": {
+          "x": 720,
+          "y": 0
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {
+          "loot:line": {
+            "id": "loot:line",
+            "speaker": "旁白",
+            "text": "{箱名}里还有 {剩余数量} 瓶药水。"
+          }
+        },
+        "lineOrder": [
+          "loot:line"
+        ],
+        "inputs": {
+          "loot:in": {
+            "id": "loot:in"
+          }
+        },
+        "inputOrder": [
+          "loot:in"
+        ],
+        "outputs": {
+          "loot:take": {
+            "id": "loot:take",
+            "label": "取一瓶",
+            "branch": "choice"
+          },
+          "loot:close": {
+            "id": "loot:close",
+            "label": "关上箱子",
+            "branch": "choice"
+          },
+          "loot:leave": {
+            "id": "loot:leave",
+            "label": "离开",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "loot:take",
+          "loot:close",
+          "loot:leave"
+        ],
+        "kind": "choice"
+      },
+      "empty": {
+        "id": "empty",
+        "title": "空箱",
+        "position": {
+          "x": 720,
+          "y": 360
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {
+          "empty:line": {
+            "id": "empty:line",
+            "speaker": "旁白",
+            "text": "{箱名}里已经没有药水了。"
+          }
+        },
+        "lineOrder": [
+          "empty:line"
+        ],
+        "inputs": {
+          "empty:in": {
+            "id": "empty:in"
+          }
+        },
+        "inputOrder": [
+          "empty:in"
+        ],
+        "outputs": {
+          "empty:close": {
+            "id": "empty:close",
+            "label": "关上箱子",
+            "branch": "choice"
+          },
+          "empty:leave": {
+            "id": "empty:leave",
+            "label": "离开",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "empty:close",
+          "empty:leave"
+        ],
+        "kind": "choice"
+      },
+      "take": {
+        "id": "take",
+        "title": "扣减当前容器数量",
+        "position": {
+          "x": 1080,
+          "y": 0
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "take:in": {
+            "id": "take:in"
+          }
+        },
+        "inputOrder": [
+          "take:in"
+        ],
+        "outputs": {
+          "take:next": {
+            "id": "take:next",
+            "label": "完成",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "take:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "shared-variable-input",
+          "input": "剩余数量",
+          "variableOperation": "add",
+          "value": -1,
+          "minimum": 0
+        }
+      },
+      "close": {
+        "id": "close",
+        "title": "关上纸箱",
+        "position": {
+          "x": 1080,
+          "y": 360
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 7
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "close:in": {
+            "id": "close:in"
+          }
+        },
+        "inputOrder": [
+          "close:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "action",
+        "action": {
+          "type": "visual-state",
+          "targetEntityId": "room-cardboard-box",
+          "stateId": "closed"
+        }
+      }
+    },
+    "edges": {
+      "open-next-check": {
+        "id": "open-next-check",
+        "from": {
+          "nodeId": "open",
+          "portId": "open:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "check:in"
+        }
+      },
+      "check-yes-loot": {
+        "id": "check-yes-loot",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:true"
+        },
+        "to": {
+          "nodeId": "loot",
+          "portId": "loot:in"
+        }
+      },
+      "check-no-empty": {
+        "id": "check-no-empty",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:false"
+        },
+        "to": {
+          "nodeId": "empty",
+          "portId": "empty:in"
+        }
+      },
+      "loot-take-take": {
+        "id": "loot-take-take",
+        "from": {
+          "nodeId": "loot",
+          "portId": "loot:take"
+        },
+        "to": {
+          "nodeId": "take",
+          "portId": "take:in"
+        }
+      },
+      "take-next-check": {
+        "id": "take-next-check",
+        "from": {
+          "nodeId": "take",
+          "portId": "take:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "check:in"
+        }
+      },
+      "loot-close-close": {
+        "id": "loot-close-close",
+        "from": {
+          "nodeId": "loot",
+          "portId": "loot:close"
+        },
+        "to": {
+          "nodeId": "close",
+          "portId": "close:in"
+        }
+      },
+      "empty-close-close": {
+        "id": "empty-close-close",
+        "from": {
+          "nodeId": "empty",
+          "portId": "empty:close"
+        },
+        "to": {
+          "nodeId": "close",
+          "portId": "close:in"
+        }
+      }
+    }
+  }
+}

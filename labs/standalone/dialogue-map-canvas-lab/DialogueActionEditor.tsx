@@ -10,6 +10,7 @@ const defaults: Record<DialogueMapAction['type'], DialogueMapAction> = {
   message: { type: 'message', text: '' },
   'visual-state': { type: 'visual-state', targetEntityId: '', stateId: '' },
   'shared-variable': { type: 'shared-variable', variableId: '' },
+  'shared-variable-input': { type: 'shared-variable-input', input: '' },
   'actor-teleport': createDungeonActorAction('actor-teleport'),
   'actor-move-step': createDungeonActorAction('actor-move-step'),
   service: { type: 'service', commandId: 'obstacle.set-active', parameters: { entityId: '', active: false } },
@@ -29,9 +30,10 @@ function JsonParameters({ parameters, onChange }: { parameters?: Record<string, 
     }} />{error ? <span role="alert">{error}</span> : null}</label>;
 }
 
-export function DialogueActionEditor({ action, selection, onChange }: {
+export function DialogueActionEditor({ action, selection, bindings, onChange }: {
   action?: DialogueMapAction;
   selection: DialogueEditorSelection;
+  bindings?: import('@/core/dialogue-map/dialogueMap.types').DialogueTextBindings;
   onChange(value?: DialogueMapAction): void;
 }) {
   const text = (label: string, value: string | undefined, update: (value: string) => void) =>
@@ -39,7 +41,7 @@ export function DialogueActionEditor({ action, selection, onChange }: {
   return <InspectorGroup title="执行地图动作" focused={selection.kind === 'action'} focusToken={selection}>
     <label className="field"><span>动作类型</span><select value={action?.type ?? ''} onChange={e => onChange(structuredClone(defaults[e.target.value as keyof typeof defaults]))}>
       <option value="">选择动作</option><option value="message">显示消息</option><option value="visual-state">视觉状态</option>
-      <option value="shared-variable">共享变量</option><option value="service">调用公开服务操作</option>
+      <option value="shared-variable">共享变量</option><option value="shared-variable-input">修改共享变量入参</option><option value="service">调用公开服务操作</option>
       {dungeonActorActionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select></label>
     {action?.type === 'message' ? <>
@@ -54,9 +56,14 @@ export function DialogueActionEditor({ action, selection, onChange }: {
       {(!action.operation || action.operation === 'set') ? text('状态 ID', action.stateId, value => onChange({ ...action, stateId: value })) : text('轮替组 ID', action.groupId, value => onChange({ ...action, groupId: value }))}
       {text('成功提示（可选）', action.feedback, value => onChange({ ...action, feedback: value || undefined }))}
     </> : null}
-    {action?.type === 'shared-variable' ? <>
-      {text('变量 ID', action.variableId, value => onChange({ ...action, variableId: value }))}
-      <label className="field"><span>变量操作</span><select value={action.variableOperation ?? 'set'} onChange={e => onChange({ ...action, variableOperation: e.target.value as typeof action.variableOperation, value: undefined })}>
+    {action?.type === 'shared-variable' || action?.type === 'shared-variable-input' ? <>
+      {action.type === 'shared-variable' ? text('变量 ID', action.variableId, value => onChange({ ...action, variableId: value }))
+        : <label className="field"><span>共享变量引用参数</span><select value={action.input} onChange={event => onChange({ ...action, input: event.target.value })}>
+          <option value="">选择对话入参</option>
+          {Object.entries(bindings ?? {}).filter(([, binding]) => binding.source === 'input' && binding.kind === 'shared-variable')
+            .map(([name]) => <option key={name} value={name}>{name}</option>)}
+        </select></label>}
+      <label className="field"><span>变量操作</span><select value={action.variableOperation ?? 'set'} onChange={e => onChange({ ...action, variableOperation: e.target.value as typeof action.variableOperation, value: undefined, minimum: undefined })}>
         {sharedVariableOperationOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
       </select></label>
       {(!action.variableOperation || action.variableOperation === 'set') ? <label className="field"><span>值类型</span><select value={typeof (action.value ?? 0)} onChange={e => onChange({ ...action, value: e.target.value === 'string' ? '' : e.target.value === 'boolean' ? false : 0 })}>
@@ -66,6 +73,10 @@ export function DialogueActionEditor({ action, selection, onChange }: {
         ? <label><input type="checkbox" checked={action.value} onChange={e => onChange({ ...action, value: e.target.checked })} />值</label>
         : typeof action.value === 'string' ? text('值', action.value, value => onChange({ ...action, value }))
           : <label className="field"><span>整数值</span><input type="number" step={1} value={action.value ?? ''} onChange={e => onChange({ ...action, value: e.target.value ? Math.trunc(Number(e.target.value)) : undefined })} /></label> : null}
+      {action.type === 'shared-variable-input' && action.variableOperation === 'add' && <label className="field"><span>结果下限（可选）</span>
+        <input type="number" step={1} value={action.minimum ?? ''} onChange={event =>
+          onChange({ ...action, minimum: event.target.value ? event.target.valueAsNumber : undefined })} />
+      </label>}
     </> : null}
     {action?.type === 'actor-teleport' || action?.type === 'actor-move-step' ? <DialogueActionReferenceMap>
       {map => <DungeonActorActionFields action={action} map={map} onChange={onChange} />}

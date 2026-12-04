@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 test('dialogue service runs without its test panel, releases input on finish/errors and disposes late overlays', async () => {
@@ -92,6 +93,47 @@ test('dialogue service runs without its test panel, releases input on finish/err
     assert.throws(() => validateDialogueEffect(action, {}), /地图提供动作执行能力/);
     assert.equal(await runDialogueEffect(dialogue, action, request, new AbortController().signal), 'done');
     assert.deepEqual(actions, [action.action]);
+    const { compileDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueCompiler.ts');
+    const { parseDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueMap.ts');
+    const { createDungeonSharedVariableRuntime } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-map-action-executor/dungeonSharedVariableRuntime.ts');
+    const raw = JSON.parse(readFileSync(new URL('../../../../config/dialogueMapPresets/room_cardboard_box.json', import.meta.url), 'utf8'));
+    const compiled = compileDialogueEditorDocument(parseDialogueEditorDocument(raw), 'open');
+    assert.ok(compiled.program, JSON.stringify(compiled.issues));
+    const variables = createDungeonSharedVariableRuntime(memory.scope('boxes'));
+    const map = { identity: { id: 'boxes' }, entities: [{ id: 'world', entityType: 'map' }], components: {
+      'shared-variable': ['first', 'second'].map((variableId, index) => ({
+        id: variableId, entityId: 'world', type: 'shared-variable', version: 1, variableId, valueType: 'integer', initialValue: index + 1, scope: 'map',
+      })),
+    } };
+    variables.commit(variables.prepare(map), 1);
+    const first = variables.reference(1, 'first'), second = variables.reference(1, 'second');
+    const boxes = createDialogueManager({ config, load: async () => compiled.program,
+      acquireInput: () => () => {}, open: async () => ({ update() {}, dispose() {}, show() {}, hide() {} }),
+      validateEffect: validateDialogueEffect, runEffect: (instruction, args, abort) => runDialogueEffect(dialogue, instruction, args, abort),
+    });
+    const boxMap = { loadId: 1, readMemory: () => { throw new Error('对话入参不可走固定内存 Key'); },
+      execute: action => { if (action.type === 'shared-variable') variables.execute(1, action); } };
+    const waitForNode = async id => {
+      for (let tick = 0; tick < 20 && boxes.inspect().playback?.nodeId !== id; tick++) await new Promise(resolve => setImmediate(resolve));
+      assert.equal(boxes.inspect().playback?.nodeId, id);
+    };
+    await assert.rejects(boxes.start({ inputs: { 箱名: '纸箱', 剩余数量: 2 }, map: boxMap }), /剩余数量.*引用/);
+    for (const [label, reference, count] of [['抽屉', first, 1], ['纸箱', second, 2]]) {
+      await boxes.start({ inputs: { 箱名: label, 剩余数量: reference }, map: boxMap });
+      await waitForNode('loot');
+      assert.equal(boxes.inspect().playback.text, label + '里还有 ' + count + ' 瓶药水。');
+      boxes.choose('loot:take');
+      await waitForNode(count === 1 ? 'empty' : 'loot');
+      assert.equal(reference.read(), count - 1);
+      boxes.cancel();
+    }
+    assert.throws(() => variables.execute(1, { type: 'shared-variable', variableId: 'first',
+      variableOperation: 'add', value: -1, minimum: 0 }), /数量不足/);
+    assert.equal(first.read(), 0);
+    variables.commit(variables.prepare(map), 2);
+    assert.throws(() => first.read(), /当前地图没有共享变量/);
+    assert.equal(variables.reference(2, 'second').read(), 1);
+    boxes.dispose();
     communication.dispose();
 
   } finally { await server.close(); }

@@ -26,7 +26,7 @@ export function DialogueFlowPreview({ document, startNodeId, onClose }: { docume
   }, []);
   const node = previewNode(document, state);
   const line = node?.kind === 'choice' ? node.lines.get(node.lineOrder[state.lineIndex]) : undefined;
-  const lineText = line ? renderDialogueText(line.text, document.textVariables, (_binding, name) => Object.hasOwn(mockValues, name) ? mockValues[name] : undefined) : '';
+  const lineText = line ? renderDialogueText(line.text, document.textVariables, (binding, name) => Object.hasOwn(mockValues, name) ? mockValues[name] : binding.source === 'input' ? binding.defaultValue : undefined) : '';
   const variables = line ? dialogueTextVariableNames(line.text).filter(name => document.textVariables && Object.hasOwn(document.textVariables, name)) : [];
   const moreLines = node?.kind === 'choice' && state.lineIndex + 1 < node.lineOrder.length;
   let formulaVariables: string[] = [], result: boolean | undefined, formulaError = '';
@@ -34,7 +34,10 @@ export function DialogueFlowPreview({ document, startNodeId, onClose }: { docume
     try {
       const compiled = compileDialogueFormula(node.formula ?? '', document.textVariables);
       formulaVariables = compiled.variables;
-      result = evaluateDialogueFormula(compiled, (_binding, name) => parseMockValue(Object.hasOwn(mockValues, name) ? mockValues[name] : undefined));
+      result = evaluateDialogueFormula(compiled, (binding, name) => {
+        if (!Object.hasOwn(mockValues, name)) return binding.source === 'input' ? binding.defaultValue : undefined;
+        return binding.source === 'input' && binding.valueType === 'string' ? mockValues[name] : parseMockValue(mockValues[name]);
+      });
     } catch (error) { formulaError = error instanceof Error ? error.message : String(error); }
   }
   const choose = (portId?: string) => setState(current => chooseDialogueFlowPreview(document, current, portId));

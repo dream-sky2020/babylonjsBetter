@@ -35,11 +35,11 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
       for (const name of dialogueTextVariableNames(line.text)) {
         const binding = document.textVariables && Object.hasOwn(document.textVariables, name) ? document.textVariables[name] : undefined;
         const message = !binding ? `对白变量「${name}」未绑定。` :
-          !binding.key.trim() || binding.path.some(field => !field.trim()) ? `对白变量「${name}」的 Key 或字段路径不完整。` : undefined;
+          binding.source !== 'input' && (!binding.key.trim() || binding.path.some(field => !field.trim())) ? `对白变量「${name}」的 Key 或字段路径不完整。` : undefined;
         if (message) issues.push({ code: 'text-variable', message, severity: 'warning', nodeId: node.id, lineId: line.id });
       }
     });
-    validateDialogueNodeRules(node, catalog).forEach(item => issues.push({ ...item, code: 'node-rule', nodeId: node.id }));
+    validateDialogueNodeRules(node, catalog, document.textVariables).forEach(item => issues.push({ ...item, code: 'node-rule', nodeId: node.id }));
     if (node.kind !== 'choice' && node.lines.size) report('unexpected-lines', '此类型节点不能包含对白，请使用对话卡片。', 'error', node.id);
     if (node.kind === 'event' || node.kind === 'action') {
       const ports = [...node.outputs.values()];
@@ -48,7 +48,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
     if (node.kind === 'condition') {
       if (node.formula !== undefined) {
         try {
-          formulas.set(node.id, compileDialogueFormula(node.formula, document.textVariables, binding => catalog?.memories.find(item => item.key === binding.key)
+          formulas.set(node.id, compileDialogueFormula(node.formula, document.textVariables, binding => binding.source === 'input' ? undefined : catalog?.memories.find(item => item.key === binding.key)
             ?.fields.find(field => JSON.stringify(field.path) === JSON.stringify(binding.path))?.valueType));
         } catch (error) {
           report('condition-formula', error instanceof Error ? error.message : String(error), 'error', node.id);

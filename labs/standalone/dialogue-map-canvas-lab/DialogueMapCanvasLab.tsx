@@ -1095,7 +1095,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
           </button>
         </div>
       </header>
-      <aside className="dialogue-lab__sidebar">
+      <aside className="dialogue-lab__sidebar" aria-label="对话操作面板" tabIndex={0}>
         <section className="panel-card">
           <div className="panel-card__heading">
             <div>
@@ -1317,7 +1317,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                 }
                 draft.graph.nodes.set(next.id, next);
               })} /> : null}
-              {selectedNode.kind === 'action' ? <DialogueActionEditor key={selectedNode.id} action={selectedNode.action} selection={selection} onChange={action => updateNode(selectedNode.id, node => {
+              {selectedNode.kind === 'action' ? <DialogueActionEditor key={selectedNode.id} action={selectedNode.action} selection={selection} bindings={document.textVariables} onChange={action => updateNode(selectedNode.id, node => {
                 if (node.kind === 'action') node.action = action;
               })} /> : null}
               {selectedNode.kind === 'action' && targetLab === 'dialogue-test-lab' ? <p>对话测试 Lab 未装配地图动作执行器。</p> : null}
