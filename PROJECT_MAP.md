@@ -1,3 +1,15 @@
+## 地牢小地图 Lab
+
+`labs/composable/dungeon-minimap-lab/` 装配 `dungeon-minimap`，默认打开 Agent 寻路测试广场。`dungeon_map_2` 的东北侧设有折角墙、U 形墙、环形墙、独立墙柱和整格墙块。模块按同一 `loadId` 读取 `dungeon.grid` 和 `dungeon.spatial-world`，切图或障碍启停时提取固定、已启用且带有已启用 `block + center` 或 `block + full-tile` Collider 的格子。两种阻碍都按占格参与拼接。UI 预设 `dungeon_minimap` 把占格数据绑定到可编辑的地牢小地图组件，从 `public/autotile_transparent.png` 取墙砖和凹角贴片，先合成 16×16 图块再整格缩放。UI Layout Lab 的预览数据直接保存在该 UI 预设中。
+
+「模块操作」中的「地牢小地图」面板显示当前地图、格网尺寸和阻碍格数。小地图预设默认 384×384，面板可调整显示比例和显隐，也可开启「仅显示图像」隐藏外框与底色。位置可在居中与预设位置之间切换，再用横向和纵向偏移细调。「水平反转」「垂直反转」各自重排小地图的占格坐标，再按新邻接关系选砖。这些设置可保存到 Lab 配置。
+
+`labs/standalone/dungeon-minimap-test-lab/` 是首页「普通 Lab」下的地牢小地图测试入口。16×16 棋盘用左键涂整格障碍、右键擦除，支持连续拖动。Debug 模式下左键框选矩形，复制选区 JSON 后可按选区左上角或原坐标粘贴。棋盘占格直接驱动同一个小地图组件，左侧预览支持居中、右上角和横纵偏移。底部图鉴枚举中心格周围的 256 种占用，按实际中心切片去重，展示 3×3 渲染和素材坐标，也可以把示例载入棋盘。测试数据只存在于当前页面。
+
+## 敞顶俯视场景预设
+
+`config/sceneEnvironmentPresets/` 目录登记停电公厕、深夜豪宅、深夜林地、夜间社区篮球场、空荡的泳池、夜晚小区楼顶和下班后的工作间。各场景复用既有 GLB。Scene Environment Lab 支持以 `?preset=<id>` 打开已登记的场景。`previewCamera` 提供 Lab 的初始正交构图，沿场景配置继承，地图与游戏相机独立读取各自的设置。
+
 ## 场景环境 Lab 临时着色预览
 
 单模型 Inspector 可切换原材质、两档卡通、原材质加细描边、卡通加细描边及黑白漫画加细描边。`sceneEnvironmentToonPreview.ts` 将分段明暗注入受光 PBR 材质，沿用模型贴图、裁切和场景光照。共享模型材质控制器在同一事务中准备运行时效果和贴图覆盖，需要更换着色时先隔离当前硬件实例。Lab 通过对象注册句柄使用 `core/render-outline/`，场景替换时释放自身的注册。各模型的模式和描边样式随当前场景实例存活，不进入场景预设或编辑历史。
@@ -858,7 +870,7 @@ scripts/ 更名为 codex-tools/，集中保存辅助工具与资源处理档案�
 
 按用户要求整个 public/ 改由 Drive 同步，.gitignore 忽略 /public/，现有 public 文件只从 Git 索引移除、本地保留。删除仓库 .gitattributes 的 LFS 跟踪，仓库 LFS hooks 卸载；public 外 app-icon.svg 与 chain/chain.png 转回普通 Git 文件。代码、配置和 scripts 中的资源清单仍由 Git 管理。新机器需在开发/构建前将对应版本的 public/ 放回仓库根目录，同步删除已移除资源。未重写历史或清除远程 LFS 对象，不影响其他仓库的全局 LFS 安装。
 
-当前 Git 白名单放行 public/resources/dungeon-map/contact-response/ 目录下的 SVG，供接触响应 Debug 使用。其余 public 资源由 Drive 同步。
+当前 public 目录的资源忽略规则仅覆盖 `public/resources/Model/`，该目录的 3D 模型和纹理由 Drive 同步。其他 public 资源可纳入 Git。
 
 ## 2026-10-11：按剩余模型重建展示预设
 
@@ -1670,7 +1682,13 @@ core/model/preset/firstPersonWeaponAnimation.ts 提供双轨采样；firstPerson
 
 `labs/kit/keyboard/` 已成为每个 `createLab()` 无条件加载的 Host 基础设施，与 Communication、Lab Execution、LabState 和 Viewport 同级，不作为 Catalog 中的可选 Lab Module。模块通过 `context.keyboard` 注册消费者，声明按键集合、启用状态、优先级、处理后拦截和浏览器默认行为；Router 按“优先级 → 稳定注册顺序”分发，编辑控件默认隔离业务按键。左侧内置 `Keyboard Input` Debug 面板显示当前焦点、按键、消费者所有权和最近路由路径；用户设置登记为可持久化的 `lab:host/keyboard-settings`。
 
-逐键输入留在 Router 内同步分发，不占用 Communication 日志；全局启用、消费者设置和冲突变化才通过类型化 Communication 事件广播。`player-movement` 已移除直接的 Window 键盘监听，并以默认优先级 75 接入仲裁器；面板可单独设置键盘启用、优先级、拦截和 preventDefault。
+逐键输入留在 Router 内同步分发，不占用 Communication 日志；全局启用、消费者设置和冲突变化才通过类型化 Communication 事件广播。`player-movement` 以默认优先级 75 接入仲裁器；面板可单独设置键盘启用、优先级、拦截和 preventDefault。
+
+`createLab()` 同时创建 `LabActionDispatcher`，通过 `context.actions` 提供类型化的同步玩家动作。每个动作由一个模块注册处理函数，按键绑定、运行时 UI 和面板按钮提交同一个动作。主动交互、玩家移动与转向、玩家视角切换及对话继续、选择、取消已接入。对话、传送和存读档复用 Host 输入锁，动作必须被所有活动锁放行。移动模块继续维护长按与缓冲，键盘失去所有权时清空。「系统诊断 → 玩家动作」默认折叠，显示当前 Lab 注册、输入锁和最近动作结果。自动踏格、碰撞与变量触发仍走运行时事件。
+
+`labs/modules/shared/input-hints/` 是地牢交互和对话测试 Lab 可选的「操作提示」模块。它读取键盘消费者声明的动作关联、当前键位所有权和已注册的动作，按输入锁过滤后绑定到 `input_hints_default` UI 预设。键位调整、对白选项变化及按下状态会更新提示，覆盖层透传输入。UI Layout Lab 可编辑位置、颜色和图标尺寸。预制件从 `public/resources/` 下 Ansdor 的 16×16 键盘和手柄图集取图，手柄图标目前用于编辑预览。
+
+「操作提示」面板和预制件属性提供「仅显示文字和图标」与「文字垂直对齐」。移动键位声明 `keyLayout: 'directional'`，WASD 与方向键各显示成两行，失去所有权的键保留空位。说明文字可对齐顶部键帽、中间或底部键帽。默认预设贴底显示，按当前提示内容使用一行或两行键帽高度。
 
 `labs/kit/camera/` 现在为所有组合式 Lab 创建默认 Camera System。它从 Host 初始 ArcRotateCamera 的真实参数和姿态建立 `cameraLabController`，左侧 `Camera` 系统面板可打开已有浮动相机参数面板，并控制鼠标/滚轮与相机键盘消费者。环绕、第一人称、无人机使用 Babylon 原生相机输入，锁定平面保留项目控制；相机键盘默认关闭、优先级 50。Router 在内部决定低优先级分发和 DOM 拦截，同时允许获准的原生相机输入继续到 Babylon。可交互 Viewport Layer 会临时暂停相机输入，关闭后恢复用户选择。
 

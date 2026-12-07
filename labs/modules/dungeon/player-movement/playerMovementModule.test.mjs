@@ -16,10 +16,13 @@ for (const configMode of [false, true]) test(`player simulation and detached pan
   for (const key of ['window', 'document', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'Option', 'location', 'localStorage', 'MutationObserver']) {
     previous.set(key, globalThis[key]); globalThis[key] = dom.window[key];
   }
-  let engine, scene, assembly, cleanup;
+  let engine, scene, assembly, cleanup, keyboard, actions;
   try {
     const load = file => server.ssrLoadModule(file);
     const { LabUi } = await load('/labs/kit/labUi.ts');
+    const { LabKeyboardRouter } = await load('/labs/kit/keyboard/LabKeyboardRouter.ts');
+    const { LabActionDispatcher } = await load('/labs/kit/actions/LabActionDispatcher.ts');
+    keyboard = new LabKeyboardRouter(null); actions = new LabActionDispatcher(keyboard);
     const { LabMemoryRegistry } = await load('/labs/kit/shared-memory/LabMemory.ts');
     const { playerMovementLabModule } = await load('/labs/modules/dungeon/player-movement/playerMovement.labModule.ts');
     const playerApi = await load('/core/dungeon-player-movement/dungeonPlayerControl.ts');
@@ -39,7 +42,7 @@ for (const configMode of [false, true]) test(`player simulation and detached pan
     services.set(assemblyApi.DUNGEON_RUNTIME_ASSEMBLY_SERVICE_KEY, assembly);
     services.set(playerApi.DUNGEON_PLAYER_CONTROL_SERVICE_KEY, playerApi.createDungeonPlayerControl(() => active));
     services.set(movementApi.DUNGEON_MOVEMENT_CONTROL_SERVICE_KEY, movementApi.createDungeonMovementControl(() => active && ({ loadId: 1, resolver: active.runtime.movementResolver })));
-    cleanup = playerMovementLabModule.setup({ scene, services, ui, config, memory: memory.scope('player-movement'),
+    cleanup = playerMovementLabModule.setup({ scene, services, ui, config, actions, memory: memory.scope('player-movement'),
       scheduler: { isPaused: false, register(task) { tasks.set(task.phase, task); return () => tasks.delete(task.phase); } },
       communication: { on(event, fn) { handlers.set(event, fn); return () => handlers.delete(event); }, publish: async () => {}, request: async () => ({ committed: true }) },
       keyboard: { register(options) { keyboardOptions = options; return { id: options.id, dispose() {}, setEnabled() {}, setPriority() {}, setIntercept() {}, setPreventDefault() {} }; },
@@ -71,7 +74,14 @@ for (const configMode of [false, true]) test(`player simulation and detached pan
     assert.equal(summary.movementResolver.activeMovementCount, 25); assert.equal(summary.movementResolver.activeMoves.length, 20);
     assert.ok(summary.movementResolver.targetReservations.length <= 20);
     assert.equal(summary.obstacleCount, 5000); assert.equal(Object.keys(summary.obstacleStatesPreview).length, 20);
-    const before = json.textContent; document.querySelector('[data-move="east"]').click(); simulation.run(.02);
+    const moveEast = document.querySelector('[data-move="east"]');
+    const lock = keyboard.acquireLock({ ownerId: 'dialogue', label: '对话播放' });
+    moveEast.click();
+    assert.equal(runtime.playerMovement, null);
+    assert.equal(actions.records.at(-1).status, 'blocked');
+    lock.release();
+    const before = json.textContent; moveEast.click(); simulation.run(.02);
+    assert.equal(actions.records.at(-1).status, 'handled');
     assert.equal(json.textContent, before, 'movement must not render JSON');
     content.hidden = true; tasks.get('debug').run(.25); assert.equal(json.textContent, before);
     content.hidden = false; await Promise.resolve(); tasks.get('debug').run(.25); assert.notEqual(json.textContent, before);
@@ -123,7 +133,7 @@ for (const configMode of [false, true]) test(`player simulation and detached pan
     }
     cleanup(); cleanup = null; assert.equal(tasks.size, 0); assert.equal(handlers.size, 0);
   } finally {
-    cleanup?.(); assembly?.dispose(); scene?.dispose(); engine?.dispose(); await server.close(); dom.window.close();
+    cleanup?.(); actions?.dispose(); keyboard?.dispose(); assembly?.dispose(); scene?.dispose(); engine?.dispose(); await server.close(); dom.window.close();
     for (const [key, value] of previous) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }
 });

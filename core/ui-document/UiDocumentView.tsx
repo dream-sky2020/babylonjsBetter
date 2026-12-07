@@ -19,7 +19,7 @@ export const UiDocumentView = ({ document, registry, components = uiBasicReactCo
 }) => {
   const [, requestRender] = React.useReducer(value => value + 1, 0);
   const runtime: UiRenderRuntime = {
-    mode, assets: { getImage: () => undefined }, requestRender,
+    mode, canvasSize: document.canvas, assets: { getImage: () => undefined }, requestRender,
     resolveBinding: (path, fallback) => path ? (runtimeContext ?? document.previewContext)?.[path] ?? fallback : fallback,
   };
   const ordered = (ids: string[]) => [...ids].sort((a, b) => document.nodes[a].layout.zIndex - document.nodes[b].layout.zIndex);

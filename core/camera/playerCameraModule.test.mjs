@@ -18,11 +18,12 @@ test('player camera module applies/saves orthographic overhead without changing 
   }
   previous.set('ResizeObserver', globalThis.ResizeObserver);
   globalThis.ResizeObserver = class { observe() {} disconnect() {} };
-  let engine, scene, keyboard, c, disposeModule, labState, viewport;
+  let engine, scene, keyboard, c, disposeModule, labState, viewport, actions;
   try {
     const { LabUi } = await server.ssrLoadModule('/labs/kit/labUi.ts');
     const { LabState } = await server.ssrLoadModule('/labs/kit/lab-state/LabState.ts');
     const { LabKeyboardRouter } = await server.ssrLoadModule('/labs/kit/keyboard/LabKeyboardRouter.ts');
+    const { LabActionDispatcher } = await server.ssrLoadModule('/labs/kit/actions/LabActionDispatcher.ts');
     const { LabViewportManager } = await server.ssrLoadModule('/labs/kit/labViewportManager.ts');
     const { dungeonPlayerCameraLabModule } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-first-person-camera/dungeonFirstPersonCamera.labModule.ts');
     const { LabMemoryRegistry } = await server.ssrLoadModule('/labs/kit/shared-memory/LabMemory.ts');
@@ -30,6 +31,7 @@ test('player camera module applies/saves orthographic overhead without changing 
     const { DUNGEON_PLAYER_SPAWN_MEMORY } = await server.ssrLoadModule('/labs/modules/dungeon/player-spawn/playerSpawn.memory.ts');
     const { DUNGEON_SESSION_INFO_MEMORY } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-map-loader/dungeonSession.memory.ts');
     engine = new NullEngine(); scene = new Scene(engine); keyboard = new LabKeyboardRouter(null); labState = new LabState();
+    actions = new LabActionDispatcher(keyboard);
     const camera = new ArcRotateCamera('player', 1, 1, 42, Vector3.Zero(), scene);
     c = createCameraLabController(camera);
     const canvas = document.querySelector('canvas');
@@ -50,7 +52,7 @@ test('player camera module applies/saves orthographic overhead without changing 
     const handlers = new Map();
     viewport = new LabViewportManager(document.body, canvas, c, () => {});
     const overlay = viewport.openHtmlLayer({ id: 'pause', title: 'Pause', mode: 'overlay' });
-    disposeModule = dungeonPlayerCameraLabModule.setup({ engine, scene, canvas, camera, cameraController: c, keyboard, labState,
+    disposeModule = dungeonPlayerCameraLabModule.setup({ engine, scene, canvas, camera, cameraController: c, keyboard, actions, labState,
       viewport,
       memory: memory.scope('dungeon-player-camera'),
       scheduler: { register: ({ run }) => {
@@ -143,7 +145,7 @@ test('player camera module applies/saves orthographic overhead without changing 
     assert.equal(scene.onBeforeRenderObservable.hasObservers(), false);
     assert.equal(document.querySelector('[data-player-camera="projection"]'), null);
   } finally {
-    disposeModule?.(); viewport?.dispose(); c?.dispose(); keyboard?.dispose(); labState?.dispose(); scene?.dispose(); engine?.dispose();
+    disposeModule?.(); viewport?.dispose(); c?.dispose(); actions?.dispose(); keyboard?.dispose(); labState?.dispose(); scene?.dispose(); engine?.dispose();
     await server.close(); dom.window.close();
     for (const [key, value] of previous) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }

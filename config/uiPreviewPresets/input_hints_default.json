@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "input_hints_default",
+  "name": "操作提示 · 默认样式",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#172129",
+    "backgroundBottom": "#101820",
+    "gridSize": 16
+  },
+  "rootIds": ["input-hints"],
+  "nodes": {
+    "input-hints": {
+      "id": "input-hints",
+      "type": "input-hints",
+      "definitionVersion": 1,
+      "name": "操作提示",
+      "parentId": null,
+      "childIds": [],
+      "layout": { "mode": "absolute", "x": 24, "y": 636, "width": 1232, "height": 80, "zIndex": 0 },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#151d25",
+        "stroke": "#526474",
+        "textColor": "#edf3f8",
+        "accent": "#f3cb61",
+        "fontSize": 22,
+        "iconSize": 32
+      },
+      "bindings": {
+        "rows": { "source": "input-hints.rows" },
+        "plain": { "source": "input-hints.plain" },
+        "labelAlignment": { "source": "input-hints.labelAlignment" }
+      }
+    }
+  },
+  "previewContext": {
+    "input-hints.rows": "[{\"id\":\"preview.move\",\"device\":\"keyboard\",\"keys\":[\"KeyW\",\"KeyA\",\"KeyS\",\"KeyD\",\"ArrowUp\",\"ArrowLeft\",\"ArrowDown\",\"ArrowRight\"],\"keyLayout\":\"directional\",\"label\":\"移动\"},{\"id\":\"preview.interact\",\"device\":\"keyboard\",\"keys\":[\"KeyE\"],\"label\":\"交互\"},{\"id\":\"preview.confirm\",\"device\":\"controller\",\"keys\":[\"South\"],\"label\":\"确认\"},{\"id\":\"preview.cancel\",\"device\":\"controller\",\"keys\":[\"East\"],\"label\":\"取消\"}]"
+  }
+}

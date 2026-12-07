@@ -88,6 +88,7 @@ export type UiPropertyField = {
 
 export type UiRenderRuntime = {
   mode: 'edit' | 'preview' | 'runtime';
+  canvasSize?: { width: number; height: number };
   assets: {
     getImage(assetId: string): CanvasImageSource | undefined;
   };

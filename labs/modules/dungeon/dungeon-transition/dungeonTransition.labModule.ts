@@ -1,4 +1,5 @@
 import { DUNGEON_INTERACTION_SERVICE } from '@/core/dungeon-interaction/DungeonInteractionRouter';
+import { dungeonInteractAction } from '../dungeon-interact-trigger/dungeonInteractTrigger.labModule';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
 import { DUNGEON_LIBRARIES_MEMORY } from '../dungeon-libraries/dungeonLibraries.memory';
 import { DUNGEON_TRANSITION_DATA_MEMORY } from './dungeonTransition.memory';
@@ -295,8 +296,7 @@ export const dungeonTransitionLabModule: LabModule = {
       },
     });
     const tryInteraction = () => {
-      const current = playerMemory.current;
-      return !!current && interactions.dispatch({ trigger: 'interact', loadId: current.loadId, position: current.playerPosition, facing: current.playerFacing });
+      context.actions.dispatch(dungeonInteractAction, 'ui', undefined);
     };
     interactButton.addEventListener('click', tryInteraction);
     debugBoxesToggle.input.addEventListener('change', renderDebugBoxes);

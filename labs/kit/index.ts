@@ -10,6 +10,7 @@ export * from './labCommunicationPanel';
 export * from './lab-state';
 export * from './shared-memory';
 export * from './keyboard';
+export * from './actions/LabActionDispatcher';
 export * from './labKit.types';
 export * from './labServiceRegistry';
 export * from './labUi';

@@ -14,6 +14,7 @@ import { viewportLayersLabModule } from '@/labs/modules/shared/viewport-layers';
 import { messageBarLabModule } from '@/labs/modules/shared/message-bar/messageBar.labModule';
 import { uiRuntimeLabModule } from '@/labs/modules/shared/ui-runtime/uiRuntime.labModule';
 import { dungeonConfigLabModule } from './dungeon-config';
+import { dungeonMinimapLabModule } from './dungeon-minimap/dungeonMinimap.labModule';
 import { dungeonAgentLabModule } from './dungeon-agent';
 import { dungeonFirstPersonCameraLabModule } from './dungeon-first-person-camera';
 import { dungeonPlayerCameraLabModule } from './dungeon-player-camera';
@@ -48,6 +49,7 @@ const dungeonModules: LabModuleCatalog = {
   [dungeonLibrariesLabModule.id]: dungeonLibrariesLabModule,
   [dungeonMapLoaderLabModule.id]: dungeonMapLoaderLabModule,
   [dungeonConfigLabModule.id]: dungeonConfigLabModule,
+  [dungeonMinimapLabModule.id]: dungeonMinimapLabModule,
   [dungeonAgentLabModule.id]: dungeonAgentLabModule,
   [dungeonFirstPersonCameraLabModule.id]: dungeonFirstPersonCameraLabModule,
   [dungeonPlayerCameraLabModule.id]: dungeonPlayerCameraLabModule,

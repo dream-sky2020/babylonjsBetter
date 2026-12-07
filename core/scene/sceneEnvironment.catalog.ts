@@ -32,7 +32,7 @@ export function editSceneEnvironmentDeclaration(raw: SceneEnvironmentDeclaration
 export function prepareSceneEnvironmentDeclaration(raw: SceneEnvironmentDeclarations, key: string, edited: SceneEnvironmentPreset, current = parseSceneEnvironmentPresetLibrary(raw)): { declarations: SceneEnvironmentDeclarations; library: SceneEnvironmentPresetLibrary } {
   const previous = current[key];
   const next = { ...raw[key] };
-  for (const field of ['name', 'clearColor', 'objects', 'models', 'lights', 'transformNodes', 'renderWarmup'] as const) {
+  for (const field of ['name', 'clearColor', 'objects', 'models', 'lights', 'transformNodes', 'renderWarmup', 'previewCamera'] as const) {
     if (JSON.stringify(previous[field]) !== JSON.stringify(edited[field])) next[field] = edited[field];
   }
   if (JSON.stringify(previous.lights) !== JSON.stringify(edited.lights)) delete next.lightShadowOverrides;

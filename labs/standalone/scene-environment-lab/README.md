@@ -1,8 +1,24 @@
 # Scene Environment Lab
 
+预设列表开头有七个敞顶的正交俯视场景。选择预设后点击「应用 / 重载当前草稿」，也可用 `index.html?preset=预设ID` 直接打开。
+
+| 场景 | 预设 ID |
+| --- | --- |
+| 停电公厕 | `topdown-horror-restroom` |
+| 深夜豪宅 | `topdown-horror-mansion` |
+| 深夜林地 | `topdown-horror-wilderness` |
+| 夜间社区篮球场 | `topdown-night-basketball` |
+| 空荡的泳池 | `topdown-empty-swimming-pool` |
+| 夜晚小区楼顶 | `topdown-night-residential-rooftop` |
+| 下班后的工作间 | `topdown-after-hours-workroom` |
+
+可选的 `previewCamera` 字段保存预览构图。其 `target` 用世界坐标，`yaw` 用弧度，`pitch` 用角度，`orthographicSize` 是垂直可见范围的一半。切入预设时应用初始构图，滚轮仍可缩放。点「重置视角」可以回到原构图。
+
 面板停靠树、标题拖拽、投放预览、分隔条与显隐/折叠壳现与地图编辑器共用 `core/ui/editor-kit/DockWorkspace.tsx` 和 `dockLayout.ts`。本页继续管理 objects/materials/textures 内容、原 workspace:v2 偏好、默认位置和工作区宽度；已有布局无需迁移。
 
 Valsekamerplant 展示共有 7 个预设：灌木、办公、中世纪、围栏套件、城市道路、盆栽，以及合并城市围墙、交通路障、城市卫生和城市设施的城市场景。原 1239 件总览已移除；完整清单见 `docs/valsekamerplant-scene-presets.md`。
+
+使用 WebGL 2 时，选中单个 GLB，在 Inspector 的「着色预览」中选择「像素画」。像素大小控制轮廓的方格尺寸，颗粒强度控制表面的明暗点阵；设为 0 可对比相同分辨率下的平滑色块。可分别调整明暗档数和原贴图强度。此设置属于当前实例的临时预览。
 
 选中单个模型后，可在 Inspector 的「着色预览」选择原材质、卡通、原材质加细描边、卡通加细描边或黑白漫画加细描边。卡通将场景光照的漫反射分成两档，黑白漫画再转成灰阶，两种模式都保留原贴图和透明裁切。开启细描边可按模型设置线宽、颜色及硬笔、毛笔、干墨、淡墨。线宽按屏幕像素计算，默认 1 像素，滑块可调 1–4 像素。毛笔沿剪影按压力变化，可独立调节最小、基准和最大线宽。基准为 2 像素时默认范围为 1–4 像素。开启「平滑描边」可柔化轮廓外缘，默认关闭。墨纹及毛笔粗细的变化随模型移动，线条在剪影外侧绘制并考虑场景深度。编辑贴图时会保留效果，场景重建或页面刷新后模型恢复原材质。预览不参与预设保存、导出和撤销历史。
 

@@ -25,6 +25,8 @@ import {
   labKeyboardConsumerSettingsChangedEvent,
   labKeyboardGlobalEnabledChangedEvent,
 } from './keyboard';
+import { LabActionDispatcher } from './actions/LabActionDispatcher';
+import { createLabActionPanel } from './actions/labActionPanel';
 import { createLabCameraSystem } from './camera';
 import { LabPerformance, profileSystemTask } from './performance/LabPerformance';
 import { createLabPerformancePanel } from './performance/labPerformancePanel';
@@ -259,6 +261,8 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   const labStatePanel = createLabStatePanel(ui, labState);
   let disposeSaveDirectory = () => {};
   const disposeKeyboardPanel = createLabKeyboardDebugPanel(ui, keyboard);
+  const actions = new LabActionDispatcher(keyboard);
+  const disposeActionPanel = createLabActionPanel(ui, actions);
   const cameraSystem = createLabCameraSystem(stage, ui, camera, keyboard, options.initialCamera, options.cameraPresets);
   let objectEditor: LabObjectEditor | undefined;
   let viewportInputEnabled = true, editingInput = false;
@@ -299,6 +303,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
     canvas,
     viewport,
     keyboard,
+    actions,
     communication: hostCommunication,
     communicationJournal: communication.journal,
     services: services.scope('lab:host', allModuleIds),
@@ -461,6 +466,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
     const cleanupErrors = disposeModules();
     labStatePanel.dispose();
     disposeKeyboardPanel();
+    disposeActionPanel(); actions.dispose();
     disposeMemoryPanel();
     disposeServiceDiagnostics();
     disposeCommunicationPanel();
@@ -510,6 +516,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
       performanceStats.stop(); finalPerformance = performanceStats.inspect();
       labStatePanel.dispose();
       disposeKeyboardPanel();
+      disposeActionPanel(); actions.dispose();
       disposeMemoryPanel();
       disposeServiceDiagnostics();
       disposeCommunicationPanel();

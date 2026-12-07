@@ -1,4 +1,5 @@
 import type { LabModule } from '@/labs/kit/labKit.types';
+import { defineLabAction, type LabActionOutcome } from '@/labs/kit/actions/LabActionDispatcher';
 import { loadDialogueEditorDocumentLibrary } from '@/core/dialogue-map/dialogueMapPresetRepository';
 import type { DialogueEditorDocumentLibrary } from '@/core/dialogue-map/dialogueMap.types';
 import { compileDialogueEditorDocument } from '@/core/dialogue-map/dialogueCompiler';
@@ -12,6 +13,12 @@ import { createDialogueManager } from './dialogue.runtime';
 import { mountDialoguePanel } from './dialogue.panel';
 import { runDialogueEffect, validateDialogueEffect } from './dialogue.effects';
 import { dialogueQuestAcceptedEvent } from './dialogue.protocol';
+
+const advanceAction = defineLabAction('dialogue.advance', '继续对话');
+const chooseAction = defineLabAction<string>('dialogue.choose', '选择对话选项');
+const cancelAction = defineLabAction('dialogue.cancel', '取消对话');
+const feedback = (handled: boolean, reason: string): LabActionOutcome =>
+  handled ? { status: 'handled' } : { status: 'ignored', reason };
 
 export const dialogueLabModule: LabModule = {
   id: 'dialogue', dependencies: ['ui-runtime'],
@@ -37,30 +44,45 @@ export const dialogueLabModule: LabModule = {
           if (issues.length) throw new Error(`对话 UI 预设 ${presetKey} 不兼容：${issues.join('；')}。`);
         },
       }),
+      onUiAction: command => { context.actions.dispatch(command === 'next' ? advanceAction : cancelAction, 'ui', undefined); },
+      onUiChoice: choiceId => { context.actions.dispatch(chooseAction, 'ui', choiceId); },
       acquireInput() {
         keyboard.setEnabled(true);
-        const lock = context.keyboard.acquireLock({ ownerId: 'dialogue', label: '对话播放', allowConsumers: ['dialogue-controls'] });
+        const lock = context.keyboard.acquireLock({ ownerId: 'dialogue', label: '对话播放', allowConsumers: ['dialogue-controls'],
+          allowActions: [advanceAction.id, chooseAction.id, cancelAction.id] });
         return () => { lock.release(); keyboard.setEnabled(false); };
       },
     });
+    const actionRegistrations = [
+      context.actions.register(advanceAction, 'dialogue', () => feedback(manager.next(), '当前对话无法继续')),
+      context.actions.register(chooseAction, 'dialogue', choiceId => feedback(manager.choose(choiceId), '当前对话没有该选项')),
+      context.actions.register(cancelAction, 'dialogue', () => feedback(manager.cancel(), '当前没有进行中的对话')),
+    ];
     const keyboard = context.keyboard.register({ id: 'dialogue-controls', label: '对话继续与选择',
       keys: ['Enter', 'Space', 'Escape', ...Array.from({ length: 9 }, (_, i) => `Digit${i + 1}`)],
+      actionHints: [
+        { actionId: advanceAction.id, label: '继续', keys: () => manager.inspect().playback?.canAdvance ? ['Enter', 'Space'] : [] },
+        { actionId: chooseAction.id, label: '选择', keys: () =>
+          (manager.inspect().playback?.choices ?? []).slice(0, 9).map((_, index) => `Digit${index + 1}`) },
+        { actionId: cancelAction.id, label: '结束对话', keys: () => ['Escape'] },
+      ],
       enabled: false, priority: 1000, intercept: true, preventDefault: true,
       onKeyDown(event) {
         if (event.repeat) return 'handled';
-        if (event.code === 'Escape') manager.cancel();
-        else if (event.code === 'Enter' || event.code === 'Space') manager.next();
+        if (event.code === 'Escape') context.actions.dispatch(cancelAction, 'keyboard', undefined);
+        else if (event.code === 'Enter' || event.code === 'Space') context.actions.dispatch(advanceAction, 'keyboard', undefined);
         else {
           const choice = manager.inspect().playback?.choices[Number(event.code.slice(5)) - 1];
-          if (choice) manager.choose(choice.id);
+          if (choice) context.actions.dispatch(chooseAction, 'keyboard', choice.id);
         }
         return 'handled';
       },
     });
     const cancelWait = context.keyboard.register({
       id: 'dialogue-cancel-wait', label: '取消等待中的对话', keys: ['Escape'], enabled: false,
+      actionHints: [{ actionId: cancelAction.id, label: '结束对话' }],
       priority: 1000, intercept: true, preventDefault: true,
-      onKeyDown(event) { if (!event.repeat) manager.cancel(); return 'handled'; },
+      onKeyDown(event) { if (!event.repeat) context.actions.dispatch(cancelAction, 'keyboard', undefined); return 'handled'; },
     });
     const offWaiting = manager.subscribe(() => cancelWait.setEnabled(manager.inspect().waiting));
     const offCheckpoint = context.labState.registerCheckpointGuard(() => manager.inspect().busy
@@ -69,7 +91,7 @@ export const dialogueLabModule: LabModule = {
     const panel = mountDialoguePanel(context.ui, manager, config, patch => {
       if (context.config) context.config.update('dialogue', patch);
       else Object.assign(config, patch);
-    });
+    }, () => { context.actions.dispatch(cancelAction, 'ui', undefined); });
     return {
       async start() {
         const [sources, interfaces] = await Promise.all([loadLibrary(), loadDialoguePreviewPresetLibrary()]);
@@ -77,7 +99,11 @@ export const dialogueLabModule: LabModule = {
           entries: [...source.graph.nodes.values()].map(node => ({ id: node.id, name: node.title })) })), (preset, entry) =>
           getDialogueUiOptions(interfaces, !!sources[preset] && dialogueEntryHasChoices(sources[preset], entry)));
       },
-      dispose() { panel.dispose(); offWaiting(); offCheckpoint(); manager.dispose(); cancelWait.dispose(); keyboard.dispose(); context.services.delete(LAB_DIALOGUE); library = undefined; },
+      dispose() {
+        panel.dispose(); offWaiting(); offCheckpoint(); manager.dispose(); cancelWait.dispose(); keyboard.dispose();
+        actionRegistrations.forEach(unregister => unregister());
+        context.services.delete(LAB_DIALOGUE); library = undefined;
+      },
     };
   },
 };

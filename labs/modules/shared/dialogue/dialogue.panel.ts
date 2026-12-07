@@ -7,7 +7,7 @@ export type DialogueCatalogEntry = { key: string; name: string; entries: { id: s
 type UiOptionsProvider = (preset: string, entry: string) => ReturnType<typeof getDialogueUiOptions>;
 /** Authoring/testing only. Removing this adapter does not remove the dialogue service. */
 export function mountDialoguePanel(ui: LabUi, manager: DialogueManager, config: DialogueConfig,
-  updateConfig: (patch: Partial<DialogueConfig>) => void) {
+  updateConfig: (patch: Partial<DialogueConfig>) => void, cancelInput: () => void) {
   const panel = ui.addPanel('dialogue', '对话管理');
   const preset = document.createElement('select'), entry = document.createElement('select'), uiPreset = document.createElement('select');
   uiPreset.add(new Option(config['ui-preset'], config['ui-preset']));
@@ -52,7 +52,7 @@ export function mountDialoguePanel(ui: LabUi, manager: DialogueManager, config: 
     uiPreset.disabled = !options.some(option => !option.issues.length);
   };
   start.addEventListener('click', () => { void manager.start().catch(() => {}); });
-  cancel.addEventListener('click', () => manager.cancel());
+  cancel.addEventListener('click', cancelInput);
   preset.addEventListener('change', () => {
     updateConfig({ preset: preset.value });
     const selected = catalog.find(item => item.key === preset.value);

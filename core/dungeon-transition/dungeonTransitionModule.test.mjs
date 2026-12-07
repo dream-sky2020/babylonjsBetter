@@ -17,9 +17,12 @@ test('map modules preserve step precedence, input locks, and loaded visual state
   for (const key of ['window', 'document', 'HTMLElement', 'HTMLInputElement', 'HTMLSelectElement', 'Option', 'location', 'localStorage']) {
     previous.set(key, globalThis[key]); globalThis[key] = dom.window[key];
   }
-  let engine, scene, cleanup, cleanupInteraction, cleanupExecutor, cleanupActive, cleanupSpatial, steps;
+  let engine, scene, cleanup, cleanupInteraction, cleanupExecutor, cleanupActive, cleanupSpatial, steps, keyboard, actions;
   try {
     const { LabUi } = await server.ssrLoadModule('/labs/kit/labUi.ts');
+    const { LabKeyboardRouter } = await server.ssrLoadModule('/labs/kit/keyboard/LabKeyboardRouter.ts');
+    const { LabActionDispatcher } = await server.ssrLoadModule('/labs/kit/actions/LabActionDispatcher.ts');
+    keyboard = new LabKeyboardRouter(null); actions = new LabActionDispatcher(keyboard);
     const { LabMemoryRegistry } = await server.ssrLoadModule('/labs/kit/shared-memory/LabMemory.ts');
     const { dungeonTransitionLabModule } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-transition/dungeonTransition.labModule.ts');
     const { dungeonInteractionLabModule } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-interaction/dungeonInteraction.labModule.ts');
@@ -73,9 +76,13 @@ test('map modules preserve step precedence, input locks, and loaded visual state
     const baseContext = { scene, services, scheduler: { isPaused: false, register() { return () => {}; } },
       viewport: { openHtmlLayer() { const content = document.createElement('div'); return { content, show() {}, hide() {}, dispose() { content.remove(); } }; } },
       ui: new LabUi(document.querySelector('aside'), document.getElementById('status')),
+      actions,
       keyboard: {
         register() { registered++; return { setEnabled() {}, setKeys() {}, dispose() { registered--; } }; },
-        acquireLock() { locks++; return { release() { locks--; } }; },
+        acquireLock(options) {
+          const lock = keyboard.acquireLock(options); locks++;
+          return { release() { locks--; lock.release(); } };
+        },
       },
       communication: {
         on(event, fn) { let set = handlers.get(event); if (!set) handlers.set(event, set = new Set()); set.add(fn); return () => { set.delete(fn); if (!set.size) handlers.delete(event); }; },
@@ -103,6 +110,8 @@ test('map modules preserve step precedence, input locks, and loaded visual state
     load('source');
     // Use the named interaction button, independent of Lab panel controls.
     [...document.querySelectorAll('button')].find(button => button.textContent === '触发当前位置 / 前方交互出口').click();
+    assert.equal(actions.records.at(-1)?.actionId, 'dungeon.interact');
+    assert.equal(actions.records.at(-1)?.status, 'handled');
     await new Promise(resolve => setImmediate(resolve)); assert.equal(switches, 2); assert.equal(locks, 0);
     load('source');
     assert.equal(blocked.tryHandle({ direction: 'north', from: { tileX: 0, tileY: 0 }, blockedReason: 'map-boundary' }), true);
@@ -148,7 +157,7 @@ test('map modules preserve step precedence, input locks, and loaded visual state
       activeLoadId: () => visualLoadId,
       register(prepare) { prepareVisuals = prepare; return () => { prepareVisuals = undefined; }; },
     });
-    const disposeVisualLoader = dungeonEntityVisualLoaderLabModule.setup(baseContext);
+    const disposeVisualLoader = dungeonEntityVisualLoaderLabModule.setup({ ...baseContext, memory: memory.scope('dungeon-entity-visual-loader') });
     const disposeVisualControl = dungeonVisualObjectControlLabModule.setup(baseContext);
     try {
       const visualMap = structuredClone(doc);
@@ -189,7 +198,8 @@ test('map modules preserve step precedence, input locks, and loaded visual state
       disposeVisualLoader();
     }
   } finally {
-    cleanup?.(); cleanupSpatial?.(); cleanupActive?.(); cleanupInteraction?.(); cleanupExecutor?.(); steps?.dispose(); scene?.dispose(); engine?.dispose(); await server.close(); dom.window.close();
+    cleanup?.(); cleanupSpatial?.(); cleanupActive?.(); cleanupInteraction?.(); cleanupExecutor?.(); actions?.dispose(); keyboard?.dispose();
+    steps?.dispose(); scene?.dispose(); engine?.dispose(); await server.close(); dom.window.close();
     for (const [key, value] of previous) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }
 });

@@ -88,6 +88,7 @@ test('失焦、页面隐藏及全局停用通知消费者清理长按状态，�
   assert.equal(resets, 2);
   router.setGlobalEnabled(false);
   assert.equal(resets, 3);
+  assert.equal(router.getOwner('KeyW'), null);
   router.dispose();
   target.dispatchEvent(new Event('blur'));
   document.dispatchEvent(new Event('visibilitychange'));

@@ -12,6 +12,7 @@ import type { LabSystemManifest } from './systemManifest';
 import type { LabPerformance } from './performance/LabPerformance';
 import type { LabViewportManager } from './labViewportManager';
 import type { LabKeyboardRouter } from './keyboard';
+import type { LabActionDispatcher } from './actions/LabActionDispatcher';
 import type { CameraLabController, CameraLabControllerState, CameraViewPreset } from '@/core/camera/cameraLabController.ts';
 import type { LabObjectScope } from './objects/LabObjects';
 import type { LabConfig, LabConfigDocument } from './config/LabConfig';
@@ -37,6 +38,7 @@ export type LabContext = {
   viewport: LabViewportManager;
   /** Host 必备的同步键盘输入仲裁器。 */
   keyboard: LabKeyboardRouter;
+  actions: LabActionDispatcher;
   /** 类型化的请求/事件通信端点；每个模块获得独立作用域并由 Host 自动清理。 */
   communication: LabCommunicationScope;
   /** 当前 Lab 必备的只读通信日志仓库。 */

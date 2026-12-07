@@ -18,6 +18,7 @@ import {
   type DungeonPlayerTurnTimingMode,
 } from '@/core/dungeon-player-movement';
 import type { DungeonMovementDirection, DungeonMovementDirectionMode } from '@/core/dungeon-movement';
+import type { DungeonMapDirection } from '@/core/map';
 import { isDungeonDiagonalDirection } from '@/core/dungeon-movement/dungeonMovement.direction';
 import { resolveDungeonMapTileWorldLayout } from '@/core/scene/dungeonMapSceneLayout';
 import {
@@ -26,6 +27,8 @@ import {
   createLabStatus,
   createLabSwitch,
   controlSetting,
+  defineLabAction,
+  type LabActionOutcome,
   type SettingDefinition,
   type SettingValue,
   type LabModule,
@@ -48,6 +51,16 @@ import {
 
 type MovementView = { loadId: number; player: DungeonPlayerStateData; grid: DungeonGridData };
 const BLOCKED_DIAGONAL_CHORD_WINDOW_MS = 65;
+type MoveInput =
+  | { phase: 'step'; direction: DungeonMovementDirection }
+  | { phase: 'press'; direction: DungeonMapDirection; bindingId: string }
+  | { phase: 'release'; bindingId: string };
+const moveAction = defineLabAction<MoveInput>('dungeon.move', '玩家移动');
+const relativeMoveAction = defineLabAction<DungeonPlayerRelativeMovement>('dungeon.moveRelative', '玩家相对移动');
+const turnAction = defineLabAction<DungeonPlayerTurn>('dungeon.turn', '玩家转向');
+const teleportAction = defineLabAction<{ tileX: number; tileY: number }>('dungeon.debug.teleport', '瞬移到指定格');
+const handled: LabActionOutcome = { status: 'handled' };
+const unavailable: LabActionOutcome = { status: 'ignored', reason: '玩家移动当前不可用' };
 
 const describeInteractionFailure = (result: import('@/core/dungeon-player-movement').DungeonPlayerMovementResult): string | null => {
   const failure = result.interactionFailure;
@@ -493,14 +506,14 @@ export const playerMovementLabModule: LabModule = {
     };
 
     const turnPlayer = (turn: DungeonPlayerTurn) => {
-      if (!current || !playerSystem || assembly.isPaused || context.scheduler.isPaused) return;
-      const result = playerSystem!.turn(turn, {
+      if (!current || !playerSystem || assembly.isPaused || context.scheduler.isPaused) return false;
+      const result = playerSystem.turn(turn, {
         ...readTimingOptions(),
         teleport: parameters['teleport'],
       });
       if (!result.started) {
         status.textContent = '玩家仍在上一次移动或转向过程中。';
-        return;
+        return false;
       }
       syncMarker();
       if (result.completed) refreshRuntimeJson();
@@ -510,14 +523,14 @@ export const playerMovementLabModule: LabModule = {
       if (result.completed) {
         void context.communication.request(dungeonRuntimeCommitRequest, { reason: 'player-turn-completed' });
       }
+      return true;
     };
 
     const moveRelative = (movement: DungeonPlayerRelativeMovement) => {
-      if (assembly.isPaused || context.scheduler.isPaused) return;
-      if (!current) return;
+      if (!current || !playerSystem || assembly.isPaused || context.scheduler.isPaused) return false;
       const event = current;
       const facingBeforeMove = event.player.playerFacing;
-      const result = playerSystem!.moveRelative(movement, {
+      const result = playerSystem.moveRelative(movement, {
         onBlockedAttempt: interceptBlockedAttempt,
         onMovementAttemptResolved: blockedAttemptService.publish,
         restrictToMapBounds: parameters['bounds'],
@@ -528,7 +541,7 @@ export const playerMovementLabModule: LabModule = {
         teleport: parameters['teleport'],
         resolveWorldPosition: resolveWorldPosition(event),
       });
-      if (result.handled) { status.textContent = `${movement} 的受阻移动已由其他模块接管。`; return; }
+      if (result.handled) { status.textContent = `${movement} 的受阻移动已由其他模块接管。`; return true; }
       if (!result.started) {
         blockedInteractionStatus = describeInteractionFailure(result);
         status.textContent = blockedInteractionStatus ?? (result.blockedReason === 'movement-obstacle'
@@ -536,7 +549,7 @@ export const playerMovementLabModule: LabModule = {
           : result.blockedReason === 'movement-in-progress'
             ? '玩家仍在上一次移动或转向过程中。'
             : `相对移动被地图边界阻挡：目标格 (${result.to.tileX}, ${result.to.tileY})。`);
-        return;
+        return true;
       }
       syncMarker();
       if (result.completed) refreshRuntimeJson();
@@ -556,49 +569,76 @@ export const playerMovementLabModule: LabModule = {
           reason: 'player-relative-movement-completed',
         });
       }
+      return true;
     };
 
-    const teleportToPosition = () => {
-      if (assembly.isPaused || context.scheduler.isPaused) return;
-      if (!current) {
+    const teleportToPosition = ({ tileX, tileY }: { tileX: number; tileY: number }) => {
+      if (assembly.isPaused || context.scheduler.isPaused) return false;
+      if (!current || !playerSystem) {
         status.textContent = '尚未创建 DungeonRuntime，无法瞬移。';
-        return;
+        return false;
       }
-      const tileX = Number(teleportXInput.value);
-      const tileY = Number(teleportYInput.value);
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY)) {
         status.textContent = '目标位置必须使用整数格坐标。';
-        return;
+        return false;
       }
       const event = current;
       try {
-        playerSystem!.teleport({ tileX, tileY }, resolveWorldPosition(event)({ tileX, tileY }));
+        playerSystem.teleport({ tileX, tileY }, resolveWorldPosition(event)({ tileX, tileY }));
       } catch (error) {
         status.textContent = error instanceof Error ? error.message : '目标位置无效。';
-        return;
+        return false;
       }
       syncMarker();
       refreshRuntimeJson();
       status.textContent = `玩家已瞬移到 (${tileX}, ${tileY})，保持朝向 ${event.player.playerFacing}。`;
       void context.communication.request(dungeonRuntimeCommitRequest, { reason: 'player-position-teleported' });
+      return true;
     };
 
+    const actionRegistrations = [
+      context.actions.register(moveAction, 'player-movement', input => {
+        if (input.phase === 'step') return move(input.direction) ? handled : unavailable;
+        if (input.phase === 'release') {
+          directionalInput.keyUp(input.bindingId);
+          if (!directionalInput.hasHeldDirection) continuousHoldMovementDurationSeconds = null;
+          return handled;
+        }
+        const now = performance.now();
+        directionalInput.keyDown(input.bindingId, input.direction, now, false);
+        if (!current?.player.playerMovement && directionMode() === 'eight-way') {
+          // 起步等到下一帧合成方向；有实体阻挡的单轴起步可以短暂等待斜向输入。
+          eightWayInitialMoveDeadline ??= now + BLOCKED_DIAGONAL_CHORD_WINDOW_MS;
+        } else if (!current?.player.playerMovement) {
+          const nextDirection = directionalInput.consume(now, 0, directionMode());
+          if (nextDirection) move(nextDirection);
+        }
+        return handled;
+      }),
+      context.actions.register(relativeMoveAction, 'player-movement', movement => moveRelative(movement) ? handled : unavailable),
+      context.actions.register(turnAction, 'player-movement', turn => turnPlayer(turn) ? handled : unavailable),
+      context.actions.register(teleportAction, 'player-movement', position => teleportToPosition(position) ? handled : unavailable),
+    ];
     controls.querySelectorAll<HTMLButtonElement>('[data-move]').forEach((button) => {
-      button.addEventListener('click', () => move(button.dataset.move as DungeonMovementDirection));
+      button.addEventListener('click', () => context.actions.dispatch(moveAction, 'ui',
+        { phase: 'step', direction: button.dataset.move as DungeonMovementDirection }));
     });
     turnControls.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((button) => {
-      button.addEventListener('click', () => turnPlayer(button.dataset.turn as DungeonPlayerTurn));
+      button.addEventListener('click', () => context.actions.dispatch(turnAction, 'ui', button.dataset.turn as DungeonPlayerTurn));
     });
     relativeControls.querySelectorAll<HTMLButtonElement>('[data-relative-move]').forEach((button) => {
-      button.addEventListener('click', () => moveRelative(button.dataset.relativeMove as DungeonPlayerRelativeMovement));
+      button.addEventListener('click', () => context.actions.dispatch(relativeMoveAction, 'ui', button.dataset.relativeMove as DungeonPlayerRelativeMovement));
     });
-    teleportPositionButton.addEventListener('click', teleportToPosition);
+    teleportPositionButton.addEventListener('click', () => context.actions.dispatch(teleportAction, 'ui', {
+      tileX: Number(teleportXInput.value), tileY: Number(teleportYInput.value),
+    }));
     const keyDirections = DUNGEON_PLAYER_ABSOLUTE_KEY_DIRECTIONS;
     let previouslyOwnedCodes: ReadonlySet<string> = new Set();
     const keyboardRegistration = context.keyboard.register({
       id: 'player-movement',
       label: 'Dungeon 玩家移动',
       keys: Object.keys(keyDirections),
+      actionHints: [{ actionId: moveAction.id, label: '移动', keyLayout: 'directional' }],
       enabled: parameters['keyboard-enabled'],
       priority: parameters['keyboard-priority'],
       intercept: parameters['keyboard-intercept'],
@@ -606,23 +646,12 @@ export const playerMovementLabModule: LabModule = {
       onKeyDown: (event) => {
         const direction = keyDirections[event.code];
         if (!direction) return 'ignored';
-        const now = performance.now();
-        directionalInput.keyDown(event.code, direction, now, event.repeat);
-        if (!event.repeat) {
-          if (!current?.player.playerMovement && directionMode() === 'eight-way') {
-            // 起步等到下一帧合成方向；会碰到实体的单轴起步可以多等一小段时间。
-            eightWayInitialMoveDeadline ??= now + BLOCKED_DIAGONAL_CHORD_WINDOW_MS;
-          } else if (!current?.player.playerMovement) {
-            const nextDirection = directionalInput.consume(now, 0, directionMode());
-            if (nextDirection) move(nextDirection);
-          }
-        }
+        if (!event.repeat) context.actions.dispatch(moveAction, 'keyboard', { phase: 'press', bindingId: event.code, direction });
         return 'handled';
       },
       onKeyUp: (event) => {
         if (!keyDirections[event.code]) return 'ignored';
-        directionalInput.keyUp(event.code);
-        if (!directionalInput.hasHeldDirection) continuousHoldMovementDurationSeconds = null;
+        context.actions.dispatch(moveAction, 'keyboard', { phase: 'release', bindingId: event.code });
         return 'handled';
       },
       onOwnershipChanged: (ownedCodes) => {
@@ -853,6 +882,7 @@ export const playerMovementLabModule: LabModule = {
       offMovementChanges();
       offGroupStep();
       keyboardRegistration.dispose();
+      actionRegistrations.forEach(unregister => unregister());
       offKeyboardChanged();
       panelVisibilityObserver.disconnect();
       debugMarkerToggle.input.removeEventListener('change', renderDebugMarker);

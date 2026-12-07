@@ -100,12 +100,21 @@ export type SceneEnvironmentLight =
       shadow?: SceneEnvironmentLightShadow;
     });
 
+export type SceneEnvironmentPreviewCamera = {
+  target: SceneEnvironmentVector3;
+  yaw: number;
+  pitch: number;
+  orthographicSize: number;
+};
+
 export type SceneEnvironmentPreset = {
   /** Missing means disabled. Applied once after final scene settings, before releasing loading gates. */
   renderWarmup?: { enabled: boolean };
   presetKey: string;
   name: string;
   clearColor: string;
+  /** Initial orthographic view for the scene editor. Gameplay cameras are independent. */
+  previewCamera?: SceneEnvironmentPreviewCamera;
   lights: readonly SceneEnvironmentLight[];
   objects: readonly SceneEnvironmentObject[];
   models: readonly SceneEnvironmentModel[];

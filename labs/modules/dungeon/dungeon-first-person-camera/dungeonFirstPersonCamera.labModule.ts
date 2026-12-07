@@ -13,6 +13,7 @@ import {
   createLabStatus,
   createLabSwitch,
   controlSetting,
+  defineLabAction,
   type LabModule,
 } from '@/labs/kit';
 import { dungeonMapChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
@@ -26,6 +27,7 @@ import {
 } from '../dungeon-player-camera/dungeonPlayerCamera.references';
 
 const degToRad = (value: number): number => value * Math.PI / 180;
+const viewAction = defineLabAction<DungeonPlayerCameraMode | undefined>('dungeon.camera.view', '切换玩家视角');
 const radToDeg = (value: number): number => value * 180 / Math.PI;
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 const DEFAULT_OVERHEAD_DISTANCE = 240;
@@ -393,6 +395,12 @@ export const dungeonPlayerCameraLabModule: LabModule = {
     const togglePlayerCameraMode = (reason: 'ui' | 'keyboard' | 'service'): void => {
       setPlayerCameraMode(activeMode === 'first-person' ? 'overhead' : 'first-person', reason);
     };
+    const unregisterViewAction = context.actions.register(viewAction, 'dungeon-player-camera', (mode, source) => {
+      if (context.viewport.isBabylonInputPaused) return { status: 'ignored', reason: '当前覆盖层暂停了相机输入' };
+      if (mode) setPlayerCameraMode(mode, source);
+      else togglePlayerCameraMode(source);
+      return { status: 'handled' };
+    });
 
     const cameraService: DungeonPlayerCameraService = {
       get mode() { return activeMode; },
@@ -516,9 +524,10 @@ export const dungeonPlayerCameraLabModule: LabModule = {
       refreshDebug(true);
     });
     modeSelect.addEventListener('change', () => {
-      setPlayerCameraMode(modeSelect.value as DungeonPlayerCameraMode, 'ui');
+      context.actions.dispatch(viewAction, 'ui', modeSelect.value as DungeonPlayerCameraMode);
+      modeSelect.value = activeMode;
     });
-    switchModeButton.addEventListener('click', () => togglePlayerCameraMode('ui'));
+    switchModeButton.addEventListener('click', () => context.actions.dispatch(viewAction, 'ui', undefined));
     freeLookToggle.input.addEventListener('change', () => {
       if (!freeLookToggle.input.checked) {
         if (dragPointerId !== null) finishDragging(dragPointerId);
@@ -563,6 +572,7 @@ export const dungeonPlayerCameraLabModule: LabModule = {
       id: 'dungeon-player-camera',
       label: 'Dungeon 玩家相机切换',
       keys: ['KeyV'],
+      actionHints: [{ actionId: viewAction.id, label: '切换视角', keys: () => context.viewport.isBabylonInputPaused ? [] : ['KeyV'] }],
       enabled: keyboardToggle.input.checked,
       priority: Number(keyboardPriorityInput.value),
       intercept: keyboardInterceptToggle.input.checked,
@@ -571,7 +581,6 @@ export const dungeonPlayerCameraLabModule: LabModule = {
       // 真正的文本编辑控件仍保留 V 给用户输入。
       allowWhenEditing: true,
       onKeyDown: (event) => {
-        if (context.viewport.isBabylonInputPaused) return 'ignored';
         const target = event.nativeEvent?.target;
         if (target instanceof HTMLTextAreaElement
           || (target instanceof HTMLElement && target.isContentEditable)
@@ -579,8 +588,9 @@ export const dungeonPlayerCameraLabModule: LabModule = {
             && !['number', 'range', 'checkbox', 'radio', 'button', 'submit', 'reset'].includes(target.type))) {
           return 'ignored';
         }
-        if (!event.repeat) togglePlayerCameraMode('keyboard');
-        return 'handled';
+        if (event.repeat) return context.viewport.isBabylonInputPaused ? 'ignored' : 'handled';
+        return context.actions.dispatch(viewAction, 'keyboard', undefined).status !== 'ignored'
+          ? 'handled' : 'ignored';
       },
       onOwnershipChanged: (ownedCodes) => {
         keyboardOwnershipStatus.textContent = ownedCodes.has('KeyV')
@@ -714,6 +724,7 @@ export const dungeonPlayerCameraLabModule: LabModule = {
       deadZoneRegistration.unregister();
       deadZoneMarker?.dispose();
       keyboardRegistration.dispose();
+      unregisterViewAction();
       offKeyboardChanged();
       stopFrameTask();
       context.canvas.removeEventListener('pointerdown', onPointerDown);

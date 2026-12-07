@@ -19,9 +19,9 @@ export type DialogueMapContext = {
 export type DialogueStartOptions = { presetKey?: string; entryNodeId?: string; uiPresetKey?: string; inputs?: DialogueInputs; map?: DialogueMapContext };
 export type DialogueManager = {
   start(options?: DialogueStartOptions): Promise<void>;
-  next(): void;
-  choose(id: string): void;
-  cancel(): void;
+  next(): boolean;
+  choose(id: string): boolean;
+  cancel(): boolean;
   inspect(): DialogueManagerState;
   subscribe(listener: () => void): () => void;
 };

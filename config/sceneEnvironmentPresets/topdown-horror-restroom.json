@@ -1,0 +1,72 @@
+{
+  "presetKey": "topdown-horror-restroom",
+  "name": "恐怖场景 · 停电公厕",
+  "clearColor": "#10171e",
+  "previewCamera": {
+    "target": [
+      0,
+      0.35,
+      -0.7
+    ],
+    "yaw": 2.68,
+    "pitch": 62,
+    "orthographicSize": 9.9
+  },
+  "lights": [
+    {"id":"ambient","name":"环境补光","color":"#9aaebb","intensity":0.36,"light":{"primitive":"hemispheric","direction":[0.1,1,0.15],"groundColor":"#323e51"}},
+    {"id":"key","name":"门外的冷光","color":"#93c9cf","intensity":0.58,"light":{"primitive":"directional","direction":[-0.45,-0.85,0.48],"position":[10,17,-15]},"shadow":{"qualityPresetKey":"compact-standard","overrides":{"darkness":0.34}}},
+    {"id":"accent-2","name":"洗手台应急灯","color":"#8de0ce","intensity":1.04,"light":{"primitive":"point","position":[4,2.15,-0.8],"range":6}},
+    {"id":"accent-3","name":"清洁间门缝红光","color":"#fa7251","intensity":0.86,"light":{"primitive":"point","position":[-5.55,1.05,3],"range":4.1}}
+  ],
+  "objects": [
+    {"id":"surface-1","name":"切面 · 混凝土基础","geometry":{"primitive":"box","width":14.8,"height":0.6,"depth":11.75},"position":[0,-0.35,0],"color":"#303638","shadow":{"receive":true}},
+    {"id":"surface-2","name":"门外水泥平台","geometry":{"primitive":"box","width":5.9,"height":0.34,"depth":2.65},"position":[2.95,-0.22,-6.07],"color":"#41474a","shadow":{"receive":true}},
+    {"id":"surface-3","name":"北墙 · 混凝土墙体","geometry":{"primitive":"box","width":14.58,"height":2.85,"depth":0.16},"position":[0,1.425,5.64],"color":"#404b4d","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-4","name":"西墙 · 混凝土墙体","geometry":{"primitive":"box","width":0.16,"height":2.85,"depth":11.38},"position":[-7.33,1.425,0],"color":"#404b4d","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-5","name":"前墙剖面 · 入口左","geometry":{"primitive":"box","width":6.54,"height":0.86,"depth":0.23},"position":[-3.95,0.43,-5.56],"color":"#566363","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-6","name":"前墙剖面 · 入口右","geometry":{"primitive":"box","width":3.88,"height":0.86,"depth":0.23},"position":[5.3,0.43,-5.56],"color":"#566363","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-7","name":"右墙剖面 · 切口","geometry":{"primitive":"box","width":0.2,"height":1.06,"depth":11.06},"position":[7.24,0.53,-0.08],"color":"#566363","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-8","name":"入口踏步","geometry":{"primitive":"box","width":3.75,"height":0.18,"depth":0.55},"position":[1.34,-0.03,-5.6],"color":"#9a9c8e","shadow":{"receive":true}},
+    {"id":"surface-9","name":"隔间隔板","geometry":{"primitive":"box","width":0.12,"height":1.82,"depth":3.06},"position":[-5.760000000000001,0.98,3.95],"color":"#4a5351","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-10","name":"隔间隔板","geometry":{"primitive":"box","width":0.12,"height":1.82,"depth":3.06},"position":[-2.89,0.98,3.95],"color":"#617271","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-11","name":"隔间隔板","geometry":{"primitive":"box","width":0.12,"height":1.82,"depth":3.06},"position":[-0.020000000000000018,0.98,3.95],"color":"#617271","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-12","name":"隔间隔板 · 最右","geometry":{"primitive":"box","width":0.12,"height":1.82,"depth":3.06},"position":[2.7,0.98,3.95],"color":"#617271","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-13","name":"洗手区矮墙","geometry":{"primitive":"box","width":0.21,"height":1.4,"depth":7.55},"position":[6.52,0.7,0.05],"color":"#4d5f60","shadow":{"cast":true,"receive":true}},
+    {"id":"surface-14","name":"应急灯冷色灯管","geometry":{"primitive":"box","width":0.13,"height":0.075,"depth":2.84},"position":[6.03,1.96,-0.28],"color":"#a9e7dc","shadow":{"receive":true}},
+    {"id":"surface-15","name":"保洁间红色指示灯","geometry":{"primitive":"box","width":0.29,"height":0.14,"depth":0.24},"position":[-6.8,1.34,3.07],"color":"#ac4637","shadow":{"receive":true}},
+    {"id":"surface-16","name":"积水暗斑","geometry":{"primitive":"cylinder","height":0.016,"diameterTop":1,"diameterBottom":1,"tessellation":9},"position":[3.4,0.015,-1.75],"scaling":[4.5,1,1.4],"rotation":[0,-0.42,0],"color":"#2b494a","shadow":{"receive":true}},
+    {"id":"surface-17","name":"积水暗斑","geometry":{"primitive":"cylinder","height":0.016,"diameterTop":1,"diameterBottom":1,"tessellation":9},"position":[4.68,0.015,0.46],"scaling":[3.03,1,0.94],"rotation":[0,0.18,0],"color":"#2b494a","shadow":{"receive":true}},
+    {"id":"surface-18","name":"积水暗斑","geometry":{"primitive":"cylinder","height":0.016,"diameterTop":1,"diameterBottom":1,"tessellation":9},"position":[1.24,0.015,-2.49],"scaling":[2.39,1,0.65],"rotation":[0,-0.5,0],"color":"#2b494a","shadow":{"receive":true}},
+    {"id":"surface-19","name":"积水暗斑","geometry":{"primitive":"cylinder","height":0.016,"diameterTop":1,"diameterBottom":1,"tessellation":9},"position":[-3.66,0.015,1.52],"scaling":[1.9,1,0.88],"rotation":[0,0.22,0],"color":"#2b494a","shadow":{"receive":true}},
+    {"id":"surface-20","name":"积水暗斑","geometry":{"primitive":"cylinder","height":0.016,"diameterTop":1,"diameterBottom":1,"tessellation":9},"position":[-3.9,0.015,-2.3],"scaling":[1.6,1,0.76],"rotation":[0,0.4,0],"color":"#2b494a","shadow":{"receive":true}},
+    {"id":"surface-21","name":"水面反光","geometry":{"primitive":"box","width":1.51557,"height":0.012,"depth":0.068},"position":[4.165,0.026,-1.48],"rotation":[0,-0.38298,0],"color":"#789897","shadow":{"receive":true}},
+    {"id":"surface-22","name":"水面反光","geometry":{"primitive":"box","width":0.73414,"height":0.012,"depth":0.043},"position":[1.47,0.026,-2.415],"rotation":[0,-0.09692,0],"color":"#738f89","shadow":{"receive":true}}
+  ],
+  "models": [
+    {"id":"prop-1","name":"污渍瓷砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/floor4x4_2_clonecrafts_itch_io.glb","position":[0,-0.031,0],"scaling":[1.81,1,1.41125],"shadow":{"receive":true}},
+    {"id":"prop-2","name":"后墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime2_clonecrafts_itch_io.glb","position":[-5.4,0,5.55],"scaling":[1,1.14,1.8],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-3","name":"后墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[-1.8,0,5.55],"scaling":[1,1.14,1.8],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-4","name":"后墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[1.8,0,5.55],"scaling":[1,1.14,1.8],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-5","name":"后墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[5.4,0,5.55],"scaling":[1,1.14,1.8],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-6","name":"侧墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[-7.24,0,-3.72],"scaling":[1,1.14,1.86],"shadow":{"receive":true}},
+    {"id":"prop-7","name":"侧墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[-7.24,0,0],"scaling":[1,1.14,1.86],"shadow":{"receive":true}},
+    {"id":"prop-8","name":"侧墙 · 侵蚀釉砖","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wall_grime_clonecrafts_itch_io.glb","position":[-7.24,0,3.72],"scaling":[1,1.14,1.86],"shadow":{"receive":true}},
+    {"id":"prop-9","name":"隔间 · 马桶","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/toilet_open_clonecrafts_itch_io.glb","position":[-4.4,0.01,4.61],"scaling":[0.91028,0.82595,1.49739],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-10","name":"隔间 · 半掩","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/stall_open_L_clonecrafts_itch_io.glb","position":[-4.4,0,2.54],"scaling":[1.05163,0.8125,0.61778],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-11","name":"隔间 · 马桶","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/toilet_clonecrafts_itch_io.glb","position":[-1.53,0.01,4.61],"scaling":[0.91028,0.91233,1.49739],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-12","name":"隔间 · 封闭","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/stall_closed_clonecrafts_itch_io.glb","position":[-1.53,0,2.54],"scaling":[1.05163,0.8125,0.12974],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-13","name":"隔间 · 马桶","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/toilet_clonecrafts_itch_io.glb","position":[1.34,0.01,4.61],"scaling":[0.91028,0.91233,1.49739],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-14","name":"隔间 · 半掩","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/stall_open_L_clonecrafts_itch_io.glb","position":[1.34,0,2.54],"scaling":[1.05163,0.8125,0.61778],"rotation":[0,3.14159,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-15","name":"釉面洗手盆","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/sink_clonecrafts_itch_io.glb","position":[5.97,0.515,-2.47],"scaling":[2.83977,2.02147,1.53333],"rotation":[0,-1.5708,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-16","name":"脏镜","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/mirror_grime_clonecrafts_itch_io.glb","position":[6.26,1.555,-2.47],"scaling":[22.00002,0.69,0.08667],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-17","name":"釉面洗手盆","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/sink_grime_clonecrafts_itch_io.glb","position":[5.97,0.515,-0.22],"scaling":[2.83977,2.02147,1.53333],"rotation":[0,-1.5708,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-18","name":"脏镜","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/mirror_grime_clonecrafts_itch_io.glb","position":[6.26,1.555,-0.22],"scaling":[22.00002,0.69,0.08667],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-19","name":"釉面洗手盆","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/sink_grime_clonecrafts_itch_io.glb","position":[5.97,0.515,2.03],"scaling":[2.83977,2.02147,1.53333],"rotation":[0,-1.5708,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-20","name":"脏镜","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/mirror_grime_clonecrafts_itch_io.glb","position":[6.26,1.555,2.03],"scaling":[22.00002,0.69,0.08667],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-21","name":"灯架","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/flu_light_clonecrafts_itch_io.glb","position":[6.15,2.04,-0.28],"scaling":[33.10083,1.56911,0.29167],"rotation":[0,-1.5708,0],"shadow":{"receive":true}},
+    {"id":"prop-22","name":"红光 · 清洁工具","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/bin_clonecrafts_itch_io.glb","position":[-6.25,0,3.23],"scaling":[0.98334,0.82522,1.09467],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-23","name":"入口 · 警示牌","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/wet_floor_clonecrafts_itch_io.glb","position":[-2.97,0,-3.35],"scaling":[0.64555,0.67749,0.90588],"rotation":[0,-0.35,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-24","name":"暴露水管","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/pipe_double_grime_clonecrafts_itch_io.glb","position":[-6.95,1.23,-0.22],"scaling":[4.99844,15.3177,0.48],"rotation":[0,1.5708,0],"shadow":{"cast":true,"receive":true}},
+    {"id":"prop-25","name":"积水旁的地漏","modelPath":"resources/Model/GLB/artist_clonecrafts/bathroom-set/grate_grime_clonecrafts_itch_io.glb","position":[1.18,0.013,-2.04],"scaling":[1.36,2.3,1.36],"shadow":{"receive":true}}
+  ]
+}

@@ -20,7 +20,7 @@ import type { UvCoverage } from './sceneEnvironmentUvCoverage';
 import type { EnvironmentMaterialEntry } from './sceneEnvironmentMaterials';
 import type { EnvironmentTextureEntry } from './sceneEnvironmentTextures';
 import { EnvironmentWorkspace, WorkspaceButtons, createWorkspacePreferences } from './sceneEnvironmentWorkspace';
-import { environmentShaderPreviews, type EnvironmentShaderPreview } from './sceneEnvironmentToonPreview';
+import { environmentShaderPreviews, type EnvironmentShaderPreview, type PixelStyle } from './sceneEnvironmentToonPreview';
 import { outlineWidthLimit, outlineWidthRange, pressureWidthLimit, type OutlineBrush, type OutlineStyle } from '@/core/render-outline';
 
 const outlineBrushLabels: Record<OutlineBrush, string> = {
@@ -44,7 +44,8 @@ export type EnvironmentEditorHost = {
   resourceUvCoverage?(id: string): UvCoverage | undefined;
   setSelectionEdges?(ids: readonly string[], visible: boolean): void;
   modelMaterials?(id: string): { gltfMaterialIndex: number; name: string; textures: Record<string, string | null> }[];
-  shaderPreview(id: string): { mode: EnvironmentShaderPreview; supportsToon: boolean; outline: Readonly<OutlineStyle> } | undefined;
+  shaderPreview(id: string): { mode: EnvironmentShaderPreview; supportsToon: boolean; supportsPixel: boolean; pixel: PixelStyle; outline: Readonly<OutlineStyle> } | undefined;
+  setPixelStyle(id: string, field: keyof PixelStyle, value: number): void;
   setShaderPreview(id: string, mode: EnvironmentShaderPreview): Promise<void>;
   setOutlineStyle(id: string, change: Partial<OutlineStyle>): void;
 };
@@ -187,9 +188,18 @@ function DeclarationForm({ editor, host, preset }: { editor: SceneEditor; host: 
             void host.setShaderPreview(id, event.currentTarget.value as EnvironmentShaderPreview);
           }}>
             {Object.entries(environmentShaderPreviews).map(([mode, settings]) =>
-              <option key={mode} value={mode} disabled={settings.shading !== 'source' && !shaderPreview?.supportsToon}>{settings.label}</option>)}
+              <option key={mode} value={mode} disabled={mode === 'pixel' ? !shaderPreview?.supportsPixel : settings.shading !== 'source' && !shaderPreview?.supportsToon}>{settings.label}</option>)}
           </select>
         </label>
+        {shaderPreview?.mode === 'pixel' && ([
+          ['cell', '像素大小', 2, 12, 1],
+          ['grain', '颗粒强度', 0, 1, 0.05],
+          ['shades', '明暗档数', 2, 12, 1],
+          ['texture', '原贴图强度', 0, 1, 0.05],
+        ] as const).map(([field, label, min, max, step]) =>
+          <label key={field}><span>{label}</span><input aria-label={label} type="range" min={min} max={max} step={step}
+            value={shaderPreview.pixel[field]} onChange={event => host.setPixelStyle(id, field, event.currentTarget.valueAsNumber)} />
+            <output>{shaderPreview.pixel[field]}{field === 'cell' ? ' px' : ''}</output></label>)}
         {shaderPreview && environmentShaderPreviews[shaderPreview.mode].outline && <>
           <label><span>{pressureRange ? '毛笔基准线宽' : '细描边宽度'}</span>
             <input aria-label="细描边宽度" type="range" min={1} max={outlineWidthLimit} step={1} value={shaderPreview.outline.width}

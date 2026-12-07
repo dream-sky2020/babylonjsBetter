@@ -10,6 +10,8 @@ export type DialogueRuntimeOptions = {
   load(presetKey: string, entryNodeId: string): Promise<CompiledDialogue>;
   open(presetKey: string, context: Record<string, unknown>, onAction: (action: string) => void, needsChoices: boolean): Promise<LabUiOverlay>;
   acquireInput(): () => void;
+  onUiAction?(action: 'next' | 'cancel'): void;
+  onUiChoice?(choiceId: string): void;
   readMemory?: DialogueMapContext['readMemory'];
   validateEffect?(instruction: DialogueFlowInstruction, request: DialogueStartOptions): void;
   runEffect?(instruction: DialogueFlowInstruction, request: DialogueStartOptions, signal: AbortSignal): Promise<string | undefined>;
@@ -75,9 +77,15 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       try {
         const result = await options.open(current.uiPreset, context(), action => {
           if (!active(current) || status !== 'playing') return;
-          if (action === 'dialogue.next') manager.next();
-          else if (action === 'dialogue.cancel') manager.cancel();
-          else if (action.startsWith('dialogue.choose:')) manager.choose(decodeURIComponent(action.slice('dialogue.choose:'.length)));
+          if (action === 'dialogue.next' || action === 'dialogue.cancel') {
+            const command = action === 'dialogue.next' ? 'next' : 'cancel';
+            if (options.onUiAction) options.onUiAction(command);
+            else manager[command]();
+          } else if (action.startsWith('dialogue.choose:')) {
+            const choiceId = decodeURIComponent(action.slice('dialogue.choose:'.length));
+            if (options.onUiChoice) options.onUiChoice(choiceId);
+            else manager.choose(choiceId);
+          }
         }, session.hasChoices);
         if (!active(current)) { result.dispose(); return; }
         overlay = result;
@@ -124,11 +132,21 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
         }
       } finally { pending = false; if (!disposed) notify(); }
     },
-    next() { if (status === 'playing' && run && !opening && session.next()) resume(run); },
-    choose(id) { if (status === 'playing' && run && !opening && !session.effect) { session.choose(id); resume(run); } },
+    next() {
+      if (status !== 'playing' || !run || opening || !session.next()) return false;
+      resume(run);
+      return true;
+    },
+    choose(id) {
+      if (status !== 'playing' || !run || opening || session.effect || !session.inspect().choices.some(choice => choice.id === id)) return false;
+      session.choose(id);
+      resume(run);
+      return true;
+    },
     cancel() {
-      if (disposed || !inspect().busy) return;
+      if (disposed || !inspect().busy) return false;
       generation++; run?.controller.abort(); run = undefined; session.cancel(); status = 'cancelled'; cleanup(); notify();
+      return true;
     },
     dispose() { if (disposed) return; disposed = true; generation++; run?.controller.abort(); run = undefined; session.cancel(); cleanup(); listeners.clear(); },
   };

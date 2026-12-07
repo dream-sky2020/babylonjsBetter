@@ -27,6 +27,7 @@ type KeyboardLock = {
   ownerId: string;
   label: string;
   allowConsumers: Set<string>;
+  allowActions: readonly string[];
 };
 
 export type LabKeyboardRouterOptions = {
@@ -70,6 +71,7 @@ export class LabKeyboardRouter {
   private readonly records: LabKeyboardRouteRecord[] = [];
   private readonly pressedCodes = new Set<string>();
   private readonly locks = new Map<number, KeyboardLock>();
+  private readonly lockListeners = new Set<() => void>();
   private readonly conflicts = new Map<string, string>();
   private readonly recordCapacity: number;
   private order = 0;
@@ -101,6 +103,7 @@ export class LabKeyboardRouter {
       ownerId: lock.ownerId,
       label: lock.label,
       allowConsumers: Object.freeze([...lock.allowConsumers]),
+      allowActions: lock.allowActions,
     }));
   }
 
@@ -108,6 +111,7 @@ export class LabKeyboardRouter {
     ownerId: string;
     label?: string;
     allowConsumers?: readonly string[];
+    allowActions?: readonly string[];
   }>): LabKeyboardLockHandle {
     this.requireActive();
     const ownerId = normalizeId(options.ownerId);
@@ -116,18 +120,21 @@ export class LabKeyboardRouter {
       ownerId,
       label: options.label?.trim() || ownerId,
       allowConsumers: new Set(options.allowConsumers ?? []),
+      allowActions: Object.freeze([...new Set(options.allowActions)]),
     };
     this.locks.set(lock.id, lock);
     this.pressedCodes.clear();
     this.recalculateOwnership();
+    this.lockListeners.forEach(listener => listener());
     let active = true;
     return Object.freeze({
       id: lock.id,
       release: () => {
         if (!active) return;
         active = false;
-        this.locks.delete(lock.id);
+        if (!this.locks.delete(lock.id)) return;
         this.recalculateOwnership();
+        this.lockListeners.forEach(listener => listener());
       },
     });
   }
@@ -138,7 +145,7 @@ export class LabKeyboardRouter {
     this.enabled = enabled;
     if (!enabled) this.resetInput();
     this.options.onGlobalEnabledChanged?.(enabled);
-    this.emit();
+    this.recalculateOwnership();
   }
 
   configureConsumer(
@@ -213,6 +220,20 @@ export class LabKeyboardRouter {
     return this.sortedConsumers().map((consumer) => this.snapshotOf(consumer));
   }
 
+  getActionHints(): readonly { actionId: string; label?: string; keyLayout?: 'directional'; keys: readonly string[] }[] {
+    this.requireActive();
+    if (!this.enabled) return [];
+    return this.sortedConsumers().flatMap(consumer => {
+      if (!consumer.enabled || !consumer.options.actionHints?.length || !this.isAllowedByLocks(consumer.options.id)) return [];
+      const owned = this.snapshotOf(consumer).ownedCodes;
+      return consumer.options.actionHints.flatMap(({ actionId, label, keyLayout, keys }) => {
+        const activeKeys = keys?.();
+        const shown = activeKeys ? owned.filter(code => activeKeys.includes(code)) : owned;
+        return shown.length ? [{ actionId, label, keyLayout, keys: shown }] : [];
+      });
+    });
+  }
+
   getConsumer(id: string): LabKeyboardConsumerSnapshot | null {
     this.requireActive();
     const consumer = this.consumers.get(id);
@@ -221,6 +242,7 @@ export class LabKeyboardRouter {
 
   getOwner(code: string): LabKeyboardConsumerSnapshot | null {
     this.requireActive();
+    if (!this.enabled) return null;
     const consumer = this.sortedConsumers().find((candidate) => (
       candidate.enabled && this.isAllowedByLocks(candidate.options.id) && candidate.keys.has(code)
     ));
@@ -231,6 +253,12 @@ export class LabKeyboardRouter {
     this.requireActive();
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  subscribeLocks(listener: () => void): () => void {
+    this.requireActive();
+    this.lockListeners.add(listener);
+    return () => this.lockListeners.delete(listener);
   }
 
   clearRouteRecords(): void {
@@ -307,6 +335,7 @@ export class LabKeyboardRouter {
     this.eventTarget?.document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.consumers.clear();
     this.locks.clear();
+    this.lockListeners.clear();
     this.pressedCodes.clear();
     this.records.length = 0;
     this.listeners.clear();
@@ -351,7 +380,7 @@ export class LabKeyboardRouter {
   }
 
   private snapshotOf(consumer: Consumer): LabKeyboardConsumerSnapshot {
-    const ownedCodes = [...consumer.keys].filter((code) => this.sortedConsumers()
+    const ownedCodes = !this.enabled ? [] : [...consumer.keys].filter((code) => this.sortedConsumers()
       .find((candidate) => candidate.enabled && this.isAllowedByLocks(candidate.options.id) && candidate.keys.has(code)) === consumer);
     return Object.freeze({
       id: consumer.options.id,

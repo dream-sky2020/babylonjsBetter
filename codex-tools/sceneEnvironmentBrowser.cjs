@@ -74,10 +74,76 @@ app.whenReady().then(async () => {
         input('着色模式').dispatchEvent(new Event('change', { bubbles: true }));
         await wait(() => input('着色模式')?.value === mode && !input('着色模式').matches(':disabled'));
         const mesh = meshFor(key,id);
-        if (!mesh.isAnInstance) await wait(() => mesh.subMeshes.some(part => part.effect?.isReady())
+        if (mode !== 'pixel' && !mesh.isAnInstance) await wait(() => mesh.subMeshes.some(part => part.effect?.isReady())
           && isToon(mesh) === ['toon','toon-outline','ink-outline'].includes(mode));
       };
+      phase = 'pixel preview isolation, composition and cleanup';
+      await loadPreset('toon');
+      select('Browser Model');
+      await setShading('pixel','toon','model');
+      const pixelScene = runtime(), gpu = pixelScene.getEngine();
+      const pixelTarget = () => pixelScene.customRenderTargets.find(t => t.name.startsWith('environment-pixel-'));
+      const pixelModel = meshFor('toon','model');
+      const other = meshFor('toon','sibling');
+      check(pixelTarget()?.renderList.includes(pixelModel) && !pixelTarget().renderList.includes(other)
+        && pixelModel.layerMask === 0 && other.layerMask !== 0, 'Model isolation failed');
+      set('像素大小','8');
+      await wait(() => pixelTarget()?.name === 'environment-pixel-8');
+      const pixelCamera = new verification.FreeCamera('pixel-test', pixelModel.getBoundingInfo().boundingBox.centerWorld.clone(), pixelScene);
+      const usualCamera = pixelScene.activeCamera;
+      const focus = pixelCamera.position.clone();
+      pixelCamera.position.y += 30; pixelCamera.position.z -= 0.1;
+      pixelCamera.upVector.set(0,0,1); pixelCamera.setTarget(focus);
+      pixelCamera.mode = verification.Camera.ORTHOGRAPHIC_CAMERA;
+      pixelCamera.orthoTop = 3; pixelCamera.orthoBottom = -3;
+      pixelCamera.orthoRight = 3 * gpu.getRenderWidth()/gpu.getRenderHeight();
+      pixelCamera.orthoLeft = -pixelCamera.orthoRight;
+      pixelScene.activeCamera = pixelCamera;
+      const frame = () => new Promise(resolve => pixelScene.onAfterRenderObservable.addOnce(resolve));
+      // Sample the box face beside the transform gizmo at the selection origin.
+      const sampleX = Math.floor(gpu.getRenderWidth()/2) + 19;
+      const sampleY = Math.floor(gpu.getRenderHeight()/2) + 17;
+      const centerPixel = () => gpu.readPixels(sampleX,sampleY,1,1);
+      try {
+        const quad = pixelScene.getMeshByName('environment-pixel-composite');
+        await wait(() => quad.material.isReady(quad));
+        await frame(); await frame();
+        const grid = pixelTarget(), size = grid.getSize();
+        const sample = await grid.readPixels(0,0,null,true,false,
+          Math.floor((sampleX + 0.5)*size.width/gpu.getRenderWidth()),
+          Math.floor((sampleY + 0.5)*size.height/gpu.getRenderHeight()),1,1);
+        const visible = await centerPixel();
+        check(sample[3] === 255 && [0,1,2].every(i => Math.abs(visible[i]-sample[i]) <= 4),
+          'Pixel layer did not reach screen: '+[...sample]+' / '+[...visible]);
+        const readGrain = async value => {
+          set('颗粒强度', String(value));
+          await frame(); await frame();
+          return grid.readPixels();
+        };
+        const flat = await readGrain(0), grain = await readGrain(1);
+        let changed = 0;
+        for (let i = 0; i < grain.length; i += 4) {
+          if (flat[i+3] === 255 && grain[i+3] === 255 && Math.abs(grain[i]-flat[i]) >= 4) changed++;
+        }
+        check(changed > 8, 'Grain slider did not produce visible surface texture: '+changed);
+        await frame();
+        const still = await grid.readPixels();
+        check(grain.every((v,i) => v === still[i]), 'Grain moved on a stationary model');
+        const blocker = pixelScene.getMeshByName('box'), position = blocker.position.clone();
+        try {
+          blocker.position.copyFrom(focus); blocker.position.y += 6;
+          await frame(); await frame();
+          const blocked = await centerPixel();
+          quad.setEnabled(false); await frame();
+          const expected = await centerPixel();
+          check([0,1,2].some(i=>Math.abs(visible[i]-blocked[i])>5)
+            && [0,1,2].every(i=>Math.abs(blocked[i]-expected[i])<=2), 'Foreground object failed to occlude pixel model');
+        } finally { blocker.position.copyFrom(position); quad.setEnabled(true); }
+      } finally { pixelScene.activeCamera = usualCamera; pixelCamera.dispose(); }
+      await setShading('source','toon','model');
+      check(!pixelTarget() && pixelModel.layerMask !== 0 && !pixelScene.getMeshByName('environment-pixel-composite'), 'Pixel preview resources leaked');
       phase = 'outline isolation and pixel width';
+      await loadPreset('base');
       await loadPreset('toon');
       select('Browser Model');
       const beforeToon = JSON.stringify(draft());

@@ -55,7 +55,12 @@ test('LabKit routes owned keys, preserves preferences and pauses input across pr
     assert.equal(engine.onResizeObservable.hasObservers(), false);
     const nextUi = new LabUi(document.createElement('aside'), document.createElement('div'));
     system = createLabCameraSystem(document.getElementById('stage'), nextUi, camera, keyboard);
+    nextUi.restoreRememberedSettings();
     assert.equal(system.floatingPanel.visible, true);
+    assert.deepEqual(camera.keysUp, [38]);
+    keyboard.setGlobalEnabled(false);
+    assert.deepEqual(camera.keysUp, []);
+    keyboard.setGlobalEnabled(true);
     assert.deepEqual(camera.keysUp, [38]);
   } finally {
     system?.dispose(); keyboard?.dispose(); scene?.dispose(); engine?.dispose();

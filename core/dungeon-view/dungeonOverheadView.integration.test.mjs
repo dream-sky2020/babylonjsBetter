@@ -21,12 +21,13 @@ test('real camera, movement marker, grid and obstacle modules share optional vie
     previous.set(key, globalThis[key]); globalThis[key] = dom.window[key];
   }
   previous.set('ResizeObserver', globalThis.ResizeObserver); globalThis.ResizeObserver = class { observe() {} disconnect() {} };
-  let engine, scene, c, keyboard, labState, viewport;
+  let engine, scene, c, keyboard, labState, viewport, actions;
   const cleanups = [];
   try {
     const { LabUi } = await server.ssrLoadModule('/labs/kit/labUi.ts');
     const { LabState } = await server.ssrLoadModule('/labs/kit/lab-state/LabState.ts');
     const { LabKeyboardRouter } = await server.ssrLoadModule('/labs/kit/keyboard/LabKeyboardRouter.ts');
+    const { LabActionDispatcher } = await server.ssrLoadModule('/labs/kit/actions/LabActionDispatcher.ts');
     const { LabViewportManager } = await server.ssrLoadModule('/labs/kit/labViewportManager.ts');
     const { dungeonLabModuleCatalog: catalog } = await server.ssrLoadModule('/labs/modules/dungeon/index.ts');
     const { getVisualDeformationRegistry } = await server.ssrLoadModule('/core/render-deformation/visualDeformationRegistry.ts');
@@ -54,6 +55,7 @@ test('real camera, movement marker, grid and obstacle modules share optional vie
     assert.equal(declared.components[0].pitchDeg, 45);
     const { dungeonMapChangedEvent } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-map-loader/dungeonMapLoader.protocol.ts');
     engine = new NullEngine(); scene = new Scene(engine); keyboard = new LabKeyboardRouter(null); labState = new LabState();
+    actions = new LabActionDispatcher(keyboard);
     const deformationRegistry = getVisualDeformationRegistry(scene);
     const camera = new ArcRotateCamera('camera', 1, 1, 40, Vector3.Zero(), scene); c = createCameraLabController(camera);
     const canvas = document.querySelector('canvas'); canvas.hasPointerCapture = () => false;
@@ -94,7 +96,7 @@ test('real camera, movement marker, grid and obstacle modules share optional vie
       const observer = scene.onBeforeRenderObservable.add(() => run(0.016));
       return () => scene.onBeforeRenderObservable.remove(observer);
     } };
-    const context = { engine, scene, canvas, camera, cameraController: c, keyboard, labState, viewport, services, communication, scheduler,
+    const context = { engine, scene, canvas, camera, cameraController: c, keyboard, actions, labState, viewport, services, communication, scheduler,
       ui: new LabUi(document.querySelector('aside'), document.getElementById('status')) };
     for (const id of ['dungeon-player-camera', 'dungeon-traversal', 'dungeon-movement', 'player-movement', 'dungeon-grid', 'dungeon-obstacle', 'dungeon-overhead-view', 'dungeon-visual-deformation']) {
       const lifecycle = catalog[id].setup({ ...context, memory: memory.scope(id) });
@@ -240,7 +242,7 @@ test('real camera, movement marker, grid and obstacle modules share optional vie
     assert.equal(scene.onBeforeRenderObservable.hasObservers(), false);
   } finally {
     while (cleanups.length) cleanups.pop()();
-    viewport?.dispose(); c?.dispose(); keyboard?.dispose(); labState?.dispose(); scene?.dispose(); engine?.dispose();
+    viewport?.dispose(); c?.dispose(); actions?.dispose(); keyboard?.dispose(); labState?.dispose(); scene?.dispose(); engine?.dispose();
     await server.close(); dom.window.close();
     for (const [key, value] of previous) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }

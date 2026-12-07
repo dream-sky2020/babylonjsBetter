@@ -33,7 +33,8 @@ import { modelUvTextures, meshesUvTextures, type UvCoverage, type UvTexture } fr
 import { collectEnvironmentTextures, releaseTexturePreviews } from './sceneEnvironmentTextures';
 import { collectEnvironmentMaterials } from './sceneEnvironmentMaterials';
 import { createEnvironmentSelectionEdges } from './sceneEnvironmentSelectionEdges';
-import { canPreviewToon, createPreviewShading, environmentShaderPreviews, type EnvironmentShaderPreview } from './sceneEnvironmentToonPreview';
+import { canPreviewToon, createPreviewShading, defaultPixelStyle, environmentShaderPreviews, type EnvironmentShaderPreview, type PixelStyle } from './sceneEnvironmentToonPreview';
+import { createPixelLayer } from './sceneEnvironmentPixelPreview';
 import { getSceneOutline, defaultOutlineStyle, outlineBrushes, outlineWidthLimit, pressureWidthLimit,
   type OutlineRegistration, type OutlineStyle } from '@/core/render-outline';
 import './scene-environment-editor.css';
@@ -72,6 +73,24 @@ cameraPanel.element.style.top = "72px";
 cameraPanel.element.style.borderRadius = "2px";
 cameraPanel.element.style.background = "var(--panel)";
 cameraPanel.element.style.maxWidth = 'calc(100% - 32px)';
+const applyPresetView = (view?: SceneEnvironmentPreset['previewCamera']) => {
+  if (view) {
+    const aspect = Math.max(1, engine.getRenderWidth()) / Math.max(1, engine.getRenderHeight());
+    const size = view.orthographicSize * Math.max(1, 1.25 / aspect);
+    cameraController.setView({
+      projection: 'orthographic',
+      orbitCenter: new Vector3(...view.target),
+      orbitYaw: view.yaw,
+      orbitPitchDeg: view.pitch,
+      orbitRadius: Math.max(36, view.orthographicSize * 2),
+      orthographicSize: size,
+      viewLocked: false,
+    });
+  } else {
+    cameraController.resetInitialPose();
+  }
+  cameraPanel.syncFromController();
+};
 const toolbarResizeObserver = new ResizeObserver(() => {
   const top = Math.max(72, document.getElementById('scene-toolbar')!.offsetHeight + 8);
   cameraPanel.element.style.top = `${top}px`;
@@ -159,6 +178,34 @@ let textureStats: ReturnType<typeof collectModelTextureStats> | undefined;
 let materialEntries: ReturnType<typeof collectEnvironmentMaterials> = [];
 let textureEntries: ReturnType<typeof collectEnvironmentTextures> = [];
 const shaderPreviewModes = new WeakMap<ModelEntity, EnvironmentShaderPreview>();
+const pixelStyles = new WeakMap<ModelEntity, PixelStyle>();
+const pixelLayers = new Map<number, ReturnType<typeof createPixelLayer>>();
+function pixelStyle(entity: ModelEntity) {
+  let style = pixelStyles.get(entity);
+  if (!style) { style = { ...defaultPixelStyle }; pixelStyles.set(entity, style); }
+  return style;
+}
+function refreshPixelPreview() {
+  const groups = new Map<number, ModelEntity['meshes']>();
+  for (const { entity } of currentInstance?.models ?? []) {
+    if (shaderPreviewModes.get(entity) !== 'pixel') continue;
+    const cell = pixelStyle(entity).cell;
+    const meshes = groups.get(cell) ?? [];
+    meshes.push(...entity.meshes.filter(mesh => mesh.getTotalVertices() > 0));
+    groups.set(cell, meshes);
+  }
+  // Release previous masks before moving a model to another grid.
+  for (const [cell, layer] of pixelLayers) {
+    const meshes = groups.get(cell);
+    if (meshes) layer.releaseExcept(meshes);
+    else { layer.dispose(); pixelLayers.delete(cell); }
+  }
+  for (const [cell, meshes] of groups) {
+    const layer = pixelLayers.get(cell) ?? createPixelLayer(scene, cell);
+    layer.setMeshes(meshes);
+    pixelLayers.set(cell, layer);
+  }
+}
 const outlineStyles = new WeakMap<ModelEntity, OutlineStyle>();
 const outlineRegistrations = new Map<ModelEntity, OutlineRegistration>();
 function refreshOutlinePreview() {
@@ -179,7 +226,9 @@ function refreshOutlinePreview() {
     outlineRegistrations.delete(entity);
   }
 }
-function clearOutlinePreviews() {
+function clearModelPreviewLayers() {
+  pixelLayers.forEach(layer => layer.dispose());
+  pixelLayers.clear();
   outlineRegistrations.forEach(registration => registration.dispose());
   outlineRegistrations.clear();
 }
@@ -227,6 +276,7 @@ function analyzeUvCoverage() {
 function refreshTextureStats() {
   if (!currentInstance) return;
   refreshOutlinePreview();
+  refreshPixelPreview();
   textureStats = collectModelTextureStats(currentInstance);
   materialEntries = collectEnvironmentMaterials(currentInstance);
   releaseTexturePreviews(textureEntries);
@@ -265,7 +315,7 @@ const editor = new SceneEditor(scene, {
   cancel: edit => binding?.adapter.cancel?.(edit),
   sync: id => binding?.adapter.sync?.(id),
   undo: () => history.undo(), redo: () => history.redo(),
-}, { cameraInput: suspended => { drag.active = false; cameraController.keys.clear(); cameraController.setInputEnabled(!suspended); }, resetView: () => cameraController.resetInitialPose() });
+}, { cameraInput: suspended => { drag.active = false; cameraController.keys.clear(); cameraController.setInputEnabled(!suspended); }, resetView: () => applyPresetView(previewPreset?.previewCamera) });
 const writePreset = (preset: SceneEnvironmentPreset) => {
   const prepared = prepareSceneEnvironmentDeclaration(rawLibrary, preset.presetKey, preset, library);
   const next = prepared.declarations, resolved = prepared.library;
@@ -307,6 +357,8 @@ const getShaderPreview = (id: string) => {
   if (!entity) return undefined;
   return {
     mode: shaderPreviewModes.get(entity) ?? 'source',
+    supportsPixel: engine.webGLVersion >= 2,
+    pixel: pixelStyle(entity),
     supportsToon: entity.meshes.some(mesh => mesh.getTotalVertices() > 0 && mesh.subMeshes?.some(part => canPreviewToon(part.getMaterial()))),
     outline: outlineStyles.get(entity) ?? defaultOutlineStyle,
   };
@@ -317,7 +369,7 @@ const setShaderPreview = async (id: string, mode: EnvironmentShaderPreview) => {
   const current = getShaderPreview(id);
   if (!editor.enabled || !entity || !model || !current || current.mode === mode) return;
   const { shading, label } = environmentShaderPreviews[mode];
-  if (shading !== 'source' && !current.supportsToon) return;
+  if (shading === 'pixel' ? !current.supportsPixel : shading !== 'source' && !current.supportsToon) return;
   if (shading === environmentShaderPreviews[current.mode].shading) {
     shaderPreviewModes.set(entity, mode);
     refreshOutlinePreview();
@@ -335,7 +387,7 @@ const setShaderPreview = async (id: string, mode: EnvironmentShaderPreview) => {
   editor.refresh();
   setStatus('正在准备着色预览……');
   try {
-    const prepared = await entity.prepareMaterialBindings(model.materialOverrides, abort.signal, createPreviewShading(shading));
+    const prepared = await entity.prepareMaterialBindings(model.materialOverrides, abort.signal, createPreviewShading(shading, pixelStyle(entity)));
     try {
       abort.signal.throwIfAborted();
       prepared.commit();
@@ -367,6 +419,15 @@ const editorHost = {
   modelMaterials: (id: string) => currentInstance?.models.find(m => `model:${m.definition.id}` === id)?.entity.materialSlots() ?? [],
   shaderPreview: getShaderPreview,
   setShaderPreview,
+  setPixelStyle: (id: string, field: keyof PixelStyle, value: number) => {
+    const entity = findPreviewModel(id);
+    if (!editor.enabled || !entity || shaderPreviewModes.get(entity) !== 'pixel' || !Number.isFinite(value)) return;
+    const style = pixelStyle(entity);
+    if (field === 'texture' || field === 'grain') style[field] = Math.max(0, Math.min(1, value));
+    else style[field] = Math.max(2, Math.min(12, Math.round(value)));
+    if (field === 'cell') refreshPixelPreview();
+    editor.refresh();
+  },
   setOutlineStyle: (id: string, change: Partial<OutlineStyle>) => {
     const entity = findPreviewModel(id);
     if (!editor.enabled || !entity || !environmentShaderPreviews[shaderPreviewModes.get(entity) ?? 'source'].outline) return;
@@ -598,7 +659,10 @@ const loadByComponentPresetKey = async (
     componentJson.textContent = JSON.stringify(component, null, 2);
   }
   editor.select(null); binding?.dispose(); binding = null;
-  clearOutlinePreviews();
+  clearModelPreviewLayers();
+  if (currentInstance?.presetKey !== preset.presetKey && (previewPreset?.previewCamera || preset.previewCamera)) {
+    applyPresetView(preset.previewCamera);
+  }
   currentInstance?.dispose();
   currentInstance = nextInstance;
   previewPreset = preset;
@@ -744,7 +808,8 @@ void fetchPresetLibraries().then((result) => {
   const modelTestPresetKey = library['local-model-loading-test']
     ? 'local-model-loading-test'
     : Object.values(library).find((preset) => preset.models.length > 0)?.presetKey;
-  updatePresetChoices(modelTestPresetKey ?? '');
+  const requestedPreset = new URLSearchParams(location.search).get('preset');
+  updatePresetChoices(requestedPreset && library[requestedPreset] ? requestedPreset : modelTestPresetKey ?? '');
   if (Object.keys(library).length === 0) {
     setStatus('配置中没有场景预设。', true);
     return;
@@ -767,7 +832,7 @@ const dispose = () => {
   if (disposed) return;
   disposed = true; loadGeneration++; loadAbort?.abort();
   selectionEdges.dispose();
-  clearOutlinePreviews();
+  clearModelPreviewLayers();
   releaseTexturePreviews(textureEntries);
   uvWorker?.terminate(); uvWorker = undefined;
   editor.dispose(); binding?.dispose(); editorView.dispose();

@@ -19,6 +19,13 @@ export type LabKeyboardConsumerOptions = {
   id: string;
   label: string;
   keys: readonly string[];
+  actionHints?: readonly {
+    actionId: string;
+    label?: string;
+    keyLayout?: 'directional';
+    /** Omit to use the consumer's current keys, including rebinding. */
+    keys?: () => readonly string[];
+  }[];
   enabled?: boolean;
   priority?: number;
   intercept?: boolean;
@@ -56,6 +63,7 @@ export type LabKeyboardLockSnapshot = Readonly<{
   ownerId: string;
   label: string;
   allowConsumers: readonly string[];
+  allowActions: readonly string[];
 }>;
 
 export interface LabKeyboardLockHandle {

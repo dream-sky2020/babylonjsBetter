@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "dungeon_minimap",
+  "name": "地牢小地图",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#151d23",
+    "backgroundBottom": "#10161d",
+    "gridSize": 16
+  },
+  "rootIds": ["minimap"],
+  "nodes": {
+    "minimap": {
+      "id": "minimap",
+      "type": "dungeon-minimap",
+      "definitionVersion": 1,
+      "name": "地牢小地图",
+      "parentId": null,
+      "childIds": [],
+      "layout": { "mode": "absolute", "x": 880, "y": 16, "width": 384, "height": 384, "zIndex": 0 },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#11171c",
+        "stroke": "#5b6a70"
+      },
+      "bindings": {
+        "model": { "source": "minimap.model" },
+        "scalePercent": { "source": "minimap.scalePercent" },
+        "imageOnly": { "source": "minimap.imageOnly" },
+        "centered": { "source": "minimap.centered" },
+        "offsetX": { "source": "minimap.offsetX" },
+        "offsetY": { "source": "minimap.offsetY" }
+      }
+    }
+  },
+  "previewContext": {
+    "minimap.model": "{\"width\":14,\"height\":14,\"blockedTiles\":[16,17,18,19,20,21,30,35,44,49,58,59,63,77,91,92,93,94,108,122,136,137,75,117,174]}"
+  }
+}

@@ -6,6 +6,7 @@ import type {
   SceneEnvironmentObject,
   SceneEnvironmentPreset,
   SceneEnvironmentPresetLibrary,
+  SceneEnvironmentPreviewCamera,
   SceneEnvironmentVector3,
   SceneEnvironmentTransformNode,
   SceneEnvironmentHierarchy,
@@ -52,6 +53,19 @@ const readVector3 = (value: unknown, path: string): SceneEnvironmentVector3 => {
     throw new Error(`${path} 必须是包含三个有限数字的数组`);
   }
   return [value[0] as number, value[1] as number, value[2] as number];
+};
+
+const parsePreviewCamera = (value: unknown, path: string): SceneEnvironmentPreviewCamera | undefined => {
+  if (value === undefined) return;
+  if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
+  const { yaw, pitch } = value;
+  if (typeof yaw !== 'number' || !Number.isFinite(yaw)) throw new Error(`${path}.yaw 必须是有限弧度`);
+  if (typeof pitch !== 'number' || !(pitch > 0 && pitch < 90)) throw new Error(`${path}.pitch 必须在 0° 到 90° 之间`);
+  return {
+    target: readVector3(value.target, `${path}.target`),
+    yaw, pitch,
+    orthographicSize: readPositiveNumber(value.orthographicSize, `${path}.orthographicSize`),
+  };
 };
 
 const parseGeometry = (value: unknown, path: string): SceneEnvironmentGeometry => {
@@ -194,8 +208,9 @@ export const parseSceneEnvironmentPreset = (value: unknown, key: string): SceneE
     throw new Error(`${path}.renderWarmup.enabled 必须是布尔值`);
   }
   const renderWarmup = value.renderWarmup === undefined ? undefined : { enabled: (value.renderWarmup as { enabled: boolean }).enabled };
+  const previewCamera = parsePreviewCamera(value.previewCamera, `${path}.previewCamera`);
   const preset = { presetKey, name: readString(value.name, `${path}.name`), clearColor: readColor(value.clearColor, `${path}.clearColor`, true), lights, objects, models, transformNodes,
-    ...(renderWarmup ? { renderWarmup } : {}) };
+    ...(renderWarmup ? { renderWarmup } : {}), ...(previewCamera ? { previewCamera } : {}) };
   validateEnvironmentHierarchy(preset);
   return preset;
 };
@@ -243,6 +258,7 @@ export const parseSceneEnvironmentPresetLibrary = (value: unknown): SceneEnviron
       name: readString(raw.name, `预设 ${key}.name`),
       clearColor: raw.clearColor === undefined ? base.clearColor : readString(raw.clearColor, `预设 ${key}.clearColor`),
       renderWarmup: raw.renderWarmup === undefined ? base.renderWarmup : raw.renderWarmup,
+      previewCamera: raw.previewCamera === undefined ? base.previewCamera : raw.previewCamera,
       objects: raw.objects === undefined ? base.objects : raw.objects,
       models: raw.models === undefined ? base.models : raw.models,
       transformNodes: raw.transformNodes === undefined ? base.transformNodes : raw.transformNodes,

@@ -1,13 +1,3 @@
-# Logs
-# Public assets use Drive, with an allowlist for contact response SVG icons.
-/public/*
-!/public/resources/
-/public/resources/*
-!/public/resources/dungeon-map/
-/public/resources/dungeon-map/*
-!/public/resources/dungeon-map/contact-response/
-/public/resources/dungeon-map/contact-response/*
-!/public/resources/dungeon-map/contact-response/*.svg
 # Compressed archives (including uppercase extensions).
 *.[zZ][iI][pP]
 *.7[zZ]
@@ -22,6 +12,7 @@
 *.[zZ][sS][tT]
 *.[tT][zZ][sS][tT]
 .asset-migration/
+# Logs
 logs
 *.log
 npm-debug.log*
@@ -66,3 +57,7 @@ release/
 .cache/
 .vite/
 .turbo/
+
+# Track public assets except 3D models and textures synced through Drive.
+!/public/**
+/public/resources/Model/
