@@ -10,6 +10,7 @@ import { getDialogueUiIssues } from '@/core/dialogue-preview/dialogueUiCompatibi
 import { applyUiAnchorPreset, convertUiNodeToAbsolute, convertUiNodeToRectTransform, getUiLayoutParentRect, resolveUiNode, setUiNodeWorldRect, UiDocumentStore, type UiDefinition, type UiNode, type UiPropertyField, type UiResolvedNode } from '@/core/ui-document';
 import { canReparentUiNode, reparentUiNode, duplicateUiSubtree } from '@/core/ui-document';
 import { createReactUiDefinitionRegistry } from '@/core/ui-document/react/uiReactDefinitions';
+import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
 import { UiReactEditor } from './UiReactEditor';
 import { UiBindingEditor } from './UiBindingEditor';
 import { canPasteUiNodes, canRemoveUiNodes, copyUiNodes, pasteUiNodes, removeUiNodes, type UiNodeClipboard } from '@/core/ui-document/uiDocument.clipboard';
@@ -23,6 +24,11 @@ import './ui-preview-canvas-lab.css';
 
 const registry = createReactUiDefinitionRegistry();
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const runtimePreviewSizes = [
+  { width: 490, height: 677 }, { width: 960, height: 720 }, { width: 1280, height: 720 },
+  { width: 1600, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1080 },
+];
+const previewSizeKey = (size: { width: number; height: number }) => `${size.width}x${size.height}`;
 const anchorPresets = [
   ['左上', 0, 0, 0, 0], ['上中', .5, 0, .5, 0], ['右上', 1, 0, 1, 0],
   ['左中', 0, .5, 0, .5], ['中心', .5, .5, .5, .5], ['右中', 1, .5, 1, .5],
@@ -73,6 +79,8 @@ export const UiPreviewCanvasLab: React.FC = () => {
 
   const [editMode, setEditMode] = useState(true); const [showGrid, setShowGrid] = useState(true); const [snapToGrid, setSnapToGrid] = useState(false);
   const [viewport, setViewport] = useState({ zoom: new URLSearchParams(window.location.search).get('preset') === 'equipment_ui' ? .65 : 1, panX: 0, panY: 0 });
+  const [previewSize, setPreviewSize] = useState('');
+  const [previewDisplayMode, setPreviewDisplayMode] = useState<UiDisplayMode>('viewport');
   const [expandedUiIds, setExpandedUiIds] = useState<Set<string>>(() => new Set());
   const [newKey, setNewKey] = useState('dialogue_ui_copy'); const [newName, setNewName] = useState('对话界面副本');
   useEffect(() => {
@@ -85,7 +93,11 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const history = useMemo(() => { void revision; return { canUndo: store?.canUndo ?? false, canRedo: store?.canRedo ?? false }; }, [store, revision]);
   const selected = preset?.nodes[selectedId]; const definition = selected ? registry.get(selected.type) : undefined;
   const runtimeContext = useMemo(() => useEquipmentDemo && preset?.metadata?.runtime === 'equipment-preview' ? equipmentPreviewContext(equipment) : undefined, [equipment, preset?.metadata?.runtime, useEquipmentDemo]);
-  const canvasWidth = preset?.canvas.width; const canvasHeight = preset?.canvas.height; const canvasKey = preset?.presetKey;
+  const selectedPreviewSize = !editMode && runtimePreviewSizes.find(size => previewSizeKey(size) === previewSize);
+  const runtimePreview = selectedPreviewSize ? { ...selectedPreviewSize, displayMode: previewDisplayMode } : undefined;
+  const canvasWidth = runtimePreview?.width ?? preset?.canvas.width;
+  const canvasHeight = runtimePreview?.height ?? preset?.canvas.height;
+  const canvasKey = preset?.presetKey;
   useEffect(() => {
     const shell = canvasShellRef.current; if (!shell || !canvasWidth || !canvasHeight || !autoFit) return;
     const fit = () => setViewport({ zoom: clamp(Math.min((shell.clientWidth - 120) / canvasWidth, (shell.clientHeight - 140) / canvasHeight, 1), .1, 3), panX: 0, panY: 0 });
@@ -341,13 +353,25 @@ export const UiPreviewCanvasLab: React.FC = () => {
         {(['top', 'right', 'bottom', 'left'] as const).map((side) => <NumberField key={side} label={{ top: '安全区上', right: '安全区右', bottom: '安全区下', left: '安全区左' }[side]} value={preset.canvas.safeArea?.[side] ?? 0} min={0} onChange={(value) => { store.mutate('修改安全区域', (draft) => { draft.canvas.safeArea ??= { top: 0, right: 0, bottom: 0, left: 0 }; draft.canvas.safeArea[side] = Math.max(0, value); }); refresh(); }} />)}
       </div></section>
 </>}
-    viewSettings={<section className="panel"><h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section>}
+    viewSettings={<><section className="panel"><h2>运行时视口预览</h2>
+      <label className="select-field"><span>预览尺寸</span><select value={previewSize} onChange={event => {
+        setPreviewSize(event.target.value); setAutoFit(true);
+        if (event.target.value) setEditMode(false);
+      }}>
+        <option value="">设计画布</option>
+        {runtimePreviewSizes.map(size => <option key={previewSizeKey(size)} value={previewSizeKey(size)}>{size.width} × {size.height}</option>)}
+      </select></label>
+      <label className="select-field"><span>展示模式</span><select value={previewDisplayMode}
+        onChange={event => setPreviewDisplayMode(event.target.value === 'fit' ? 'fit' : 'viewport')}>
+        <option value="viewport">随视口布局</option><option value="fit">整体适应</option>
+      </select></label>
+    </section><section className="panel"><h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section></>}
     previewStatus={runtimeContext && <><span aria-label="整备演示状态">{String(runtimeContext['actor.name'])} · {String(runtimeContext['selection.name'])} · {equipment.message}</span><button onClick={() => setEquipment(createEquipmentPreview())}>重置演示</button></>}
     status={<span className={isError ? 'is-error' : ''}>{message} · {chosenNodes.length} 项选择 · {preset.canvas.width} × {preset.canvas.height}{dialogueStatus && ` · ${dialogueStatus}`}</span>}
     issues={issues} onIssueSelect={issue => { setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, advanced: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-advanced')?.scrollIntoView({ block: 'nearest' })); }}
   >    <main className="preview-stage"><div className="stage-toolbar"><div><strong>{preset.name}</strong><span>{preset.presetKey}</span>{dirty ? <em>● 未保存</em> : <em className="is-saved">✓ 已保存</em>}</div><div className="toolbar-actions">
       <button disabled={!history.canUndo} onClick={() => { store.undo(); refresh(); }}>撤销</button><button disabled={!history.canRedo} onClick={() => { store.redo(); refresh(); }}>重做</button><button className={editMode ? 'is-active' : ''} onClick={() => setEditMode(true)}>编辑模式</button><button className={!editMode ? 'is-active' : ''} onClick={() => setEditMode(false)}>预览</button><button className="save-button" disabled={saving} onClick={() => void save()}>{saving ? '保存中…' : '保存全部'}</button>
     </div></div>
-      <div ref={canvasShellRef} className="canvas-shell"><div className="viewport-toolbar"><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom / 1.2, .1, 3) })); }}>−</button><button onClick={() => { setAutoFit(false); setViewport({ zoom: 1, panX: 0, panY: 0 }); }}>{Math.round(viewport.zoom * 100)}%</button><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom * 1.2, .1, 3) })); }}>＋</button><button aria-pressed={autoFit} onClick={() => setAutoFit(true)}>适应参考框</button><button onClick={showActualResolution} title="按屏幕实际像素显示参考框，自动补偿系统和浏览器缩放；超出工作区时可拖动查看。">按实际分辨率</button>{selectedIds.length > 1 ? <><i /><button onClick={groupSelection}>成组</button><button onClick={() => alignSelection('left')}>左</button><button onClick={() => alignSelection('center-x')}>水平中</button><button onClick={() => alignSelection('right')}>右</button><button onClick={() => alignSelection('top')}>顶</button><button onClick={() => alignSelection('center-y')}>垂直中</button><button onClick={() => alignSelection('bottom')}>底</button></> : null}{selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor onAddMenu={openAddMenu} store={store} document={preset} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={runtimeContext} onAction={action => setEquipment(previous => runEquipmentPreview(previous, action))} /><div className="canvas-caption"><span>{editMode ? '右键添加 UI · 拖动空白框选 · Ctrl/Shift 多选' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{preset.canvas.width} × {preset.canvas.height}</span></div></div>
+      <div ref={canvasShellRef} className="canvas-shell"><div className="viewport-toolbar"><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom / 1.2, .1, 3) })); }}>−</button><button onClick={() => { setAutoFit(false); setViewport({ zoom: 1, panX: 0, panY: 0 }); }}>{Math.round(viewport.zoom * 100)}%</button><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom * 1.2, .1, 3) })); }}>＋</button><button aria-pressed={autoFit} onClick={() => setAutoFit(true)}>适应参考框</button><button onClick={showActualResolution} title="按屏幕实际像素显示参考框，自动补偿系统和浏览器缩放；超出工作区时可拖动查看。">按实际分辨率</button>{selectedIds.length > 1 ? <><i /><button onClick={groupSelection}>成组</button><button onClick={() => alignSelection('left')}>左</button><button onClick={() => alignSelection('center-x')}>水平中</button><button onClick={() => alignSelection('right')}>右</button><button onClick={() => alignSelection('top')}>顶</button><button onClick={() => alignSelection('center-y')}>垂直中</button><button onClick={() => alignSelection('bottom')}>底</button></> : null}{selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor onAddMenu={openAddMenu} store={store} document={preset} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={runtimeContext} onAction={action => setEquipment(previous => runEquipmentPreview(previous, action))} /><div className="canvas-caption"><span>{editMode ? '右键添加 UI · 拖动空白框选 · Ctrl/Shift 多选' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
     </main></UiPreviewWorkbench>;
 };

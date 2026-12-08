@@ -1,13 +1,14 @@
 import React, { type ComponentType, type CSSProperties } from 'react';
 import type { UiDefinitionRegistry } from './uiDefinition.registry.ts';
 import { resolveUiNodeLayout } from './uiDocument.layout.ts';
+import { snapUiPixel } from './uiDocument.presentation.ts';
 import type { UiDocument, UiRenderRuntime, UiReactComponentProps } from './uiDocument.types.ts';
 
 export type { UiReactComponentProps } from './uiDocument.types.ts';
 export type UiReactComponents = Record<string, ComponentType<UiReactComponentProps>>;
 
 /** The same React tree renders in edit, preview, and game hosts. Never falls back to bitmap drawing. */
-export const UiDocumentView = ({ document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime' }: {
+export const UiDocumentView = ({ document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime', pixelRatio }: {
   document: UiDocument;
   registry: UiDefinitionRegistry;
   components?: UiReactComponents;
@@ -16,15 +17,21 @@ export const UiDocumentView = ({ document, registry, components = uiBasicReactCo
   runtimeContext?: Record<string, unknown>;
   passthrough?: boolean;
   mode?: UiRenderRuntime['mode'];
+  pixelRatio?: number;
 }) => {
   const [, requestRender] = React.useReducer(value => value + 1, 0);
   const runtime: UiRenderRuntime = {
-    mode, canvasSize: document.canvas, assets: { getImage: () => undefined }, requestRender,
+    mode, canvasSize: document.canvas, pixelRatio, assets: { getImage: () => undefined }, requestRender,
     resolveBinding: (path, fallback) => path ? (runtimeContext ?? document.previewContext)?.[path] ?? fallback : fallback,
   };
   const ordered = (ids: string[]) => [...ids].sort((a, b) => document.nodes[a].layout.zIndex - document.nodes[b].layout.zIndex);
   const renderNode = (id: string, parentX = 0, parentY = 0): React.ReactNode => {
-    const node = resolveUiNodeLayout(document, id); if (!node?.visible) return null;
+    const resolved = resolveUiNodeLayout(document, id); if (!resolved?.visible) return null;
+    const node = pixelRatio === undefined ? resolved : { ...resolved, layout: {
+      ...resolved.layout,
+      x: snapUiPixel(resolved.layout.x, pixelRatio), y: snapUiPixel(resolved.layout.y, pixelRatio),
+      width: snapUiPixel(resolved.layout.width, pixelRatio), height: snapUiPixel(resolved.layout.height, pixelRatio),
+    } };
     const source = document.nodes[id]; const { x, y, width, height, zIndex } = node.layout;
     const definition = registry.get(node.type);
     const componentNode = definition ? { ...node, props: definition.normalizeProps(node.props) } : node;

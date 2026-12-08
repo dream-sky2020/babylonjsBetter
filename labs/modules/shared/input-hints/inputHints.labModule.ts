@@ -65,7 +65,7 @@ export const inputHintsLabModule: LabModule = {
     return {
       async start() {
         try {
-          const layer = await ui.open({ id: 'input-hints', presetKey: 'input_hints_default',
+          const layer = await ui.open({ id: 'input-hints', presetKey: 'input_hints_default', displayMode: 'viewport',
             inputMode: 'passthrough', context: { [INPUT_HINTS_BINDING]: '[]' } });
           if (disposed) { layer.dispose(); return; }
           overlay = layer;

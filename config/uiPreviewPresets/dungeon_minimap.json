@@ -18,7 +18,16 @@
       "name": "地牢小地图",
       "parentId": null,
       "childIds": [],
-      "layout": { "mode": "absolute", "x": 880, "y": 16, "width": 384, "height": 384, "zIndex": 0 },
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": { "x": 1, "y": 0 },
+        "anchorMax": { "x": 1, "y": 0 },
+        "pivot": { "x": 1, "y": 0 },
+        "anchoredPosition": { "x": -16, "y": 16 },
+        "sizeDelta": { "x": 384, "y": 384 },
+        "relativeTo": "safe-area",
+        "zIndex": 0
+      },
       "visible": true,
       "locked": false,
       "opacity": 1,

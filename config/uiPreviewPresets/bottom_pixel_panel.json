@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "bottom_pixel_panel",
+  "name": "底部像素面板",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#202a36",
+    "backgroundBottom": "#111820",
+    "gridSize": 16
+  },
+  "rootIds": ["bottom-panel"],
+  "nodes": {
+    "bottom-panel": {
+      "id": "bottom-panel",
+      "type": "bottom-pixel-panel",
+      "definitionVersion": 1,
+      "name": "底部像素面板",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": { "x": 0, "y": 1 },
+        "anchorMax": { "x": 1, "y": 1 },
+        "pivot": { "x": 0.5, "y": 1 },
+        "anchoredPosition": { "x": 0, "y": -24 },
+        "sizeDelta": { "x": -96, "y": 144 },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": { "frame": "assembly", "pixelScale": 1 }
+    }
+  }
+}

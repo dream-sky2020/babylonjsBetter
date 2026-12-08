@@ -348,6 +348,8 @@ return () => layer.dispose();
 
 `uiRuntimeLabModule` 提供 `LAB_UI_RUNTIME` 服务。业务模块声明 `ui-runtime` 依赖后，在 `start` 中调用 `open({ id, presetKey, context, onAction, inputMode })`，返回的句柄支持 `update`、`show`、`hide` 和 `dispose`；业务模块退出时应释放句柄。预设复用 UI Layout Lab 的 `config/uiPreviewPresets/` 与 React Definition Registry，开发态重新打开可读到已保存的预设；构建版使用打包预设。运行时 context 不修改 UI 文档，键与预设 bindings 的 source 一致，缺失使用 binding fallback，不采用预览样例数据。
 
+每个 `open()` 可传 `displayMode: 'viewport'`。视口模式取 HTML 覆盖层的实际尺寸求解锚点及预设安全区，节点大小沿用设计单位并对齐物理像素。要随右侧或底部移动的节点应使用对应锚点。省略该参数时使用 `fit`，继续把固定设计画布等比适应到视口，`anchor: 'top-left'` 仍可让整体适应的覆盖层贴左上角。
+
 默认 `passthrough` 显示透明 HUD，空白和基础非交互组件不截获场景输入，button 接收点击；`modal` 覆盖整个视口并暂停场景输入。其他自定义 React 控件若需在 HUD 模式响应指针，需要让自身交互元素显式使用 `pointer-events: auto`。设计尺寸按视口等比居中适配，超出设计框区域不渲染；输入法、滚轮和复杂弹窗需由具体组件与模块协调。
 
 模块负责申请共享内存和订阅领域事件，在状态变化后调用 `update`；共享内存不是自动响应式数据，连续变化可按需调度读取。`onAction` 将文档中的动作名映射到模块的类型化请求/事件，不应直接修改权威状态。参考 `dungeon-hud/dungeonHud.labModule.ts` 及 `labs/composable/dungeon-ui-overlay-lab/`：地图状态来自 `dungeon.session`，切换按钮请求 `dungeon.map.switch`。覆盖层不参与 UI 编辑器文档保存。

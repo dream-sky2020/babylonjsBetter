@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { getUiSafeAreaRect, listUiNodesInPaintOrder, resolveUiNode, setUiNodeWorldRect, type UiDocument, type UiDocumentStore, type UiResolvedNode } from '@/core/ui-document';
 import type { UiDefinitionRegistry } from '@/core/ui-document/uiDefinition.registry';
 import { UiDocumentView } from '@/core/ui-document/UiDocumentView';
+import { resolveUiPresentation, type UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
 import './ui-react-editor.css';
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -15,9 +16,10 @@ type Viewport = { zoom: number; panX: number; panY: number };
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** One mounted React document, with a DOM editing layer. Preview only releases event interception. */
-export function UiReactEditor({ store, document, registry, selectedIds, editMode, showGrid, showReferenceFrame = true, snapToGrid, viewport, runtimeContext, onViewportChange, onSelectionChange, onChanged, onAction, onAddMenu }: {
+export function UiReactEditor({ store, document, registry, selectedIds, editMode, showGrid, showReferenceFrame = true, snapToGrid, viewport, runtimePreview, runtimeContext, onViewportChange, onSelectionChange, onChanged, onAction, onAddMenu }: {
   store: UiDocumentStore; document: UiDocument; registry: UiDefinitionRegistry; selectedIds: string[];
   editMode: boolean; showGrid: boolean; showReferenceFrame?: boolean; snapToGrid: boolean; viewport: Viewport; runtimeContext?: Record<string, unknown>;
+  runtimePreview?: { width: number; height: number; displayMode: UiDisplayMode };
   onViewportChange(viewport: Viewport): void; onSelectionChange(ids: string[], mode?: 'replace' | 'toggle'): void; onChanged(): void; onAction(action: string): void;
   onAddMenu?(clientX: number, clientY: number, parentId: string | null, point: { x: number; y: number }): void;
 }) {
@@ -30,6 +32,8 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
   const [box, setBox] = useState<Rect | null>(null);
   const primaryId = selectedIds.at(-1);
   const effectiveDocument = runtimeContext ? { ...document, previewContext: { ...document.previewContext, ...runtimeContext } } : document;
+  const frame = runtimePreview ?? document.canvas;
+  const presentation = runtimePreview && resolveUiPresentation(effectiveDocument, runtimePreview, { displayMode: runtimePreview.displayMode });
   const safe = getUiSafeAreaRect(document);
   const finish = (cancel = false) => {
     const current = interaction.current; interaction.current = null;
@@ -152,10 +156,14 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
     onPointerUpCapture={event => { if (!interaction.current) return; finish(); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
     onPointerCancelCapture={() => finish(true)}
     onLostPointerCapture={() => { if (interaction.current) finish(true); }}>
-    <div ref={plane} className="ui-react-editor" data-ui-editor-mode={editMode ? 'edit' : 'preview'} style={{ width: document.canvas.width, height: document.canvas.height, transform: `translate(${viewport.panX}px, ${viewport.panY}px) scale(${viewport.zoom})` }}>
-    <UiDocumentView document={effectiveDocument} registry={registry} mode={editMode ? 'edit' : 'preview'} onAction={onAction} style={{ overflow: 'visible', background: 'transparent' }} />
-    {showReferenceFrame && <div className="ui-player-reference" data-ui-reference-frame aria-label={`玩家可视区域 ${document.canvas.width} × ${document.canvas.height}`} style={{ width: document.canvas.width, height: document.canvas.height, borderWidth: 2 / viewport.zoom }}>
-      <span style={{ fontSize: 11 / viewport.zoom, top: -25 / viewport.zoom, left: 5 / viewport.zoom }}>玩家可视区域 · {document.canvas.width} × {document.canvas.height}</span>
+    <div ref={plane} className="ui-react-editor" data-ui-editor-mode={editMode ? 'edit' : 'preview'} data-ui-runtime-preview={runtimePreview?.displayMode} style={{ width: frame.width, height: frame.height, overflow: presentation ? 'hidden' : undefined, transform: `translate(${viewport.panX}px, ${viewport.panY}px) scale(${viewport.zoom})` }}>
+    <UiDocumentView document={presentation?.document ?? effectiveDocument} registry={registry}
+      mode={editMode ? 'edit' : 'preview'} onAction={onAction} pixelRatio={presentation?.pixelRatio}
+      style={presentation ? { position: 'absolute', left: presentation.left, top: presentation.top,
+        transformOrigin: 'top left', transform: `scale(${presentation.scale})`, background: 'transparent' }
+        : { overflow: 'visible', background: 'transparent' }} />
+    {showReferenceFrame && <div className="ui-player-reference" data-ui-reference-frame aria-label={`玩家可视区域 ${frame.width} × ${frame.height}`} style={{ width: frame.width, height: frame.height, borderWidth: 2 / viewport.zoom }}>
+      <span style={{ fontSize: 11 / viewport.zoom, top: presentation ? 4 / viewport.zoom : -25 / viewport.zoom, left: 5 / viewport.zoom }}>玩家可视区域 · {frame.width} × {frame.height}</span>
     </div>}
     {editMode && <div className="ui-edit-overlay" aria-hidden="true">
       <div className="ui-edit-safe-area" style={{ left: safe.x, top: safe.y, width: safe.width, height: safe.height }} />

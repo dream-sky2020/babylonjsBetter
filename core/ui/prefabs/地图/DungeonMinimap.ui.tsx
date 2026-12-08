@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  DUNGEON_MINIMAP_ATLAS_EXTENTS, DUNGEON_MINIMAP_ATLAS_PATH, DUNGEON_MINIMAP_SCALE_PERCENT, type DungeonMinimapModel,
+  DUNGEON_MINIMAP_ATLAS_EXTENTS, DUNGEON_MINIMAP_ATLAS_PATH, DUNGEON_MINIMAP_SCALE_PERCENT, DUNGEON_MINIMAP_TILE_SIZE, type DungeonMinimapModel,
 } from '../../../dungeon-minimap/dungeonMinimap';
 import { isDungeonMinimapOffset, resolveDungeonMinimapOffset } from '../../../dungeon-minimap/dungeonMinimapPlacement';
 import { drawDungeonMinimapTiles } from '../../../dungeon-minimap/drawDungeonMinimapTiles';
 import { resolveAppAssetUrl } from '../../../resources/appAssetUrl';
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
+import { snapUiPixel } from '../../../ui-document/uiDocument.presentation';
 import type { UiPrefabMetadata } from '../metadata';
 
 const appearance = { fill: '#11171c', stroke: '#5b6a70' };
@@ -40,8 +41,12 @@ export default function DungeonMinimap({ node, runtime }: UiReactComponentProps)
     ? Math.min(scalePercent.max, Math.max(scalePercent.min, rawScale)) / scalePercent.normal : 1;
   const imageOnlyValue = bound('imageOnly');
   const imageOnly = imageOnlyValue === true || imageOnlyValue === 1;
-  const width = Math.max(1, Math.round(node.layout.width * scale));
-  const height = Math.max(1, Math.round(node.layout.height * scale));
+  const pixelAligned = runtime.pixelRatio !== undefined;
+  const pixelRatio = runtime.pixelRatio ?? 1;
+  const pixelWidth = Math.max(1, Math.round(node.layout.width * scale * pixelRatio));
+  const pixelHeight = Math.max(1, Math.round(node.layout.height * scale * pixelRatio));
+  const width = pixelWidth / pixelRatio;
+  const height = pixelHeight / pixelRatio;
   const centered = bound('centered');
   const offsetX = bound('offsetX'), offsetY = bound('offsetY');
   const position = resolveDungeonMinimapOffset(node.layout, { width, height }, runtime.canvasSize, {
@@ -63,22 +68,26 @@ export default function DungeonMinimap({ node, runtime }: UiReactComponentProps)
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, pixelWidth, pixelHeight);
     if (!model || !atlas || atlas === 'error') return;
-    const fitted = Math.min(Math.max(1, width - 16) / model.width, Math.max(1, height - 16) / model.height);
-    const size = fitted >= 1 ? Math.floor(fitted) : fitted;
-    const left = Math.round((width - model.width * size) / 2);
-    const top = Math.round((height - model.height * size) / 2);
+    const padding = 16 * pixelRatio;
+    const fitted = Math.min(Math.max(1, pixelWidth - padding) / model.width, Math.max(1, pixelHeight - padding) / model.height);
+    const unit = pixelAligned && fitted >= DUNGEON_MINIMAP_TILE_SIZE ? DUNGEON_MINIMAP_TILE_SIZE : 1;
+    const size = fitted >= 1 ? Math.floor(fitted / unit) * unit : fitted;
+    const left = Math.round((pixelWidth - model.width * size) / 2);
+    const top = Math.round((pixelHeight - model.height * size) / 2);
     drawDungeonMinimapTiles(ctx, atlas, model, size, left, top);
-  }, [atlas, width, height, model]);
+  }, [atlas, pixelWidth, pixelHeight, pixelRatio, pixelAligned, model]);
 
-  const panelStyle: CSSProperties = { position: 'absolute', ...position, width, height,
+  const panelStyle: CSSProperties = { position: 'absolute', width, height,
+    left: pixelAligned ? snapUiPixel(position.left, pixelRatio) : position.left,
+    top: pixelAligned ? snapUiPixel(position.top, pixelRatio) : position.top,
     background: imageOnly ? 'transparent' : String(node.props.fill),
     boxShadow: imageOnly ? 'none' : `inset 0 0 0 1px ${node.props.stroke}` };
   if (atlas === 'error') return <div role="status" style={{ ...panelStyle, display: 'grid', placeContent: 'center' }}>
     图集加载失败<br />{DUNGEON_MINIMAP_ATLAS_PATH}
   </div>;
-  return <canvas ref={canvas} width={width} height={height} data-dungeon-minimap=""
+  return <canvas ref={canvas} width={pixelWidth} height={pixelHeight} data-dungeon-minimap=""
     aria-label={model ? `地牢小地图，${model.blockedTiles.length} 个阻碍格` : '地牢小地图'}
     style={{ ...panelStyle, display: 'block', imageRendering: 'pixelated' }} />;
 }

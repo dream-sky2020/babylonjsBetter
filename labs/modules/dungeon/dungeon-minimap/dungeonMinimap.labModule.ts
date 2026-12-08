@@ -113,7 +113,7 @@ export const dungeonMinimapLabModule: LabModule = {
     return {
       async start() {
         const layer = await ui.open({
-          id: 'dungeon-minimap', presetKey: 'dungeon_minimap', context: { 'minimap.model': '' },
+          id: 'dungeon-minimap', presetKey: 'dungeon_minimap', displayMode: 'viewport', context: { 'minimap.model': '' },
         });
         if (disposed) { layer.dispose(); return; }
         overlay = layer;

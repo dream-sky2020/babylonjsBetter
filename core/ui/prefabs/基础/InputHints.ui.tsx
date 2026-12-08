@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { resolvePublicResourceUrl } from '../../../resources/appAssetUrl';
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
+import { resolveUiTextureScale } from '../../../ui-document/uiDocument.presentation';
 import {
   groupInputHintKeys, INPUT_HINTS_BINDING, INPUT_HINTS_LABEL_ALIGNMENT_BINDING, INPUT_HINTS_PLAIN_BINDING,
   INPUT_HINT_LABEL_ALIGNMENTS, INPUT_HINT_TILE_SIZE,
@@ -44,7 +45,7 @@ export default function InputHints({ node, runtime }: UiReactComponentProps) {
     labelBinding?.fallback ?? p.labelAlignment);
   const labelAlignSelf = labelAlignment === 'top' || labelAlignment === 'bottom'
     ? labelAlignmentStyles[labelAlignment] : labelAlignmentStyles.center;
-  const iconSize = Number(p.iconSize);
+  const iconSize = INPUT_HINT_TILE_SIZE * resolveUiTextureScale(Number(p.iconSize) / INPUT_HINT_TILE_SIZE, runtime.pixelRatio);
   const groupStyle: CSSProperties = {
     display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', padding: plain ? '5px 11px' : '4px 10px',
     color: String(p.textColor), backgroundColor: plain ? 'transparent' : String(p.fill),

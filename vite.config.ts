@@ -307,6 +307,7 @@ export default defineConfig({
         monsterDissolveComposableLab: path.resolve(__dirname, 'labs/composable/monster-dissolve-lab/index.html'),
         // 普通 Lab
         dungeonMinimapTestLab: path.resolve(__dirname, 'labs/standalone/dungeon-minimap-test-lab/index.html'),
+        bottomPixelPanelTestLab: path.resolve(__dirname, 'labs/standalone/bottom-pixel-panel-test-lab/index.html'),
         clashLab: path.resolve(__dirname, 'labs/draggable/clash-lab/index.html'),
         legacyClashLab: path.resolve(__dirname, 'labs/standalone/clash-lab/index.html'),
         legacyClashEditor: path.resolve(__dirname, 'labs/standalone/clash-lab/editor.html'),

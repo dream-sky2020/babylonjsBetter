@@ -18,7 +18,16 @@
       "name": "操作提示",
       "parentId": null,
       "childIds": [],
-      "layout": { "mode": "absolute", "x": 24, "y": 636, "width": 1232, "height": 80, "zIndex": 0 },
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": { "x": 0, "y": 1 },
+        "anchorMax": { "x": 1, "y": 1 },
+        "pivot": { "x": 0.5, "y": 1 },
+        "anchoredPosition": { "x": 0, "y": -4 },
+        "sizeDelta": { "x": -48, "y": 80 },
+        "relativeTo": "safe-area",
+        "zIndex": 0
+      },
       "visible": true,
       "locked": false,
       "opacity": 1,

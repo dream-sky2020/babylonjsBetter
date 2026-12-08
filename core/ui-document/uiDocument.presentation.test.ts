@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { parseUiDocument } from './uiDocument.ts';
+import { resolveUiNodeLayout } from './uiDocument.layout.ts';
+import { resolveUiPresentation, resolveUiTextureScale } from './uiDocument.presentation.ts';
+
+const preset = (key: string) => parseUiDocument(JSON.parse(readFileSync(
+  new URL(`../../config/uiPreviewPresets/${key}.json`, import.meta.url), 'utf8',
+)));
+
+test('omitted display mode retains centered fit and the existing top-left size cap', () => {
+  const source = preset('dungeon_hud_demo');
+  const fit = resolveUiPresentation(source, { width: 960, height: 720 });
+  assert.equal(fit.document, source);
+  assert.deepEqual([fit.scale, fit.left, fit.top], [.75, 0, 90]);
+  const anchored = resolveUiPresentation(source, { width: 1920, height: 1080 }, { anchor: 'top-left' });
+  assert.deepEqual([anchored.scale, anchored.left, anchored.top], [1, 0, 0]);
+});
+
+test('viewport mode reflows anchors, preserving fixed sizes and the saved design canvas', () => {
+  const source = preset('dungeon_hud_demo');
+  const resized = resolveUiPresentation(source, { width: 490, height: 677 }, { displayMode: 'viewport' });
+  assert.equal(resized.scale, 1);
+  assert.equal(resolveUiNodeLayout(resized.document, 'next')?.layout.width, 190);
+  assert.deepEqual(resolveUiNodeLayout(resized.document, 'bottom-panel')?.layout,
+    { mode: 'absolute', x: 48, y: 509, width: 394, height: 144, zIndex: 0 });
+  assert.deepEqual([source.canvas.width, source.canvas.height], [1280, 720]);
+});
+
+test('viewport mode uses safe-area anchors and aligns the overlay origin and textures on a fractional DPR', () => {
+  const source = preset('dungeon_minimap');
+  source.canvas.safeArea = { top: 12, right: 20, bottom: 0, left: 0 };
+  const presentation = resolveUiPresentation(source, { width: 960, height: 540, left: 20.3, top: 11.2 },
+    { displayMode: 'viewport', devicePixelRatio: 1.5 });
+  assert.equal(resolveUiNodeLayout(presentation.document, 'minimap')?.layout.x, 540);
+  assert.equal(resolveUiNodeLayout(presentation.document, 'minimap')?.layout.y, 28);
+  assert.equal(Math.round((20.3 + presentation.left) * 1.5 * 1e6) / 1e6, 30);
+  assert.equal(Math.round((11.2 + presentation.top) * 1.5 * 1e6) / 1e6, 17);
+  assert.equal(resolveUiTextureScale(1, presentation.pixelRatio) * 1.5, 2);
+  assert.equal(resolveUiTextureScale(1.5), 1.5);
+});

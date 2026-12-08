@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { UiDocumentView } from '@/core/ui-document/UiDocumentView';
+import { resolveUiPresentation } from '@/core/ui-document/uiDocument.presentation';
 import { createReactUiDefinitionRegistry } from '@/core/ui-document/react/uiReactDefinitions';
 import { loadDialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialoguePreviewPresetRepository';
 import type { LabContext, LabModule } from '@/labs/kit';
@@ -23,18 +24,34 @@ export function createLabUiRuntime(context: Pick<LabContext, 'viewport' | 'ui'>)
         const layer = context.viewport.openHtmlLayer({ id: `ui:${id}`, title: document.name, mode: 'overlay', inputMode: passthrough ? 'passthrough' : 'modal', chrome: false, initiallyVisible: true });
         const root = createRoot(layer.content); let values = options.context ?? {}; let closed = false;
         layer.content.style.padding = '0'; layer.content.style.overflow = 'hidden';
+        const displayMode = options.displayMode ?? 'fit';
+        layer.content.dataset.uiDisplayMode = displayMode;
         const render = () => {
           if (closed) return;
-          const width = layer.content.clientWidth, height = layer.content.clientHeight;
-          const anchored = options.anchor === 'top-left';
-          const fitScale = Math.min(width / document.canvas.width, height / document.canvas.height);
-          const scale = Math.max(.001, anchored ? Math.min(1, fitScale) : fitScale);
+          const viewport = displayMode === 'viewport' ? layer.content.getBoundingClientRect()
+            : { width: layer.content.clientWidth, height: layer.content.clientHeight };
+          if (displayMode === 'viewport' && (!viewport.width || !viewport.height)) return;
+          const presentation = resolveUiPresentation(document, viewport, { displayMode, anchor: options.anchor, devicePixelRatio: window.devicePixelRatio });
           const onAction = (action: string) => { try { Promise.resolve(options.onAction?.(action)).catch(error => context.ui.setStatus(String(error), true)); } catch (error) { context.ui.setStatus(String(error), true); } };
-          root.render(<UiDocumentView document={document} registry={registry} runtimeContext={values} onAction={onAction} passthrough={passthrough} style={{ position: 'absolute', left: anchored ? 0 : (width - document.canvas.width * scale) / 2, top: anchored ? 0 : (height - document.canvas.height * scale) / 2, transformOrigin: 'top left', transform: `scale(${scale})`, background: 'transparent', pointerEvents: 'none' }} />);
+          root.render(<UiDocumentView document={presentation.document} registry={registry} runtimeContext={values}
+            onAction={onAction} passthrough={passthrough} pixelRatio={presentation.pixelRatio} style={{
+              position: 'absolute', left: presentation.left, top: presentation.top, transformOrigin: 'top left',
+              transform: displayMode === 'fit' ? `scale(${presentation.scale})` : undefined,
+              background: 'transparent', pointerEvents: 'none',
+            }} />);
         };
         const observer = new ResizeObserver(render); observer.observe(layer.content);
-        const handle: LabUiOverlay = { update(next) { if (!closed) { values = next; render(); } }, show: () => { if (!closed) { layer.show(); render(); } }, hide: () => { if (!closed) layer.hide(); }, dispose: () => { if (closed) return; closed = true; observer.disconnect(); root.unmount(); layer.dispose(); active.delete(handle); activeIds.delete(id); } };
-        active.add(handle); activeIds.add(id); render(); return handle;
+        let resolution: MediaQueryList | undefined;
+        const observePixelRatio = () => {
+          resolution?.removeEventListener('change', observePixelRatio);
+          resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+          resolution.addEventListener('change', observePixelRatio);
+          render();
+        };
+        const handle: LabUiOverlay = { update(next) { if (!closed) { values = next; render(); } }, show: () => { if (!closed) { layer.show(); render(); } }, hide: () => { if (!closed) layer.hide(); }, dispose: () => { if (closed) return; closed = true; observer.disconnect(); resolution?.removeEventListener('change', observePixelRatio); root.unmount(); layer.dispose(); active.delete(handle); activeIds.delete(id); } };
+        active.add(handle); activeIds.add(id);
+        if (displayMode === 'viewport') observePixelRatio(); else render();
+        return handle;
       } finally { pending.delete(id); }
     } };
     const activeIds = new Set<string>();

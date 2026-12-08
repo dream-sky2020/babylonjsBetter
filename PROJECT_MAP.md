@@ -1,3 +1,15 @@
+## 底部像素面板
+
+`core/ui/prefabs/基础/BottomPixelPanel.ui.tsx` 通过 UI 预制件目录接入布局编辑器。边框样式随 `bottom-pixel-panel` 节点的 `frame` 属性保存，最近邻、锐化双线性和三线性共用九宫格几何。空间不足时裁切连接边。两角放不下时省略该边段，并裁切角饰的内侧，保留素材倍率。`bottom_pixel_panel` 示例预设使用底部横向拉伸锚点；可在对象树下添加任何现有 UI 子节点。
+
+`labs/standalone/bottom-pixel-panel-test-lab/` 是首页「普通 Lab」的测试入口，使用同一预制件和预设布局，提供缩略图切换及面板宽高调整。素材登记在 `pixelPanelFrames.ts`，覆盖 `public/resources/Panels/` 的 18 张独立图片；同目录 `atlas/` 的 9 张裁片按原图 `Pxiel Art UI borders.png` 从左到右、从上到下排列。
+
+## 组合式 Lab UI 展示模式
+
+调用 `ui-runtime.open()` 时可为每个覆盖层指定 `displayMode`。默认 `fit` 保留固定设计画布与等比适应，`viewport` 以游戏视口实际宽高求解锚点，按物理像素对齐节点和像素素材。预设的设计尺寸用于编辑和保存，运行时仅替换本次绘制的画布尺寸。地牢 HUD 示例、右上小地图和底部操作提示启用 `viewport`。地牢 HUD 示例的像素底栏按视口横向伸缩。
+
+UI 布局编辑器的「视图设置 → 运行时视口预览」可切换模拟尺寸及两种模式。编辑器与 `ui-runtime` 共用视口求解，模拟设置只用于预览。
+
 ## 地牢小地图 Lab
 
 `labs/composable/dungeon-minimap-lab/` 装配 `dungeon-minimap`，默认打开 Agent 寻路测试广场。`dungeon_map_2` 的东北侧设有折角墙、U 形墙、环形墙、独立墙柱和整格墙块。模块按同一 `loadId` 读取 `dungeon.grid` 和 `dungeon.spatial-world`，切图或障碍启停时提取固定、已启用且带有已启用 `block + center` 或 `block + full-tile` Collider 的格子。两种阻碍都按占格参与拼接。UI 预设 `dungeon_minimap` 把占格数据绑定到可编辑的地牢小地图组件，从 `public/autotile_transparent.png` 取墙砖和凹角贴片，先合成 16×16 图块再整格缩放。UI Layout Lab 的预览数据直接保存在该 UI 预设中。

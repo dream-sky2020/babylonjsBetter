@@ -89,6 +89,8 @@ export type UiPropertyField = {
 export type UiRenderRuntime = {
   mode: 'edit' | 'preview' | 'runtime';
   canvasSize?: { width: number; height: number };
+  /** Physical pixels per layout unit when viewport pixel alignment is enabled. */
+  pixelRatio?: number;
   assets: {
     getImage(assetId: string): CanvasImageSource | undefined;
   };

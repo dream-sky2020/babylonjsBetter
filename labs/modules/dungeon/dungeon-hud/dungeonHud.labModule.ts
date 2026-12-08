@@ -14,7 +14,7 @@ export const dungeonHudLabModule: LabModule = {
     const refresh = () => overlay?.update({ 'map.name': `地图：${session.current.mapId ?? '未加载'}`, 'map.status': `状态：${session.current.status}` });
     const off = context.communication.on(dungeonMapChangedEvent, refresh);
     return { async start() {
-      const result = await ui.open({ id: 'dungeon-hud', presetKey: 'dungeon_hud_demo', onAction: async action => {
+      const result = await ui.open({ id: 'dungeon-hud', presetKey: 'dungeon_hud_demo', displayMode: 'viewport', onAction: async action => {
         if (action !== 'map.next' || switching) return;
         const presets = Object.keys(libraries.current?.maps ?? {}); if (!presets.length) return;
         const next = presets[(presets.indexOf(session.current.presetKey ?? '') + 1) % presets.length];
