@@ -17,6 +17,7 @@ const RESOURCE_DIR = path.resolve(__dirname, 'public/resources')
 const PUBLIC_DIR = path.resolve(__dirname, 'public')
 const DUNGEON_MAP_PRESETS_DIR = path.resolve(CONFIG_DIR, 'dungeonMapPresets')
 const DIALOGUE_MAP_PRESETS_DIR = path.resolve(CONFIG_DIR, 'dialogueMapPresets')
+const CARD_CONSOLE_PRESETS_DIR = path.resolve(CONFIG_DIR, 'cardConsolePresets')
 const UI_PREVIEW_PRESETS_DIR = path.resolve(CONFIG_DIR, 'uiPreviewPresets')
 const FIRST_PERSON_WEAPON_PRESETS_PATH = path.resolve(CONFIG_DIR, 'firstPersonWeaponPresets.json')
 const SCENE_ENVIRONMENT_PRESETS_PATH = path.resolve(CONFIG_DIR, 'sceneEnvironmentPresets')
@@ -111,6 +112,8 @@ const sharedConfigPlugin = (): Plugin => ({
         || changedPath.startsWith(`${DUNGEON_MAP_PRESETS_DIR}${path.sep}`)) return []
       if (changedPath === DIALOGUE_MAP_PRESETS_DIR
         || changedPath.startsWith(`${DIALOGUE_MAP_PRESETS_DIR}${path.sep}`)) return []
+      if (changedPath === CARD_CONSOLE_PRESETS_DIR
+        || changedPath.startsWith(`${CARD_CONSOLE_PRESETS_DIR}${path.sep}`)) return []
       if (changedPath.startsWith(`${UI_PREVIEW_PRESETS_DIR}${path.sep}`)) return []
       return undefined
     },
@@ -376,6 +379,8 @@ export default defineConfig({
         dialogueMapCanvasLab: path.resolve(__dirname, 'labs/standalone/dialogue-map-canvas-lab/index.html'),
         uiPreviewCanvasLab: path.resolve(__dirname, 'labs/standalone/ui-preview-canvas-lab/index.html'),
         jrpgTerminalDialogueLab: path.resolve(__dirname, 'labs/standalone/jrpg-terminal-dialogue-lab/index.html'),
+        terminalLab: path.resolve(__dirname, 'labs/standalone/terminal-lab/index.html'),
+        cardConsoleLab: path.resolve(__dirname, 'labs/standalone/card-console-lab/index.html'),
         combatV1Lab: path.resolve(__dirname, 'labs/standalone/combat-v1-lab/index.html'),
         sceneEnvironmentLab: path.resolve(__dirname, 'labs/standalone/scene-environment-lab/index.html'),
         dbGameSelfstatusLab: path.resolve(__dirname, 'labs/standalone/db-game-selfstatus-lab/index.html'),

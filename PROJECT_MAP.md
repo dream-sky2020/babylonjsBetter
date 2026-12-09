@@ -1,3 +1,13 @@
+## 卡片控制台 Lab
+
+对话地图编辑器和卡片控制台均可新建「文本数据」卡。V6 预设在节点上保存 `kind: 'data'` 和原始 `text`，其他代码可按节点 ID 读取。右侧可选择纯文本或 JSON 渲染，后者逐行显示对象的字段和值。右侧的字段树按 JSON Pointer 选择嵌套字段，可设置顺序、标签、上限路径及数组每项的字段。字段配置随预设的 `fieldDisplay` 保存。`renderMode` 随预设保存，缺省为纯文本。此类节点没有端口，不会进入对话编译或流程预览。
+
+`labs/standalone/card-console-lab/` 通过首页「普通 Lab」和 Vite 多页构建进入，复用对话地图编辑工作台的卡片列表、画布、属性检查器和操作说明。F12 控制台与界面通过 `cardConsole.ts` 共享当前预设的草稿和撤销历史。独立 V6 预设库位于 `config/cardConsolePresets/`，默认示例为 `character_status`。开发版通过 `/api/card-console-presets` 读取和显式保存，打包版可载入内置预设。两个工作台都可导入和导出单份 V6 预设。
+
+## TypeScript 命令行 Lab
+
+`labs/standalone/terminal-lab/` 通过首页「普通 Lab」和 Vite 多页构建进入。`terminalIO.ts` 在浏览器内接收命令、执行已登记的 TypeScript 处理函数，并将文本或错误交给界面。命令历史随页面会话保留。左侧命令栏可收起，右侧 UI 容器由 uiContainer.ts 管理文本和进度条组件。add、set 和 remove 按组件 ID 操作。
+
 ## 底部像素面板
 
 `core/ui/prefabs/基础/BottomPixelPanel.ui.tsx` 通过 UI 预制件目录接入布局编辑器。边框样式随 `bottom-pixel-panel` 节点的 `frame` 属性保存，最近邻、锐化双线性和三线性共用九宫格几何。空间不足时裁切连接边。两角放不下时省略该边段，并裁切角饰的内侧，保留素材倍率。`bottom_pixel_panel` 示例预设使用底部横向拉伸锚点；可在对象树下添加任何现有 UI 子节点。

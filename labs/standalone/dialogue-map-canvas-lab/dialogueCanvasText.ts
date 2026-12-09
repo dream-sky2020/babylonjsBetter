@@ -11,7 +11,7 @@ export const getDialogueCanvasTextWidthInset = (scale: number, pixelRatio: numbe
 );
 
 export const fitDialogueCanvasText = (text: string, box: {
-  width: number; height: number; scale: number; pixelRatio: number; maxLines: number;
+  width: number; height: number; scale: number; pixelRatio: number; maxLines: number; preserveWhitespace?: boolean;
 }, measure: (text: string) => number): CanvasTextLayout => {
   const fontSize = getDialogueCanvasFontSize(DIALOGUE_NODE_TEXT_STYLE.bodySize, box.scale, box.pixelRatio);
   const lineHeight = Math.max(fontSize, DIALOGUE_NODE_TEXT_STYLE.lineHeight * box.scale);
@@ -19,7 +19,7 @@ export const fitDialogueCanvasText = (text: string, box: {
   return layoutCanvasText(text, {
     maxWidth: box.width - getDialogueCanvasTextWidthInset(box.scale, box.pixelRatio),
     maxLines: Math.min(box.maxLines, Math.floor(availableHeight / lineHeight)),
-    wrap: box.maxLines > 1, measure,
+    wrap: box.maxLines > 1, preserveWhitespace: box.preserveWhitespace, measure,
   });
 };
 

@@ -97,11 +97,37 @@ def validate_action(value):
     return errors
 
 
+def _is_data_pointer(value):
+    return isinstance(value, str) and re.fullmatch(r'(?:/(?:[^~/]|~[01])*)*', value) is not None
+
+
+def _is_data_field_display(display):
+    if not isinstance(display, dict) or display.get('mode') not in ('all', 'selected') or not isinstance(display.get('fields'), list):
+        return False
+    paths = set()
+    for field in display['fields']:
+        if not isinstance(field, dict) or not _is_data_pointer(field.get('path')) or field['path'] in paths or (
+            'label' in field and not isinstance(field['label'], str)
+        ):
+            return False
+        if field.get('format') == 'ratio':
+            if 'maxPath' in field and not _is_data_pointer(field['maxPath']):
+                return False
+        elif field.get('format') == 'list':
+            items = field.get('itemPaths')
+            if not isinstance(items, list) or not all(_is_data_pointer(path) for path in items) or len(set(items)) != len(items):
+                return False
+        elif field.get('format') != 'value':
+            return False
+        paths.add(field['path'])
+    return True
+
+
 def validate_document(preset_key, preset):
     if not isinstance(preset, dict) or preset.get('schemaVersion') not in (5, 6) or preset.get('presetKey') != preset_key:
         return [f'{preset_key}: V5 or V6 identity is required']
     legacy = preset['schemaVersion'] == 5
-    kinds = ('condition', 'choice', 'event') if legacy else ('condition', 'choice', 'event', 'action')
+    kinds = ('condition', 'choice', 'event') if legacy else ('condition', 'choice', 'event', 'action', 'data')
     branches = ('next', 'true', 'false', 'choice') if legacy else ('next', 'true', 'false', 'choice', 'timeout')
     errors = []
     if not isinstance(preset.get('name'), str) or not preset['name'].strip():
@@ -142,6 +168,14 @@ def validate_document(preset_key, preset):
             whitespace = display['whitespace']
             if not isinstance(whitespace, dict) or any(key not in ('header', 'content', 'outputs', 'top', 'sections', 'bottom', 'height') or type(value) is not bool for key, value in whitespace.items()):
                 errors.append(f'{node_id}: whitespace settings are invalid')
+        if node['kind'] == 'data':
+            if not isinstance(node.get('text'), str) or any(field in node for field in ('lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder')):
+                errors.append(f'{node_id}: data nodes require text and cannot have dialogue lines or ports')
+            if 'renderMode' in node and node['renderMode'] not in ('text', 'json'):
+                errors.append(f'{node_id}: data render mode is invalid')
+            if 'fieldDisplay' in node and not _is_data_field_display(node['fieldDisplay']):
+                errors.append(f'{node_id}: data field display is invalid')
+            continue
         for name, order_name in (('lines', 'lineOrder'), ('inputs', 'inputOrder'), ('outputs', 'outputOrder')):
             items, order = node.get(name), node.get(order_name)
             if not isinstance(items, dict) or not isinstance(order, list) or not all(isinstance(item, str) for item in order):
@@ -200,6 +234,10 @@ def validate_document(preset_key, preset):
             item = edge.get(endpoint)
             if not isinstance(item, dict) or not all(isinstance(item.get(field), str) for field in ('nodeId', 'portId')):
                 errors.append(f'{edge_id}: endpoint shape is invalid')
+            else:
+                node = graph['nodes'].get(item['nodeId'])
+                if isinstance(node, dict) and node.get('kind') == 'data':
+                    errors.append(f'{edge_id}: data nodes cannot have connections')
         start, end = edge.get('from'), edge.get('to')
         if isinstance(start, dict) and isinstance(end, dict) and isinstance(start.get('nodeId'), str) and start['nodeId'] == end.get('nodeId'):
             errors.append(f'{edge_id}: node output cannot connect to its own input')

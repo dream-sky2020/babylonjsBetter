@@ -122,13 +122,32 @@ export function validateAction(value) {
   return errors
 }
 
+const isDataPointer = value => typeof value === 'string' && (value === '' || value.startsWith('/')) && /^(?:\/(?:[^~/]|~[01])*)*$/.test(value)
+
+function isDataFieldDisplay(display) {
+  if (!isRecord(display) || !['all', 'selected'].includes(display.mode) || !Array.isArray(display.fields)) return false
+  const paths = new Set()
+  for (const field of display.fields) {
+    if (!isRecord(field) || !isDataPointer(field.path) || paths.has(field.path)
+      || (contains(field, 'label') && typeof field.label !== 'string')) return false
+    if (field.format === 'ratio') {
+      if (contains(field, 'maxPath') && !isDataPointer(field.maxPath)) return false
+    } else if (field.format === 'list') {
+      if (!Array.isArray(field.itemPaths) || !field.itemPaths.every(isDataPointer)
+        || new Set(field.itemPaths).size !== field.itemPaths.length) return false
+    } else if (field.format !== 'value') return false
+    paths.add(field.path)
+  }
+  return true
+}
+
 export function validateDocument(presetKey, preset) {
   let item
   if (!isRecord(preset) || ![5, 6].includes(get(preset, 'schemaVersion')) || get(preset, 'presetKey') !== presetKey) {
     return [`${presetKey}: V5 or V6 identity is required`]
   }
   const legacy = preset.schemaVersion === 5
-  const kinds = hasValue(legacy) ? ['condition', 'choice', 'event'] : ['condition', 'choice', 'event', 'action']
+  const kinds = hasValue(legacy) ? ['condition', 'choice', 'event'] : ['condition', 'choice', 'event', 'action', 'data']
   const branches = hasValue(legacy) ? ['next', 'true', 'false', 'choice'] : ['next', 'true', 'false', 'choice', 'timeout']
   const errors = []
   if (!(typeof get(preset, 'name') === 'string') || !preset.name.trim()) {
@@ -178,6 +197,18 @@ export function validateDocument(presetKey, preset) {
       if (!isRecord(whitespace) || Object.entries(whitespace).some(([key, value]) => !['header', 'content', 'outputs', 'top', 'sections', 'bottom', 'height'].includes(key) || !(typeof value === 'boolean'))) {
         errors.push(`${nodeId}: whitespace settings are invalid`)
       }
+    }
+    if (node.kind === 'data') {
+      if (typeof node.text !== 'string' || ['lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder'].some(field => contains(node, field))) {
+        errors.push(`${nodeId}: data nodes require text and cannot have dialogue lines or ports`)
+      }
+      if (contains(node, 'renderMode') && !['text', 'json'].includes(node.renderMode)) {
+        errors.push(`${nodeId}: data render mode is invalid`)
+      }
+      if (contains(node, 'fieldDisplay') && !isDataFieldDisplay(node.fieldDisplay)) {
+        errors.push(`${nodeId}: data field display is invalid`)
+      }
+      continue
     }
     for (const [name, orderName] of [['lines', 'lineOrder'], ['inputs', 'inputOrder'], ['outputs', 'outputOrder']]) {
       const [items, order] = [get(node, name), get(node, orderName)]
@@ -259,6 +290,8 @@ export function validateDocument(presetKey, preset) {
       item = get(edge, endpoint)
       if (!isRecord(item) || !['nodeId', 'portId'].every((field) => typeof get(item, field) === 'string')) {
         errors.push(`${edgeId}: endpoint shape is invalid`)
+      } else if (get(get(graph.nodes, item.nodeId), 'kind') === 'data') {
+        errors.push(`${edgeId}: data nodes cannot have connections`)
       }
     }
     const [start, end] = [get(edge, 'from'), get(edge, 'to')]

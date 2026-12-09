@@ -3,9 +3,85 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { createDialogueEditorDocument, createDialogueEditorNode, connectDialogueNodes, dialogueNodeInputPortId, encodeDialogueEditorDocument, parseDialogueEditorDocument, validateDialogueEditorDocument, cloneDialogueEditorDocument, resolveDialogueEditorSelection } from './dialogueMap.ts';
 import { compileDialogueEditorDocument } from './dialogueCompiler.ts';
+import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
+import { formatDialogueDataText } from './dialogueDataText.ts';
 import { dialogueRuleCatalog } from '../../labs/standalone/dialogue-map-canvas-lab/dialogueRuleCatalog.ts';
 
 const preset = () => parseDialogueEditorDocument(JSON.parse(readFileSync(new URL('../../config/dialogueMapPresets/village_gate.json', import.meta.url), 'utf8')));
+test('a data card keeps literal text and never participates in dialogue flow', () => {
+  const document = createDialogueEditorDocument('data', 'Data');
+  const card = createDialogueEditorNode('notes', { x: 48, y: 96 }, 'data');
+  if (card.kind !== 'data') throw new Error('expected a data card');
+  card.text = '{literal}\n  indented';
+  document.graph.nodes.set(card.id, card);
+
+  const saved = encodeDialogueEditorDocument(document);
+  const stored = saved.graph.nodes.notes;
+  assert.equal(stored.kind, 'data');
+  assert.ok(!('inputs' in stored) && !('outputs' in stored) && !('lines' in stored));
+  const restored = parseDialogueEditorDocument(saved);
+  assert.deepEqual(restored.graph.nodes.get(card.id), card);
+  const layout = computeDialogueNodeLayout(card, undefined, text => text.length * 5);
+  assert.deepEqual(layout.lineRows.get('data:notes')?.textBlocks?.map(block => block.lines), [['{literal}', '  indented']]);
+  assert.equal(layout.inputAnchors.size + layout.outputAnchors.size, 0);
+
+  const result = compileDialogueEditorDocument(restored, 'start');
+  assert.ok(result.program);
+  assert.deepEqual(Object.keys(result.program.instructions), ['start']);
+  assert.ok(result.issues.every(issue => issue.nodeId !== 'notes'));
+  assert.equal(compileDialogueEditorDocument(restored, 'notes').program, undefined);
+  const from = { nodeId: 'start', portId: restored.graph.nodes.get('start')!.outputOrder[0] };
+  const to = { nodeId: 'notes', portId: 'invalid' };
+  assert.throws(() => connectDialogueNodes(restored, from, to), /不能连线/);
+  saved.graph.edges.invalid = { id: 'invalid', from, to };
+  assert.throws(() => parseDialogueEditorDocument(saved), /不能连线/);
+});
+test('data render modes survive storage and format JSON without changing the source', () => {
+  const document = createDialogueEditorDocument('data', 'Data');
+  const card = createDialogueEditorNode('status', { x: 0, y: 0 }, 'data');
+  if (card.kind !== 'data') throw new Error('expected a data card');
+  card.text = '{hp:"67", "note":"{raw:1}", status:{ok:true}}';
+  card.renderMode = 'json';
+  document.graph.nodes.set(card.id, card);
+  const restored = parseDialogueEditorDocument(encodeDialogueEditorDocument(document)).graph.nodes.get(card.id);
+  assert.deepEqual(restored, card);
+  const layout = computeDialogueNodeLayout(card, undefined, text => text.length * 5);
+  assert.deepEqual(layout.lineRows.get('data:status')?.textBlocks?.[0].lines, ['hp:67', 'note:{raw:1}', 'status:{"ok":true}']);
+  assert.deepEqual(formatDialogueDataText(card.text), { text: card.text });
+  const invalid = formatDialogueDataText('{hp:', 'json');
+  assert.equal(invalid.text, '{hp:');
+  assert.ok(invalid.error);
+});
+test('field display selects nested paths, formats a ratio and follows array items', () => {
+  const document = createDialogueEditorDocument('field-display', 'Field display');
+  const card = createDialogueEditorNode('stats', { x: 0, y: 0 }, 'data');
+  assert.ok(card.kind === 'data');
+  card.renderMode = 'json';
+  card.text = JSON.stringify({
+    player: { hp: 0, maxHp: 100, private: 'omitted' },
+    items: [{ name: '草药', count: 2, id: 4 }, { name: '火把', count: 1 }],
+    'a/b~': false,
+  });
+  card.fieldDisplay = { mode: 'selected', fields: [
+    { path: '/player/hp', label: '生命值', format: 'ratio', maxPath: '/player/maxHp' },
+    { path: '/a~1b~0', format: 'value' },
+    { path: '/items', label: '背包', format: 'list', itemPaths: ['/name', '/count'] },
+    { path: '/missing', format: 'value' },
+  ] };
+  document.graph.nodes.set(card.id, card);
+  const saved = encodeDialogueEditorDocument(document);
+  assert.deepEqual(parseDialogueEditorDocument(saved).graph.nodes.get(card.id), card);
+  const preview = formatDialogueDataText(card.text, card.renderMode, card.fieldDisplay);
+  assert.deepEqual(preview.text.split('\n'), ['生命值:0 / 100', 'a/b~:false', '背包:', '  name:草药 · count:2', '  name:火把 · count:1']);
+  const next = JSON.parse(card.text);
+  next.items.reverse();
+  const updated = formatDialogueDataText(JSON.stringify(next), card.renderMode, card.fieldDisplay);
+  assert.ok(updated.text.indexOf('火把') < updated.text.indexOf('草药'));
+  assert.equal(formatDialogueDataText(card.text, 'json', { mode: 'selected', fields: [] }).text, '');
+  const invalid = formatDialogueDataText('{private:"omitted"', 'json', card.fieldDisplay);
+  assert.equal(invalid.text, '');
+  assert.ok(invalid.error);
+});
 test('text bindings survive storage and compilation reports unbound placeholders', () => {
   const document = createDialogueEditorDocument('text', 'Text');
   document.textVariables = { 次数: { key: 'counter', path: [] } };
@@ -29,7 +105,9 @@ test('V6 preset compiles publishing, waiting and map actions', () => {
 test('V6 round trip preserves typed nodes, rules, ports and edges without aliasing', () => {
   const document = preset(), encoded = encodeDialogueEditorDocument(document);
   assert.deepEqual(encodeDialogueEditorDocument(parseDialogueEditorDocument(encoded)), encoded);
-  encoded.graph.nodes.greeting.lines['line:greeting:main'].text = 'changed';
+  const greeting = encoded.graph.nodes.greeting;
+  assert.ok(greeting.kind === 'choice');
+  greeting.lines['line:greeting:main'].text = 'changed';
   assert.notEqual(document.graph.nodes.get('greeting')!.lines.get('line:greeting:main')!.text, 'changed');
   const cloned = cloneDialogueEditorDocument(document), node = cloned.graph.nodes.get('accept_quest')!;
   if (node.kind === 'event') node.events[0].payload!.questId = { type: 'literal', value: 'changed' };

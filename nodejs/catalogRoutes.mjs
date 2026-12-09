@@ -86,6 +86,7 @@ export function registerCatalogRoutes(route, configDir, serial) {
     ['dungeon-map', 'dungeonMapPresets', 'dungeon map', validateDungeonMapPresetPayload,
       preset => [2, 3].includes(preset.schemaVersion) ? preset.identity.name : preset.name, false],
     ['dialogue-map', 'dialogueMapPresets', 'dialogue map', validateDialogueMapLibrary, preset => preset.name, false],
+    ['card-console', 'cardConsolePresets', 'card console', validateDialogueMapLibrary, preset => preset.name, false],
     ['dialogue-preview', 'uiPreviewPresets', 'dialogue preview', validateDialoguePreviewLibrary, preset => preset.name, true],
   ]
   for (const [endpoint, directory, label, validate, getName, combined] of definitions) {

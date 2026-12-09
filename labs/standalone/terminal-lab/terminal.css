@@ -1,0 +1,123 @@
+:root {
+  color-scheme: dark;
+  background: #10151d;
+  color: #e4edf7;
+  font: 16px system-ui, sans-serif;
+}
+
+body { margin: 0; }
+
+main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  box-sizing: border-box;
+}
+
+header, form {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #202c3c;
+}
+
+header { justify-content: space-between; }
+h1 { font-size: 1rem; margin: 0; }
+a { color: #a4d6ff; }
+
+#output {
+  overflow: auto;
+  padding: 1rem;
+  background: #0b111a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#output, form { font: 0.95rem/1.65 Consolas, monospace; }
+[data-kind="input"], label { color: #8fdfb7; }
+[data-kind="error"] { color: #ff9e9e; }
+
+label { flex: none; }
+input, button { font: inherit; }
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #58708d;
+  border-radius: 0.25rem;
+  background: #101923;
+  color: inherit;
+}
+
+button {
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #a4d6ff;
+  color: #101923;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.65; cursor: wait; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.workspace:has(#terminal:not([hidden])) {
+  grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+}
+
+#terminal {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  border-right: 1px solid #34465c;
+}
+
+#terminal[hidden] { display: none; }
+
+.preview {
+  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow: auto;
+  background: #151e2a;
+
+}
+
+.preview h2 { margin: 0 0 1rem; font-size: 1rem; }
+#empty-preview { color: #b5c6d9; overflow-wrap: anywhere; }
+
+#ui-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+
+.preview-component {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid #34465c;
+  border-radius: 0.45rem;
+  background: #202c3c;
+  overflow-wrap: anywhere;
+}
+
+.component-id { color: #a4d6ff; font: 0.8rem Consolas, monospace; }
+.preview-component p { margin: 0; white-space: pre-wrap; }
+.preview-component progress { width: 100%; accent-color: #8fdfb7; }
+
+@media (max-width: 44rem) {
+  .workspace:has(#terminal:not([hidden])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 45%) minmax(0, 1fr); }
+  #terminal { border-right: 0; border-bottom: 1px solid #34465c; }
+}

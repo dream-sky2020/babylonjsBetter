@@ -22,6 +22,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   const report = (code: string, message: string, severity: 'error' | 'warning', nodeId?: string, portId?: string, edgeId?: string) => issues.push({ code, message, severity, nodeId, portId, edgeId });
   const outgoing = new Map<string, Map<string, string>>();
   const formulas = new Map<string, DialogueFormula>();
+  const flowNodes = [...document.graph.nodes.values()].filter(node => node.kind !== 'data');
   document.graph.edges.forEach(edge => {
     const source = document.graph.nodes.get(edge.from.nodeId), target = document.graph.nodes.get(edge.to.nodeId);
     if (!source?.outputs.has(edge.from.portId)) report('invalid-source', '连线起点或输出端口不存在。', 'error', edge.from.nodeId, edge.from.portId, edge.id);
@@ -30,7 +31,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
     if (routes.has(edge.from.portId)) report('ambiguous-route', '同一出口存在多条连线，编译无法确定唯一去向。', 'error', edge.from.nodeId, edge.from.portId, edge.id);
     routes.set(edge.from.portId, edge.to.nodeId);
   });
-  document.graph.nodes.forEach(node => {
+  flowNodes.forEach(node => {
     node.lines.forEach(line => {
       for (const name of dialogueTextVariableNames(line.text)) {
         const binding = document.textVariables && Object.hasOwn(document.textVariables, name) ? document.textVariables[name] : undefined;
@@ -69,12 +70,12 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   });
   // A reverse reachability pass distinguishes closed loops from menus that can exit.
   const canEnd = new Set<string>();
-  document.graph.nodes.forEach(node => { if (!node.outputs.size || node.outputOrder.some(id => !outgoing.get(node.id)?.has(id))) canEnd.add(node.id); });
+  flowNodes.forEach(node => { if (!node.outputs.size || node.outputOrder.some(id => !outgoing.get(node.id)?.has(id))) canEnd.add(node.id); });
   let changed = true;
   while (changed) { changed = false; document.graph.edges.forEach(edge => { if (canEnd.has(edge.to.nodeId) && !canEnd.has(edge.from.nodeId)) { canEnd.add(edge.from.nodeId); changed = true; } }); }
-  document.graph.nodes.forEach(node => { if (!canEnd.has(node.id)) report('closed-flow', '此节点所在流程没有可到达的结束出口，请确认循环是预期行为。', 'warning', node.id); });
+  flowNodes.forEach(node => { if (!canEnd.has(node.id)) report('closed-flow', '此节点所在流程没有可到达的结束出口，请确认循环是预期行为。', 'warning', node.id); });
   if (issues.some(item => item.severity === 'error')) return { issues };
-  const instruction = (node: DialogueEditorNode): DialogueInstruction => {
+  const instruction = (node: Exclude<DialogueEditorNode, { kind: 'data' }>): DialogueInstruction => {
     const base = { id: node.id, routes: Object.fromEntries(outgoing.get(node.id) ?? []), labels: Object.fromEntries([...node.outputs].map(([id, port]) => [id, port.label ?? ''])) };
     if (node.kind === 'condition') {
       const formula = formulas.get(node.id);
@@ -92,5 +93,5 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   };
   return { issues, program: { version: 1, presetKey: document.presetKey, entryNodeId,
     ...(document.textVariables === undefined ? {} : { textVariables: structuredClone(document.textVariables) }),
-    instructions: Object.fromEntries([...document.graph.nodes].map(([id, node]) => [id, instruction(node)])) } };
+    instructions: Object.fromEntries(flowNodes.map(node => [node.id, instruction(node)])) } };
 };

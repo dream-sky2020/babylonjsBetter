@@ -339,3 +339,15 @@ input:focus, select:focus, textarea:focus { border-color: #7891a8; } textarea { 
 .dialogue-marquee--add { border-color: #78c49b; background: #78c49b24; }
 .dialogue-marquee--subtract { border-color: #dd8e95; background: #dd8e9524; }
 .dialogue-marquee--toggle { border-color: #d4b16c; background: #d4b16c24; }
+
+.data-fields { display: grid; gap: 6px; }
+.data-fields__branch > div { padding-left: 10px; border-left: 1px solid var(--workbench-line); }
+.data-fields__branch summary { padding: 3px 0; cursor: pointer; overflow-wrap: anywhere; }
+.data-fields__entry { display: grid; gap: 5px; border-top: 1px solid var(--workbench-line); padding: 6px 0; }
+.data-fields__entry .field, .data-fields > .field { margin: 0; }
+.data-fields__entry-heading { display: flex; gap: 4px; align-items: center; }
+.data-fields__entry-heading code { flex: 1; overflow-wrap: anywhere; }
+
+.preset-file-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 9px; }
+
+.data-fields .data-fields__json { min-height: 10rem; font-family: Consolas, monospace; }

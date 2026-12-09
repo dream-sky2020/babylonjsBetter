@@ -1,6 +1,7 @@
 import { DIALOGUE_MAP_GRID_SIZE, DIALOGUE_NODE_WHITESPACE_DEFAULTS, type DialogueEditorNode } from './dialogueMap.types.ts';
 import { layoutCanvasText, type CanvasTextLayout } from '../ui/canvas-text/canvasTextLayout.ts';
 import { summarizeDialogueCondition } from './dialogueRules.ts';
+import { formatDialogueDataText } from './dialogueDataText.ts';
 import { visualStateOperationOptions } from '../entity/components/event.component.ts';
 
 export type DialogueGridPoint = { x: number; y: number };
@@ -11,7 +12,7 @@ export type DialogueNodeTextMeasure = (text: string, font: string) => number;
 export type DialogueNodeLayoutDensity = 'full' | 'content' | 'compact';
 export const DIALOGUE_NODE_TEXT_STYLE = Object.freeze({
   family: '"Segoe UI", "Microsoft YaHei", sans-serif', titleSize: 14, bodySize: 12,
-  lineHeight: 18, padding: 8, blockGap: 4, dialogueMaxLines: 3, detailMaxLines: 2,
+  lineHeight: 18, padding: 8, blockGap: 4, dialogueMaxLines: 3, dataMaxLines: 12, detailMaxLines: 2,
   minimumScreenFontSize: 10, glyphPadding: 2, pixelAlignmentPadding: 4,
 });
 export const dialogueNodeTextFont = (size: number = DIALOGUE_NODE_TEXT_STYLE.bodySize, weight = 400): string => `${weight} ${size}px ${DIALOGUE_NODE_TEXT_STYLE.family}`;
@@ -55,6 +56,10 @@ const row = (id: string, x: number, y: number, width: number, height: number): D
 /** Synthetic summaries are display-only and never saved as dialogue lines. */
 export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
   if (node.kind === 'choice') return node.lines;
+  if (node.kind === 'data') {
+    const id = `data:${node.id}`;
+    return new Map([[id, { id, speaker: '', text: formatDialogueDataText(node.text, node.renderMode, node.fieldDisplay).text }]]);
+  }
   if (node.kind === 'condition') {
     if (node.formula !== undefined) {
       const id = `summary:${node.id}`;
@@ -128,7 +133,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
     const textBlocks = specs.map(spec => {
       const block = { ...layoutCanvasText(spec.text, {
         maxWidth: Math.max(0, rowWidth * DIALOGUE_MAP_GRID_SIZE - DIALOGUE_NODE_TEXT_STYLE.glyphPadding * 2 - DIALOGUE_NODE_TEXT_STYLE.pixelAlignmentPadding), maxLines: spec.maxLines,
-        wrap: spec.wrap, measure: text => measureText(text, dialogueNodeTextFont()),
+        wrap: spec.wrap, preserveWhitespace: node.kind === 'data', measure: text => measureText(text, dialogueNodeTextFont()),
       }), role: spec.role, offsetY };
       offsetY += block.lines.length * DIALOGUE_NODE_TEXT_STYLE.lineHeight + blockGap;
       return block;
@@ -142,8 +147,9 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
     [...displayLines.keys()].forEach((id) => {
       const line = displayLines.get(id);
       const value = measuredRow(id, metrics.lineUnits, [
-        ...(node.display.showSpeakerList === false ? [] : [{ role: 'speaker' as const, text: line?.speaker || '无说话者', maxLines: 1, wrap: false }]),
-        ...(node.display.showPreviewText === false ? [] : [{ role: 'body' as const, text: line?.text || '（空对白）', maxLines: DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines }]),
+        ...(node.kind === 'data' || node.display.showSpeakerList === false ? [] : [{ role: 'speaker' as const, text: line?.speaker || '无说话者', maxLines: 1, wrap: false }]),
+        ...(node.kind === 'data' ? [{ role: 'body' as const, text: line?.text ?? '', maxLines: DIALOGUE_NODE_TEXT_STYLE.dataMaxLines }]
+          : node.display.showPreviewText === false ? [] : [{ role: 'body' as const, text: line?.text || '（空对白）', maxLines: DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines }]),
       ]);
       lineRows.set(id, value); cursor += value.rect.height; separators.push(cursor);
     });
@@ -166,7 +172,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
   const inputMinimum = inputStart + node.inputOrder.length * metrics.inputSlotUnits;
   const minimumHeightUnits = Math.max(3, cursor, inputMinimum);
   const actualHeightUnits = whitespace.height ? Math.max(requestedHeightUnits, minimumHeightUnits) : minimumHeightUnits;
-  const textRows = node.display.showPreviewText !== false && lineRows.size ? lineRows : outputRows;
+  const textRows = (node.kind === 'data' || node.display.showPreviewText !== false) && lineRows.size ? lineRows : outputRows;
   const reuseWhitespace = density === 'compact' && !node.display.collapsed && textRows.size > 0;
   if (reuseWhitespace) {
     const tailSpace = actualHeightUnits - cursor;

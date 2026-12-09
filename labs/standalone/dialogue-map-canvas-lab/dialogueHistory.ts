@@ -1,5 +1,8 @@
 import type { DialogueEditorDocumentLibrary } from '../../../core/dialogue-map/dialogueMap.types.ts';
 
+export const resolveDialoguePresetKey = (library: DialogueEditorDocumentLibrary, key: string) =>
+  Object.hasOwn(library, key) ? key : Object.keys(library)[0] ?? '';
+
 export type DialogueHistory = { present: DialogueEditorDocumentLibrary; past: DialogueEditorDocumentLibrary[]; future: DialogueEditorDocumentLibrary[] };
 export const createDialogueHistory = (present: DialogueEditorDocumentLibrary = {}): DialogueHistory => ({ present, past: [], future: [] });
 export const commitDialogueHistory = (history: DialogueHistory, present: DialogueEditorDocumentLibrary): DialogueHistory => present === history.present ? history : ({

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "character_status",
+  "name": "角色状态与背包",
+  "graph": {
+    "nodes": {
+      "player": {
+        "id": "player",
+        "kind": "data",
+        "title": "角色状态",
+        "position": {
+          "x": 48,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 12,
+          "heightUnits": 8
+        },
+        "text": "{\n  \"player\": {\n    \"name\": \"阿岚\",\n    \"stats\": {\n      \"hp\": 67,\n      \"maxHp\": 100,\n      \"mp\": 22\n    }\n  }\n}",
+        "renderMode": "json",
+        "fieldDisplay": {
+          "mode": "selected",
+          "fields": [
+            {
+              "path": "/player/name",
+              "label": "角色",
+              "format": "value"
+            },
+            {
+              "path": "/player/stats/hp",
+              "label": "生命值",
+              "format": "ratio",
+              "maxPath": "/player/stats/maxHp"
+            },
+            {
+              "path": "/player/stats/mp",
+              "label": "法力",
+              "format": "value"
+            }
+          ]
+        }
+      },
+      "inventory": {
+        "id": "inventory",
+        "kind": "data",
+        "title": "物品",
+        "position": {
+          "x": 432,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 12,
+          "heightUnits": 8
+        },
+        "text": "{\n  \"items\": [\n    {\n      \"name\": \"草药\",\n      \"count\": 2\n    },\n    {\n      \"name\": \"火把\",\n      \"count\": 1\n    }\n  ]\n}",
+        "renderMode": "json",
+        "fieldDisplay": {
+          "mode": "selected",
+          "fields": [
+            {
+              "path": "/items",
+              "label": "背包",
+              "format": "list",
+              "itemPaths": [
+                "/name",
+                "/count"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "edges": {}
+  }
+}

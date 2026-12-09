@@ -80,6 +80,24 @@ test('Lab optimistic revision allows only one concurrent write and files can be 
   assert.deepEqual(await readdir(configPath('labs')), ['test-lab.json'])
 })
 
+test('Card Console saves V6 data cards in its own catalog', async () => {
+  const endpoint = '/api/card-console-presets'
+  const key = 'character_status'
+  const sample = JSON.parse(await readFile(new URL('../config/cardConsolePresets/character_status.json', import.meta.url), 'utf8'))
+  const dialogueBefore = await request('/api/dialogue-map-presets')
+  assert.equal((await request(endpoint, 'PUT', { [key]: sample }))[0], 200)
+  const index = await request(endpoint)
+  assert.deepEqual(index[1].data.presets[key], { presetKey: key, name: sample.name, file: key + '.json' })
+  assert.deepEqual(await request(endpoint + '/' + key), [200, { success: true, data: sample }])
+  assert.deepEqual(JSON.parse(await readFile(configPath('cardConsolePresets', key + '.json'), 'utf8')), sample)
+  assert.deepEqual(await request('/api/dialogue-map-presets'), dialogueBefore)
+
+  const invalid = structuredClone(sample)
+  invalid.graph.nodes.player.renderMode = 'invalid'
+  assert.equal((await request(endpoint, 'PUT', { [key]: invalid }))[0], 400)
+  assert.deepEqual(await request(endpoint + '/' + key), [200, { success: true, data: sample }])
+})
+
 test('split UI and scene catalogs keep their existing on-disk structures', async () => {
   const endpoint = '/api/dialogue-preview-presets'
   const makePreset = key => ({

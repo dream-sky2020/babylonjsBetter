@@ -1,4 +1,4 @@
-import { isDungeonActorActionType } from '@/core/dungeon-interaction/dungeonActorAction';
+import { isDungeonActorActionType } from '../../../core/dungeon-interaction/dungeonActorAction.ts';
 import type { DialogueEditorDocument, DialogueEditorNode } from '../../../core/dialogue-map/dialogueMap.types.ts';
 
 export type DialogueFlowPreviewState = { nodeId?: string; lineIndex: number; ended?: string; events: string[] };
@@ -19,6 +19,7 @@ export const settleDialogueFlowPreview = (document: DialogueEditorDocument, init
     if (!state.nodeId) return state;
     const node = previewNode(document, state);
     if (!node) return { ...state, nodeId: undefined, ended: '起始节点不存在，预览已停止。' };
+    if (node.kind === 'data') return { ...state, nodeId: undefined, ended: '文本数据卡不参与流程预览。' };
     if (node.kind === 'event' && node.mode === 'wait') return state;
     if (node.kind !== 'event' && node.kind !== 'action') return state;
     const summaries = node.kind === 'action' && (isDungeonActorActionType(node.action?.type)

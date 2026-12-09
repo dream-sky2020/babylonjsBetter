@@ -1,6 +1,6 @@
 export type CanvasTextLayout = { lines: string[]; truncated: boolean };
 export type CanvasTextMeasure = (text: string) => number;
-export type CanvasTextLayoutOptions = { maxWidth: number; maxLines: number; measure: CanvasTextMeasure; wrap?: boolean };
+export type CanvasTextLayoutOptions = { maxWidth: number; maxLines: number; measure: CanvasTextMeasure; wrap?: boolean; preserveWhitespace?: boolean };
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const wordSegmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
@@ -22,7 +22,7 @@ export const ellipsizeCanvasText = (text: string, maxWidth: number, measure: Can
 
 /** Pure text layout: explicit newlines, word boundaries and bounded output. */
 export const layoutCanvasText = (text: string, options: CanvasTextLayoutOptions): CanvasTextLayout => {
-  const { maxWidth, measure } = options;
+  const { maxWidth, measure, preserveWhitespace } = options;
   const maxLines = Math.max(0, Math.floor(options.maxLines));
   if (!(maxWidth > 0) || !maxLines) return { lines: [], truncated: !!text };
   const paragraphs = text.replace(/\r\n?/g, '\n').split('\n');
@@ -33,16 +33,16 @@ export const layoutCanvasText = (text: string, options: CanvasTextLayoutOptions)
   const lines: string[] = [];
   let current = '';
   // Produce only one overflow line, even for very large dialogue strings.
-  const push = (): boolean => { lines.push(current.trimEnd()); current = ''; return lines.length <= maxLines; };
+  const push = (): boolean => { lines.push(preserveWhitespace ? current : current.trimEnd()); current = ''; return lines.length <= maxLines; };
   for (let paragraphIndex = 0; paragraphIndex < paragraphs.length; paragraphIndex++) {
     const paragraph = paragraphs[paragraphIndex];
     for (const { segment } of wordSegmenter.segment(paragraph)) {
       const whitespace = /^\s+$/.test(segment);
-      if (!current && whitespace) continue;
+      if (!preserveWhitespace && !current && whitespace) continue;
       if (measure(current + segment) <= maxWidth) { current += segment; continue; }
       if (current) {
         if (!push()) return finish(lines, maxLines, maxWidth, measure);
-        if (whitespace) continue;
+        if (!preserveWhitespace && whitespace) continue;
       }
       if (measure(segment) <= maxWidth) { current = segment; continue; }
       for (const unit of graphemes(segment)) {

@@ -1,7 +1,17 @@
 import type { SharedVariableAction, SharedVariableType, SharedVariableValue } from '../entity/components/shared-variable.component.ts';
 export const DIALOGUE_MAP_GRID_SIZE = 24;
 export type DialogueNodeShape = 'rectangle' | 'rounded' | 'diamond' | 'hexagon' | 'pill' | 'document';
-export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action';
+export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action' | 'data';
+export const DIALOGUE_DATA_RENDER_MODES = { text: '纯文本', json: 'JSON 数据' } as const;
+export type DialogueDataRenderMode = keyof typeof DIALOGUE_DATA_RENDER_MODES;
+export type DialogueDataField = { path: string; label?: string } & (
+  | { format: 'value' }
+  | { format: 'ratio'; maxPath?: string }
+  | { format: 'list'; itemPaths: string[] }
+);
+export type DialogueDataFieldDisplay = { mode: 'all' | 'selected'; fields: DialogueDataField[] };
+export const isDialogueDataRenderMode = (value: unknown): value is DialogueDataRenderMode =>
+  typeof value === 'string' && Object.hasOwn(DIALOGUE_DATA_RENDER_MODES, value);
 
 /** Missing flags retain the original editor spacing. */
 export const DIALOGUE_NODE_WHITESPACE_DEFAULTS = Object.freeze({
@@ -84,6 +94,7 @@ export type DialogueEditorNode = DialogueNodeBase & (
   | { kind: 'event'; mode: 'send'; events: DialogueEffect[] }
   | { kind: 'event'; mode: 'wait'; events: DialogueEffect[]; wait: DialogueEventWait }
   | { kind: 'action'; action?: DialogueMapAction }
+  | { kind: 'data'; text: string; renderMode?: DialogueDataRenderMode; fieldDisplay?: DialogueDataFieldDisplay }
 );
 
 export type DialogueEditorEndpoint = { nodeId: string; portId: string };
@@ -132,7 +143,8 @@ export type DialogueMapValidationIssue = {
 export type DialogueMapPresetCatalogEntry = { presetKey: string; name: string; file: string };
 export type DialogueMapPresetCatalog = { version: 1; presets: Record<string, DialogueMapPresetCatalogEntry> };
 
-type StoredNode<T> = T extends DialogueEditorNode ? Omit<T, 'lines' | 'inputs' | 'outputs'> & {
+type StoredNode<T> = T extends { kind: 'data' } ? Omit<T, 'lines' | 'lineOrder' | 'inputs' | 'inputOrder' | 'outputs' | 'outputOrder'>
+  : T extends DialogueEditorNode ? Omit<T, 'lines' | 'inputs' | 'outputs'> & {
   lines: Record<string, DialogueEditorLine>;
   inputs: Record<string, DialogueInputPort>;
   outputs: Record<string, DialogueOutputPort>;

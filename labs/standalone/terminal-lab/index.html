@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Terminal Lab</title>
+    <link rel="stylesheet" href="./terminal.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="toolbar">
+          <button id="toggle-terminal" type="button" aria-controls="terminal" aria-expanded="true">收起命令栏</button>
+          <h1>Terminal Lab</h1>
+        </div>
+        <a href="../../../index.html">返回首页</a>
+      </header>
+      <div class="workspace">
+        <aside id="terminal" aria-label="命令栏">
+          <div id="output" role="log" aria-label="终端输出" tabindex="0"></div>
+          <form>
+            <label for="command">LAB &gt;</label>
+            <input id="command" aria-label="输入命令" autocomplete="off" spellcheck="false" autofocus>
+            <button type="submit">运行</button>
+          </form>
+        </aside>
+        <section class="preview" aria-labelledby="preview-title">
+          <h2 id="preview-title">UI 容器</h2>
+          <p id="empty-preview">输入 <code>add title text 你好</code> 添加第一个组件。</p>
+          <div id="ui-container"></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -8,6 +8,8 @@ import React, {
 } from 'react';
 import {
   DIALOGUE_MAP_GRID_SIZE,
+  DIALOGUE_DATA_RENDER_MODES,
+  isDialogueDataRenderMode,
   DIALOGUE_NODE_WHITESPACE_DEFAULTS,
   type DialogueNodeWhitespace,
   cloneDialogueEditorDocument,
@@ -22,7 +24,9 @@ import {
   dialogueNodeKindLabel,
   dialogueLineId,
   dialogueOutputPortId,
+  encodeDialogueEditorDocument,
   encodeDialogueEditorDocumentLibrary,
+  parseDialogueEditorDocument,
   loadDialogueEditorDocumentLibrary,
   resolveDialogueEditorSelection,
   saveDialogueEditorDocumentLibrary,
@@ -49,10 +53,12 @@ import { EventNodeEditor } from './DialogueRuleEditor';
 import { DialogueFormulaEditor } from './DialogueFormulaEditor';
 import { DialogueActionEditor } from './DialogueActionEditor';
 import { dialogueRuleCatalog, type DialogueLabTarget } from './dialogueRuleCatalog';
-import { createDialogueHistory, commitDialogueHistory, undoDialogueHistory, redoDialogueHistory } from './dialogueHistory';
+import { createDialogueHistory, commitDialogueHistory, undoDialogueHistory, redoDialogueHistory, resolveDialoguePresetKey, type DialogueHistory } from './dialogueHistory';
 import { fitGraphView, graphWorldPoint, graphScreenPoint, zoomGraphViewWithWheel } from '@/core/ui/node-graph/graphViewport';
 import { getDialogueCanvasLayout as computeDialogueNodeLayout, measureDialogueCanvasText } from './dialogueCanvasLayout';
 import { getDialogueNodeDisplayLines, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
+import { DialogueDataFieldsEditor } from './DialogueDataFieldsEditor';
+import { formatDialogueDataText, parseDialogueDataJson } from '@/core/dialogue-map/dialogueDataText';
 import { layoutCanvasText, type CanvasTextLayout } from '@/core/ui/canvas-text/canvasTextLayout';
 import { drawDialogueCanvasText, fitDialogueCanvasText, getDialogueCanvasFontSize, getDialogueCanvasTextDetail, getDialogueCanvasTextWidthInset } from './dialogueCanvasText';
 
@@ -304,6 +310,7 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
       if (dialogueGridRectContains(layout.header, local)) return title;
       const lineHit = (id: string): DialogueEditorSelection => {
         if (node.kind === 'choice') return { kind: 'line', nodeId: node.id, lineId: id };
+        if (node.kind === 'data') return title;
         if (node.kind === 'condition') return id.startsWith('condition:')
           ? { kind: 'condition', nodeId: node.id, conditionIndex: Number(id.split(':').at(-1)) }
           : { kind: 'condition-mode', nodeId: node.id };
@@ -405,7 +412,7 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
       };
       const paintFittedText = (text: string, maxLines: number, box: Parameters<typeof drawDialogueCanvasText>[2]) => {
         const font = dialogueNodeTextFont(getDialogueCanvasFontSize(DIALOGUE_NODE_TEXT_STYLE.bodySize, view.scale, ratio));
-        const fitted = fitDialogueCanvasText(text, { ...box, pixelRatio: ratio, maxLines }, value => measureDialogueCanvasText(value, font));
+        const fitted = fitDialogueCanvasText(text, { ...box, pixelRatio: ratio, maxLines, preserveWhitespace: node.kind === 'data' }, value => measureDialogueCanvasText(value, font));
         if (fitted.lines.some(Boolean)) paintText(fitted, box);
       };
       ctx.fillStyle = color.body;
@@ -472,8 +479,11 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
               height: block.lines.length * DIALOGUE_NODE_TEXT_STYLE.lineHeight * view.scale,
               scale: view.scale, color: block.role === 'speaker' ? '#aeb9c7' : '#d3dae3',
             }));
-          } else if (node.display.showPreviewText !== false) {
-            paintFittedText(line.text || '（空对白）', density === 'compact' ? Infinity : DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines, {
+          } else if (node.kind === 'data' || node.display.showPreviewText !== false) {
+            const text = node.kind === 'data' ? line.text : line.text || '（空对白）';
+            const maxLines = node.kind === 'data' ? DIALOGUE_NODE_TEXT_STYLE.dataMaxLines
+              : density === 'compact' ? Infinity : DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines;
+            paintFittedText(text, maxLines, {
               x, y, width: rowWidth, height: rowLayout.rect.height * unit, scale: view.scale, color: '#d3dae3', center: true,
             });
           }
@@ -670,11 +680,11 @@ const DIALOGUE_OPERATION_HELP = [
   ['连接节点', '从紫色出口圆点拖到其他卡片的灰色入口圆点。一个出口至多一条线，入口可汇入多条线；从已连接出口拖动立即断开旧线，取消后可撤销恢复。'],
   ['留白与检查入口', '开启工具栏的“留白选最近内容”后，点卡片留白会选择邻近的标题、内容或出口。仍可从右侧“留白设置”调整 7 项留白。检查入口可在右键菜单、节点属性或左侧下拉框中设置。'],
   ['流程预览', '“预览选中节点”从当前属性所属节点开始；右键也可指定起点。事件仅模拟，判断手动选择，Esc 关闭预览。'],
-  ['撤销与保存', 'Ctrl+Z 撤销；Ctrl+Shift+Z 或 Ctrl+Y 重做。一次批量删除、粘贴、属性粘贴或整组移动只需撤销一次。输入框保留原生文字快捷键，菜单及弹窗不触发画布快捷键。'],
-  ['检查与导出', '“检查／编译”验证当前入口，成功后可“导出数据”；“保存草稿”保存全部预设。节点和属性剪贴板保留在当前页面，刷新后清空。'],
+  ['撤销与重做', 'Ctrl+Z 撤销；Ctrl+Shift+Z 或 Ctrl+Y 重做。一次批量删除、粘贴、属性粘贴或整组移动只需撤销一次。输入框保留原生文字快捷键，菜单及弹窗不触发画布快捷键。'],
+  ['检查与导出', '“检查／编译”验证当前入口，成功后可“导出数据”。节点和属性剪贴板保留在当前页面，刷新后清空。'],
 ];
 
-const DialogueOperationHelp: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const DialogueOperationHelp: React.FC<{ onClose: () => void; consoleSession?: boolean }> = ({ onClose, consoleSession }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previous = window.document.activeElement as HTMLElement | null;
@@ -690,7 +700,11 @@ const DialogueOperationHelp: React.FC<{ onClose: () => void }> = ({ onClose }) =
       <header><div><h2 id="dialogue-help-title">操作说明</h2><p>画布操作、属性编辑与流程预览</p></div>
         <button ref={closeRef} aria-label="关闭操作说明" onClick={onClose}>×</button>
       </header>
-      <dl>{DIALOGUE_OPERATION_HELP.map(([action, description]) => <div key={action}><dt>{action}</dt><dd>{description}</dd></div>)}</dl>
+      <dl>
+        {consoleSession ? <div><dt>F12 控制台</dt><dd><code>cards.list()</code> 列出卡片，<code>cards.get(id)</code> 查看节点数据。控制台与面板共用当前预设的草稿和撤销历史。点“保存草稿”才写入预设库。</dd></div>
+          : <div><dt>保存草稿</dt><dd>点击“保存草稿”保存预设库里的全部预设。</dd></div>}
+        {DIALOGUE_OPERATION_HELP.map(([action, description]) => <div key={action}><dt>{action}</dt><dd>{description}</dd></div>)}
+      </dl>
     </section>
   </div>;
 };
@@ -705,42 +719,64 @@ const loadPreviewEntries = (): Record<string, string | undefined> => {
     return {};
   }
 };
-export const DialogueMapCanvasLab: React.FC = () => {
-  const [history, setHistory] = useState(createDialogueHistory);
+type SessionWorkspace = {
+  history: DialogueHistory;
+  selectedKey: string;
+  setActiveKey(key: string): void;
+  setHistory: React.Dispatch<React.SetStateAction<DialogueHistory>>;
+  presets: {
+    load(): Promise<{ library: DialogueEditorDocumentLibrary; source: 'server' | 'bundled' }>;
+    save(library: DialogueEditorDocumentLibrary): Promise<void>;
+  };
+};
+
+export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({ session }) => {
+  const [localHistory, setLocalHistory] = useState(createDialogueHistory);
+  const history = session?.history ?? localHistory;
+  const setHistory = session?.setHistory ?? setLocalHistory;
   const library = history.present;
   const setLibrary = useCallback((update: (current: DialogueEditorDocumentLibrary) => DialogueEditorDocumentLibrary) => {
     setHistory(current => commitDialogueHistory(current, update(current.present)));
-  }, []);
+  }, [setHistory]);
   const [helpOpen, setHelpOpen] = useState(false);
   const [selectContentInPadding, setSelectContentInPadding] = useState(() => {
     try { return localStorage.getItem(NEAREST_CONTENT_KEY) === 'true'; } catch { return false; }
   });
   const [flowPreview, setFlowPreview] = useState<{ document: DialogueEditorDocument; nodeId: string }>();
-  const [selectedKey, setActiveKey] = useState('');
+  const [localKey, setLocalKey] = useState('');
+  const selectedKey = session?.selectedKey ?? localKey;
+  const setActiveKey = session?.setActiveKey ?? setLocalKey;
+  const loadSessionPresets = session?.presets.load;
   const [targetLab, setTargetLab] = useState<DialogueLabTarget>('all');
   const textBindingsPanel = useRef<HTMLDetailsElement>(null);
-  const activeKey = library[selectedKey] ? selectedKey : Object.keys(library)[0] ?? '';
+  const activeKey = resolveDialoguePresetKey(library, selectedKey);
+  const firstNode = library[activeKey]?.graph.nodes.keys().next().value ?? '';
   const [selection, setInspectorSelection] = useState<DialogueEditorSelection>({
     kind: 'node',
-    nodeId: '',
+    nodeId: firstNode,
   });
-  const [nodeSelection, setNodeSelection] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] });
+  const [nodeSelection, setNodeSelection] = useState<{ key: string; ids: string[] }>({ key: activeKey, ids: firstNode ? [firstNode] : [] });
   const [nodeClipboard, setNodeClipboard] = useState<DialogueGraphClipboard>();
   const [propertyClipboard, setPropertyClipboard] = useState<DialoguePropertySnapshot>();
   const pasteCount = useRef(0);
   const canvasApi = useRef<DialogueCanvasApi | undefined>(undefined);
   const inspectorRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (inspectorRef.current) inspectorRef.current.scrollTop = 0; }, [selection]);
-  const [previewEntries, setPreviewEntries] = useState(loadPreviewEntries);
+  const [previewEntries, setPreviewEntries] = useState(() => session ? {} : loadPreviewEntries());
   const [savedFingerprint, setSavedFingerprint] = useState('');
   const [message, setMessage] = useState('正在连接数据源…');
+  const [presetSource, setPresetSource] = useState<'server' | 'bundled'>();
+  const [loading, setLoading] = useState(false);
+  const presetFileInput = useRef<HTMLInputElement>(null);
+  const canSave = !session || presetSource === 'server';
   const [isError, setIsError] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [newKey, setNewKey] = useState('dialogue_map');
-  const [newName, setNewName] = useState('新对话预设');
+  const [newKey, setNewKey] = useState(session ? 'card_preset' : 'dialogue_map');
+  const [newName, setNewName] = useState(session ? '新卡片预设' : '新对话预设');
   const [resetViewToken, setResetViewToken] = useState(0);
   const [checked, setChecked] = useState<{ fingerprint: string; entry?: string; result: DialogueCompileResult }>();
   const document = library[activeKey];
+  const flowNodes = [...(document?.graph.nodes.values() ?? [])].filter(node => node.kind !== 'data');
   const selectedIds = nodeSelection.key === activeKey ? nodeSelection.ids.filter(id => document?.graph.nodes.has(id)) : [];
   const setSelection = (next: DialogueEditorSelection) => {
     setInspectorSelection(next);
@@ -754,14 +790,11 @@ export const DialogueMapCanvasLab: React.FC = () => {
   const target = document
     ? resolveDialogueEditorSelection(document, selection) ?? ('nodeId' in selection && document.graph.nodes.has(selection.nodeId) ? { kind: 'node' as const, node: document.graph.nodes.get(selection.nodeId)! } : undefined)
     : undefined;
-  const previewEntry =
-    document && document.graph.nodes.has(previewEntries[activeKey] ?? '')
-      ? previewEntries[activeKey]
-      : document?.graph.nodes.keys().next().value;
+  const previewEntry = (flowNodes.find(node => node.id === previewEntries[activeKey]) ?? flowNodes[0])?.id;
   const setPreviewEntry = (nodeId: string) =>
     setPreviewEntries((current) => {
       const next = { ...current, [activeKey]: nodeId };
-      localStorage.setItem(WORKSPACE_KEY, JSON.stringify(next));
+      if (!session) localStorage.setItem(WORKSPACE_KEY, JSON.stringify(next));
       return next;
     });
   const fingerprint = useMemo(
@@ -772,8 +805,11 @@ export const DialogueMapCanvasLab: React.FC = () => {
   const currentCheck = checked?.fingerprint === fingerprint && checked.entry === previewEntry ? checked.result : undefined;
   const issues = currentCheck?.issues ?? [];
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const next = await loadDialogueEditorDocumentLibrary();
+      const result = loadSessionPresets ? await loadSessionPresets() : undefined;
+      const next = result?.library ?? await loadDialogueEditorDocumentLibrary();
+      setPresetSource(result?.source);
       const key = Object.keys(next)[0] ?? '';
       const first = next[key]?.graph.nodes.keys().next().value ?? '';
       setHistory(createDialogueHistory(next));
@@ -783,13 +819,18 @@ export const DialogueMapCanvasLab: React.FC = () => {
       setActiveKey(key);
       setInspectorSelection({ kind: 'node', nodeId: first });
       setNodeSelection({ key, ids: first ? [first] : [] });
-      setMessage(`已载入 ${Object.keys(next).length} 个对话预设。`);
+      setMessage(result?.source === 'bundled'
+        ? '已载入内置预设。连接本地开发服务后可保存。'
+        : `已载入 ${Object.keys(next).length} 个预设。`);
       setIsError(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
       setIsError(true);
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [loadSessionPresets, setActiveKey, setHistory]);
+  const usesSession = Boolean(session);
   useEffect(() => {
     // 初次挂载连接数据源；状态更新发生在异步请求完成后。
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -814,36 +855,66 @@ export const DialogueMapCanvasLab: React.FC = () => {
       const node = draft.graph.nodes.get(nodeId);
       if (node) mutate(node, draft);
     });
-  const selectPreset = (key: string) => {
+  const selectPreset = (preset: DialogueEditorDocument) => {
     closeCommandMenu();
+    const key = preset.presetKey;
+    const first = preset.graph.nodes.keys().next().value ?? '';
     setActiveKey(key);
-    setNodeSelection({ key, ids: library[key].graph.nodes.size ? [library[key].graph.nodes.keys().next().value!] : [] });
-    setInspectorSelection({
-      kind: 'node',
-      nodeId: library[key].graph.nodes.keys().next().value ?? '',
-    });
-    setResetViewToken((v) => v + 1);
+    setNodeSelection({ key, ids: first ? [first] : [] });
+    setInspectorSelection({ kind: 'node', nodeId: first });
+    setResetViewToken(token => token + 1);
+  };
+  const validPresetKey = (key: string) => /^[A-Za-z0-9_-]+$/.test(key)
+    && !/^(?:index|con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(key);
+  const addPreset = (preset: DialogueEditorDocument) => {
+    const key = preset.presetKey;
+    if (!validPresetKey(key)) throw new Error('预设 Key 格式无效。');
+    if (Object.hasOwn(library, key)) throw new Error(`预设 Key 已存在：${key}`);
+    setLibrary(current => Object.hasOwn(current, key) ? current : { ...current, [key]: preset });
+    selectPreset(preset);
   };
   const createPreset = () => {
     const key = newKey.trim();
-    if (!/^[A-Za-z0-9_-]+$/.test(key) || library[key]) {
-      setMessage(
-        library[key] ? '这个预设 Key 已存在。' : '预设 Key 格式无效。',
-      );
-      setIsError(true);
-      return;
-    }
-    const next = createDialogueEditorDocument(key, newName.trim() || key);
-    setLibrary((current) => ({ ...current, [key]: next }));
-    setActiveKey(key);
-    setInspectorSelection({ kind: 'node', nodeId: 'start' });
-    setNodeSelection({ key, ids: ['start'] });
-    setPreviewEntries((current) => {
-      const entries = { ...current, [key]: 'start' };
-      localStorage.setItem(WORKSPACE_KEY, JSON.stringify(entries));
-      return entries;
-    });
+    try {
+      const next = createDialogueEditorDocument(key, newName.trim() || key);
+      if (session) next.graph.nodes.clear();
+      addPreset(next);
+      setMessage(`已创建草稿 ${next.name}。`);
+      setIsError(false);
+    } catch (error) { reportError(error); }
   };
+  const importPreset = async (file: File) => {
+    try {
+      const preset = parseDialogueEditorDocument(JSON.parse(await file.text()));
+      addPreset(preset);
+      setMessage(`已导入草稿 ${preset.name}。`);
+      setIsError(false);
+    } catch (error) { reportError(error); }
+  };
+  const downloadJson = (name: string, data: unknown) => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const presetImport = <>
+    <input ref={presetFileInput} type="file" accept=".json,application/json" hidden onChange={event => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (file) void importPreset(file);
+    }} />
+    <button type="button" disabled={loading} onClick={() => presetFileInput.current?.click()}>导入预设</button>
+  </>;
+  const presetCreation = <details className="create-preset">
+    <summary>新建预设</summary>
+    <div className="create-preset__body">
+      <input aria-label="预设 Key" placeholder="预设 Key" value={newKey} onChange={event => setNewKey(event.target.value)} />
+      <input aria-label="预设名称" placeholder="预设名称" value={newName} onChange={event => setNewName(event.target.value)} />
+      <button disabled={loading} onClick={createPreset}>＋ 创建</button>
+    </div>
+  </details>;
   const addNode = (kind: DialogueNodeKind, at?: Point, eventMode?: 'wait') => {
     const id = makeId(kind, new Set(document.graph.nodes.keys()));
     updateDocument((draft) =>
@@ -862,7 +933,11 @@ export const DialogueMapCanvasLab: React.FC = () => {
     updateDocument(draft => deleteDialogueNodes(draft, ids));
     const remaining = [...document.graph.nodes.keys()].filter(id => !ids.includes(id));
     selectNodes(remaining.length ? [remaining[0]] : []);
-    if (previewEntry && ids.includes(previewEntry)) { setPreviewEntry(remaining[0] ?? ''); setMessage(remaining.length ? '原检查入口已删除，已切换到剩余节点。' : '当前图为空，可右键空白处新建节点。'); }
+    if (previewEntry && ids.includes(previewEntry)) {
+      const nextEntry = flowNodes.find(node => !ids.includes(node.id));
+      setPreviewEntry(nextEntry?.id ?? '');
+      setMessage(nextEntry ? '原检查入口已删除，已切换到剩余流程节点。' : '当前没有可作为入口的流程节点。');
+    }
   };
   const deleteNode = (nodeId: string) => removeNodes([nodeId]);
   const addLine = (node: DialogueEditorNode) => {
@@ -909,11 +984,10 @@ export const DialogueMapCanvasLab: React.FC = () => {
   };
   const exportCompiled = () => {
     if (!currentCheck?.program) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(currentCheck.program, null, 2)], { type: 'application/json' }));
-    const link = window.document.createElement('a'); link.href = url; link.download = `${document.presetKey}.compiled.json`; link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadJson(`${document.presetKey}.compiled.json`, currentCheck.program);
   };
   const save = async () => {
+    if (!canSave || loading || saving) return;
     const errors = Object.values(library).flatMap(validateDialogueEditorDocument).filter(item => item.severity === 'error');
     if (errors.length) {
       setMessage(`数据无法保存：${errors[0].message}`);
@@ -922,11 +996,11 @@ export const DialogueMapCanvasLab: React.FC = () => {
     }
     setSaving(true);
     try {
-      await saveDialogueEditorDocumentLibrary(library);
+      await (session?.presets.save ?? saveDialogueEditorDocumentLibrary)(library);
       setSavedFingerprint(
         JSON.stringify(encodeDialogueEditorDocumentLibrary(library)),
       );
-      setMessage(`已保存 ${Object.keys(library).length} 个 V6 对话预设。`);
+      setMessage(`已保存 ${Object.keys(library).length} 个 V6 预设。`);
       setIsError(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -979,9 +1053,11 @@ export const DialogueMapCanvasLab: React.FC = () => {
       { type: 'separator' },
       { id: 'focus', label: '聚焦选区', icon: 'focus', shortcut: 'F', action: () => canvasApi.current?.focus(ids) },
       { id: 'arrange', label: '整理布局', icon: 'layout', children: ([['left', '左对齐'], ['right', '右对齐'], ['top', '顶对齐'], ['bottom', '底对齐'], ['horizontal', '水平等间距'], ['vertical', '垂直等间距']] as const).map(([mode, label]) => ({ id: mode, label: ids.length < (mode === 'horizontal' || mode === 'vertical' ? 3 : 2) ? `${label}（选中更多节点）` : label, disabled: ids.length < (mode === 'horizontal' || mode === 'vertical' ? 3 : 2), action: () => arrange(mode, ids) })) },
-      { type: 'separator' },
-      { id: 'entry', label: '设为检查入口', checked: previewEntry === id, action: () => setPreviewEntry(id) },
-      { id: 'preview', label: '从此节点预览流程', action: () => setFlowPreview({ document: cloneDialogueEditorDocument(document), nodeId: id }) },
+      ...(document.graph.nodes.get(id)?.kind === 'data' ? [] : [
+        { type: 'separator' as const },
+        { id: 'entry', label: '设为检查入口', checked: previewEntry === id, action: () => setPreviewEntry(id) },
+        { id: 'preview', label: '从此节点预览流程', action: () => setFlowPreview({ document: cloneDialogueEditorDocument(document), nodeId: id }) },
+      ]),
     ] : [
       ...(Object.keys(DIALOGUE_NODE_KIND_LABEL) as DialogueNodeKind[]).map(kind => ({ id: `create-${kind}`, label: `新建${DIALOGUE_NODE_KIND_LABEL[kind]}节点`, action: () => addNode(kind, at) })),
       { id: 'create-wait-event', label: '新建等待事件节点', action: () => addNode('event', at, 'wait') },
@@ -1021,13 +1097,16 @@ export const DialogueMapCanvasLab: React.FC = () => {
   if (!document)
     return (
       <main className="dialogue-empty">
-        <h1>Dialogue Map Canvas Lab</h1>
+        <h1>{session ? 'Card Console Lab' : 'Dialogue Map Canvas Lab'}</h1>
         <p className={isError ? 'is-error' : ''}>{message}</p>
-        <button onClick={() => void load()}>重新加载</button>
+        <button disabled={loading} onClick={() => void load()}>重新加载</button>
+        {session ? <>{presetImport}{presetCreation}</> : null}
         <button disabled={!history.future.length} onClick={() => setHistory(redoDialogueHistory)}>重做</button>
       </main>
     );
   const selectedNode = target && 'node' in target ? target.node : undefined;
+  const dataRenderError = selectedNode?.kind === 'data'
+    ? formatDialogueDataText(selectedNode.text, selectedNode.renderMode, selectedNode.fieldDisplay).error : undefined;
   const selectedLayout = selectedNode
     ? computeDialogueNodeLayout(selectedNode)
     : undefined;
@@ -1044,15 +1123,16 @@ export const DialogueMapCanvasLab: React.FC = () => {
       paste: (target, append) => { if (!propertyClipboard) return; try { const draft = cloneDialogueEditorDocument(document); applyDialogueProperties(draft, target, propertyClipboard, append); setLibrary(current => ({ ...current, [activeKey]: draft })); setMessage('已粘贴属性，位置、节点 ID 和连线保持不变。'); setIsError(false); } catch (error) { reportError(error); } },
       reason: (target, append) => dialoguePropertyPasteReason(document, target, propertyClipboard, append),
     }}>
-    <div className="dialogue-lab">
-      {helpOpen ? <DialogueOperationHelp onClose={() => setHelpOpen(false)} /> : null}
+    <div className={session ? 'dialogue-lab card-console' : 'dialogue-lab'}>
+      {helpOpen ? <DialogueOperationHelp consoleSession={usesSession} onClose={() => setHelpOpen(false)} /> : null}
       {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} onClose={() => setFlowPreview(undefined)} /> : null}
       <header className="dialogue-lab__header stage-toolbar">
         <div className="stage-toolbar__meta">
-          <h1>对话地图</h1>
+          {session ? <a href="../../../index.html">返回首页</a> : null}
+          <h1>{session ? 'Card Console Lab' : '对话地图'}</h1>
           <strong title={document.name}>{document.name}</strong>
           <span>{document.presetKey}</span>
-          {dirty ? <em>未保存</em> : <em className="is-saved">已保存</em>}
+          {dirty ? <em>未保存</em> : <em className="is-saved">{canSave ? '已保存' : '内置预设'}</em>}
           <div className={`server-status${isError ? ' is-error' : ''}`} role="status" title={message}>
             <i aria-hidden="true" />
             <span>{message}</span>
@@ -1067,7 +1147,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                 try { localStorage.setItem(NEAREST_CONTENT_KEY, String(checked)); } catch { /* Preference storage is optional. */ }
               }} />留白选最近内容
             </label>
-            <button disabled={!selectedNode} onClick={() => { if (selectedNode) setFlowPreview({ document: cloneDialogueEditorDocument(document), nodeId: selectedNode.id }); }}>预览选中节点</button>
+            <button disabled={!selectedNode || selectedNode.kind === 'data'} onClick={() => { if (selectedNode && selectedNode.kind !== 'data') setFlowPreview({ document: cloneDialogueEditorDocument(document), nodeId: selectedNode.id }); }}>预览选中节点</button>
             <button aria-haspopup="dialog" onClick={() => setHelpOpen(true)}>操作说明</button>
             <button disabled={!history.past.length} onClick={() => setHistory(undoDialogueHistory)} title="撤销 Ctrl+Z">撤销</button>
             <button disabled={!history.future.length} onClick={() => setHistory(redoDialogueHistory)} title="重做 Ctrl+Shift+Z">重做</button>
@@ -1087,9 +1167,9 @@ export const DialogueMapCanvasLab: React.FC = () => {
           </div>
           <button
             className="save-button"
-            disabled={saving}
+            disabled={loading || saving || !canSave}
             onClick={() => void save()}
-            title="保存全部草稿"
+            title={canSave ? '保存全部草稿' : '重新加载本地预设库后可保存'}
           >
             {saving ? '保存中…' : '保存草稿'}
           </button>
@@ -1102,13 +1182,13 @@ export const DialogueMapCanvasLab: React.FC = () => {
               <span>预设库</span>
               <strong>{Object.keys(library).length}</strong>
             </div>
-            <button onClick={() => void load()}>重新加载</button>
+            <button disabled={loading || saving} onClick={() => void load()}>重新加载</button>
           </div>
           <label className="field">
             <span>当前预设</span>
             <select
               value={activeKey}
-              onChange={(event) => selectPreset(event.target.value)}
+              onChange={event => selectPreset(library[event.currentTarget.value])}
             >
               {Object.values(library).map((item) => (
                 <option key={item.presetKey} value={item.presetKey}>
@@ -1117,13 +1197,18 @@ export const DialogueMapCanvasLab: React.FC = () => {
               ))}
             </select>
           </label>
+          <div className="preset-file-actions">
+            {presetImport}
+            <button type="button" onClick={() => downloadJson(`${activeKey}.json`, encodeDialogueEditorDocument(document))}>导出预设</button>
+          </div>
           <label className="field">
             <span>当前检查入口</span>
             <select
               value={previewEntry ?? ''}
               onChange={(event) => setPreviewEntry(event.target.value)}
             >
-              {[...document.graph.nodes.values()].map((node) => (
+              {!flowNodes.length ? <option value="">无流程节点</option> : null}
+              {flowNodes.map((node) => (
                 <option key={node.id} value={node.id}>
                   {node.title} · {node.id}
                 </option>
@@ -1137,19 +1222,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
           </select></label>
           <DialogueTextBindingsEditor key={document.presetKey} panelRef={textBindingsPanel} bindings={document.textVariables}
             onChange={bindings => updateDocument(draft => { draft.textVariables = bindings; })} />
-          <details className="create-preset">
-            <summary>新建预设</summary>
-            <div className="create-preset__body">
-              <input aria-label="预设 Key" placeholder="预设 Key" value={newKey} onChange={(e) => setNewKey(e.target.value)} />
-              <input
-                aria-label="预设名称"
-                placeholder="预设名称"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-              />
-              <button onClick={createPreset}>＋ 创建</button>
-            </div>
-          </details>
+          {presetCreation}
         </section>
         <section className="panel-card node-list-card">
           <div className="panel-card__heading">
@@ -1157,7 +1230,6 @@ export const DialogueMapCanvasLab: React.FC = () => {
               <span>流程卡片</span>
               <strong>{document.graph.nodes.size}</strong>
             </div>
-            <span>三种节点</span>
           </div>
           <div className="node-create-actions">{(Object.keys(DIALOGUE_NODE_KIND_LABEL) as DialogueNodeKind[]).map(kind => <button key={kind} onClick={() => addNode(kind)}>＋{DIALOGUE_NODE_KIND_LABEL[kind]}</button>)}<button onClick={() => addNode('event', undefined, 'wait')}>＋等待事件</button></div>
           <div className="node-list">
@@ -1185,7 +1257,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                 <span>
                   <strong>{node.title || node.id}</strong>
                   <small>
-                    {dialogueNodeKindLabel(node)} · {node.outputs.size} 输出
+                    {dialogueNodeKindLabel(node)}{node.kind === 'data' ? null : ` · ${node.outputs.size} 输出`}
                   </small>
                 </span>
                 {previewEntry === node.id ? <em>入口</em> : null}
@@ -1231,7 +1303,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                     ? '输出端口'
                     : target?.kind === 'input'
                       ? '输入端口'
-                      : '连线'}
+                      : target?.kind === 'edge' ? '连线' : '未选中卡片'}
             </strong>
           </div>
           {selectedNode ? (
@@ -1300,7 +1372,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                 <button onClick={() => setSelection({ kind: 'spacing', nodeId: selectedNode.id })}>选择留白设置</button>
                 <label className="field"><span>节点类型</span><input value={dialogueNodeKindLabel(selectedNode)} disabled /></label>
 
-                <button
+                {selectedNode.kind === 'data' ? null : <button
                   className="start-button"
                   disabled={previewEntry === selectedNode.id}
                   onClick={() => setPreviewEntry(selectedNode.id)}
@@ -1308,7 +1380,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
                   {previewEntry === selectedNode.id
                     ? '✓ 当前检查入口'
                     : '设为检查入口'}
-                </button>
+                </button>}
               </InspectorGroup>
               {selectedNode.kind === 'event' ? <EventNodeEditor node={selectedNode} target={targetLab} selection={selection} onSelection={setSelection} onChange={next => updateDocument(draft => {
                 const previous = draft.graph.nodes.get(next.id);
@@ -1421,6 +1493,31 @@ export const DialogueMapCanvasLab: React.FC = () => {
 
             </>
           ) : null}
+          {selectedNode?.kind === 'data' ? <InspectorGroup title="文本数据">
+            <label className="field"><span>渲染模式</span>
+              <select value={selectedNode.renderMode ?? 'text'} onChange={event => {
+                const mode = event.currentTarget.value;
+                if (isDialogueDataRenderMode(mode)) {
+                  updateNode(selectedNode.id, node => { if (node.kind === 'data') node.renderMode = mode; });
+                }
+              }}>
+                {Object.entries(DIALOGUE_DATA_RENDER_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>原始文本</span><textarea value={selectedNode.text}
+              onChange={event => {
+                const text = event.currentTarget.value;
+                updateNode(selectedNode.id, node => { if (node.kind === 'data') node.text = text; });
+              }} /></label>
+            {dataRenderError ? <div className="diagnostic--warning" role="status">{dataRenderError}</div> : null}
+            {selectedNode.renderMode === 'json' ? <DialogueDataFieldsEditor
+              key={JSON.stringify([activeKey, selectedNode.id])}
+              value={parseDialogueDataJson(selectedNode.text).value}
+              display={selectedNode.fieldDisplay}
+              onChange={fieldDisplay => updateNode(selectedNode.id, node => {
+                if (node.kind === 'data') node.fieldDisplay = fieldDisplay;
+              })} /> : null}
+          </InspectorGroup> : null}
           {selectedNode?.kind === 'choice' ? <InspectorGroup property={{ nodeId: selectedNode.id, scope: 'lines' }} title="对白" count={selectedNode.lines.size} focused={selection.kind === 'line'} focusToken={selection}>
             <div className="collection-actions">
               <button onClick={() => addLine(selectedNode)}>＋对白</button>
@@ -1467,7 +1564,7 @@ export const DialogueMapCanvasLab: React.FC = () => {
             </div>
             {!selectedNode.lines.size ? <p>暂无对白，点击“＋对白”添加。</p> : null}
           </InspectorGroup> : null}
-          {selectedNode ? <InspectorGroup property={selectedNode.kind === 'condition' ? undefined : { nodeId: selectedNode.id, scope: 'outputs' }} title={selectedNode.kind === 'choice' ? '选项' : '输出端口'} count={selectedNode.outputs.size} focused={selection.kind === 'output'} focusToken={selection}>
+          {selectedNode && selectedNode.kind !== 'data' ? <InspectorGroup property={selectedNode.kind === 'condition' ? undefined : { nodeId: selectedNode.id, scope: 'outputs' }} title={selectedNode.kind === 'choice' ? '选项' : '输出端口'} count={selectedNode.outputs.size} focused={selection.kind === 'output'} focusToken={selection}>
             {selectedNode.kind === 'choice' ? <div className="collection-actions">
               <button onClick={() => addOutput(selectedNode)}>＋选项</button>
               <select aria-label="选择选项" value={selection.kind === 'output' ? selection.portId : ''} onChange={e => { if (e.target.value) setSelection({ kind: 'output', nodeId: selectedNode.id, portId: e.target.value }); }}>

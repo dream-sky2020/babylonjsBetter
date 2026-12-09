@@ -82,6 +82,8 @@ DUNGEON_MAP_PRESET_CONFIG_DIR = os.path.join(PROJECT_ROOT, "config", "dungeonMap
 DUNGEON_MAP_PRESET_INDEX_PATH = os.path.join(DUNGEON_MAP_PRESET_CONFIG_DIR, "index.json")
 DIALOGUE_MAP_PRESET_CONFIG_DIR = os.path.join(PROJECT_ROOT, "config", "dialogueMapPresets")
 DIALOGUE_MAP_PRESET_INDEX_PATH = os.path.join(DIALOGUE_MAP_PRESET_CONFIG_DIR, "index.json")
+CARD_CONSOLE_PRESET_CONFIG_DIR = os.path.join(PROJECT_ROOT, "config", "cardConsolePresets")
+CARD_CONSOLE_PRESET_INDEX_PATH = os.path.join(CARD_CONSOLE_PRESET_CONFIG_DIR, "index.json")
 DIALOGUE_PREVIEW_PRESET_CONFIG_DIR = os.path.join(PROJECT_ROOT, "config", "uiPreviewPresets")
 DIALOGUE_PREVIEW_PRESET_INDEX_PATH = os.path.join(DIALOGUE_PREVIEW_PRESET_CONFIG_DIR, "index.json")
 DIALOGUE_MAP_GRID_SIZE = 24
@@ -508,17 +510,19 @@ def handle_dungeon_map_preset(preset_key: str):
     except Exception as exc:
         return jsonify({"success": False, "message": f"failed to read dungeon map preset: {exc}"}), 500
 
-def _read_dialogue_map_catalog():
-    if not os.path.isfile(DIALOGUE_MAP_PRESET_INDEX_PATH):
+def _read_dialogue_map_catalog(index_path):
+    if not os.path.isfile(index_path):
         return {"version": 1, "presets": {}}
-    with open(DIALOGUE_MAP_PRESET_INDEX_PATH, "r", encoding="utf-8") as file:
+    with open(index_path, "r", encoding="utf-8") as file:
         catalog = json.load(file)
     if not isinstance(catalog, dict) or catalog.get("version") != 1 or not isinstance(catalog.get("presets"), dict):
         raise ValueError("dialogue map preset index is invalid")
     return catalog
 
 def _dialogue_map_preset_file_name(preset_key: str) -> str:
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", preset_key):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", preset_key) or re.fullmatch(
+        r"(?:index|con|prn|aux|nul|com[0-9]|lpt[0-9])", preset_key, re.I
+    ):
         raise ValueError(f'dialogue map preset key "{preset_key}" is not storage-safe')
     return f"{preset_key}.json"
 
@@ -535,11 +539,10 @@ def _validate_dialogue_map_library(payload):
         errors.extend(f'{preset_key}: {error}' for error in validate_document(preset_key, preset))
     return errors
 
-@app.route("/api/dialogue-map-presets", methods=["GET", "PUT"])
-def handle_dialogue_map_presets():
+def _handle_dialogue_style_library(config_dir, index_path):
     if request.method == "GET":
         try:
-            catalog = _read_dialogue_map_catalog()
+            catalog = _read_dialogue_map_catalog(index_path)
             return jsonify({"success": True, "count": len(catalog["presets"]), "data": catalog})
         except Exception as exc:
             return jsonify({"success": False, "message": f"failed to read dialogue map preset index: {exc}"}), 500
@@ -549,40 +552,39 @@ def handle_dialogue_map_presets():
     if errors:
         return jsonify({"success": False, "message": "dialogue map presets validation failed", "errors": errors[:50]}), 400
     try:
-        os.makedirs(DIALOGUE_MAP_PRESET_CONFIG_DIR, exist_ok=True)
+        os.makedirs(config_dir, exist_ok=True)
         catalog = {"version": 1, "presets": {}}
         expected_files = {"index.json"}
         for preset_key, preset in payload.items():
             file_name = _dialogue_map_preset_file_name(preset_key)
             expected_files.add(file_name)
             catalog["presets"][preset_key] = {"presetKey": preset_key, "name": preset["name"], "file": file_name}
-            preset_path = os.path.join(DIALOGUE_MAP_PRESET_CONFIG_DIR, file_name)
+            preset_path = os.path.join(config_dir, file_name)
             temp_path = f"{preset_path}.tmp"
             with open(temp_path, "w", encoding="utf-8") as file:
                 json.dump(preset, file, ensure_ascii=False, indent=2)
             os.replace(temp_path, preset_path)
-        index_temp_path = f"{DIALOGUE_MAP_PRESET_INDEX_PATH}.tmp"
+        index_temp_path = f"{index_path}.tmp"
         with open(index_temp_path, "w", encoding="utf-8") as file:
             json.dump(catalog, file, ensure_ascii=False, indent=2)
-        os.replace(index_temp_path, DIALOGUE_MAP_PRESET_INDEX_PATH)
-        for file_name in os.listdir(DIALOGUE_MAP_PRESET_CONFIG_DIR):
+        os.replace(index_temp_path, index_path)
+        for file_name in os.listdir(config_dir):
             if file_name.endswith(".json") and file_name not in expected_files:
-                os.remove(os.path.join(DIALOGUE_MAP_PRESET_CONFIG_DIR, file_name))
-        return jsonify({"success": True, "count": len(payload), "path": normalize_slashes(DIALOGUE_MAP_PRESET_CONFIG_DIR)})
+                os.remove(os.path.join(config_dir, file_name))
+        return jsonify({"success": True, "count": len(payload), "path": normalize_slashes(config_dir)})
     except Exception as exc:
         return jsonify({"success": False, "message": f"failed to write dialogue map presets: {exc}"}), 500
 
-@app.route("/api/dialogue-map-presets/<preset_key>", methods=["GET"])
-def handle_dialogue_map_preset(preset_key: str):
+def _handle_dialogue_style_preset(preset_key, config_dir, index_path):
     try:
-        catalog = _read_dialogue_map_catalog()
+        catalog = _read_dialogue_map_catalog(index_path)
         entry = catalog["presets"].get(preset_key)
         if not isinstance(entry, dict):
             return jsonify({"success": False, "message": f'dialogue map preset "{preset_key}" does not exist'}), 404
         file_name = entry.get("file")
         if file_name != _dialogue_map_preset_file_name(preset_key):
             raise ValueError(f'dialogue map preset "{preset_key}" file does not match its key')
-        with open(os.path.join(DIALOGUE_MAP_PRESET_CONFIG_DIR, file_name), "r", encoding="utf-8") as file:
+        with open(os.path.join(config_dir, file_name), "r", encoding="utf-8") as file:
             preset = json.load(file)
         errors = _validate_dialogue_map_library({preset_key: preset})
         if errors:
@@ -590,6 +592,22 @@ def handle_dialogue_map_preset(preset_key: str):
         return jsonify({"success": True, "data": preset})
     except Exception as exc:
         return jsonify({"success": False, "message": f"failed to read dialogue map preset: {exc}"}), 500
+
+@app.route("/api/dialogue-map-presets", methods=["GET", "PUT"])
+def handle_dialogue_map_presets():
+    return _handle_dialogue_style_library(DIALOGUE_MAP_PRESET_CONFIG_DIR, DIALOGUE_MAP_PRESET_INDEX_PATH)
+
+@app.route("/api/dialogue-map-presets/<preset_key>", methods=["GET"])
+def handle_dialogue_map_preset(preset_key: str):
+    return _handle_dialogue_style_preset(preset_key, DIALOGUE_MAP_PRESET_CONFIG_DIR, DIALOGUE_MAP_PRESET_INDEX_PATH)
+
+@app.route("/api/card-console-presets", methods=["GET", "PUT"])
+def handle_card_console_presets():
+    return _handle_dialogue_style_library(CARD_CONSOLE_PRESET_CONFIG_DIR, CARD_CONSOLE_PRESET_INDEX_PATH)
+
+@app.route("/api/card-console-presets/<preset_key>", methods=["GET"])
+def handle_card_console_preset(preset_key: str):
+    return _handle_dialogue_style_preset(preset_key, CARD_CONSOLE_PRESET_CONFIG_DIR, CARD_CONSOLE_PRESET_INDEX_PATH)
 
 def _dialogue_preview_preset_file_name(preset_key: str) -> str:
     if not isinstance(preset_key, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", preset_key):

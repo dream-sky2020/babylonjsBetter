@@ -1,12 +1,13 @@
 import { parseDialogueInputBinding } from './dialogueInputs.ts';
-import { DIALOGUE_NODE_WHITESPACE_DEFAULTS } from './dialogueMap.types.ts';
+import { DIALOGUE_NODE_WHITESPACE_DEFAULTS, isDialogueDataRenderMode } from './dialogueMap.types.ts';
 import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
+import { isDialogueDataFieldDisplay } from './dialogueDataText.ts';
 import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
 import { parseDialogueCondition, parseDialogueEffect, parseDialogueEventWait, parseDialogueMapAction } from './dialogueRules.ts';
 import { isDialogueTextVariableName } from './dialogueText.ts';
 import { migrateDialogueConditions } from './dialogueRules.ts';
 
-export const DIALOGUE_NODE_KIND_LABEL: Record<DialogueNodeKind, string> = { condition: '判断', choice: '选项', event: '发布事件', action: '执行动作' };
+export const DIALOGUE_NODE_KIND_LABEL: Record<DialogueNodeKind, string> = { condition: '判断', choice: '选项', event: '发布事件', action: '执行动作', data: '文本数据' };
 export const dialogueNodeKindLabel = (node: DialogueEditorNode) => node.kind === 'event' && node.mode === 'wait' ? '等待事件' : DIALOGUE_NODE_KIND_LABEL[node.kind];
 export const createDefaultDialogueNodeDisplay = (): DialogueNodeDisplay => ({ whitespace: { ...DIALOGUE_NODE_WHITESPACE_DEFAULTS }, shape: 'rectangle', colorToken: 'blue-muted', widthUnits: 10, heightUnits: 6, showSpeakerList: true, showPreviewText: true });
 export const dialogueNodeInputPortId = (id: string) => `port:${id}:in`;
@@ -16,6 +17,10 @@ export const dialogueEdgeId = (id: string, suffix: string) => `edge:${id}:${suff
 export const createDialogueEditorNode = (id: string, position: { x: number; y: number }, kind: DialogueNodeKind = 'choice', eventMode: 'send' | 'wait' = 'send'): DialogueEditorNode => {
   const inputId = dialogueNodeInputPortId(id), lineId = dialogueLineId(id);
   const base = { id, title: `新${DIALOGUE_NODE_KIND_LABEL[kind]}节点`, position, display: createDefaultDialogueNodeDisplay(), lines: new Map<string, { id: string; speaker: string; text: string }>(), lineOrder: [] as string[], inputs: new Map([[inputId, { id: inputId }]]), inputOrder: [inputId], outputs: new Map<string, DialogueOutputPort>(), outputOrder: [] as string[] };
+  if (kind === 'data') {
+    return { ...base, kind, title: '文本数据', text: '', inputs: new Map(), inputOrder: [],
+      display: { ...base.display, colorToken: 'gray-muted', showSpeakerList: false } };
+  }
   base.display.colorToken = { condition: 'violet-muted', choice: 'green-muted', event: 'red-muted', action: 'blue-muted' }[kind];
   const add = (branch: DialogueOutputPort['branch'], label: string, suffix: string = branch) => {
     const portId = dialogueOutputPortId(id, suffix); base.outputs.set(portId, { id: portId, label, branch }); base.outputOrder.push(portId);
@@ -52,9 +57,20 @@ const parseNode = (value: unknown, legacy: boolean): DialogueEditorNode => {
     if (name === 'outputs' && !['next', 'true', 'false', 'choice', ...(legacy ? [] : ['timeout'])].includes(string(port.branch))) throw new Error('未知出口分支。');
     return [key, { id: string(port.id), ...(port.label === undefined ? {} : { label: string(port.label) }), ...(name === 'outputs' ? { branch: port.branch } : {}) }];
   }));
-  const base = { id: string(raw.id), title: string(raw.title), position: { x: Number(pos.x), y: Number(pos.y) }, display: nodeDisplay as DialogueNodeDisplay,
+  const shared = { id: string(raw.id), title: string(raw.title), position: { x: Number(pos.x), y: Number(pos.y) }, display: nodeDisplay as DialogueNodeDisplay, ...(raw.tags === undefined ? {} : { tags: list(raw.tags) }) };
+  if (!legacy && raw.kind === 'data') {
+    if (['lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder'].some(field => Object.hasOwn(raw, field))) throw new Error('文本数据卡不能包含对白或端口。');
+    const { renderMode, fieldDisplay } = raw;
+    if (fieldDisplay !== undefined && !isDialogueDataFieldDisplay(fieldDisplay)) throw new Error('文本数据卡的字段显示配置无效。');
+    if (renderMode !== undefined && !isDialogueDataRenderMode(renderMode)) throw new Error('文本数据卡的渲染模式无效。');
+    return { ...shared, kind: 'data', text: string(raw.text),
+      ...(renderMode === undefined ? {} : { renderMode }),
+      ...(fieldDisplay === undefined ? {} : { fieldDisplay: structuredClone(fieldDisplay) }),
+      lines: new Map(), lineOrder: [], inputs: new Map(), inputOrder: [], outputs: new Map(), outputOrder: [] };
+  }
+  const base = { ...shared,
     lines: new Map(Object.entries(object(raw.lines, '对白')).map(([key, value]) => { const line = object(value, '对白'); return [key, { id: string(line.id), speaker: string(line.speaker), text: string(line.text) }]; })), lineOrder: list(raw.lineOrder),
-    inputs: ports('inputs'), inputOrder: list(raw.inputOrder), outputs: ports('outputs') as Map<string, DialogueOutputPort>, outputOrder: list(raw.outputOrder), ...(raw.tags === undefined ? {} : { tags: list(raw.tags) }) };
+    inputs: ports('inputs'), inputOrder: list(raw.inputOrder), outputs: ports('outputs') as Map<string, DialogueOutputPort>, outputOrder: list(raw.outputOrder) };
   if (raw.kind === 'choice') return { ...base, kind: raw.kind };
   if (raw.kind === 'condition') {
     if (raw.formula !== undefined && raw.condition !== undefined) throw new Error('判断卡只能保存一种条件格式。');
@@ -92,7 +108,13 @@ export const parseDialogueEditorDocument = (value: unknown, expectedKey?: string
   const errors = validateDialogueEditorDocument(document); if (errors.length) throw new Error(errors[0].message); return document;
 };
 const encodeNode = (node: DialogueEditorNode): StoredDialogueEditorNode => {
-  const copy = structuredClone(node); return { ...copy, lines: Object.fromEntries(copy.lines), inputs: Object.fromEntries(copy.inputs), outputs: Object.fromEntries(copy.outputs) };
+  const copy = structuredClone(node);
+  if (copy.kind === 'data') {
+    const { kind, id, title, position, display, text, tags, renderMode, fieldDisplay } = copy;
+    return { kind, id, title, position, display, text, ...(tags === undefined ? {} : { tags }), ...(renderMode === undefined ? {} : { renderMode }),
+      ...(fieldDisplay === undefined ? {} : { fieldDisplay }) };
+  }
+  return { ...copy, lines: Object.fromEntries(copy.lines), inputs: Object.fromEntries(copy.inputs), outputs: Object.fromEntries(copy.outputs) };
 };
 export const encodeDialogueEditorDocument = (document: DialogueEditorDocument): StoredDialogueEditorDocument => ({ schemaVersion: 6, presetKey: document.presetKey, name: document.name,
   ...(document.textVariables === undefined ? {} : { textVariables: structuredClone(document.textVariables) }),
@@ -129,6 +151,12 @@ export const validateDialogueEditorDocument = (document: DialogueEditorDocument)
     for (const [items, order] of [[node.lines, node.lineOrder], [node.inputs, node.inputOrder], [node.outputs, node.outputOrder]] as const) {
       if (order.length !== items.size || new Set(order).size !== order.length || order.some(id => !items.has(id)) || [...items].some(([id, item]) => item.id !== id)) issues.push(issue('invalid-order', '节点内容顺序或 ID 无效。', 'error', { nodeId: key }));
     }
+    if (node.kind === 'data') {
+      if (node.fieldDisplay !== undefined && !isDialogueDataFieldDisplay(node.fieldDisplay)) issues.push(issue('invalid-data-fields', '文本数据卡的字段显示配置无效。', 'error', { nodeId: key }));
+      if (typeof node.text !== 'string' || node.lines.size || node.inputs.size || node.outputs.size) issues.push(issue('invalid-data-node', '文本数据卡只能包含原始文本。', 'error', { nodeId: key }));
+      if (node.renderMode !== undefined && !isDialogueDataRenderMode(node.renderMode)) issues.push(issue('invalid-data-render-mode', '文本数据卡的渲染模式无效。', 'error', { nodeId: key }));
+      return;
+    }
     if (node.kind === 'event' && (!node.events.length || (node.mode === 'wait' && node.events.length !== 1))) issues.push(issue('event-count', '等待节点必须有一个事件，触发节点至少需要一个事件。', 'error', { nodeId: key }));
     if (node.inputs.size !== 1 || node.inputOrder.length !== 1) issues.push(issue('single-input', '每个节点必须保留一个输入端口。', 'error', { nodeId: key }));
     if (node.kind === 'condition') {
@@ -143,6 +171,7 @@ export const validateDialogueEditorDocument = (document: DialogueEditorDocument)
   document.graph.edges.forEach((edge, key) => {
     if (key !== edge.id || !key.trim()) issues.push(issue('edge-key-mismatch', '连线 ID 与索引不一致。', 'error', { edgeId: key }));
     if (edge.from.nodeId === edge.to.nodeId) issues.push(issue('self-connection', '节点出口不能连接到自身入口。', 'error', { edgeId: key, nodeId: edge.from.nodeId }));
+    if (document.graph.nodes.get(edge.from.nodeId)?.kind === 'data' || document.graph.nodes.get(edge.to.nodeId)?.kind === 'data') issues.push(issue('data-connection', '文本数据卡不能连线。', 'error', { edgeId: key }));
     const output = JSON.stringify([edge.from.nodeId, edge.from.portId]);
     if (occupiedOutputs.has(output)) issues.push(issue('occupied-output', '同一出口只能连接一条线。', 'error', { edgeId: key, nodeId: edge.from.nodeId, portId: edge.from.portId }));
     occupiedOutputs.add(output);
@@ -167,12 +196,15 @@ export const dialogueEntryHasChoices = (document: DialogueEditorDocument, entryN
   return false;
 };
 export const diagnoseDialogueEntry = (document: DialogueEditorDocument, entryNodeId: string): DialogueMapValidationIssue[] => {
-  if (!document.graph.nodes.has(entryNodeId)) return [issue('missing-entry', '入口不存在。', 'error', { nodeId: entryNodeId })];
+  const entry = document.graph.nodes.get(entryNodeId);
+  if (!entry) return [issue('missing-entry', '入口不存在。', 'error', { nodeId: entryNodeId })];
+  if (entry.kind === 'data') return [issue('data-entry', '文本数据卡不能作为对话入口。', 'error', { nodeId: entryNodeId })];
   const reached = reachableDialogueNodes(document, entryNodeId);
-  return [...document.graph.nodes.values()].filter(node => !reached.has(node.id)).map(node => issue('entry-unreachable-node', `“${node.title}”无法从入口到达。`, 'warning', { nodeId: node.id }));
+  return [...document.graph.nodes.values()].filter(node => node.kind !== 'data' && !reached.has(node.id)).map(node => issue('entry-unreachable-node', `“${node.title}”无法从入口到达。`, 'warning', { nodeId: node.id }));
 };
 /** Each output has one destination; inputs may receive multiple edges. */
 export const connectDialogueNodes = (document: DialogueEditorDocument, from: DialogueEditorEdge['from'], to: DialogueEditorEdge['to']): string => {
+  if (document.graph.nodes.get(from.nodeId)?.kind === 'data' || document.graph.nodes.get(to.nodeId)?.kind === 'data') throw new Error('文本数据卡不能连线。');
   if (from.nodeId === to.nodeId) throw new Error('节点出口不能连接到自身入口。');
   for (const edge of document.graph.edges.values()) {
     if (edge.from.nodeId === from.nodeId && edge.from.portId === from.portId) throw new Error('同一出口只能连接一条线。');
