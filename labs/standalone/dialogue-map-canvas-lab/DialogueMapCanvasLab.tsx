@@ -56,7 +56,7 @@ import { dialogueRuleCatalog, type DialogueLabTarget } from './dialogueRuleCatal
 import { createDialogueHistory, commitDialogueHistory, undoDialogueHistory, redoDialogueHistory, resolveDialoguePresetKey, type DialogueHistory } from './dialogueHistory';
 import { fitGraphView, graphWorldPoint, graphScreenPoint, zoomGraphViewWithWheel } from '@/core/ui/node-graph/graphViewport';
 import { getDialogueCanvasLayout as computeDialogueNodeLayout, measureDialogueCanvasText } from './dialogueCanvasLayout';
-import { getDialogueNodeDisplayLines, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
+import { getDialogueDataMaxLines, getDialogueNodeDisplayLines, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
 import { DialogueDataFieldsEditor } from './DialogueDataFieldsEditor';
 import { formatDialogueDataText, parseDialogueDataJson } from '@/core/dialogue-map/dialogueDataText';
 import { layoutCanvasText, type CanvasTextLayout } from '@/core/ui/canvas-text/canvasTextLayout';
@@ -481,7 +481,7 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
             }));
           } else if (node.kind === 'data' || node.display.showPreviewText !== false) {
             const text = node.kind === 'data' ? line.text : line.text || '（空对白）';
-            const maxLines = node.kind === 'data' ? DIALOGUE_NODE_TEXT_STYLE.dataMaxLines
+            const maxLines = node.kind === 'data' ? getDialogueDataMaxLines(node)
               : density === 'compact' ? Infinity : DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines;
             paintFittedText(text, maxLines, {
               x, y, width: rowWidth, height: rowLayout.rect.height * unit, scale: view.scale, color: '#d3dae3', center: true,

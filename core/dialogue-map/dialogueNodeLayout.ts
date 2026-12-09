@@ -15,6 +15,10 @@ export const DIALOGUE_NODE_TEXT_STYLE = Object.freeze({
   lineHeight: 18, padding: 8, blockGap: 4, dialogueMaxLines: 3, dataMaxLines: 12, detailMaxLines: 2,
   minimumScreenFontSize: 10, glyphPadding: 2, pixelAlignmentPadding: 4,
 });
+export const getDialogueDataMaxLines = (node: DialogueEditorNode): number => {
+  const limit = node.display.dataMaxLines;
+  return typeof limit === 'number' && Number.isInteger(limit) ? Math.min(256, Math.max(1, limit)) : DIALOGUE_NODE_TEXT_STYLE.dataMaxLines;
+};
 export const dialogueNodeTextFont = (size: number = DIALOGUE_NODE_TEXT_STYLE.bodySize, weight = 400): string => `${weight} ${size}px ${DIALOGUE_NODE_TEXT_STYLE.family}`;
 export type DialogueNodeLayoutMetrics = {
   headerUnits: number;
@@ -148,7 +152,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
       const line = displayLines.get(id);
       const value = measuredRow(id, metrics.lineUnits, [
         ...(node.kind === 'data' || node.display.showSpeakerList === false ? [] : [{ role: 'speaker' as const, text: line?.speaker || '无说话者', maxLines: 1, wrap: false }]),
-        ...(node.kind === 'data' ? [{ role: 'body' as const, text: line?.text ?? '', maxLines: DIALOGUE_NODE_TEXT_STYLE.dataMaxLines }]
+        ...(node.kind === 'data' ? [{ role: 'body' as const, text: line?.text ?? '', maxLines: getDialogueDataMaxLines(node) }]
           : node.display.showPreviewText === false ? [] : [{ role: 'body' as const, text: line?.text || '（空对白）', maxLines: DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines }]),
       ]);
       lineRows.set(id, value); cursor += value.rect.height; separators.push(cursor);

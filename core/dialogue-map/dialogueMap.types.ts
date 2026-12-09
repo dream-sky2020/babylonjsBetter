@@ -30,6 +30,7 @@ export type DialogueNodeDisplay = {
   collapsed?: boolean;
   showSpeakerList?: boolean;
   showPreviewText?: boolean;
+  dataMaxLines?: number;
 };
 
 export type DialogueEditorLine = { id: string; speaker: string; text: string };
