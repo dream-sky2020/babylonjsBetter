@@ -47,6 +47,7 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     await React.act(async () => { finishLoad({ test: initialDocument, other: createDialogueEditorDocument('other', 'Other') }); await libraryPromise; });
     assert.ok(document.querySelector('.dialogue-lab__inspector'));
     assert.equal(document.querySelector('.dialogue-empty'), null);
+    assert.equal(document.querySelector('.preset-filename code').textContent, 'test.json');
     const toolbarButtons = [...document.querySelectorAll('.stage-toolbar__actions button')];
     assert.equal(toolbarButtons[0].textContent, '预览选中节点');
     assert.equal(toolbarButtons[1].textContent, '操作说明');
@@ -344,6 +345,7 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
 
     const presetSelect = [...document.querySelectorAll('.field')].find(field => field.querySelector(':scope > span')?.textContent === '当前预设').querySelector('select');
     await React.act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLSelectElement.prototype, 'value').set.call(presetSelect, 'other'); presetSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+    assert.equal(document.querySelector('.preset-filename code').textContent, 'other.json');
     canvas = document.querySelector('canvas');
     await key('v', true);
     assert.equal((await snapshot('other')).graph.nodes.size, initialCount + 1, 'node clipboard works across presets');
@@ -445,6 +447,26 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     await changeSelect('移动方向', 'west');
     assert.deepEqual((await snapshot('other')).graph.nodes.get(actionNode.id).action,
       { type: 'actor-move-step', targetEntityId: '$dungeon-player', direction: 'west' });
+
+    const newData = [...document.querySelectorAll('.node-create-actions button')].find(button => button.textContent === '＋文本数据');
+    await React.act(async () => newData.click());
+    const dataPanel = group('文本数据');
+    const editors = [...dataPanel.querySelectorAll('textarea')];
+    assert.deepEqual(editors.map(editor => editor.labels[0].querySelector('span').textContent), ['属性配置', '显示模板']);
+    const sourceMode = dataPanel.querySelector('select');
+    const editValue = (input, value, event) => React.act(async () => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, value);
+      input.dispatchEvent(new dom.window.Event(event, { bubbles: true }));
+    });
+    await editValue(sourceMode, 'toml', 'change');
+    await editValue(editors[0], 'oil = { value = 22, max = 35 }', 'input');
+    await editValue(editors[1], '油脂 {oil.value} / {oil.max}', 'input');
+    await React.act(async () => toolbarButton('适配画布').click());
+    assert.ok(paintedText.includes('油脂 22 / 35'));
+    const dataNode = [...(await snapshot('other')).graph.nodes.values()].find(node => node.kind === 'data');
+    assert.equal(dataNode.displayTemplate, '油脂 {oil.value} / {oil.max}');
+    await editValue(editors[1], '油脂 {oil.value} [{oil.min}, {oil.max}]', 'input');
+    assert.match(dataPanel.querySelector('[role="status"]').textContent, /oil\.min/);
 
   } finally {
     if (root) { const React = await import('react'); await React.act(async () => root.unmount()); }

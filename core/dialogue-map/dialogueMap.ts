@@ -1,7 +1,7 @@
 import { parseDialogueInputBinding } from './dialogueInputs.ts';
-import { DIALOGUE_NODE_WHITESPACE_DEFAULTS, isDialogueDataRenderMode } from './dialogueMap.types.ts';
+import { DIALOGUE_DATA_LAYOUTS, DIALOGUE_NODE_WHITESPACE_DEFAULTS, isDialogueDataRenderMode } from './dialogueMap.types.ts';
 import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
-import { isDialogueDataFieldDisplay } from './dialogueDataText.ts';
+import { isDialogueDataFieldDisplay, migrateDialogueDataDisplay } from './dialogueDataText.ts';
 import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
 import { parseDialogueCondition, parseDialogueEffect, parseDialogueEventWait, parseDialogueMapAction } from './dialogueRules.ts';
 import { isDialogueTextVariableName } from './dialogueText.ts';
@@ -60,12 +60,15 @@ const parseNode = (value: unknown, legacy: boolean): DialogueEditorNode => {
   const shared = { id: string(raw.id), title: string(raw.title), position: { x: Number(pos.x), y: Number(pos.y) }, display: nodeDisplay as DialogueNodeDisplay, ...(raw.tags === undefined ? {} : { tags: list(raw.tags) }) };
   if (!legacy && raw.kind === 'data') {
     if (['lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder'].some(field => Object.hasOwn(raw, field))) throw new Error('文本数据卡不能包含对白或端口。');
-    const { renderMode, fieldDisplay } = raw;
+    const { renderMode, fieldDisplay, displayTemplate } = raw;
     if (fieldDisplay !== undefined && !isDialogueDataFieldDisplay(fieldDisplay)) throw new Error('文本数据卡的字段显示配置无效。');
     if (renderMode !== undefined && !isDialogueDataRenderMode(renderMode)) throw new Error('文本数据卡的渲染模式无效。');
+    if (displayTemplate !== undefined && typeof displayTemplate !== 'string') throw new Error('文本数据卡的显示模板必须是字符串。');
+    const template = displayTemplate ?? (fieldDisplay && migrateDialogueDataDisplay(fieldDisplay));
+    if (fieldDisplay?.layout !== undefined && nodeDisplay.dataLayout === undefined) nodeDisplay.dataLayout = fieldDisplay.layout;
     return { ...shared, kind: 'data', text: string(raw.text),
       ...(renderMode === undefined ? {} : { renderMode }),
-      ...(fieldDisplay === undefined ? {} : { fieldDisplay: structuredClone(fieldDisplay) }),
+      ...(template === undefined ? {} : { displayTemplate: template }),
       lines: new Map(), lineOrder: [], inputs: new Map(), inputOrder: [], outputs: new Map(), outputOrder: [] };
   }
   const base = { ...shared,
@@ -110,9 +113,9 @@ export const parseDialogueEditorDocument = (value: unknown, expectedKey?: string
 const encodeNode = (node: DialogueEditorNode): StoredDialogueEditorNode => {
   const copy = structuredClone(node);
   if (copy.kind === 'data') {
-    const { kind, id, title, position, display, text, tags, renderMode, fieldDisplay } = copy;
+    const { kind, id, title, position, display, text, tags, renderMode, displayTemplate } = copy;
     return { kind, id, title, position, display, text, ...(tags === undefined ? {} : { tags }), ...(renderMode === undefined ? {} : { renderMode }),
-      ...(fieldDisplay === undefined ? {} : { fieldDisplay }) };
+      ...(displayTemplate === undefined ? {} : { displayTemplate }) };
   }
   return { ...copy, lines: Object.fromEntries(copy.lines), inputs: Object.fromEntries(copy.inputs), outputs: Object.fromEntries(copy.outputs) };
 };
@@ -152,7 +155,9 @@ export const validateDialogueEditorDocument = (document: DialogueEditorDocument)
       if (order.length !== items.size || new Set(order).size !== order.length || order.some(id => !items.has(id)) || [...items].some(([id, item]) => item.id !== id)) issues.push(issue('invalid-order', '节点内容顺序或 ID 无效。', 'error', { nodeId: key }));
     }
     if (node.kind === 'data') {
-      if (node.fieldDisplay !== undefined && !isDialogueDataFieldDisplay(node.fieldDisplay)) issues.push(issue('invalid-data-fields', '文本数据卡的字段显示配置无效。', 'error', { nodeId: key }));
+      if (node.displayTemplate !== undefined && typeof node.displayTemplate !== 'string') issues.push(issue('invalid-data-template', '文本数据卡的显示模板必须是字符串。', 'error', { nodeId: key }));
+      const layout = node.display.dataLayout;
+      if (layout !== undefined && (typeof layout !== 'string' || !Object.hasOwn(DIALOGUE_DATA_LAYOUTS, layout))) issues.push(issue('invalid-data-layout', '文本数据卡的布局无效。', 'error', { nodeId: key }));
       if (typeof node.text !== 'string' || node.lines.size || node.inputs.size || node.outputs.size) issues.push(issue('invalid-data-node', '文本数据卡只能包含原始文本。', 'error', { nodeId: key }));
       if (node.renderMode !== undefined && !isDialogueDataRenderMode(node.renderMode)) issues.push(issue('invalid-data-render-mode', '文本数据卡的渲染模式无效。', 'error', { nodeId: key }));
       return;

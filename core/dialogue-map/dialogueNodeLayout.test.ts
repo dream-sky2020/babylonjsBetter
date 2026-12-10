@@ -109,6 +109,25 @@ test('text drawing clips to its own box and restores state without compressing g
   assert.equal(calls.at(-1)![0], 'restore');
 });
 
+test('when a compact box overflows vertically it draws the fitting prefix with an ellipsis', () => {
+  for (const ratio of [1, 1.25, 2]) {
+    const painted: string[] = [];
+    const context = Object.fromEntries(['save', 'beginPath', 'rect', 'clip', 'restore'].map(name => [name, () => {}])) as unknown as CanvasRenderingContext2D;
+    context.measureText = text => ({ width: text.length * 8, actualBoundingBoxLeft: 0,
+      actualBoundingBoxRight: text.length * 8, actualBoundingBoxAscent: 9, actualBoundingBoxDescent: 3 }) as TextMetrics;
+    context.fillText = (text, _x, y) => {
+      assert.ok(y - 9 >= 0 && y + 3 <= 30);
+      painted.push(text);
+    };
+    const box = { x: 0, y: 0, width: 120, height: 30, scale: .3, pixelRatio: ratio, color: '#fff' };
+    const text = '第一行\n第二行\n第三行';
+    const fitted = fitDialogueCanvasText(text, { ...box, maxLines: 12 }, value => context.measureText(value).width);
+    assert.equal(fitted.lines.length, 3);
+    drawDialogueCanvasText(context, fitted, box);
+    assert.deepEqual(painted, ['第一行', '第二行…']);
+  }
+});
+
 test('readability modes and font sizes remain bounded at fractional zoom and DPR', () => {
   for (const ratio of [1, 1.25, 2]) for (const scale of [.45, .75, .9, .97, 1, 1.25]) {
     const size = getDialogueCanvasFontSize(12, scale, ratio);
@@ -153,7 +172,7 @@ test('zoom gives whitespace to text rows without changing the card bounds', () =
 test('text is abbreviated only when its row cannot fit it in full', () => {
   const box = { width: 90, height: 16, scale: .45, pixelRatio: 1, maxLines: 2 };
   assert.deepEqual(fitDialogueCanvasText('继续', box, measure).lines, ['继续']);
-  assert.deepEqual(fitDialogueCanvasText('继续', { ...box, height: 9 }, measure).lines, []);
+  assert.deepEqual(fitDialogueCanvasText('继续', { ...box, height: 2 }, measure).lines, []);
   assert.equal(fitDialogueCanvasText('一段需要换行的较长对白', box, measure).lines[0].endsWith('…'), true);
   assert.equal(fitDialogueCanvasText('一段需要换行的较长对白', { ...box, height: 27 }, measure).lines.length, 2);
 });

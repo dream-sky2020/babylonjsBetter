@@ -7,7 +7,7 @@ import { visualStateOperationOptions } from '../entity/components/event.componen
 export type DialogueGridPoint = { x: number; y: number };
 export type DialogueGridRect = DialogueGridPoint & { width: number; height: number };
 export type DialogueNodeTextBlock = CanvasTextLayout & { role: 'speaker' | 'body' | 'label' | 'detail'; offsetY: number };
-export type DialogueNodeRowLayout = { id: string; rect: DialogueGridRect; centerY: number; textBlocks?: DialogueNodeTextBlock[] };
+export type DialogueNodeRowLayout = { id: string; rect: DialogueGridRect; centerY: number; textBlocks?: DialogueNodeTextBlock[]; dataColumns?: string[] };
 export type DialogueNodeTextMeasure = (text: string, font: string) => number;
 export type DialogueNodeLayoutDensity = 'full' | 'content' | 'compact';
 export const DIALOGUE_NODE_TEXT_STYLE = Object.freeze({
@@ -62,7 +62,7 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
   if (node.kind === 'choice') return node.lines;
   if (node.kind === 'data') {
     const id = `data:${node.id}`;
-    return new Map([[id, { id, speaker: '', text: formatDialogueDataText(node.text, node.renderMode, node.fieldDisplay).text }]]);
+    return new Map([[id, { id, speaker: '', text: formatDialogueDataText(node.text, node.renderMode, node.displayTemplate).text }]]);
   }
   if (node.kind === 'condition') {
     if (node.formula !== undefined) {
@@ -121,7 +121,19 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
     outputUnits: whitespace.outputs ? metrics.outputUnits : 1,
   };
   const whitespaceRegions: DialogueGridRect[] = [];
-  const widthUnits = Math.max(4, Math.floor(node.display.widthUnits));
+  const displayLines = node.display.collapsed ? undefined : getDialogueNodeDisplayLines(node);
+  const dataLayout = node.kind === 'data' ? node.display.dataLayout : undefined;
+  const compact = dataLayout === 'compact';
+  const autoHeight = compact || dataLayout === 'columns';
+  const configuredWidth = Math.max(4, Math.floor(node.display.widthUnits));
+  const measureLabel = (text: string) => measureText?.(text, dialogueNodeTextFont()) ?? [...text].length * 12;
+  let widthUnits = configuredWidth;
+  if (compact) {
+    const lines = (displayLines?.get(`data:${node.id}`)?.text ?? '').split('\n');
+    const textWidth = lines.reduce((width, line) => Math.max(width, measureLabel(line) + 8), 0);
+    const fittedWidth = Math.ceil(Math.max(measureLabel(node.title || node.id) + 80, textWidth) / DIALOGUE_MAP_GRID_SIZE) + 2;
+    widthUnits = Math.min(configuredWidth, Math.max(7, fittedWidth));
+  }
   const requestedHeightUnits = Math.max(3, Math.floor(node.display.heightUnits));
   const inset = Math.min(contentInsetForShape(node), Math.max(1, Math.floor((widthUnits - 1) / 2)));
   const rowWidth = Math.max(0, widthUnits - inset * 2);
@@ -146,10 +158,26 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
     return { ...row(id, inset, cursor, rowWidth, Math.max(minimumUnits, Math.ceil(pixels / DIALOGUE_MAP_GRID_SIZE))), textBlocks };
   };
 
-  if (!node.display.collapsed) {
-    const displayLines = getDialogueNodeDisplayLines(node);
-    [...displayLines.keys()].forEach((id) => {
-      const line = displayLines.get(id);
+  if (displayLines) {
+    displayLines.forEach((line, id) => {
+      if (autoHeight) {
+        const lines = line.text.split('\n');
+        const middle = Math.ceil(lines.length / 2);
+        const dataColumns = dataLayout === 'columns' && lines.length > 1
+          ? [lines.slice(0, middle).join('\n'), lines.slice(middle).join('\n')]
+          : [line.text];
+        const gap = dataColumns.length > 1 ? 1 : 0;
+        const columnWidth = (rowWidth - gap) / dataColumns.length;
+        const count = Math.max(...dataColumns.map(text => layoutCanvasText(text, {
+          maxWidth: Math.max(0, columnWidth * DIALOGUE_MAP_GRID_SIZE - 8),
+          maxLines: getDialogueDataMaxLines(node), preserveWhitespace: true, measure: measureLabel,
+        }).lines.length));
+        const height = Math.max(1, Math.ceil((count * DIALOGUE_NODE_TEXT_STYLE.lineHeight + 12) / DIALOGUE_MAP_GRID_SIZE));
+        lineRows.set(id, { ...row(id, inset, cursor, rowWidth, height), dataColumns });
+        cursor += height;
+        separators.push(cursor);
+        return;
+      }
       const value = measuredRow(id, metrics.lineUnits, [
         ...(node.kind === 'data' || node.display.showSpeakerList === false ? [] : [{ role: 'speaker' as const, text: line?.speaker || '无说话者', maxLines: 1, wrap: false }]),
         ...(node.kind === 'data' ? [{ role: 'body' as const, text: line?.text ?? '', maxLines: getDialogueDataMaxLines(node) }]
@@ -175,7 +203,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
   node.inputOrder.forEach((id, index) => { const value = row(id, inset, inputStart + index * metrics.inputSlotUnits, rowWidth, metrics.inputSlotUnits); inputRows.set(id, value); inputAnchors.set(id, { x: 0, y: value.centerY }); });
   const inputMinimum = inputStart + node.inputOrder.length * metrics.inputSlotUnits;
   const minimumHeightUnits = Math.max(3, cursor, inputMinimum);
-  const actualHeightUnits = whitespace.height ? Math.max(requestedHeightUnits, minimumHeightUnits) : minimumHeightUnits;
+  const actualHeightUnits = whitespace.height && !autoHeight ? Math.max(requestedHeightUnits, minimumHeightUnits) : minimumHeightUnits;
   const textRows = (node.kind === 'data' || node.display.showPreviewText !== false) && lineRows.size ? lineRows : outputRows;
   const reuseWhitespace = density === 'compact' && !node.display.collapsed && textRows.size > 0;
   if (reuseWhitespace) {
@@ -195,7 +223,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
           remainingRows -= 1;
           if (id === firstText) height += metrics.topPaddingUnits;
         }
-        const expanded = row(id, inset, cursor, rowWidth, height);
+        const expanded = { ...row(id, inset, cursor, rowWidth, height), dataColumns: previous.dataColumns };
         rows.set(id, expanded);
         if (rows === outputRows) outputAnchors.set(id, { x: widthUnits, y: expanded.centerY });
         cursor += height;

@@ -126,12 +126,14 @@ const isDataPointer = value => typeof value === 'string' && (value === '' || val
 
 function isDataFieldDisplay(display) {
   if (!isRecord(display) || !['all', 'selected'].includes(display.mode) || !Array.isArray(display.fields)) return false
+  if (contains(display, 'layout') && !['fixed', 'compact', 'columns'].includes(display.layout)) return false
   const paths = new Set()
   for (const field of display.fields) {
     if (!isRecord(field) || !isDataPointer(field.path) || paths.has(field.path)
       || (contains(field, 'label') && typeof field.label !== 'string')) return false
-    if (field.format === 'ratio') {
+    if (field.format === 'ratio' || field.format === 'range') {
       if (contains(field, 'maxPath') && !isDataPointer(field.maxPath)) return false
+      if (field.format === 'range' && contains(field, 'minPath') && !isDataPointer(field.minPath)) return false
     } else if (field.format === 'list') {
       if (!Array.isArray(field.itemPaths) || !field.itemPaths.every(isDataPointer)
         || new Set(field.itemPaths).size !== field.itemPaths.length) return false
@@ -202,11 +204,17 @@ export function validateDocument(presetKey, preset) {
       if (typeof node.text !== 'string' || ['lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder'].some(field => contains(node, field))) {
         errors.push(`${nodeId}: data nodes require text and cannot have dialogue lines or ports`)
       }
-      if (contains(node, 'renderMode') && !['text', 'json'].includes(node.renderMode)) {
+      if (contains(node, 'renderMode') && !['text', 'json', 'toml'].includes(node.renderMode)) {
         errors.push(`${nodeId}: data render mode is invalid`)
       }
       if (contains(node, 'fieldDisplay') && !isDataFieldDisplay(node.fieldDisplay)) {
         errors.push(`${nodeId}: data field display is invalid`)
+      }
+      if (contains(node, 'displayTemplate') && typeof node.displayTemplate !== 'string') {
+        errors.push(`${nodeId}: data display template is invalid`)
+      }
+      if (isRecord(display) && contains(display, 'dataLayout') && !['fixed', 'compact', 'columns'].includes(display.dataLayout)) {
+        errors.push(`${nodeId}: data layout is invalid`)
       }
       continue
     }

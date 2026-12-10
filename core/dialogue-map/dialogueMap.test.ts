@@ -52,7 +52,42 @@ test('data render modes survive storage and format JSON without changing the sou
   assert.equal(invalid.text, '{hp:');
   assert.ok(invalid.error);
 });
-test('field display selects nested paths, formats a ratio and follows array items', () => {
+test('TOML data cards save their source and render field paths and layouts', () => {
+  const document = createDialogueEditorDocument('toml', 'TOML');
+  const card = createDialogueEditorNode('stats', { x: 0, y: 0 }, 'data');
+  assert.ok(card.kind === 'data');
+  card.renderMode = 'toml';
+  card.text = '# 状态\n[player]\nname = "岚汐"\nhp = { value = 67, max = 100 }\n';
+  card.display.dataLayout = 'columns';
+  card.displayTemplate = '角色:{player.name}\n生命值:{player.hp.value} / {player.hp.max}';
+  document.graph.nodes.set(card.id, card);
+  assert.deepEqual(parseDialogueEditorDocument(encodeDialogueEditorDocument(document)).graph.nodes.get(card.id), card);
+  assert.equal(formatDialogueDataText(card.text, card.renderMode, card.displayTemplate).text, '角色:岚汐\n生命值:67 / 100');
+  assert.deepEqual(computeDialogueNodeLayout(card, undefined, text => text.length * 5)
+    .lineRows.get('data:stats')?.dataColumns, ['角色:岚汐', '生命值:67 / 100']);
+  assert.match(formatDialogueDataText('hp = {', 'toml').error ?? '', /TOML/);
+});
+test('JSON and TOML range fields round trip alongside ratio fields', () => {
+  const document = createDialogueEditorDocument('range', 'Range');
+  const card = createDialogueEditorNode('stats', { x: 0, y: 0 }, 'data');
+  assert.ok(card.kind === 'data');
+  document.graph.nodes.set(card.id, card);
+  card.displayTemplate = '瞩目:{attention.value} [{attention.min}, {attention.max}]\n油脂:{oil.value} / {oil.max}';
+  const sources = {
+    json: '{attention: {value: -8, min: -100, max: 100}, oil: {value: 22, max: 35}}',
+    toml: 'attention = { value = -8, min = -100, max = 100 }\noil = { value = 22, max = 35 }',
+  };
+  for (const mode of ['json', 'toml'] as const) {
+    card.renderMode = mode;
+    card.text = sources[mode];
+    assert.deepEqual(parseDialogueEditorDocument(encodeDialogueEditorDocument(document)).graph.nodes.get(card.id), card);
+    assert.equal(formatDialogueDataText(card.text, mode, card.displayTemplate).text, '瞩目:-8 [-100, 100]\n油脂:22 / 35');
+  }
+  const partial = formatDialogueDataText('{attention: {value: 0, min: 0}, oil: {value: 22, max: 35}}', 'json', card.displayTemplate);
+  assert.equal(partial.text, '瞩目:0 [0, —]\n油脂:22 / 35');
+  assert.match(partial.error ?? '', /attention\.max/);
+});
+test('old field displays migrate to editable templates with nested paths and dynamic lists', () => {
   const document = createDialogueEditorDocument('field-display', 'Field display');
   const card = createDialogueEditorNode('stats', { x: 0, y: 0 }, 'data');
   assert.ok(card.kind === 'data');
@@ -60,25 +95,29 @@ test('field display selects nested paths, formats a ratio and follows array item
   card.text = JSON.stringify({
     player: { hp: 0, maxHp: 100, private: 'omitted' },
     items: [{ name: '草药', count: 2, id: 4 }, { name: '火把', count: 1 }],
-    'a/b~': false,
+    'a/b~}': false,
   });
-  card.fieldDisplay = { mode: 'selected', fields: [
-    { path: '/player/hp', label: '生命值', format: 'ratio', maxPath: '/player/maxHp' },
-    { path: '/a~1b~0', format: 'value' },
-    { path: '/items', label: '背包', format: 'list', itemPaths: ['/name', '/count'] },
-    { path: '/missing', format: 'value' },
-  ] };
   document.graph.nodes.set(card.id, card);
   const saved = encodeDialogueEditorDocument(document);
-  assert.deepEqual(parseDialogueEditorDocument(saved).graph.nodes.get(card.id), card);
-  const preview = formatDialogueDataText(card.text, card.renderMode, card.fieldDisplay);
-  assert.deepEqual(preview.text.split('\n'), ['生命值:0 / 100', 'a/b~:false', '背包:', '  name:草药 · count:2', '  name:火把 · count:1']);
+  const fieldDisplay = { mode: 'selected', layout: 'compact', fields: [
+    { path: '/player/hp', label: '生命值', format: 'ratio', maxPath: '/player/maxHp' },
+    { path: '/a~1b~0}', label: '{原样}', format: 'value' },
+    { path: '/items', label: '背包', format: 'list', itemPaths: ['/name', '/count'] },
+  ] };
+  const restored = parseDialogueEditorDocument({ ...saved, graph: { ...saved.graph, nodes: { stats: { ...saved.graph.nodes.stats, fieldDisplay } } } });
+  const migrated = restored.graph.nodes.get('stats');
+  assert.ok(migrated?.kind === 'data');
+  assert.equal(migrated.display.dataLayout, 'compact');
+  assert.ok(!('fieldDisplay' in encodeDialogueEditorDocument(restored).graph.nodes.stats));
+  const preview = formatDialogueDataText(card.text, card.renderMode, migrated.displayTemplate);
+  assert.deepEqual(preview.text.split('\n'), ['生命值:0 / 100', '{原样}:false', '背包:', '  name:草药 · count:2', '  name:火把 · count:1']);
+  assert.equal(preview.error, undefined);
   const next = JSON.parse(card.text);
   next.items.reverse();
-  const updated = formatDialogueDataText(JSON.stringify(next), card.renderMode, card.fieldDisplay);
+  const updated = formatDialogueDataText(JSON.stringify(next), card.renderMode, migrated.displayTemplate);
   assert.ok(updated.text.indexOf('火把') < updated.text.indexOf('草药'));
-  assert.equal(formatDialogueDataText(card.text, 'json', { mode: 'selected', fields: [] }).text, '');
-  const invalid = formatDialogueDataText('{private:"omitted"', 'json', card.fieldDisplay);
+  assert.equal(formatDialogueDataText(card.text, 'json', '').text, '');
+  const invalid = formatDialogueDataText('{private:"omitted"', 'json', migrated.displayTemplate);
   assert.equal(invalid.text, '');
   assert.ok(invalid.error);
 });

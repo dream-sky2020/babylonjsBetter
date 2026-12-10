@@ -104,14 +104,18 @@ def _is_data_pointer(value):
 def _is_data_field_display(display):
     if not isinstance(display, dict) or display.get('mode') not in ('all', 'selected') or not isinstance(display.get('fields'), list):
         return False
+    if 'layout' in display and display['layout'] not in ('fixed', 'compact', 'columns'):
+        return False
     paths = set()
     for field in display['fields']:
         if not isinstance(field, dict) or not _is_data_pointer(field.get('path')) or field['path'] in paths or (
             'label' in field and not isinstance(field['label'], str)
         ):
             return False
-        if field.get('format') == 'ratio':
+        if field.get('format') in ('ratio', 'range'):
             if 'maxPath' in field and not _is_data_pointer(field['maxPath']):
+                return False
+            if field['format'] == 'range' and 'minPath' in field and not _is_data_pointer(field['minPath']):
                 return False
         elif field.get('format') == 'list':
             items = field.get('itemPaths')
@@ -171,10 +175,14 @@ def validate_document(preset_key, preset):
         if node['kind'] == 'data':
             if not isinstance(node.get('text'), str) or any(field in node for field in ('lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder')):
                 errors.append(f'{node_id}: data nodes require text and cannot have dialogue lines or ports')
-            if 'renderMode' in node and node['renderMode'] not in ('text', 'json'):
+            if 'renderMode' in node and node['renderMode'] not in ('text', 'json', 'toml'):
                 errors.append(f'{node_id}: data render mode is invalid')
             if 'fieldDisplay' in node and not _is_data_field_display(node['fieldDisplay']):
                 errors.append(f'{node_id}: data field display is invalid')
+            if 'displayTemplate' in node and not isinstance(node['displayTemplate'], str):
+                errors.append(f'{node_id}: data display template is invalid')
+            if isinstance(display, dict) and 'dataLayout' in display and display['dataLayout'] not in ('fixed', 'compact', 'columns'):
+                errors.append(f'{node_id}: data layout is invalid')
             continue
         for name, order_name in (('lines', 'lineOrder'), ('inputs', 'inputOrder'), ('outputs', 'outputOrder')):
             items, order = node.get(name), node.get(order_name)

@@ -2,14 +2,17 @@ import type { SharedVariableAction, SharedVariableType, SharedVariableValue } fr
 export const DIALOGUE_MAP_GRID_SIZE = 24;
 export type DialogueNodeShape = 'rectangle' | 'rounded' | 'diamond' | 'hexagon' | 'pill' | 'document';
 export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action' | 'data';
-export const DIALOGUE_DATA_RENDER_MODES = { text: '纯文本', json: 'JSON 数据' } as const;
+export const DIALOGUE_DATA_RENDER_MODES = { text: '纯文本', json: 'JSON 数据', toml: 'TOML 数据' } as const;
 export type DialogueDataRenderMode = keyof typeof DIALOGUE_DATA_RENDER_MODES;
 export type DialogueDataField = { path: string; label?: string } & (
   | { format: 'value' }
   | { format: 'ratio'; maxPath?: string }
+  | { format: 'range'; minPath?: string; maxPath?: string }
   | { format: 'list'; itemPaths: string[] }
 );
-export type DialogueDataFieldDisplay = { mode: 'all' | 'selected'; fields: DialogueDataField[] };
+export const DIALOGUE_DATA_LAYOUTS = { fixed: '固定宽度', compact: '紧凑单列', columns: '双列' } as const;
+export type DialogueDataLayout = keyof typeof DIALOGUE_DATA_LAYOUTS;
+export type DialogueDataFieldDisplay = { mode: 'all' | 'selected'; fields: DialogueDataField[]; layout?: DialogueDataLayout };
 export const isDialogueDataRenderMode = (value: unknown): value is DialogueDataRenderMode =>
   typeof value === 'string' && Object.hasOwn(DIALOGUE_DATA_RENDER_MODES, value);
 
@@ -31,6 +34,7 @@ export type DialogueNodeDisplay = {
   showSpeakerList?: boolean;
   showPreviewText?: boolean;
   dataMaxLines?: number;
+  dataLayout?: DialogueDataLayout;
 };
 
 export type DialogueEditorLine = { id: string; speaker: string; text: string };
@@ -95,7 +99,7 @@ export type DialogueEditorNode = DialogueNodeBase & (
   | { kind: 'event'; mode: 'send'; events: DialogueEffect[] }
   | { kind: 'event'; mode: 'wait'; events: DialogueEffect[]; wait: DialogueEventWait }
   | { kind: 'action'; action?: DialogueMapAction }
-  | { kind: 'data'; text: string; renderMode?: DialogueDataRenderMode; fieldDisplay?: DialogueDataFieldDisplay }
+  | { kind: 'data'; text: string; renderMode?: DialogueDataRenderMode; displayTemplate?: string }
 );
 
 export type DialogueEditorEndpoint = { nodeId: string; portId: string };

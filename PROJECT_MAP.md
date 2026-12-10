@@ -1,6 +1,6 @@
 ## 卡片控制台 Lab
 
-对话地图编辑器和卡片控制台均可新建「文本数据」卡。V6 预设在节点上保存 `kind: 'data'` 和原始 `text`，其他代码可按节点 ID 读取。右侧可选择纯文本或 JSON 渲染，后者逐行显示对象的字段和值。右侧的字段树按 JSON Pointer 选择嵌套字段，可设置顺序、标签、上限路径及数组每项的字段。字段配置随预设的 `fieldDisplay` 保存。`renderMode` 随预设保存，缺省为纯文本。此类节点没有端口，不会进入对话编译或流程预览。
+对话地图编辑器和卡片控制台均可新建「文本数据」卡。V6 节点以 `text` 保存属性配置，以 `renderMode` 选择纯文本、JSON 或 TOML，以 `displayTemplate` 保存显示模板。模板中的 `{player.hp.value}` 读取嵌套属性，`{items.0.name}` 可读取数组元素，`{.}` 表示整个值。键名含点号等字符时可在占位符中使用引号包裹的 JSON Pointer，例如 `{"/a.b"}`。列表可用单独一行 `{#items}` 开始，以单独一行 `{/}` 结束，中间的每行对每个元素渲染一次。缺失字段显示 `—` 并在右侧提示路径。未配置模板的卡片继续自动显示属性。右侧的卡片布局保存在 `display.dataLayout`。读取含旧 `fieldDisplay` 的预设时会转换成模板，再保存时写入新字段。此类节点不含端口，也不参与对话编译或流程预览。
 
 `labs/standalone/card-console-lab/` 通过首页「普通 Lab」和 Vite 多页构建进入，复用对话地图编辑工作台的卡片列表、画布、属性检查器和操作说明。F12 控制台与界面通过 `cardConsole.ts` 共享当前预设的草稿和撤销历史。独立 V6 预设库位于 `config/cardConsolePresets/`，默认示例为 `character_status`。开发版通过 `/api/card-console-presets` 读取和显式保存，打包版可载入内置预设。两个工作台都可导入和导出单份 V6 预设。
 

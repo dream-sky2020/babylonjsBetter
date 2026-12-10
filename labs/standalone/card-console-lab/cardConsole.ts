@@ -9,12 +9,12 @@ import {
   type DialogueEditorNode,
   type DialogueNodeKind,
 } from '@/core/dialogue-map'
-import { isDialogueDataFieldDisplay } from '@/core/dialogue-map/dialogueDataText'
+import { isDialogueDataFieldDisplay, migrateDialogueDataDisplay } from '@/core/dialogue-map/dialogueDataText'
 import { deleteDialogueNodes } from '../dialogue-map-canvas-lab/dialogueGraphEditing'
 import { commitDialogueHistory, createDialogueHistory, resolveDialoguePresetKey, type DialogueHistory } from '../dialogue-map-canvas-lab/dialogueHistory'
 
 type Position = DialogueEditorNode['position']
-type CardData = { title: string; text: string; position: Position; renderMode: DialogueDataRenderMode; fieldDisplay: DialogueDataFieldDisplay }
+type CardData = { title: string; text: string; position: Position; renderMode: DialogueDataRenderMode; displayTemplate: string; fieldDisplay: DialogueDataFieldDisplay }
 type NewCard = Partial<CardData> & { kind?: DialogueNodeKind; eventMode?: 'send' | 'wait' }
 
 let nextSlot = 3
@@ -27,12 +27,17 @@ function setCardData(node: DialogueEditorNode, changes: Partial<CardData>) {
   }
   if (changes.title !== undefined) node.title = changes.title
   if (changes.renderMode !== undefined) {
-    if (node.kind !== 'data' || !isDialogueDataRenderMode(changes.renderMode)) throw new Error('仅文本数据卡支持纯文本或 JSON 渲染模式。')
+    if (node.kind !== 'data' || !isDialogueDataRenderMode(changes.renderMode)) throw new Error('仅文本数据卡支持纯文本、JSON 或 TOML 渲染模式。')
     node.renderMode = changes.renderMode
   }
   if (changes.fieldDisplay !== undefined) {
     if (node.kind !== 'data' || !isDialogueDataFieldDisplay(changes.fieldDisplay)) throw new Error('文本数据卡的字段显示配置无效。')
-    node.fieldDisplay = structuredClone(changes.fieldDisplay)
+    node.displayTemplate = migrateDialogueDataDisplay(changes.fieldDisplay)
+    node.display.dataLayout = changes.fieldDisplay.layout
+  }
+  if (changes.displayTemplate !== undefined) {
+    if (node.kind !== 'data' || typeof changes.displayTemplate !== 'string') throw new Error('文本数据卡的显示模板必须是字符串。')
+    node.displayTemplate = changes.displayTemplate
   }
   if (changes.text !== undefined) {
     if (node.kind === 'data') {

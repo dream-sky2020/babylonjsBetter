@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {
   DIALOGUE_MAP_GRID_SIZE,
+  DIALOGUE_DATA_LAYOUTS,
   DIALOGUE_DATA_RENDER_MODES,
   isDialogueDataRenderMode,
   DIALOGUE_NODE_WHITESPACE_DEFAULTS,
@@ -57,8 +58,7 @@ import { createDialogueHistory, commitDialogueHistory, undoDialogueHistory, redo
 import { fitGraphView, graphWorldPoint, graphScreenPoint, zoomGraphViewWithWheel } from '@/core/ui/node-graph/graphViewport';
 import { getDialogueCanvasLayout as computeDialogueNodeLayout, measureDialogueCanvasText } from './dialogueCanvasLayout';
 import { getDialogueDataMaxLines, getDialogueNodeDisplayLines, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
-import { DialogueDataFieldsEditor } from './DialogueDataFieldsEditor';
-import { formatDialogueDataText, parseDialogueDataJson } from '@/core/dialogue-map/dialogueDataText';
+import { formatDialogueDataText } from '@/core/dialogue-map/dialogueDataText';
 import { layoutCanvasText, type CanvasTextLayout } from '@/core/ui/canvas-text/canvasTextLayout';
 import { drawDialogueCanvasText, fitDialogueCanvasText, getDialogueCanvasFontSize, getDialogueCanvasTextDetail, getDialogueCanvasTextWidthInset } from './dialogueCanvasText';
 
@@ -473,7 +473,14 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
             ctx.fillStyle = 'rgba(168,184,200,.14)';
             ctx.fillRect(x, y, rowWidth, rowLayout.rect.height * unit);
           }
-          if (fullDetail) {
+          if (rowLayout.dataColumns) {
+            const gap = rowLayout.dataColumns.length > 1 ? unit : 0;
+            const width = (rowWidth - gap) / rowLayout.dataColumns.length;
+            rowLayout.dataColumns.forEach((text, index) => paintFittedText(text, getDialogueDataMaxLines(node), {
+              x: x + index * (width + gap), y: y + 4 * view.scale, width,
+              height: rowLayout.rect.height * unit - 8 * view.scale, scale: view.scale, color: '#d3dae3',
+            }));
+          } else if (fullDetail) {
             rowLayout.textBlocks?.forEach(block => paintText(block, {
               x, y: y + block.offsetY * view.scale, width: rowWidth,
               height: block.lines.length * DIALOGUE_NODE_TEXT_STYLE.lineHeight * view.scale,
@@ -1104,9 +1111,10 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
         <button disabled={!history.future.length} onClick={() => setHistory(redoDialogueHistory)}>重做</button>
       </main>
     );
+  const presetFilename = `${document.presetKey}.json`;
   const selectedNode = target && 'node' in target ? target.node : undefined;
   const dataRenderError = selectedNode?.kind === 'data'
-    ? formatDialogueDataText(selectedNode.text, selectedNode.renderMode, selectedNode.fieldDisplay).error : undefined;
+    ? formatDialogueDataText(selectedNode.text, selectedNode.renderMode, selectedNode.displayTemplate).error : undefined;
   const selectedLayout = selectedNode
     ? computeDialogueNodeLayout(selectedNode)
     : undefined;
@@ -1197,9 +1205,10 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
               ))}
             </select>
           </label>
+          <div className="field preset-filename"><span>预设文件名</span><code>{presetFilename}</code></div>
           <div className="preset-file-actions">
             {presetImport}
-            <button type="button" onClick={() => downloadJson(`${activeKey}.json`, encodeDialogueEditorDocument(document))}>导出预设</button>
+            <button type="button" onClick={() => downloadJson(presetFilename, encodeDialogueEditorDocument(document))}>导出预设</button>
           </div>
           <label className="field">
             <span>当前检查入口</span>
@@ -1504,19 +1513,28 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
                 {Object.entries(DIALOGUE_DATA_RENDER_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
               </select>
             </label>
-            <label className="field"><span>原始文本</span><textarea value={selectedNode.text}
+            <label className="field"><span>卡片布局</span>
+              <select value={selectedNode.display.dataLayout ?? 'fixed'} onChange={event => {
+                const layout = event.currentTarget.value;
+                if (layout === 'fixed' || layout === 'compact' || layout === 'columns') {
+                  updateNode(selectedNode.id, node => { node.display.dataLayout = layout; });
+                }
+              }}>
+                {Object.entries(DIALOGUE_DATA_LAYOUTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>属性配置</span><textarea className="data-card-editor" value={selectedNode.text} spellCheck={false}
               onChange={event => {
                 const text = event.currentTarget.value;
                 updateNode(selectedNode.id, node => { if (node.kind === 'data') node.text = text; });
               }} /></label>
+            <label className="field"><span>显示模板</span><textarea className="data-card-editor" value={selectedNode.displayTemplate ?? ''} spellCheck={false}
+              placeholder={selectedNode.renderMode && selectedNode.renderMode !== 'text' ? '示例：油脂 {oil.value} / {oil.max}' : '用 {.} 插入属性配置中的文本'}
+              onChange={event => {
+                const template = event.currentTarget.value;
+                updateNode(selectedNode.id, node => { if (node.kind === 'data') node.displayTemplate = template || undefined; });
+              }} /></label>
             {dataRenderError ? <div className="diagnostic--warning" role="status">{dataRenderError}</div> : null}
-            {selectedNode.renderMode === 'json' ? <DialogueDataFieldsEditor
-              key={JSON.stringify([activeKey, selectedNode.id])}
-              value={parseDialogueDataJson(selectedNode.text).value}
-              display={selectedNode.fieldDisplay}
-              onChange={fieldDisplay => updateNode(selectedNode.id, node => {
-                if (node.kind === 'data') node.fieldDisplay = fieldDisplay;
-              })} /> : null}
           </InspectorGroup> : null}
           {selectedNode?.kind === 'choice' ? <InspectorGroup property={{ nodeId: selectedNode.id, scope: 'lines' }} title="对白" count={selectedNode.lines.size} focused={selection.kind === 'line'} focusToken={selection}>
             <div className="collection-actions">

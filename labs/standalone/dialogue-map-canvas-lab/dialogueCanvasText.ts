@@ -14,11 +14,11 @@ export const fitDialogueCanvasText = (text: string, box: {
   width: number; height: number; scale: number; pixelRatio: number; maxLines: number; preserveWhitespace?: boolean;
 }, measure: (text: string) => number): CanvasTextLayout => {
   const fontSize = getDialogueCanvasFontSize(DIALOGUE_NODE_TEXT_STYLE.bodySize, box.scale, box.pixelRatio);
-  const lineHeight = Math.max(fontSize, DIALOGUE_NODE_TEXT_STYLE.lineHeight * box.scale);
   const availableHeight = box.height - 3 / box.pixelRatio;
   return layoutCanvasText(text, {
     maxWidth: box.width - getDialogueCanvasTextWidthInset(box.scale, box.pixelRatio),
-    maxLines: Math.min(box.maxLines, Math.floor(availableHeight / lineHeight)),
+    // Allow a candidate in a tight row, then check its real glyph height when painting.
+    maxLines: Math.min(box.maxLines, availableHeight > 0 ? Math.max(1, Math.floor(availableHeight / (fontSize * .75))) : 0),
     wrap: box.maxLines > 1, preserveWhitespace: box.preserveWhitespace, measure,
   });
 };
@@ -47,19 +47,38 @@ export const drawDialogueCanvasText = (context: CanvasRenderingContext2D, layout
       const metrics = context.measureText(text);
       return Math.max(metrics.width, metrics.actualBoundingBoxRight) + Math.max(0, metrics.actualBoundingBoxLeft);
     };
-    const lines = layout.lines.map(line => ellipsizeCanvasText(line, width, inkWidth));
-    const metrics = lines.map(line => context.measureText(line || '国Ag'));
-    const ascent = Math.max(...metrics.map(item => Math.max(0, item.actualBoundingBoxAscent)));
-    const descent = Math.max(...metrics.map(item => Math.max(0, item.actualBoundingBoxDescent)));
-    const inkHeight = ascent + descent;
-    const lineHeight = Math.min(Math.max(DIALOGUE_NODE_TEXT_STYLE.lineHeight * box.scale, inkHeight + 1 / pixelRatio), (bottom - top) / lines.length);
-    if (lineHeight < inkHeight) return; // An undersized box must never show half a glyph.
-    const start = top + (box.center ? Math.max(0, (bottom - top - lineHeight * lines.length) / 2) : 0);
-    lines.forEach((line, index) => {
-      const baseline = snapUp(start + index * lineHeight + (lineHeight - inkHeight) / 2 + ascent);
-      if (baseline + descent > bottom) return;
-      const x = snapUp(left + Math.max(0, metrics[index].actualBoundingBoxLeft));
-      context.fillText(line, x, baseline);
+    const pixel = 1 / pixelRatio;
+    const getLine = (text: string, start: number) => {
+      const metrics = context.measureText(text || '国Ag');
+      const baseline = snapUp(start + Math.max(0, metrics.actualBoundingBoxAscent));
+      return { text, baseline, bottom: baseline + Math.max(0, metrics.actualBoundingBoxDescent),
+        x: snapUp(left + Math.max(0, metrics.actualBoundingBoxLeft)) };
+    };
+
+    const visible: ReturnType<typeof getLine>[] = [];
+    let cursor = top;
+    for (const source of layout.lines) {
+      const line = getLine(ellipsizeCanvasText(source, width, inkWidth), cursor);
+      if (line.bottom > bottom) break;
+      visible.push(line);
+      cursor = snapUp(line.bottom + pixel);
+    }
+    const last = visible.at(-1);
+    if (!last) return;
+    if (visible.length < layout.lines.length && !last.text.endsWith('…')) {
+      const start = visible.length === 1 ? top : snapUp(visible.at(-2)!.bottom + pixel);
+      const abbreviated = getLine(ellipsizeCanvasText(last.text, width, inkWidth, true), start);
+      if (abbreviated.text && abbreviated.bottom <= bottom) visible[visible.length - 1] = abbreviated;
+    }
+
+    const usedHeight = visible.at(-1)!.bottom - top;
+    const spareHeight = Math.max(0, bottom - top - usedHeight);
+    const gaps = visible.length - 1;
+    const preferredHeight = DIALOGUE_NODE_TEXT_STYLE.lineHeight * box.scale * visible.length;
+    const extraGap = gaps ? snapDown(Math.min(spareHeight, Math.max(0, preferredHeight - usedHeight)) / gaps) : 0;
+    const offset = box.center ? snapDown((spareHeight - extraGap * gaps) / 2) : 0;
+    visible.forEach((line, index) => {
+      if (line.text) context.fillText(line.text, line.x, line.baseline + offset + extraGap * index);
     });
   } finally { context.restore(); }
 };
