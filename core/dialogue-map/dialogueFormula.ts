@@ -1,4 +1,5 @@
 import type { DialogueScalar, DialogueTextBinding, DialogueTextBindings } from './dialogueMap.types.ts';
+import { findDialogueTextBinding } from './dialogueText.ts';
 
 const precedence: Readonly<Record<string, number>> = {
   '||': 1, '&&': 2, '==': 3, '!=': 3, '>': 4, '>=': 4, '<': 4, '<=': 4,
@@ -13,7 +14,7 @@ type Expression = { offset: number } & (
 );
 export type DialogueFormula = { expression: Expression; variables: string[] };
 type Token = { text: string; offset: number };
-const tokenPattern = /\s*(\{[\p{L}\p{N}_-]{1,64}\}|"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|true\b|false\b|null\b|&&|\|\||==|!=|>=|<=|[()+*/%<>!-])/uy;
+const tokenPattern = /\s*(\{[\p{L}\p{N}_-]{1,64}(?:\.[\p{L}\p{N}_-]{1,64})*\}|"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|true\b|false\b|null\b|&&|\|\||==|!=|>=|<=|[()+*/%<>!-])/uy;
 
 function fail(offset: number, message: string): never {
   throw new Error(`第 ${offset + 1} 列：${message}`);
@@ -53,8 +54,8 @@ export function compileDialogueFormula(
       left = { kind: 'unary', op: text, operand: parse(7, depth + 1), offset };
     } else if (text.startsWith('{')) {
       const name = text.slice(1, -1);
-      if (!Object.hasOwn(bindings, name)) fail(offset, `变量「${name}」未声明。`);
-      const binding = bindings[name];
+      const binding = findDialogueTextBinding(bindings, name);
+      if (!binding) fail(offset, `变量「${name}」未声明。`);
       if (binding.source !== 'input' && (!binding.key.trim() || binding.path.some(part => !part.trim()))) fail(offset, `变量「${name}」的共享内存绑定不完整。`);
       variables.add(name);
       left = { kind: 'variable', name, binding: structuredClone(binding), offset };
@@ -74,9 +75,11 @@ export function compileDialogueFormula(
   const expression = parse(1, 0);
   if (tokens[cursor].text) fail(tokens[cursor].offset, '这里需要运算符或公式结束。');
   const check = (item: Expression): ValueType | undefined => {
-    if (item.kind === 'variable') return item.binding.source === 'input'
-      ? item.binding.valueType === 'integer' ? 'number' : item.binding.valueType
-      : typeOfBinding?.(item.binding);
+    if (item.kind === 'variable') {
+      if (item.binding.source !== 'input') return typeOfBinding?.(item.binding);
+      if (item.binding.format && item.name.includes('.')) return undefined;
+      return item.binding.valueType === 'integer' ? 'number' : item.binding.valueType;
+    }
     if (item.kind === 'literal') return item.value === null ? 'null' : typeof item.value as ValueType;
     const required = item.op === '!' || item.op === '&&' || item.op === '||' ? 'boolean' : 'number';
     if (item.kind === 'unary') {

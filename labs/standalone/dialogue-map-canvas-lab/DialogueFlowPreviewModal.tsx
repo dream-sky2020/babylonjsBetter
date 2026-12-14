@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DialogueEditorDocument } from '../../../core/dialogue-map/dialogueMap.types';
 import { compileDialogueFormula, evaluateDialogueFormula } from '../../../core/dialogue-map/dialogueFormula';
-import type { DialogueScalar } from '../../../core/dialogue-map/dialogueMap.types';
-import { dialogueTextVariableNames, renderDialogueText } from '../../../core/dialogue-map/dialogueText';
+import { MAX_DIALOGUE_DATA_INPUT_LENGTH, type DialogueScalar } from '../../../core/dialogue-map/dialogueMap.types';
+import { readDialogueBinding } from '../../../core/dialogue-map/dialogueInputs';
+import { dialogueTextVariableNames, findDialogueTextBinding, renderDialogueText } from '../../../core/dialogue-map/dialogueText';
 import { chooseDialogueFlowPreview, nextDialogueFlowPreviewLine, previewNode, startDialogueFlowPreview } from './dialogueFlowPreviewState';
 import './dialogue-flow-preview.css';
 
@@ -26,8 +27,16 @@ export function DialogueFlowPreview({ document, startNodeId, onClose }: { docume
   }, []);
   const node = previewNode(document, state);
   const line = node?.kind === 'choice' ? node.lines.get(node.lineOrder[state.lineIndex]) : undefined;
-  const lineText = line ? renderDialogueText(line.text, document.textVariables, (binding, name) => Object.hasOwn(mockValues, name) ? mockValues[name] : binding.source === 'input' ? binding.defaultValue : undefined) : '';
-  const variables = line ? dialogueTextVariableNames(line.text).filter(name => document.textVariables && Object.hasOwn(document.textVariables, name)) : [];
+  const inputIssues = new Set<string>();
+  const lineText = line ? renderDialogueText(line.text, document.textVariables, (binding, name) =>
+    binding.source === 'input' && binding.format ? readDialogueBinding(binding, name, mockValues)
+      : Object.hasOwn(mockValues, name) ? mockValues[name] : binding.source === 'input' ? binding.defaultValue : undefined,
+  (name, binding, error) => {
+    if (binding?.source === 'input' && binding.format) {
+      inputIssues.add(error instanceof Error ? error.message : `入参字段「${name}」不可读。`);
+    }
+  }) : '';
+  const variables = line ? dialogueTextVariableNames(line.text).filter(name => findDialogueTextBinding(document.textVariables, name)) : [];
   const moreLines = node?.kind === 'choice' && state.lineIndex + 1 < node.lineOrder.length;
   let formulaVariables: string[] = [], result: boolean | undefined, formulaError = '';
   if (node?.kind === 'condition') {
@@ -35,18 +44,35 @@ export function DialogueFlowPreview({ document, startNodeId, onClose }: { docume
       const compiled = compileDialogueFormula(node.formula ?? '', document.textVariables);
       formulaVariables = compiled.variables;
       result = evaluateDialogueFormula(compiled, (binding, name) => {
+        if (binding.source === 'input' && binding.format) return readDialogueBinding(binding, name, mockValues);
         if (!Object.hasOwn(mockValues, name)) return binding.source === 'input' ? binding.defaultValue : undefined;
         return binding.source === 'input' && binding.valueType === 'string' ? mockValues[name] : parseMockValue(mockValues[name]);
       });
     } catch (error) { formulaError = error instanceof Error ? error.message : String(error); }
   }
+  const mockInputs = (names: string[]) => [...new Set(names.map(name => name.split('.')[0]))].map(name => {
+    const binding = findDialogueTextBinding(document.textVariables, name);
+    const format = binding?.source === 'input' ? binding.format : undefined;
+    const value = Object.hasOwn(mockValues, name) ? mockValues[name] : '';
+    const change = (text: string) => setMockValues(current => {
+      if (text || !format) return { ...current, [name]: text };
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+    return <label className="field" key={name}><span>{name}{format ? ` · ${format.toUpperCase()}` : ''}</span>
+      {format ? <textarea rows={4} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} value={value}
+        placeholder="粘贴模拟入参，留空使用默认值" onChange={event => change(event.target.value)} />
+        : <input value={value} onChange={event => change(event.target.value)} />}
+    </label>;
+  });
   const choose = (portId?: string) => setState(current => chooseDialogueFlowPreview(document, current, portId));
   return <div className="dialogue-flow-backdrop">
     <div className="dialogue-flow-modal" role="dialog" aria-modal="true" aria-labelledby="dialogue-flow-title" ref={modalRef} onKeyDown={event => {
       event.stopPropagation();
       if (event.key === 'Escape') { event.preventDefault(); onClose(); }
       if (event.key === 'Tab') {
-        const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button, summary, input, [tabindex="0"]')].filter(item => !item.hasAttribute('disabled'));
+        const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button, summary, input, textarea, [tabindex="0"]')].filter(item => !item.hasAttribute('disabled'));
         const first = buttons[0], last = buttons.at(-1);
         if (event.shiftKey && window.document.activeElement === first) { event.preventDefault(); last?.focus(); }
         else if (!event.shiftKey && window.document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -62,19 +88,16 @@ export function DialogueFlowPreview({ document, startNodeId, onClose }: { docume
         {node?.kind === 'choice' ? <>
           <div className="dialogue-flow-speech"><strong>{line?.speaker || (line ? '旁白' : '请选择')}</strong><p>{lineText || (line ? '（空对白）' : '选择接下来的行动。')}</p></div>
           {variables.length ? <fieldset><legend>文本变量模拟值</legend>
-            {variables.map(name => <label className="field" key={name}><span>{name}</span><input value={Object.hasOwn(mockValues, name) ? mockValues[name] : ''}
-              onChange={event => setMockValues(current => ({ ...current, [name]: event.target.value }))} /></label>)}
+            {mockInputs(variables)}
           </fieldset> : null}
+          {inputIssues.size ? <p role="status">{[...inputIssues].join('；')}</p> : null}
           <div className="dialogue-flow-options">
             {moreLines ? <button onClick={() => setState(current => nextDialogueFlowPreviewLine(document, current))}>继续阅读 →</button> : node.outputOrder.length ? node.outputOrder.map((id, index) => <button key={id} onClick={() => choose(id)}><span>{String(index + 1).padStart(2, '0')}</span>{node.outputs.get(id)?.label || '继续'}<b>→</b></button>) : <button onClick={() => choose()}>结束对话</button>}
           </div>
         </> : null}
         {node?.kind === 'condition' ? <div className="dialogue-flow-judgment">
           <h3><code>{node.formula || '未设置判断公式'}</code></h3>
-          {formulaVariables.map(name => <label className="field" key={name}><span>{name}</span>
-            <input placeholder="例如 3、true 或文字" value={Object.hasOwn(mockValues, name) ? mockValues[name] : ''}
-              onChange={event => setMockValues(current => ({ ...current, [name]: event.target.value }))} />
-          </label>)}
+          {mockInputs(formulaVariables)}
           {formulaError ? <p>{formulaError}</p> : null}
           <div className="dialogue-flow-options"><button disabled={result === undefined} onClick={() =>
             choose(node.outputOrder.find(id => node.outputs.get(id)?.branch === (result ? 'true' : 'false')))}>

@@ -5,6 +5,9 @@ import { createDialogueEditorDocument, createDialogueEditorNode, connectDialogue
 import { compileDialogueEditorDocument } from './dialogueCompiler.ts';
 import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
 import { formatDialogueDataText } from './dialogueDataText.ts';
+import { bindDialogueInputs, readDialogueBinding } from './dialogueInputs.ts';
+import { compileDialogueFormula, evaluateDialogueFormula } from './dialogueFormula.ts';
+import { renderDialogueText } from './dialogueText.ts';
 import { dialogueRuleCatalog } from '../../labs/standalone/dialogue-map-canvas-lab/dialogueRuleCatalog.ts';
 
 const preset = () => parseDialogueEditorDocument(JSON.parse(readFileSync(new URL('../../config/dialogueMapPresets/village_gate.json', import.meta.url), 'utf8')));
@@ -130,6 +133,29 @@ test('text bindings survive storage and compilation reports unbound placeholders
   const result = compileDialogueEditorDocument(restored, node.id);
   assert.deepEqual(result.program?.textVariables, document.textVariables);
   assert.deepEqual(result.issues.filter(issue => issue.code === 'text-variable').map(issue => issue.message), ['对白变量「未绑定」未绑定。']);
+});
+test('dialogue presets use nested JSON and TOML input fields in lines and formulas', () => {
+  for (const [format, raw] of [
+    ['json', JSON.stringify({ 名称: '纸箱', 药水: [{ 剩余数量: 2, 备注: 'x'.repeat(300) }] })],
+    ['toml', '"名称" = "纸箱"\n[["药水"]]\n"剩余数量" = 2'],
+  ] as const) {
+    const document = createDialogueEditorDocument('structured', 'Structured');
+    document.textVariables = { 箱子: { source: 'input', kind: 'value', valueType: 'string', format } };
+    const node = document.graph.nodes.get('start')!;
+    const text = '{箱子.名称}剩余 {箱子.药水.0.剩余数量} 瓶。';
+    node.lines.get(node.lineOrder[0])!.text = text;
+    const restored = parseDialogueEditorDocument(encodeDialogueEditorDocument(document));
+    const result = compileDialogueEditorDocument(restored, node.id);
+    assert.ok(result.program);
+    assert.equal(result.issues.some(issue => issue.code === 'text-variable'), false);
+    const bindings = result.program.textVariables;
+    const inputs = bindDialogueInputs(bindings, { 箱子: raw });
+    const read: Parameters<typeof renderDialogueText>[2] = (binding, name) => readDialogueBinding(binding, name, inputs);
+    assert.equal(renderDialogueText(text, bindings, read), '纸箱剩余 2 瓶。');
+    assert.equal(evaluateDialogueFormula(compileDialogueFormula('{箱子.药水.0.剩余数量} > 1', bindings), read), true);
+    assert.throws(() => evaluateDialogueFormula(compileDialogueFormula('{箱子.不存在} > 0', bindings), read), /箱子\.不存在/);
+    assert.throws(() => bindDialogueInputs(bindings, { 箱子: '???' }), /入参「箱子」/);
+  }
 });
 test('V6 preset compiles publishing, waiting and map actions', () => {
   const document = preset();

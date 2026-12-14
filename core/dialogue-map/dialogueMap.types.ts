@@ -40,8 +40,10 @@ export type DialogueNodeDisplay = {
 export type DialogueEditorLine = { id: string; speaker: string; text: string };
 export type DialogueInputPort = { id: string; label?: string };
 export type DialogueScalar = string | number | boolean | null;
+export const MAX_DIALOGUE_DATA_INPUT_LENGTH = 32768;
 export type DialogueInputBinding = {
   source: 'input'; kind: 'value' | 'shared-variable'; valueType: SharedVariableType; defaultValue?: SharedVariableValue;
+  format?: 'json' | 'toml';
 };
 export type DialogueTextBinding = { source?: undefined; key: string; path: string[] } | DialogueInputBinding;
 export type DialogueTextBindings = Record<string, DialogueTextBinding>;

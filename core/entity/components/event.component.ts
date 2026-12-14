@@ -4,6 +4,7 @@ import { visualRotationLabels, visualRotationModes, type VisualRotationMode } fr
 import { isSharedVariableId, isSharedVariableValue, sharedVariableOperations, sharedVariableOperationOptions, type SharedVariableAction, type SharedVariableValue } from './shared-variable.component.ts';
 import { dungeonActorActionOptions, dungeonActorActionFromService, isDungeonActorActionType, validateDungeonActorAction, type DungeonActorAction } from '../../dungeon-interaction/dungeonActorAction.ts';
 import { isDungeonInteractionCommandId } from '../../dungeon-interaction/dungeonInteractionCommand.ts';
+import { MAX_DIALOGUE_DATA_INPUT_LENGTH } from '../../dialogue-map/dialogueMap.types.ts';
 
 export type InteractionInput = SharedVariableValue | { kind: 'shared-variable'; variableId: string };
 export type InteractionInputs = Readonly<Record<string, InteractionInput>>;
@@ -113,7 +114,8 @@ export function validateDungeonMapAction(action: IEventComponent['action'], comp
     if (action.uiPresetKey !== undefined && !nonempty(action.uiPresetKey)) errors.push('UI 预设 Key 无效。');
     if (action.inputs !== undefined && (!action.inputs || typeof action.inputs !== 'object' || Array.isArray(action.inputs)
       || Object.entries(action.inputs).some(([name, value]) => !/^[\p{L}\p{N}_-]{1,64}$/u.test(name)
-        || !(isSharedVariableValue(value) || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId))))) {
+        || !(typeof value === 'string' ? value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
+          : isSharedVariableValue(value) || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId))))) {
       errors.push('对话入参需要有效的参数名及标量或共享变量引用。');
     }
   } else errors.push('交互动作必须为 dialogue、message、visual-state、service、shared-variable、actor-teleport、actor-move-step 或兼容的 legacy。');

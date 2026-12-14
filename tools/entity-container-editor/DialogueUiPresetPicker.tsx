@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dialogueEntryHasChoices } from '@/core/dialogue-map/dialogueMap';
+import { MAX_DIALOGUE_DATA_INPUT_LENGTH } from '@/core/dialogue-map/dialogueMap.types';
 import { loadDialogueEditorDocumentLibrary } from '@/core/dialogue-map/dialogueMapPresetRepository';
 import { loadDialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialoguePreviewPresetRepository';
 import { getDialogueUiOptions } from '@/core/dialogue-preview/dialogueUiCompatibility';
@@ -62,6 +63,11 @@ export function DialogueUiPresetPicker({ component, label, onChange, variables, 
         {available.map(variable => <option key={variable.variableId} value={variable.variableId}>{variable.label ?? variable.variableId}</option>)}
       </select></label>;
     }
+    if (binding.format) return <label key={name}><span>{name} · {binding.format.toUpperCase()}</span>
+      <textarea rows={5} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} placeholder="默认值或调用方传入"
+        value={typeof value === 'string' ? value : ''}
+        onChange={event => setInput(name, event.target.value || undefined)} />
+    </label>;
     return <label key={name}><span>{name} · 固定值</span>
       {binding.valueType === 'boolean' ? <select value={typeof value === 'boolean' ? String(value) : ''} onChange={event =>
         setInput(name, event.target.value === '' ? undefined : event.target.value === 'true')}>

@@ -1,7 +1,7 @@
 import type { DialogueEditorDocument, DialogueEditorNode, DialogueMapValidationIssue, DialogueRuleCatalog, DialogueCondition, DialogueEffect, DialogueEditorLine, DialogueEventWait, DialogueMapAction } from './dialogueMap.types.ts';
 import { diagnoseDialogueEntry, validateDialogueEditorDocument } from './dialogueMap.ts';
 import { validateDialogueNodeRules } from './dialogueRules.ts';
-import { dialogueTextVariableNames } from './dialogueText.ts';
+import { dialogueTextVariableNames, findDialogueTextBinding } from './dialogueText.ts';
 import type { DialogueTextBindings } from './dialogueMap.types.ts';
 import { compileDialogueFormula, type DialogueFormula } from './dialogueFormula.ts';
 
@@ -34,7 +34,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   flowNodes.forEach(node => {
     node.lines.forEach(line => {
       for (const name of dialogueTextVariableNames(line.text)) {
-        const binding = document.textVariables && Object.hasOwn(document.textVariables, name) ? document.textVariables[name] : undefined;
+        const binding = findDialogueTextBinding(document.textVariables, name);
         const message = !binding ? `对白变量「${name}」未绑定。` :
           binding.source !== 'input' && (!binding.key.trim() || binding.path.some(field => !field.trim())) ? `对白变量「${name}」的 Key 或字段路径不完整。` : undefined;
         if (message) issues.push({ code: 'text-variable', message, severity: 'warning', nodeId: node.id, lineId: line.id });

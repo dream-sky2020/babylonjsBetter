@@ -1,7 +1,16 @@
 import type { DialogueScalar, DialogueTextBinding, DialogueTextBindings } from './dialogueMap.types.ts';
 
 export const isDialogueTextVariableName = (name: string) => /^[\p{L}\p{N}_-]{1,64}$/u.test(name);
-const template = /\{\{([^{}]*)\}\}|\{([\p{L}\p{N}_-]{1,64})\}/gu;
+const template = /\{\{([^{}]*)\}\}|\{([\p{L}\p{N}_-]{1,64}(?:\.[\p{L}\p{N}_-]{1,64})*)\}/gu;
+
+export function findDialogueTextBinding(bindings: DialogueTextBindings | undefined, name: string): DialogueTextBinding | undefined {
+  if (!bindings) return;
+  if (Object.hasOwn(bindings, name)) return bindings[name];
+  const root = name.split('.')[0];
+  if (root === name || !Object.hasOwn(bindings, root)) return;
+  const binding = bindings[root];
+  if (binding.source === 'input' && binding.format) return binding;
+}
 
 export function dialogueTextVariableNames(text: string): string[] {
   return [...new Set([...text.matchAll(template)].flatMap(match => match[2] ? [match[2]] : []))];
@@ -18,7 +27,7 @@ export function renderDialogueText(
     if (literal !== undefined) return `{${literal}}`;
     const cached = values.get(name);
     if (cached !== undefined) return cached;
-    const binding = bindings && Object.hasOwn(bindings, name) ? bindings[name] : undefined;
+    const binding = findDialogueTextBinding(bindings, name);
     let value: DialogueScalar | undefined;
     let failure: unknown;
     try { if (binding) value = read(binding, name); } catch (error) { failure = error; }
