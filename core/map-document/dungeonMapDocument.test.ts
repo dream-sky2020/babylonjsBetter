@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEntityContainer, normalizeEntityContainer } from '../entity/entity.utils.ts';
 import type { IEntity } from '../entity/entity.types.ts';
+import { componentDefinition as entityDataDefinition } from '../entity/components/entity-data.component.ts';
+import { applyDungeonMapDocumentDelta, createDungeonMapDocumentDelta } from './dungeonMapDocument.delta.ts';
 import { createDungeonMapData } from '../map/dungeonMap.create.ts';
 import type { DungeonMapPreset } from '../map/dungeonMap.types.ts';
 import { migrateDungeonMapToDocumentV2 } from './dungeonMapDocument.migrate.ts';
@@ -43,6 +45,33 @@ const createPreset = (): DungeonMapPreset => ({
       gridX === 1 && gridY === 0 ? createEntityContainer(entity('point-entity')) : undefined
     ),
   }),
+});
+
+test('entity-data preserves text and TOML through map saves and document deltas', () => {
+  const { document: base } = migrateDungeonMapToDocumentV2(createPreset());
+  const live = structuredClone(base);
+  const owner = live.entities.find(entity => entity.id === 'tile-entity-0');
+  assert.ok(owner);
+  owner.entityType = 'visual-object';
+  const text = '  状态: 已见面\n{ 自由文本 }\n';
+  const { toml: defaultToml, ...component } = entityDataDefinition.createDefault();
+  assert.equal(defaultToml, '');
+  live.components['entity-data'] = [{ ...component, entityId: owner.id, text }];
+  assert.deepEqual(validateDungeonMapDocumentV2(live), []);
+  const toml = '# 队员数据\n[stats]\nhp = 15\n';
+  live.components['entity-data'][0].toml = toml;
+  assert.deepEqual(validateDungeonMapDocumentV2(live), []);
+  const stored = encodeDungeonMapDocumentLibraryV3({ [live.identity.presetKey]: live })[live.identity.presetKey];
+  const restored = parseDungeonMapDocumentV3(stored, live.identity.presetKey);
+  assert.equal(restored.components['entity-data'][0].text, text);
+  assert.equal(restored.components['entity-data'][0].toml, toml);
+  const delta = createDungeonMapDocumentDelta(base.identity.presetKey, base, live);
+  assert.ok(delta);
+  const restoredComponent = applyDungeonMapDocumentDelta(base, delta).components['entity-data'][0];
+  assert.equal(restoredComponent.text, text);
+  assert.equal(restoredComponent.toml, toml);
+  live.components['entity-data'][0].toml = { hp: 15 };
+  assert.ok(validateDungeonMapDocumentV2(live).some(issue => issue.code === 'entity-data.format'));
 });
 
 test('V1 嵌套地图迁移为方向拓扑和 ECS 分表', () => {

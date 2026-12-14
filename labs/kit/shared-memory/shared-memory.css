@@ -82,6 +82,40 @@
 .lab-memory-table-actions input { flex: 1; min-width: min(175px, 100%); }
 .lab-memory-table .lab-memory-fields th, .lab-memory-table .lab-memory-fields td { text-align: left; }
 .lab-memory-table button.lab-memory-field-toggle { border: 0; background: transparent; padding: 0; color: #b7d4ed; text-align: left; }
+
+.lab-memory-spreadsheet.lab-performance-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+}
+.lab-memory-spreadsheet .lab-performance-toolbar input { width: min(300px, 100%); }
+.lab-memory-refresh-options, .lab-memory-refresh-options label { display: flex; align-items: center; gap: 6px; }
+.lab-memory-spreadsheet .lab-memory-refresh-options input[type=checkbox] { width: auto; margin: 0; }
+.lab-memory-spreadsheet .lab-memory-refresh-options input[type=number] { width: 68px; }
+.lab-memory-spreadsheet-formula-status { flex-basis: 100%; color: #a9b9d0; line-height: 1.5; }
+.lab-memory-spreadsheet .lab-performance-toolbar :is(input, textarea)[aria-invalid=true] { border-color: #fca5a5; }
+.lab-memory-spreadsheet .lab-performance-toolbar textarea:not([hidden]) {
+  flex-basis: 100%; width: 100%; min-width: 0; max-height: 24vh; box-sizing: border-box; resize: vertical;
+  padding: 8px; color: inherit; background: #172238; border: 1px solid #33445f; border-radius: 6px;
+  font: 13px/1.5 Consolas, monospace;
+}
+.lab-memory-spreadsheet-scroll { min-width: 0; overflow: auto; border: 1px solid #26334a; border-radius: 8px; background: #0c1220; }
+.lab-memory-spreadsheet table { min-width: 520px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.lab-memory-spreadsheet :is(th, td) { padding: 7px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.lab-memory-spreadsheet :is(th, td) + :is(th, td) { border-left: 1px solid #26334a; }
+.lab-memory-spreadsheet thead th { position: sticky; top: 0; background: #172238; color: #c3d2e6; }
+.lab-memory-spreadsheet table:not(.has-sql-columns) thead th:first-child { width: 26%; }
+.lab-memory-spreadsheet table:not(.has-sql-columns) thead th:nth-child(2) { width: 36%; }
+.lab-memory-spreadsheet tbody tr:nth-child(even) { background: #101827; }
+.lab-memory-spreadsheet tbody tr:hover { background: #17263c; }
+.lab-memory-spreadsheet tbody tr > :first-child code { display: block; margin-top: 2px; color: #a9b9d0; }
+.lab-memory-spreadsheet tbody th { color: #b7d4ed; font-weight: normal; }
+.lab-memory-spreadsheet tbody tr > :last-child { white-space: pre-wrap; }
+.lab-memory-spreadsheet-pager { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lab-memory-spreadsheet-pager span { margin-right: auto; color: #a9b9d0; }
+.lab-memory-spreadsheet-pager button:disabled { opacity: .5; cursor: default; }
+
 @media (max-width: 900px) {
   .lab-memory-table.lab-performance-workspace { grid-template-rows: auto auto auto; }
   .lab-memory-table-split { grid-template-columns: minmax(0, 1fr); }

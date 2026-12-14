@@ -345,6 +345,11 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
             if (component.directionSpace !== (field.path === 'worldSides' ? 'world' : 'target-local')) return null;
             return <InteractionDirectionPicker key={field.path} field={field} value={currentValue} onChange={value => setField(field, value)} />;
           }
+          if (field.control === 'textarea') return <label key={`${component.id}-${field.path}-${JSON.stringify(currentValue)}`}>
+            <span>{field.label}</span>
+            <textarea rows={8} defaultValue={String(currentValue ?? '')} placeholder={field.placeholder}
+              onBlur={(event) => { if (event.currentTarget.value !== String(currentValue ?? '')) setField(field, event.currentTarget.value); }} />
+          </label>;
           if (field.control === 'checkbox') return <label className="physics-check" key={field.path}><input type="checkbox" checked={currentValue === true} onChange={(event) => setField(field, event.target.checked)} /><span>{field.label}</span></label>;
           if (field.control === 'multi-select') {
             const selected = Array.isArray(currentValue) ? currentValue.filter((value): value is string => typeof value === 'string') : [];

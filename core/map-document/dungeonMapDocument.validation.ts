@@ -1,5 +1,6 @@
 import { collectDungeonVariableTriggers } from '../dungeon-interaction/dungeonVariableTriggers.ts';
 import { collectDungeonSharedVariables } from '../dungeon-interaction/dungeonSharedVariables.ts';
+import { componentDefinition as entityDataDefinition, validateEntityData, type IEntityDataComponent } from '../entity/components/entity-data.component.ts';
 import { validateInteractionEvent, type IEventComponent } from '../entity/components/event.component.ts';
 import { componentDefinition as gridFacingDefinition, type IGridFacingComponent } from '../entity/components/grid-facing.component.ts';
 import { compileSpatialDefinitions } from '../dungeon-spatial/dungeonSpatialDefinition.ts';
@@ -187,6 +188,16 @@ export const validateDungeonMapDocumentV2 = (
   });
   for (const issue of collectDungeonSharedVariables(document).issues) add('interaction.variable', issue.message, issue.path);
   for (const issue of collectDungeonVariableTriggers(document).issues) add('interaction.variable-trigger', issue.message, issue.path);
+  const entityDataOwners = new Set<string>();
+  (document.components['entity-data'] ?? []).forEach((component, index) => {
+    const path = `components.entity-data[${index}]`;
+    const owner = document.entities.find(entity => entity.id === component.entityId);
+    if (!owner || !entityDataDefinition.allowedEntityTypes.includes(owner.entityType) || entityDataOwners.has(component.entityId)) {
+      add('entity-data.owner', '实体数据的挂载对象无效，或同一实体重复添加。', path);
+    }
+    entityDataOwners.add(component.entityId);
+    for (const message of validateEntityData(component as unknown as IEntityDataComponent)) add('entity-data.format', message, path);
+  });
   for (const kind of ['visual-objects', 'visual-state'] as const) {
     const owners = new Set<string>();
     (document.components[kind] ?? []).forEach((component, index) => {

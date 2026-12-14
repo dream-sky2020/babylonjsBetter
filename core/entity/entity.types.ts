@@ -72,6 +72,7 @@ export type ComponentFieldControl =
   | 'select'
   | 'tags'
   | 'text'
+  | 'textarea'
   | 'number'
   | 'json';
 

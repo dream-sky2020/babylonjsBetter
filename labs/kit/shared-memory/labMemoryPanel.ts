@@ -7,6 +7,7 @@ import type { LabMemoryInspection, LabMemoryRegistry } from './LabMemory';
 import { flattenSharedData } from './flattenSharedData';
 import { createSharedDataInspector } from './sharedDataInspector';
 import { createLabMemoryTable } from './labMemoryTable';
+import '../performance/lab-performance.css';
 import './shared-memory.css';
 
 type Selection = { kind: 'module' | 'memory' | 'service'; id: string };
