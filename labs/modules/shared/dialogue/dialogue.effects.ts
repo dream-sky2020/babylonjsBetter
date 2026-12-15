@@ -1,4 +1,4 @@
-import { isDialogueSharedVariableReference, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
+import { isDialogueSharedVariableReference, readDialogueBinding, refreshDialogueTomlInput } from '@/core/dialogue-map/dialogueInputs';
 import type { DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { DialogueComparison, DialogueCondition, DialogueValue } from '@/core/dialogue-map/dialogueMap.types';
 import type { LabCommunicationScope } from '@/labs/kit/labCommunication';
@@ -38,6 +38,9 @@ function evaluateCondition(condition: DialogueCondition, request: DialogueStartO
 
 export function validateDialogueEffect(instruction: DialogueFlowInstruction, request: DialogueStartOptions): void {
   if (instruction.kind === 'action' && !request.map) throw new Error(`节点“${instruction.id}”需要当前地牢地图提供动作执行能力。`);
+  if (instruction.kind === 'action' && instruction.action.type === 'toml-input-add' && !request.map?.addTomlInput) {
+    throw new Error(`节点“${instruction.id}”需要可写入的实体 TOML 入参。`);
+  }
 }
 
 export async function runDialogueEffect(
@@ -49,7 +52,11 @@ export async function runDialogueEffect(
 ): Promise<string | undefined> {
   if (instruction.kind === 'action') {
     const action = instruction.action;
-    if (action.type === 'shared-variable-input') {
+    if (action.type === 'toml-input-add') {
+      signal.throwIfAborted();
+      if (!request.map?.addTomlInput) throw new Error(`对话入参「${action.input}」无法写回实体。`);
+      refreshDialogueTomlInput(request.inputs, action.input, request.map.addTomlInput(action));
+    } else if (action.type === 'shared-variable-input') {
       const { input, ...operation } = action;
       const reference = request.inputs?.[input];
       if (!isDialogueSharedVariableReference(reference)) throw new Error(`对话入参「${input}」缺少共享变量引用。`);

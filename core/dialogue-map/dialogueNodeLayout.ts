@@ -90,6 +90,9 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
       const label = visualStateOperationOptions.find(option => option.value === operation)?.label;
       text = [action.targetEntityId || '视觉状态', label, operation === 'set' ? action.stateId : action.groupId].filter(Boolean).join(' · ');
     }
+    if (action?.type === 'toml-input-add') {
+      text = `{${action.input}.${action.path}} ${action.amount < 0 ? '−' : '+'}${Math.abs(action.amount)}`;
+    }
     if (action?.type === 'shared-variable' || action?.type === 'shared-variable-input') {
       const variable = action.type === 'shared-variable-input' ? '{' + action.input + '}' : action.variableId || '共享变量';
       const value = action.value === undefined ? '？' : JSON.stringify(action.value);

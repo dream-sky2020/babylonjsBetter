@@ -9,18 +9,22 @@ import type { ISharedVariableComponent } from '@/core/entity/components/shared-v
 import { isSharedVariableValueOfType } from '@/core/entity/components/shared-variable.component';
 import type { InteractionInput, InteractionInputs } from '@/core/entity/components/event.component';
 import type { IEventComponent } from '@/core/entity/components/event.component';
+import type { DungeonMapDocumentV2 } from '@/core/map-document/dungeonMapDocument.types';
+import { componentRegistry } from './entityDefinitionCatalog';
 
 function loadCatalog() {
   return Promise.all([loadDialogueEditorDocumentLibrary(), loadDialoguePreviewPresetLibrary()]);
 }
 let catalogRequest: ReturnType<typeof loadCatalog> | undefined;
 
-export function DialogueUiPresetPicker({ component, label, onChange, variables, onInputsChange }: {
+export function DialogueUiPresetPicker({ component, label, onChange, variables, onInputsChange, map, ownerId }: {
   component: IComponent;
   label: string;
   onChange(value: string | undefined): void;
   variables?: ReadonlyMap<string, ISharedVariableComponent>;
   onInputsChange?(inputs: InteractionInputs): void;
+  map?: DungeonMapDocumentV2;
+  ownerId?: string;
 }) {
   const action = (component as IEventComponent).action;
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadCatalog>>>();
@@ -54,7 +58,7 @@ export function DialogueUiPresetPicker({ component, label, onChange, variables, 
     if (binding.source !== 'input') return null;
     const value = action.inputs && Object.hasOwn(action.inputs, name) ? action.inputs[name] : undefined;
     if (binding.kind === 'shared-variable') {
-      const variableId = typeof value === 'object' ? value.variableId : '';
+      const variableId = typeof value === 'object' && value.kind === 'shared-variable' ? value.variableId : '';
       const available = [...variables.values()].filter(variable => variable.valueType === binding.valueType);
       return <label key={name}><span>{name} · 共享变量引用</span><select value={variableId} onChange={event =>
         setInput(name, event.target.value ? { kind: 'shared-variable', variableId: event.target.value } : undefined)}>
@@ -63,12 +67,61 @@ export function DialogueUiPresetPicker({ component, label, onChange, variables, 
         {available.map(variable => <option key={variable.variableId} value={variable.variableId}>{variable.label ?? variable.variableId}</option>)}
       </select></label>;
     }
-    if (binding.format) return <label key={name}><span>{name} · {binding.format.toUpperCase()}</span>
+    const field = typeof value === 'object' && value.kind === 'entity-component-field' ? value : undefined;
+    const setSource = (source: string, entityId?: string) => {
+      if (source === 'literal') { setInput(name); return; }
+      const targetId = source === 'specified' ? entityId ?? map?.entities.find(item => item.id !== ownerId && item.enabled !== false)?.id ?? ownerId ?? '' : ownerId;
+      const types = Object.entries(map?.components ?? {}).filter(([, rows]) =>
+        rows.some(row => row.entityId === targetId && row.enabled !== false)).map(([type]) => type);
+      const component = types.includes('entity-data') ? 'entity-data' : types[0] ?? 'entity-data';
+      setInput(name, {
+        kind: 'entity-component-field', component, path: [binding.format === 'toml' ? 'toml' : 'text'],
+        ...(source === 'specified' ? { entity: 'specified', entityId: targetId ?? '' } : { entity: 'interaction-owner' }),
+      });
+    };
+    const source = map && <label><span>{name} · 入参来源</span>
+      <select value={field?.entity ?? 'literal'} onChange={event => setSource(event.target.value)}>
+        <option value="literal">固定值或默认值</option>
+        <option value="interaction-owner">交互规则所属实体</option>
+        <option value="specified">指定实体</option>
+      </select></label>;
+    if (field) {
+      const targetId = field.entity === 'specified' ? field.entityId : ownerId;
+      const components = Object.entries(map?.components ?? {}).filter(([, rows]) =>
+        rows.filter(row => row.entityId === targetId && row.enabled !== false).length === 1).map(([type]) => type);
+      const component = (map?.components[field.component] ?? []).find(row => row.entityId === targetId && row.enabled !== false);
+      const paths = new Set(componentRegistry.get(field.component)?.fields.map(item => item.path) ?? []);
+      for (const [key, entry] of Object.entries(component ?? {})) {
+        if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') paths.add(key);
+      }
+      const path = field.path.join('.');
+      return <fieldset key={name}><legend>{name}</legend>{source}
+        {field.entity === 'specified' && <label><span>指定实体</span><select value={field.entityId}
+          onChange={event => setSource('specified', event.target.value)}>
+          {!map?.entities.some(item => item.id === field.entityId) && <option value={field.entityId}>{field.entityId}（不可用）</option>}
+          {map?.entities.filter(item => item.enabled !== false || item.id === field.entityId).map(item =>
+            <option key={item.id} value={item.id}>{item.name ?? item.id} · {item.id}</option>)}
+        </select></label>}
+        <label><span>组件</span><select value={field.component} onChange={event => {
+          const component = event.target.value;
+          const firstPath = componentRegistry.get(component)?.fields[0]?.path ?? 'text';
+          setInput(name, { ...field, component, path: [component === 'entity-data' && binding.format === 'toml' ? 'toml' : firstPath] });
+        }}>
+          {!components.includes(field.component) && <option value={field.component}>{field.component}（不可用）</option>}
+          {components.map(type => <option key={type} value={type}>{componentRegistry.get(type)?.label ?? type} · {type}</option>)}
+        </select></label>
+        <label><span>字段路径</span><select value={path} onChange={event => setInput(name, { ...field, path: event.target.value.split('.') })}>
+          {!paths.has(path) && <option value={path}>{path}（当前配置）</option>}
+          {[...paths].map(key => <option key={key} value={key}>{key}</option>)}
+        </select></label>
+      </fieldset>;
+    }
+    if (binding.format) return <fieldset key={name}><legend>{name}</legend>{source}<label><span>{binding.format.toUpperCase()}</span>
       <textarea rows={5} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} placeholder="默认值或调用方传入"
         value={typeof value === 'string' ? value : ''}
         onChange={event => setInput(name, event.target.value || undefined)} />
-    </label>;
-    return <label key={name}><span>{name} · 固定值</span>
+    </label></fieldset>;
+    return <fieldset key={name}><legend>{name}</legend>{source}<label><span>固定值</span>
       {binding.valueType === 'boolean' ? <select value={typeof value === 'boolean' ? String(value) : ''} onChange={event =>
         setInput(name, event.target.value === '' ? undefined : event.target.value === 'true')}>
         <option value="">默认值或调用方传入</option><option value="true">真</option><option value="false">假</option>
@@ -79,7 +132,7 @@ export function DialogueUiPresetPicker({ component, label, onChange, variables, 
           if (event.target.value === '') setInput(name);
           else if (isSharedVariableValueOfType(binding.valueType, next)) setInput(name, next);
         }} />}
-    </label>;
+    </label></fieldset>;
   })}
   {story && onInputsChange && Object.keys(action.inputs ?? {}).filter(name =>
     !story.textVariables || !Object.hasOwn(story.textVariables, name) || story.textVariables[name].source !== 'input')

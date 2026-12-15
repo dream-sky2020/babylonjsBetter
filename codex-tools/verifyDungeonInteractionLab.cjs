@@ -212,7 +212,7 @@ app.whenReady().then(async () => {
     await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('欢迎来到对话测试场景')`);
     await cancel();
     await click('[data-interaction-debug-toggle]');
-    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '29'`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '30'`);
     checks.push('debug toggles independently; interaction still works with debug hidden');
     // Isolated session only: hide other diagnostic overlays to inspect the new markers clearly.
     await page(`['[data-lab-panel="dungeon-grid-debug"] [data-lab-setting="all-tiles"]', '[data-lab-panel="dungeon-transition"] [data-lab-setting="debug-boxes"]'].forEach(selector => { const input = document.querySelector(selector); if (input?.checked) input.click(); }); document.querySelector('[data-lab-panel="dungeon-interaction"]').scrollIntoView({ block: 'nearest' });`);
@@ -290,7 +290,7 @@ app.whenReady().then(async () => {
     await cancel();
     // Staying on the tile must not retrigger enter; E explicitly selects the existing exit.
     await key('KeyE'); await wait(mapIs('dungeon_interaction_room'));
-    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '27'`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '30'`);
     await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
     await key('KeyE'); await wait(mapIs('dungeon_interaction_test'));
     await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '29' && !document.querySelector('[data-interaction-debug-summary]').textContent.includes('本次已触发')`);
@@ -412,7 +412,30 @@ app.whenReady().then(async () => {
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/dungeon-direction-debug.png'), (await win.webContents.capturePage()).toPNG());
     await page(`(() => { const select = document.querySelector('[data-lab-panel="dungeon-config"] select'); select.value = 'dungeon_interaction_room'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await wait(mapIs('dungeon_interaction_room'));
-    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '27'`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '29'`);
+    await teleport(0, 0); await face('east'); await key('KeyE');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('一号巡检队，请让值班员')`);
+    await click('[data-dialogue-choice="start:check"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('还有 3 瓶药水')`);
+    await click('[data-dialogue-choice="available:take"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('还有 2 瓶药水')`);
+    await click('[data-dialogue-choice="available:put"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('还有 3 瓶药水')`);
+    await cancel();
+    await teleport(2, 0); await face('east'); await key('KeyE');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('二号巡检队，请让保管员')`);
+    await click('[data-dialogue-choice="start:check"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('药水已经发完了')`);
+    assert.equal(await page(`!!document.querySelector('[data-dialogue-choice="available:take"]')`), false);
+    await click('[data-dialogue-choice="empty:put"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('还有 1 瓶药水')`);
+    await cancel();
+    await key('KeyE');
+    await wait(`!!document.querySelector('[data-dialogue-choice="start:check"]')`);
+    await click('[data-dialogue-choice="start:check"]');
+    await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('还有 1 瓶药水')`);
+    await cancel();
+    checks.push('both supply boxes update their own inventories and reopening reads the updated TOML');
     await teleport(7, 9);
     await move('north-east', 8, 8);
     assert.equal(await page(`!!document.querySelector('[data-viewport-layer="ui:dialogue"]')`), false);
@@ -561,7 +584,7 @@ app.whenReady().then(async () => {
     })()`);
     await selectVisual('room-cardboard-box');
     assert.equal(await page(lampState), 'closed', 'the cardboard box starts closed');
-    await teleport(1, 1); await face('north');
+    await teleport(1, 1); await face('south');
     await key('KeyE');
     assert.equal(await page(lampState), 'closed', 'facing away from the box cannot open it');
     const boxText = text => `document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-node="dialogue-box"]')?.textContent.includes(${JSON.stringify(text)})`;

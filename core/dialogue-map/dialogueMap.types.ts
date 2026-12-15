@@ -65,7 +65,8 @@ export type ConcreteDialogueMapAction = Exclude<ExecutableInteractionAction, { t
 export type DialogueSharedVariableInputAction = Omit<SharedVariableAction, 'type' | 'variableId'> & {
   type: 'shared-variable-input'; input: string;
 };
-export type DialogueMapAction = ConcreteDialogueMapAction | DialogueSharedVariableInputAction;
+export type DialogueTomlInputAddAction = { type: 'toml-input-add'; input: string; path: string; amount: number };
+export type DialogueMapAction = ConcreteDialogueMapAction | DialogueSharedVariableInputAction | DialogueTomlInputAddAction;
 export type DialogueMemoryCatalogEntry = {
   key: string; label: string;
   fields: Array<{ path: string[]; label: string; valueType: 'number' | 'string' | 'boolean' | 'null'; nullable?: boolean }>;

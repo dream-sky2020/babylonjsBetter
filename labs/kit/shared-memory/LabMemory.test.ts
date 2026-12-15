@@ -4,12 +4,33 @@ import { LabMemoryRegistry, defineLabMemoryType, defineLabSharedData } from './L
 import { flattenSharedData } from './flattenSharedData.ts';
 import { fitGraphView, graphScreenPoint, graphWorldPoint } from '../../../core/ui/node-graph/graphViewport.ts';
 import { LabState } from '../lab-state/LabState.ts';
+import { registerLabMemoryView } from './registerLabMemoryView.ts';
 
 type Position = { x: number; y: number };
 const positionType = defineLabMemoryType<Position>('Position', (value): value is Position =>
   !!value && typeof value === 'object' && typeof (value as Position).x === 'number' && typeof (value as Position).y === 'number');
 const definition = defineLabSharedData({ key: 'player.position', label: '玩家位置', type: positionType,
   create: () => ({ x: 1, y: 2 }), inspect: value => ({ ...value }) });
+
+test('registered views inspect current owner data lazily and release the reader on disposal', () => {
+  const registry = new LabMemoryRegistry();
+  let state = 'closed';
+  let reads = 0;
+  const view = registerLabMemoryView(registry.scope('test'), 'visual.states', '视觉状态', () => {
+    reads += 1;
+    return { state };
+  });
+  assert.equal(registry.inspect()[0].createdBy, 'test');
+  assert.equal(reads, 0);
+  assert.deepEqual(registry.inspectValue('visual.states'), { state: 'closed' });
+  state = 'open';
+  view.markChanged();
+  assert.deepEqual(registry.inspectValue('visual.states'), { state: 'open' });
+  view.dispose();
+  assert.equal(registry.inspectValue('visual.states'), null);
+  assert.equal(reads, 2);
+  registry.dispose();
+});
 
 test('first applicant creates once; unrelated modules acquire exactly the same mutable handle', () => {
   const registry = new LabMemoryRegistry();

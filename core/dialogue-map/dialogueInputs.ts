@@ -7,7 +7,12 @@ export type DialogueSharedVariableReference = Readonly<{
   kind: 'shared-variable'; variableId: string; valueType: SharedVariableType; read(): SharedVariableValue;
 }>;
 export type DialogueInputs = Readonly<Record<string, SharedVariableValue | DialogueSharedVariableReference>>;
-const parsedInputs = new WeakMap<DialogueInputs, ReadonlyMap<string, unknown>>();
+const parsedInputs = new WeakMap<DialogueInputs, Map<string, { text: string; value: unknown }>>();
+
+export function isDialogueFixedInputValue(binding: DialogueInputBinding, value: unknown): boolean {
+  return binding.format ? typeof value === 'string' && value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
+    : isSharedVariableValueOfType(binding.valueType, value);
+}
 
 function parseStructuredInput(name: string, text: string, format: 'json' | 'toml'): unknown {
   const { value, error } = parseDialogueDataValue(text, format);
@@ -15,6 +20,12 @@ function parseStructuredInput(name: string, text: string, format: 'json' | 'toml
     throw new Error(`对话入参「${name}」需要有效的 ${format.toUpperCase()} 对象或数组。`);
   }
   return value;
+}
+
+export function refreshDialogueTomlInput(inputs: DialogueInputs | undefined, name: string, text: string): void {
+  const parsed = inputs && parsedInputs.get(inputs);
+  if (!parsed?.has(name)) throw new Error(`对话入参「${name}」尚未绑定。`);
+  parsed.set(name, { text, value: parseStructuredInput(name, text, 'toml') });
 }
 
 export const isDialogueSharedVariableReference = (
@@ -40,17 +51,16 @@ export function parseDialogueInputBinding(raw: Record<string, unknown>): Dialogu
 
 export function bindDialogueInputs(bindings: DialogueTextBindings | undefined, supplied: DialogueInputs | undefined): DialogueInputs {
   const inputs: Record<string, DialogueInputs[string]> = Object.create(null);
-  const parsed = new Map<string, unknown>();
+  const parsed = new Map<string, { text: string; value: unknown }>();
   for (const [name, binding] of Object.entries(bindings ?? {})) {
     if (binding.source !== 'input') continue;
     const value = supplied && Object.hasOwn(supplied, name) ? supplied[name] : binding.defaultValue;
-    const valid = binding.format ? typeof value === 'string' && value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
-      : binding.kind === 'shared-variable'
+    const valid = binding.kind === 'shared-variable'
       ? isDialogueSharedVariableReference(value) && value.valueType === binding.valueType
-      : isSharedVariableValueOfType(binding.valueType, value);
+      : isDialogueFixedInputValue(binding, value);
     if (!valid || value === undefined) throw new Error(`对话入参「${name}」缺失或类型不匹配，需要${binding.valueType}${binding.kind === 'shared-variable' ? '共享变量引用' : '值'}。`);
     inputs[name] = isDialogueSharedVariableReference(value) ? Object.freeze({ ...value }) : value;
-    if (binding.format && typeof value === 'string') parsed.set(name, parseStructuredInput(name, value, binding.format));
+    if (binding.format && typeof value === 'string') parsed.set(name, { text: value, value: parseStructuredInput(name, value, binding.format) });
   }
   parsedInputs.set(inputs, parsed);
   return Object.freeze(inputs);
@@ -68,11 +78,13 @@ export function readDialogueBinding(
     const raw = inputs && Object.hasOwn(inputs, root) ? inputs[root] : binding.defaultValue;
     if (typeof raw !== 'string' || raw.length > MAX_DIALOGUE_DATA_INPUT_LENGTH) return undefined;
     const parsed = inputs ? parsedInputs.get(inputs)?.get(root) : undefined;
-    const value = readDataPointer(parsed ?? parseStructuredInput(root, raw, binding.format), `/${path.join('/')}`);
+    const value = readDataPointer(parsed?.value ?? parseStructuredInput(root, raw, binding.format), `/${path.join('/')}`);
     if (value === null || typeof value === 'string' || typeof value === 'boolean'
       || (typeof value === 'number' && Number.isFinite(value))) return value;
     return undefined;
   }
+  const updated = inputs && parsedInputs.get(inputs)?.get(name);
+  if (updated) return updated.text;
   const value = inputs && Object.hasOwn(inputs, name) ? inputs[name] : binding.defaultValue;
   return isDialogueSharedVariableReference(value) ? value.read() : value;
 }

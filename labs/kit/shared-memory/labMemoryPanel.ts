@@ -14,7 +14,7 @@ type Selection = { kind: 'module' | 'memory' | 'service'; id: string };
 type GraphNode = Selection & { x: number; y: number; width: number; height: number; title: string; lines: string[] };
 type LinkRole = 'acquire' | 'provide' | 'consume';
 const nodeId = (node: Selection) => `${node.kind}:${node.id}`;
-const labels = { module: '模块', memory: '共享内存', service: '服务' };
+const labels = { module: '模块', memory: '登记内存', service: '服务' };
 let arrowId = 0;
 function linkPath(source: GraphNode, target: GraphNode, role: LinkRole) {
   const shift = role === 'provide' ? -7 : role === 'consume' ? 7 : 0;
@@ -42,13 +42,13 @@ const svgElement = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Re
 export const createLabMemoryPanel = (
   ui: LabUi, viewport: LabViewportManager, memory: LabMemoryRegistry, modules: readonly LabModule[],
 ): (() => void) => {
-  const panel = ui.addPanel('system-shared-memory', '系统与共享内存');
+  const panel = ui.addPanel('system-shared-memory', '系统与登记内存');
   panel.root.classList.add('lab-system-panel');
   const count = element('p');
   const view = createRelationshipGraph(ui, viewport, modules, { memory }, text => { count.textContent = text; });
   const table = createLabMemoryTable(viewport, memory, view.open);
-  panel.content.append(count, button('打开系统图与共享数据', () => view.open()),
-    button('打开共享内存数据表', table.open));
+  panel.content.append(count, button('打开系统图与登记项', () => view.open()),
+    button('打开登记内存数据表', table.open));
   return () => { table.dispose(); view.dispose(); panel.root.remove(); };
 };
 
@@ -66,7 +66,7 @@ function createRelationshipGraph(
   const searchLabel = `搜索模块或${labels[objectKind]}`;
   const relationLabel = services ? '提供模块 → 服务 → 持有模块' : '连线表示实际申请关系。';
   const layer = viewport.openHtmlLayer({
-    id: services ? 'lab:service-graph' : 'lab:shared-memory', title: services ? '模块与服务关系图' : '系统与共享内存', mode: 'exclusive',
+    id: services ? 'lab:service-graph' : 'lab:shared-memory', title: services ? '模块与服务关系图' : '系统与登记内存', mode: 'exclusive',
     initiallyVisible: false, interactive: true, pauseBabylonRendering: false,
     fullWindow: true,
   });
@@ -157,11 +157,11 @@ function createRelationshipGraph(
       const module = modules.find(module => module.id === selection!.id);
       const acquired = entries.filter(entry => entry.modules.includes(selection!.id));
       const key = JSON.stringify([selection.id, acquired.map(entry => [entry.key, entry.label, entry.typeId, entry.version]), ui.hasModulePanels(selection.id)]);
-      meta.textContent = `${module?.manifest?.responsibility ?? 'Lab 模块'} · 已申请 ${acquired.length} 块共享内存`;
+      meta.textContent = `${module?.manifest?.responsibility ?? 'Lab 模块'} · 已申请 ${acquired.length} 块登记内存`;
       if (moduleDetailsKey !== key || detailsViewKey !== `module:${selection.id}`) {
       moduleDetailsKey = key; detailsViewKey = `module:${selection.id}`; moduleCards.clear(); details.replaceChildren();
       if (ui.hasModulePanels(selection.id)) details.append(button('打开模块功能面板', () => { layer.hide(); ui.showModulePanels(selection!.id); }));
-      if (!acquired.length) details.append(element('p', 'lab-memory-empty', '该模块尚未申请共享内存。'));
+      if (!acquired.length) details.append(element('p', 'lab-memory-empty', '该模块尚未申请登记内存。'));
       for (const entry of acquired) {
         const card = element('section', 'lab-memory-data-card');
         const cardMeta = element('small'), cardSummary = element('p');
@@ -180,7 +180,7 @@ function createRelationshipGraph(
       return;
     }
     const entry = entries.find(entry => entry.key === selection!.id);
-    if (!entry) { details.replaceChildren(); detailsViewKey = ''; meta.textContent = '共享内存已释放。'; return; }
+    if (!entry) { details.replaceChildren(); detailsViewKey = ''; meta.textContent = '登记内存已释放。'; return; }
     meta.textContent = `${entry.label} · ${entry.typeId}@${entry.version} · revision ${entry.revision}`;
     if (detailsViewKey !== entry.key) {
       details.replaceChildren(info, valueInspector.root); detailsViewKey = entry.key; applicantsKey = '';
@@ -258,7 +258,7 @@ function createRelationshipGraph(
         const acquired = entries.filter(entry => entry.modules.includes(module.id));
         const lines = acquired.slice(0, 2).map(entry => entry.key);
         if (acquired.length > 2) lines.push(`另 ${acquired.length - 2} 项 · 点击查看`);
-        if (!lines.length) lines.push('尚未申请共享内存');
+        if (!lines.length) lines.push('尚未申请登记内存');
         return { kind: 'module', id: module.id, title: module.id, x: 40, y: index * 112 + 30, width: 270, height: 100, lines };
       }),
       ...visibleEntries.map((entry, index): GraphNode => ({
@@ -331,7 +331,7 @@ function createRelationshipGraph(
     if (!layer.visible && !onCount) return;
     entries = memory?.inspect() ?? [];
     registrations = services?.inspect() ?? [];
-    onCount?.(`${modules.length} 个模块 · ${entries.length} 块共享内存`);
+    onCount?.(`${modules.length} 个模块 · ${entries.length} 块登记内存`);
     if (!layer.visible) return;
     buildNodes();
     if (gesture?.node) gesture.node = nodes.find(node => nodeId(node) === nodeId(gesture!.node!));
@@ -367,7 +367,7 @@ function createRelationshipGraph(
     else if (services) { search.value = ''; selection = undefined; }
     render(); fit(); syncSampling();
   };
-  toolbar.append(element('strong', '', services ? relationLabel : '模块 → 共享内存'), button('适配全部', fit), button('刷新数据', render));
+  toolbar.append(element('strong', '', services ? relationLabel : '模块 → 登记内存'), button('适配全部', fit), button('刷新数据', render));
   if (memory) toolbar.append(sampleLabel);
   else toolbar.append(registeredLabel);
   showRegistered.addEventListener('change', () => { render(); fit(); });

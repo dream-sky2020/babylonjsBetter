@@ -4,6 +4,7 @@ import { DUNGEON_ENTITY_VISUALS, type DungeonLoadedVisualEntities } from '../dun
 import { dungeonMapChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
 import { chooseVisualState, type VisualShuffleProgress } from '@/core/dungeon-visual-object/visualStateRotation';
 import { visualRotationLabels, visualRotationModes, type VisualRotationMode } from '@/core/entity/components/visual-state.component';
+import { registerLabMemoryView } from '@/labs/kit/shared-memory/registerLabMemoryView';
 
 type VisualStateResult = { stateId: string; label: string; changed: boolean };
 type VisualSessionState = {
@@ -21,6 +22,15 @@ export const dungeonVisualObjectControlLabModule: LabModule = {
   setup(context) {
     const loaded = context.services.get(DUNGEON_ENTITY_VISUALS);
     const sessionStates = new WeakMap<DungeonLoadedVisualEntities, VisualSessionState>();
+    const memory = registerLabMemoryView(context.memory, 'dungeon.visual-object-states', '地图视觉对象状态', () => {
+      const entities = loaded.current();
+      const current = entities && sessionStates.get(entities)?.current;
+      return { entities: Object.fromEntries([...(current ?? [])].map(([entityId, stateId]) => {
+        const definition = entities?.get(entityId)?.definition;
+        const stateLabel = definition?.states?.states.find(state => state.id === stateId)?.label;
+        return [entityId, { name: definition?.label ?? entityId, stateId, stateLabel: stateLabel ?? stateId }];
+      })) };
+    });
     const apply = (entities: DungeonLoadedVisualEntities, states: Map<string, string>, entityId: string, stateId: string) => {
       const entity = entities.get(entityId);
       const state = entity?.definition.states?.states.find(item => item.id === stateId);
@@ -75,6 +85,7 @@ export const dungeonVisualObjectControlLabModule: LabModule = {
     const setState = (entityId: string, stateId: string) => {
       const { entities, states } = requireSession();
       const result = apply(entities, states.current, entityId, stateId);
+      if (result.changed) memory.markChanged();
       showCurrent();
       return result;
     };
@@ -89,6 +100,7 @@ export const dungeonVisualObjectControlLabModule: LabModule = {
         bags.set(groupId, selection.progress);
         states.shuffle.set(entityId, bags);
       }
+      if (result.changed) memory.markChanged();
       showCurrent();
       return result;
     };
@@ -114,9 +126,9 @@ export const dungeonVisualObjectControlLabModule: LabModule = {
       try { advanceState(target.value, group.value, mode.value as VisualRotationMode); }
       catch (error) { status.textContent = String(error); status.dataset.error = 'true'; }
     });
-    const offMap = context.communication.on(dungeonMapChangedEvent, refresh);
+    const offMap = context.communication.on(dungeonMapChangedEvent, () => { refresh(); memory.markChanged(); });
     context.services.set(DUNGEON_VISUAL_OBJECT_CONTROL, { setState, advanceState, getState });
     refresh();
-    return () => { offMap(); offInitialize(); context.services.delete(DUNGEON_VISUAL_OBJECT_CONTROL); panel.root.remove(); };
+    return () => { offMap(); offInitialize(); memory.dispose(); context.services.delete(DUNGEON_VISUAL_OBJECT_CONTROL); panel.root.remove(); };
   },
 };

@@ -7,6 +7,8 @@ import { LAB_MESSAGE_BAR } from '@/labs/modules/shared/message-bar/messageBar.se
 import { LAB_DIALOGUE } from '@/labs/modules/shared/dialogue/dialogue.service';
 import { DUNGEON_VISUAL_OBJECT_CONTROL } from '../dungeon-visual-object-control/dungeonVisualObjectControl.labModule';
 import { createDungeonSharedVariableRuntime } from './dungeonSharedVariableRuntime';
+import { addDungeonDialogueTomlValue, readDungeonDialogueComponentInput } from '@/core/dungeon-interaction/dungeonDialogueComponentInput';
+import type { DungeonMapDocumentV2 } from '@/core/map-document';
 import { dungeonMapChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
 import type { LabModule } from '@/labs/kit';
 import { dungeonVariableChangedEvent, type DungeonMapActionContext } from './dungeonMapActionExecutor.protocol';
@@ -24,8 +26,13 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
     const player = context.memory.acquire(DUNGEON_PLAYER_STATE_MEMORY);
     const variables = createDungeonSharedVariableRuntime(context.memory);
     const channel = 'dungeon-interaction';
-    const offPreparation = assembly.registerPreparation('dungeon-map-action-executor',
-      runtime => variables.prepare(runtime.map.document), variables.commit);
+    let activeMap: { loadId: number; document: DungeonMapDocumentV2 } | undefined;
+    const offPreparation = assembly.registerPreparation('dungeon-map-action-executor', runtime => ({
+      document: runtime.map.document, variables: variables.prepare(runtime.map.document),
+    }), (prepared, loadId) => {
+      variables.commit(prepared.variables, loadId);
+      activeMap = { loadId, document: prepared.document };
+    });
     const clearMessages = () => context.services.invoke(LAB_MESSAGE_BAR, 'clear', [channel]);
     let dialogueLoadId: number | undefined;
     const offMap = context.communication.on(dungeonMapChangedEvent, ({ loadId }) => {
@@ -62,14 +69,30 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
         let text: string | undefined;
         switch (action.type) {
           case 'dialogue': {
-            const inputs = Object.fromEntries(Object.entries({ ...action.inputs, ...input.inputs }).map(([name, value]) =>
-              [name, typeof value === 'object' ? variables.reference(input.loadId, value.variableId) : value]));
+            const bindings = { ...action.inputs, ...input.inputs };
+            const inputs = Object.fromEntries(Object.entries(bindings).map(([name, value]) => {
+              if (typeof value !== 'object') return [name, value];
+              if (value.kind === 'shared-variable') return [name, variables.reference(input.loadId, value.variableId)];
+              if (activeMap?.loadId !== input.loadId) throw new Error('当前地图会话无法读取对话组件入参。');
+              return [name, readDungeonDialogueComponentInput(activeMap.document, input.sourceEntityId, name, value)];
+            }));
             const result = context.services.invoke(LAB_DIALOGUE, 'start', [{
               presetKey: action.presetKey, entryNodeId: action.entryNodeId, uiPresetKey: action.uiPresetKey, inputs,
               map: {
                 loadId: input.loadId,
                 execute: next => executor.execute(next, { ...input, variableTrace: undefined }),
                 readMemory: context.memory.readScalar,
+                addTomlInput: ({ input: name, path, amount }) => {
+                  if (activeMap?.loadId !== input.loadId || player.current?.loadId !== input.loadId
+                    || assembly.isPaused || context.scheduler.isPaused) {
+                    throw new Error('当前地图会话未准备好写入实体组件。');
+                  }
+                  const binding = Object.hasOwn(bindings, name) ? bindings[name] : undefined;
+                  if (typeof binding !== 'object' || binding.kind !== 'entity-component-field') {
+                    throw new Error(`对话入参「${name}」没有可写入的实体字段绑定。`);
+                  }
+                  return addDungeonDialogueTomlValue(activeMap.document, input.sourceEntityId, name, binding, path, amount);
+                },
               },
             }], { ...origin, target: `${action.presetKey}/${action.entryNodeId}` });
             dialogueLoadId = input.loadId;

@@ -6,6 +6,7 @@ import { DUNGEON_RUNTIME_ASSEMBLY_SERVICE_KEY } from '@/core/dungeon-runtime/dun
 import { DUNGEON_PLAYER_STATE_MEMORY } from '../dungeon-runtime/dungeonRuntime.memory';
 import { dungeonMapChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
 import { controlSetting, createLabStatus, createLabSwitch, createLabField, type LabModule } from '@/labs/kit';
+import { registerLabMemoryView } from '@/labs/kit/shared-memory/registerLabMemoryView';
 import { DUNGEON_INTERACTION_CONTROL } from '@/core/dungeon-interaction/dungeonInteractionControl';
 import { DUNGEON_GRID_MEMORY } from '../dungeon-grid/dungeonGrid.memory';
 import { DUNGEON_OVERHEAD_VIEW_SERVICE_KEY, type DungeonOverheadViewService } from '../dungeon-overhead-view/dungeonOverheadView.references';
@@ -119,6 +120,20 @@ export const dungeonInteractionLabModule: LabModule = {
     const status = createLabStatus('等待交互。'); status.dataset.interactionStatus = '';
     const attemptStatus = createLabStatus('等待移动尝试。'); attemptStatus.dataset.movementAttemptStatus = '';
     const agentAttemptStatus = createLabStatus('等待 Agent 移动尝试。');
+    const memory = registerLabMemoryView(context.memory, 'dungeon.interaction-state', '地图交互运行状态', () => ({
+      loadId: player.current?.loadId ?? null,
+      enabled: config.enabled,
+      ...router.inspect(),
+      feedback: status.textContent,
+      consumedCount: consumedActions.size,
+      consumed: [...consumedActions].slice(-50),
+      pendingCount: pendingActions.size,
+      pending: [...pendingActions].slice(-50),
+      contactActorCount: contacts.size,
+      contacts: Object.fromEntries([...contacts].slice(0, 20).map(([actor, rules]) => [
+        actor, Object.fromEntries([...rules].slice(0, 10).map(([rule, blockers]) => [rule, [...blockers].slice(0, 10)])),
+      ])),
+    }));
     const outcomeText: Record<DungeonMovementAttemptOutcome, string> = {
       claimed: '已由规则接管', 'swap-started': '已进入换位', 'push-started': '已进入推动', 'guide-started': '已进入导向',
       blocked: '确认受阻', 'arbitration-rejected': '仲裁未通过',
@@ -226,7 +241,7 @@ export const dungeonInteractionLabModule: LabModule = {
       const state = router.inspect(); status.textContent = state.error || (state.target ? `${state.busy ? '正在处理' : '最近目标'}：${state.target}` : '等待交互。');
       status.dataset.error = String(!!state.error);
     };
-    const offStatus = router.subscribe(() => { render(); syncDebug(); });
+    const offStatus = router.subscribe(() => { render(); syncDebug(); memory.markChanged(); });
     panel.content.append(enabled.row, createLabField('交互键代码', key), button, status, attemptStatus, agentAttemptStatus, debug.row,
       ...debugControls.slice(0, 2).map(control => control.row), labelFields, legend, debugSummary);
     const playerRules = document.createElement('details');
@@ -269,7 +284,7 @@ export const dungeonInteractionLabModule: LabModule = {
       for (const control of debugControls) control.input.addEventListener('change', () => { config[control.field] = control.input.checked; syncDebug(); });
     }
     return () => { settings.dispose(); offPreparation(); offMap(); offContact(); offStatus(); offView(); stopDebug(); debugView.dispose(); labelLayer.dispose();
-      offActions(); keyboardListeners.clear(); resetInteractions(); router.dispose();
+      offActions(); keyboardListeners.clear(); resetInteractions(); memory.dispose(); router.dispose();
       context.services.delete(DUNGEON_INTERACTION_INPUTS); context.services.delete(DUNGEON_INTERACTION_SERVICE); panel.root.remove(); };
   },
 };

@@ -11,6 +11,7 @@ const defaults: Record<DialogueMapAction['type'], DialogueMapAction> = {
   'visual-state': { type: 'visual-state', targetEntityId: '', stateId: '' },
   'shared-variable': { type: 'shared-variable', variableId: '' },
   'shared-variable-input': { type: 'shared-variable-input', input: '' },
+  'toml-input-add': { type: 'toml-input-add', input: '', path: '', amount: 1 },
   'actor-teleport': createDungeonActorAction('actor-teleport'),
   'actor-move-step': createDungeonActorAction('actor-move-step'),
   service: { type: 'service', commandId: 'obstacle.set-active', parameters: { entityId: '', active: false } },
@@ -42,11 +43,22 @@ export function DialogueActionEditor({ action, selection, bindings, onChange }: 
     <label className="field"><span>动作类型</span><select value={action?.type ?? ''} onChange={e => onChange(structuredClone(defaults[e.target.value as keyof typeof defaults]))}>
       <option value="">选择动作</option><option value="message">显示消息</option><option value="visual-state">视觉状态</option>
       <option value="shared-variable">共享变量</option><option value="shared-variable-input">修改共享变量入参</option><option value="service">调用公开服务操作</option>
+      <option value="toml-input-add">增减实体 TOML 整数</option>
       {dungeonActorActionOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select></label>
     {action?.type === 'message' ? <>
       {text('消息文字', action.text, value => onChange({ ...action, text: value }))}
       <label className="field"><span>停留秒数（可选）</span><input type="number" min={0.5} max={15} step={0.5} value={action.durationSeconds ?? ''} onChange={e => onChange({ ...action, durationSeconds: e.target.value ? Number(e.target.value) : undefined })} /></label>
+    </> : null}
+    {action?.type === 'toml-input-add' ? <>
+      <label className="field"><span>TOML 入参</span><select value={action.input} onChange={event => onChange({ ...action, input: event.target.value })}>
+        <option value="">选择对话入参</option>
+        {Object.entries(bindings ?? {}).filter(([, binding]) => binding.source === 'input' && binding.format === 'toml')
+          .map(([name]) => <option key={name} value={name}>{name}</option>)}
+      </select></label>
+      {text('字段路径', action.path, path => onChange({ ...action, path }))}
+      <label className="field"><span>整数增减量</span><input type="number" step={1} value={action.amount}
+        onChange={event => { if (Number.isSafeInteger(event.target.valueAsNumber)) onChange({ ...action, amount: event.target.valueAsNumber }); }} /></label>
     </> : null}
     {action?.type === 'visual-state' ? <>
       {text('视觉对象 ID', action.targetEntityId, value => onChange({ ...action, targetEntityId: value }))}

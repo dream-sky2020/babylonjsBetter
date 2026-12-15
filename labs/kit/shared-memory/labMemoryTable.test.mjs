@@ -144,7 +144,7 @@ test('the field spreadsheet filters and samples at the chosen frame interval whi
     mode.value = 'formula';
     mode.dispatchEvent(new dom.window.Event('change'));
     assert.equal(formula.value, 'each [key] = "obstacle" and not [value]');
-    assert.deepEqual(columns(), ['共享数据', '字段路径', '当前值']);
+    assert.deepEqual(columns(), ['登记项', '字段路径', '当前值']);
     assert.deepEqual(values(spreadsheet), [['states["room-contact-barrier"]', 'false']]);
     mode.value = 'search';
     mode.dispatchEvent(new dom.window.Event('change'));

@@ -13,6 +13,7 @@ import { createDialogueManager } from './dialogue.runtime';
 import { mountDialoguePanel } from './dialogue.panel';
 import { runDialogueEffect, validateDialogueEffect } from './dialogue.effects';
 import { dialogueQuestAcceptedEvent } from './dialogue.protocol';
+import { registerLabMemoryView } from '@/labs/kit/shared-memory/registerLabMemoryView';
 
 const advanceAction = defineLabAction('dialogue.advance', '继续对话');
 const chooseAction = defineLabAction<string>('dialogue.choose', '选择对话选项');
@@ -84,7 +85,18 @@ export const dialogueLabModule: LabModule = {
       priority: 1000, intercept: true, preventDefault: true,
       onKeyDown(event) { if (!event.repeat) context.actions.dispatch(cancelAction, 'keyboard', undefined); return 'handled'; },
     });
-    const offWaiting = manager.subscribe(() => cancelWait.setEnabled(manager.inspect().waiting));
+    const memory = registerLabMemoryView(context.memory, 'dialogue.current', '当前对话状态', () => {
+      const { playback, ...state } = manager.inspect();
+      return {
+        ...state, presetKey: playback?.presetKey ?? null, nodeId: playback?.nodeId ?? null,
+        lineIndex: playback?.lineIndex ?? null, speaker: playback?.speaker ?? null,
+        choiceIds: playback?.choices.map(choice => choice.id) ?? [],
+      };
+    });
+    const offWaiting = manager.subscribe(() => {
+      cancelWait.setEnabled(manager.inspect().waiting);
+      memory.markChanged();
+    });
     const offCheckpoint = context.labState.registerCheckpointGuard(() => manager.inspect().busy
       ? { message: '对话尚未结束，请结束或取消对话后再存档或读档。' } : undefined);
     context.services.set(LAB_DIALOGUE, manager);
@@ -100,7 +112,7 @@ export const dialogueLabModule: LabModule = {
           getDialogueUiOptions(interfaces, !!sources[preset] && dialogueEntryHasChoices(sources[preset], entry)));
       },
       dispose() {
-        panel.dispose(); offWaiting(); offCheckpoint(); manager.dispose(); cancelWait.dispose(); keyboard.dispose();
+        panel.dispose(); offWaiting(); offCheckpoint(); memory.dispose(); manager.dispose(); cancelWait.dispose(); keyboard.dispose();
         actionRegistrations.forEach(unregister => unregister());
         context.services.delete(LAB_DIALOGUE); library = undefined;
       },

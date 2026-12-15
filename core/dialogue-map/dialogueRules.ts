@@ -61,6 +61,14 @@ export const parseDialogueEventWait = (value: unknown): DialogueEventWait => {
 
 export const parseDialogueMapAction = (value: unknown): DialogueMapAction => {
   const raw = object(value);
+  if (raw.type === 'toml-input-add') {
+    if (typeof raw.input !== 'string' || (raw.input && !isDialogueTextVariableName(raw.input))
+      || typeof raw.path !== 'string' || (raw.path && !raw.path.split('.').every(isDialogueTextVariableName))
+      || typeof raw.amount !== 'number' || !Number.isSafeInteger(raw.amount)) {
+      throw new Error('修改 TOML 入参需要有效的入参名、字段路径和整数增减量。');
+    }
+    return { type: raw.type, input: raw.input, path: raw.path, amount: raw.amount };
+  }
   if (raw.type === 'shared-variable-input') {
     if (typeof raw.input !== 'string' || (raw.input && !isDialogueTextVariableName(raw.input))) throw new Error('对话动作参数名无效。');
     const action = structuredClone(raw) as Extract<DialogueMapAction, { type: 'shared-variable-input' }>;
@@ -175,6 +183,11 @@ export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: Di
         const error = validateSharedVariableOperation(operation, binding.valueType);
         if (error) report(error);
       }
+    } else if (action?.type === 'toml-input-add') {
+      const binding = bindings && Object.hasOwn(bindings, action.input) ? bindings[action.input] : undefined;
+      if (binding?.source !== 'input' || binding.kind !== 'value' || binding.format !== 'toml') report('请选择 TOML 字符串入参。');
+      if (!action.path.split('.').every(isDialogueTextVariableName)) report('请输入有效的 TOML 字段路径。');
+      if (!Number.isSafeInteger(action.amount)) report('增减量必须是整数。');
     } else validateDungeonMapAction(action).forEach(message => report(message));
   }
   return issues;

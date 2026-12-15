@@ -48,6 +48,8 @@ import {
 } from '@/labs/kit';
 import { DUNGEON_LIBRARIES_MEMORY } from '../dungeon-libraries/dungeonLibraries.memory';
 import { DUNGEON_RUNTIME_SAVES_MEMORY } from './dungeonRuntimeSaves.memory';
+import { createDungeonEntityDataView, DUNGEON_ENTITY_DATA_MEMORY } from './dungeonEntityData.memory';
+import { registerLabMemoryView } from '@/labs/kit/shared-memory/registerLabMemoryView';
 import {
   dungeonMapChangedEvent,
   dungeonMapDeltaCommitRequest,
@@ -228,6 +230,7 @@ export const dungeonMapLoaderLabModule: LabModule = {
     let restoringLabState = false;
     let checkpointSwitching = false;
     const runtimeSaves = context.memory.acquire(DUNGEON_RUNTIME_SAVES_MEMORY);
+    const entityDataMemory = context.memory.acquire(DUNGEON_ENTITY_DATA_MEMORY);
     const dungeonMapDeltaStore = createDungeonMapDeltaStore();
     let deltaStateRegistration: LabStateRegistration<DungeonMapDeltaStore> | null = null;
     let runtimeStatesRegistration: LabStateRegistration<typeof runtimeSaves> | null = null;
@@ -400,25 +403,49 @@ export const dungeonMapLoaderLabModule: LabModule = {
         return { message: '请等待玩家当前动作完成后再保存。', wait: !assembly.isPaused };
       }
     });
+    const readActiveDocumentForSave = () => {
+      const entities = activeRuntime?.map.document.components['entity-data'];
+      return activeLiveDocument && entities
+        ? { ...activeLiveDocument, components: { ...activeLiveDocument.components, 'entity-data': entities } }
+        : activeLiveDocument;
+    };
     const readMapDeltaSnapshot = () => ({
       activePresetKey,
       activeDelta: activePresetKey && activeBaseDocument && activeLiveDocument
-        ? dungeonMapDeltaStore.preview(activePresetKey, activeBaseDocument, activeLiveDocument)
+        ? dungeonMapDeltaStore.preview(activePresetKey, activeBaseDocument, readActiveDocumentForSave()!)
         : null,
       savedDeltas: dungeonMapDeltaStore.readAll(),
     });
+    let lastDeltaSummary: {
+      presetKey: string | null; sections: string[]; componentTypes: string[]; recordedMapKeys: string[];
+    } | null = null;
+    const deltaMemory = registerLabMemoryView(context.memory, 'dungeon.map-deltas', '地图差分摘要（最近结算）',
+      () => ({ currentPresetKey: activePresetKey, lastCalculated: lastDeltaSummary && structuredClone(lastDeltaSummary) }));
     const refreshDeltaPanel = () => {
       const snapshot = readMapDeltaSnapshot();
+      const changedComponents = snapshot.activeDelta?.changes.components;
+      const baseComponents = activeBaseDocument?.components ?? {};
+      lastDeltaSummary = {
+        presetKey: snapshot.activePresetKey,
+        sections: Object.keys(snapshot.activeDelta?.changes ?? {}),
+        componentTypes: changedComponents
+          ? [...new Set([...Object.keys(baseComponents), ...Object.keys(changedComponents)])].filter(key =>
+            JSON.stringify(baseComponents[key]) !== JSON.stringify(changedComponents[key]))
+          : [],
+        recordedMapKeys: Object.keys(snapshot.savedDeltas),
+      };
       deltaJson.textContent = JSON.stringify({
         activePresetKey: snapshot.activePresetKey,
         activeDelta: snapshot.activeDelta,
         savedDeltaPresetKeys: Object.keys(snapshot.savedDeltas),
         savedDeltas: snapshot.savedDeltas,
       }, null, 2);
+      deltaMemory.markChanged();
     };
     const captureActiveMapDelta = () => {
-      if (!activePresetKey || !activeBaseDocument || !activeLiveDocument) return null;
-      const delta = dungeonMapDeltaStore.capture(activePresetKey, activeBaseDocument, activeLiveDocument);
+      const document = readActiveDocumentForSave();
+      if (!activePresetKey || !activeBaseDocument || !document) return null;
+      const delta = dungeonMapDeltaStore.capture(activePresetKey, activeBaseDocument, document);
       refreshDeltaPanel();
       deltaStateRegistration?.markChanged();
       return delta;
@@ -453,8 +480,9 @@ export const dungeonMapLoaderLabModule: LabModule = {
       save: {
         serialize: (store) => {
           const saved = { ...store.readAll() };
-          if (activePresetKey && activeBaseDocument && activeLiveDocument) {
-            const delta = store.preview(activePresetKey, activeBaseDocument, activeLiveDocument);
+          const document = readActiveDocumentForSave();
+          if (activePresetKey && activeBaseDocument && document) {
+            const delta = store.preview(activePresetKey, activeBaseDocument, document);
             if (delta) saved[activePresetKey] = delta;
             else delete saved[activePresetKey];
           }
@@ -690,6 +718,7 @@ export const dungeonMapLoaderLabModule: LabModule = {
             activePresetKey = presetKey;
             resetActorActionSession();
             activeRuntime = runtime;
+            entityDataMemory.replace(createDungeonEntityDataView(runtime.map.document));
             actionPause?.(); actionPause=null;
             actionStatus.textContent=''; actionDetails.hidden=true; reloadActions.hidden=true;
             activeSpawn = spawn;
@@ -796,6 +825,7 @@ export const dungeonMapLoaderLabModule: LabModule = {
         activePresetKey = null;
         resetActorActionSession();
         activeRuntime = null;
+        entityDataMemory.replace(null);
         agentCommandSession = null;
         playerCommandSession = null;
         activeSpawn = null;
@@ -879,6 +909,7 @@ export const dungeonMapLoaderLabModule: LabModule = {
         offCheckpoint();
         activeMapRegistration.unregister();
         loader.dispose();
+        deltaMemory.dispose();
         sceneView.dispose();
         offSessionStatus();
         assembly.dispose();

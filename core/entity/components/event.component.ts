@@ -6,7 +6,10 @@ import { dungeonActorActionOptions, dungeonActorActionFromService, isDungeonActo
 import { isDungeonInteractionCommandId } from '../../dungeon-interaction/dungeonInteractionCommand.ts';
 import { MAX_DIALOGUE_DATA_INPUT_LENGTH } from '../../dialogue-map/dialogueMap.types.ts';
 
-export type InteractionInput = SharedVariableValue | { kind: 'shared-variable'; variableId: string };
+export type EntityComponentInput = { kind: 'entity-component-field'; component: string; path: readonly string[] } & (
+  { entity: 'interaction-owner' } | { entity: 'specified'; entityId: string }
+);
+export type InteractionInput = SharedVariableValue | { kind: 'shared-variable'; variableId: string } | EntityComponentInput;
 export type InteractionInputs = Readonly<Record<string, InteractionInput>>;
 export type DialogueInteractionAction = { type: 'dialogue'; presetKey: string; entryNodeId: string; uiPresetKey?: string; inputs?: InteractionInputs };
 export type MessageInteractionAction = { type: 'message'; text: string; durationSeconds?: number };
@@ -115,8 +118,13 @@ export function validateDungeonMapAction(action: IEventComponent['action'], comp
     if (action.inputs !== undefined && (!action.inputs || typeof action.inputs !== 'object' || Array.isArray(action.inputs)
       || Object.entries(action.inputs).some(([name, value]) => !/^[\p{L}\p{N}_-]{1,64}$/u.test(name)
         || !(typeof value === 'string' ? value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
-          : isSharedVariableValue(value) || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId))))) {
-      errors.push('对话入参需要有效的参数名及标量或共享变量引用。');
+          : isSharedVariableValue(value) || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId)
+          || value?.kind === 'entity-component-field' && typeof value.component === 'string' && !!value.component.trim()
+            && Array.isArray(value.path) && value.path.length > 0
+            && value.path.every(field => typeof field === 'string' && !!field.trim())
+            && (value.entity === 'interaction-owner' || value.entity === 'specified'
+              && typeof value.entityId === 'string' && !!value.entityId.trim()))))) {
+      errors.push('对话入参需要有效的参数名及标量、共享变量引用或实体组件字段绑定。');
     }
   } else errors.push('交互动作必须为 dialogue、message、visual-state、service、shared-variable、actor-teleport、actor-move-step 或兼容的 legacy。');
   return errors;

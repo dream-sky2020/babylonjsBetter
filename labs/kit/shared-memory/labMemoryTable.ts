@@ -31,7 +31,7 @@ export function createLabMemoryTable(
   viewport: LabViewportManager, memory: LabMemoryRegistry, openGraph: (key: string) => void,
 ) {
   const layer = viewport.openHtmlLayer({
-    id: 'lab:memory-table', title: 'Lab 共享内存数据表', mode: 'exclusive',
+    id: 'lab:memory-table', title: 'Lab 登记内存数据表', mode: 'exclusive',
     initiallyVisible: false, interactive: true, fullWindow: true, pauseBabylonRendering: false,
   });
   layer.root.classList.add('lab-memory-overlay');
@@ -39,7 +39,7 @@ export function createLabMemoryTable(
   const toolbar = el('div'); toolbar.className = 'lab-performance-toolbar';
   const search = searchInput('搜索数据名称、键、类型或模块');
   const sort = el('select');
-  sort.setAttribute('aria-label', '共享内存排序');
+  sort.setAttribute('aria-label', '登记内存排序');
   for (const [value, title] of [['key', '按数据键'], ['creator', '按创建模块'], ['revision', '按数据修订号']]) {
     const option = el('option', title); option.value = value; sort.append(option);
   }
@@ -48,20 +48,20 @@ export function createLabMemoryTable(
     showSpreadsheet.focus();
   });
   const showSpreadsheet = button('打开字段表格', spreadsheet.open);
-  toolbar.append(el('strong', '当前 Lab 的共享内存'), search, sort, showSpreadsheet);
+  toolbar.append(el('strong', '当前 Lab 的登记内存'), search, sort, showSpreadsheet);
   const summary = el('p');
   const split = el('div'); split.className = 'lab-memory-table-split';
   const list = el('div'); list.className = 'lab-memory-table-list';
-  const table = el('table'); table.setAttribute('aria-label', '当前 Lab 的共享内存');
+  const table = el('table'); table.setAttribute('aria-label', '当前 Lab 的登记内存');
   const head = table.createTHead().insertRow();
-  for (const title of ['共享数据', '类型 / 版本', '首次创建模块', '申请模块', '修订号', '详情']) {
+  for (const title of ['登记项', '类型 / 版本', '首次创建模块', '申请模块', '修订号', '详情']) {
     const cell = el('th', title); cell.scope = 'col'; head.append(cell);
   }
   const body = table.createTBody();
   list.append(table);
 
-  const detail = el('aside'); detail.className = 'lab-memory-table-detail'; detail.setAttribute('aria-label', '共享内存详情');
-  const heading = el('h3', '选择一条共享内存');
+  const detail = el('aside'); detail.className = 'lab-memory-table-detail'; detail.setAttribute('aria-label', '登记内存详情');
+  const heading = el('h3', '选择一条登记内存');
   const meta = el('p', '点击「查看数据」，可浏览该条目的实时字段。');
   const actions = el('div'); actions.className = 'lab-memory-table-actions'; actions.hidden = true;
   const fieldSearch = searchInput('筛选字段路径或值');
@@ -124,10 +124,10 @@ export function createLabMemoryTable(
       }));
       if (!matches.length) {
         const cell = body.insertRow().insertCell(); cell.colSpan = head.cells.length;
-        cell.textContent = '没有匹配的共享内存。';
+        cell.textContent = '没有匹配的登记内存。';
       }
     }
-    summary.textContent = `共 ${entries.length} 块共享内存 · 显示 ${matches.length} 块`;
+    summary.textContent = `共 ${entries.length} 块登记内存 · 显示 ${matches.length} 块`;
     for (const entry of matches) {
       const { row, revision, select } = visibleRows.get(entry.key)!;
       const selected = selectedKey === entry.key;
@@ -137,7 +137,7 @@ export function createLabMemoryTable(
     }
     const entry = entries.find(item => item.key === selectedKey);
     if (!entry) selectedKey = undefined;
-    heading.textContent = entry?.label ?? '选择一条共享内存';
+    heading.textContent = entry?.label ?? '选择一条登记内存';
     meta.textContent = entry ? `${entry.key} · ${entry.typeId}@${entry.version} · 修订 ${entry.revision}`
       : '点击「查看数据」，可浏览该条目的实时字段。';
     actions.hidden = inspector.root.hidden = !entry;
@@ -175,7 +175,7 @@ export function createLabMemoryTable(
 
 type SpreadsheetRow = SharedDataLeaf & { key: string; label: string };
 const FIELD_PAGE_SIZE = 200;
-const DEFAULT_FIELD_HEADINGS = ['共享数据', '字段路径', '当前值'];
+const DEFAULT_FIELD_HEADINGS = ['登记项', '字段路径', '当前值'];
 const fieldType = (row: SpreadsheetRow) => row.scalar === null ? 'null' : typeof row.scalar;
 
 function updateQueryStatus(control: HTMLElement, status: HTMLElement, message: string, invalid = false) {
@@ -188,7 +188,7 @@ function createLabMemorySpreadsheet(
   viewport: LabViewportManager, memory: LabMemoryRegistry, openDetails: () => void,
 ) {
   const layer = viewport.openHtmlLayer({
-    id: 'lab:memory-spreadsheet', title: 'Lab 共享内存字段表格', mode: 'exclusive',
+    id: 'lab:memory-spreadsheet', title: 'Lab 登记内存字段表格', mode: 'exclusive',
     initiallyVisible: false, interactive: true, fullWindow: true, pauseBabylonRendering: false,
   });
   layer.root.classList.add('lab-memory-overlay');
@@ -203,7 +203,7 @@ function createLabMemorySpreadsheet(
     option.value = value;
     mode.append(option);
   }
-  const search = searchInput('搜索共享数据、字段路径或值');
+  const search = searchInput('搜索登记项、字段路径或值');
   const formula = searchInput('例如 each [key] = "dungeon.obstacle-state"');
   formula.setAttribute('aria-label', '字段筛选公式');
   formula.setAttribute('aria-describedby', 'lab-memory-formula-status');
@@ -244,7 +244,7 @@ function createLabMemorySpreadsheet(
   intervalLabel.append('每', frameInterval, '帧');
   refreshOptions.append(autoRefreshLabel, intervalLabel);
   const back = button('返回数据表', openDetails);
-  toolbar.append(el('strong', '当前 Lab 的共享内存字段'), mode, search, formula,
+  toolbar.append(el('strong', '当前 Lab 的登记内存字段'), mode, search, formula,
     button('刷新数据', refresh), refreshOptions, back, formulaStatus, sql, sqlStatus);
 
   const scroll = el('div');
@@ -253,7 +253,7 @@ function createLabMemorySpreadsheet(
   scroll.setAttribute('role', 'region');
   scroll.setAttribute('aria-label', '共享字段表格滚动区域');
   const table = el('table');
-  table.setAttribute('aria-label', '共享内存字段表格');
+  table.setAttribute('aria-label', '登记内存字段表格');
   const head = table.createTHead().insertRow();
   const body = table.createTBody();
   scroll.append(table);
@@ -399,7 +399,7 @@ function createLabMemorySpreadsheet(
       const invalidSql = mode.value === 'sql' && sql.getAttribute('aria-invalid') === 'true';
       const invalidFormula = mode.value === 'formula' && formula.getAttribute('aria-invalid') === 'true';
       emptyMessage = invalidSql ? '请修正 SQL 查询。' : invalidFormula ? '请修正筛选公式。'
-        : entryCount ? '没有匹配的字段。' : '当前 Lab 尚无共享数据。';
+        : entryCount ? '没有匹配的字段。' : '当前 Lab 尚无登记项。';
     }
     const nextBody = JSON.stringify([signature, displayed, emptyMessage]);
     if (nextBody !== bodySignature) {
@@ -428,8 +428,8 @@ function createLabMemorySpreadsheet(
       scroll.scrollTop = oldScrollTop;
     }
     const summaryText = displayed.length
-      ? `共 ${entryCount} 块共享数据 · 显示第 ${start + 1}–${end} 行 / 共 ${rowCount} 行`
-      : `共 ${entryCount} 块共享数据 · 0 行`;
+      ? `共 ${entryCount} 条登记项 · 显示第 ${start + 1}–${end} 行 / 共 ${rowCount} 行`
+      : `共 ${entryCount} 条登记项 · 0 行`;
     if (summary.textContent !== summaryText) summary.textContent = summaryText;
     previous.disabled = page === 0;
     next.disabled = page === pageCount - 1;

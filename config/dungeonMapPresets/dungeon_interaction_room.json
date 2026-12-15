@@ -155,6 +155,26 @@
       "enabled": true
     },
     {
+      "id": "room-supply-box-east-interact",
+      "entityType": "obstacle",
+      "name": "一号补给箱"
+    },
+    {
+      "id": "room-supply-box-east",
+      "entityType": "visual-object",
+      "name": "一号补给箱"
+    },
+    {
+      "id": "room-supply-box-west-interact",
+      "entityType": "obstacle",
+      "name": "二号补给箱"
+    },
+    {
+      "id": "room-supply-box-west",
+      "entityType": "visual-object",
+      "name": "二号补给箱"
+    },
+    {
       "id": "room-cardboard-box-interact",
       "entityType": "obstacle",
       "name": "开合纸箱",
@@ -162,6 +182,32 @@
     }
   ],
   "components": {
+    "entity-data": [
+      {
+        "id": "room-supply-box-east-interact:entity-data",
+        "entityId": "room-supply-box-east-interact",
+        "type": "entity-data",
+        "version": 1,
+        "text": "{\"名称\":\"一号巡检队\",\"队员\":[{\"名称\":\"值班员\"}]}",
+        "toml": "[\"药水\"]\n\"剩余数量\" = 3\n"
+      },
+      {
+        "id": "room-supply-box-west-interact:entity-data",
+        "entityId": "room-supply-box-west-interact",
+        "type": "entity-data",
+        "version": 1,
+        "text": "{\"名称\":\"二号巡检队\",\"队员\":[{\"名称\":\"保管员\"}]}",
+        "toml": ""
+      },
+      {
+        "id": "room-supply-box-west:entity-data",
+        "entityId": "room-supply-box-west",
+        "type": "entity-data",
+        "version": 1,
+        "text": "",
+        "toml": "[\"药水\"]\n\"剩余数量\" = 0\n"
+      }
+    ],
     "shared-variable": [
       {
         "id": "environment:cardboard-box-potion-count",
@@ -452,6 +498,34 @@
         ]
       },
       {
+        "id": "room-supply-box-east-interact:spatial-attachment",
+        "entityId": "room-supply-box-east-interact",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [{ "kind": "tile", "tileId": "tile:1,0" }]
+      },
+      {
+        "id": "room-supply-box-east:spatial-attachment",
+        "entityId": "room-supply-box-east",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [{ "kind": "tile", "tileId": "tile:1,0" }]
+      },
+      {
+        "id": "room-supply-box-west-interact:spatial-attachment",
+        "entityId": "room-supply-box-west-interact",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [{ "kind": "tile", "tileId": "tile:3,0" }]
+      },
+      {
+        "id": "room-supply-box-west:spatial-attachment",
+        "entityId": "room-supply-box-west",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [{ "kind": "tile", "tileId": "tile:3,0" }]
+      },
+      {
         "id": "room-cardboard-box-interact:spatial-attachment",
         "entityId": "room-cardboard-box-interact",
         "type": "spatial-attachment",
@@ -604,6 +678,28 @@
         "movementProfileId": "ground-four-way"
       },
       {
+        "id": "room-supply-box-east-interact:spatial-body",
+        "entityId": "room-supply-box-east-interact",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "north",
+        "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "room-supply-box-west-interact:spatial-body",
+        "entityId": "room-supply-box-west-interact",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "north",
+        "movementProfileId": "ground-four-way"
+      },
+      {
         "id": "room-cardboard-box-interact:spatial-body",
         "entityId": "room-cardboard-box-interact",
         "type": "spatial-body",
@@ -722,6 +818,34 @@
         "response": "block",
         "footprint": "center",
         "shape": "disc",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "id": "room-supply-box-east-interact:spatial-collider",
+        "entityId": "room-supply-box-east-interact",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "id": "room-supply-box-west-interact:spatial-collider",
+        "entityId": "room-supply-box-west-interact",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
         "radius": 0.3,
         "halfWidth": 0.5,
         "halfHeight": 0.5,
@@ -1395,6 +1519,50 @@
         }
       },
       {
+        "id": "room-supply-box-east-interact:interact",
+        "entityId": "room-supply-box-east-interact",
+        "type": "event",
+        "version": 2,
+        "ruleName": "查看一号补给箱",
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 0,
+        "actorScope": "player",
+        "directionSpace": "world",
+        "worldSides": ["north", "east", "south", "west"],
+        "action": {
+          "type": "dialogue",
+          "presetKey": "structured_supply_demo",
+          "entryNodeId": "start",
+          "inputs": {
+            "队伍": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["text"] },
+            "补给": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["toml"] }
+          }
+        }
+      },
+      {
+        "id": "room-supply-box-west-interact:interact",
+        "entityId": "room-supply-box-west-interact",
+        "type": "event",
+        "version": 2,
+        "ruleName": "查看二号补给箱",
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 0,
+        "actorScope": "player",
+        "directionSpace": "world",
+        "worldSides": ["north", "east", "south", "west"],
+        "action": {
+          "type": "dialogue",
+          "presetKey": "structured_supply_demo",
+          "entryNodeId": "start",
+          "inputs": {
+            "队伍": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["text"] },
+            "补给": { "kind": "entity-component-field", "entity": "specified", "entityId": "room-supply-box-west", "component": "entity-data", "path": ["toml"] }
+          }
+        }
+      },
+      {
         "id": "room-cardboard-box-interact:interact",
         "entityId": "room-cardboard-box-interact",
         "type": "event",
@@ -1450,6 +1618,20 @@
       }
     ],
     "visual-objects": [
+      {
+        "id": "room-supply-box-east:visual-objects",
+        "entityId": "room-supply-box-east",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [{ "name": "supply-box", "kind": "model", "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb", "scale": 5, "offset": [0, -0.49, 0] }]
+      },
+      {
+        "id": "room-supply-box-west:visual-objects",
+        "entityId": "room-supply-box-west",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [{ "name": "supply-box", "kind": "model", "modelPath": "resources/Model/GLB/artist_t4kum/OpenBoxes/OpenBox03.glb", "scale": 5, "offset": [0, -0.49, 0] }]
+      },
       {
         "id": "room-agent-lamp:visual-objects",
         "entityId": "room-agent-lamp",
