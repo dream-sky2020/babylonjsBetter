@@ -138,7 +138,6 @@ type LabMutationPlan = {
   nativePlan: DungeonMapDocumentMutationPlan;
 };
 
-type LabPanelWorkspace = 'project' | 'inspector' | 'appearance';
 
 type ResolvedMapContainerTarget = BatchContainerTarget & {
   coordinates: DungeonMapContainerCoordinates;
@@ -415,7 +414,6 @@ const [pendingMutationPlan, setPendingMutationPlan] = useState<LabMutationPlan>(
 
 const [collapsedPanelIds, setCollapsedPanelIds] = useState<Set<string>>(() => new Set(['selection-json', 'selection']));
 
-const [panelWorkspace, setPanelWorkspace] = useState<LabPanelWorkspace>('inspector');
 
 useEffect(() => {
     const viewport = mapViewportRef.current;
@@ -1741,7 +1739,6 @@ const toggleSelectionJson = () => {
   };
 
 // 面板导航和 Activity 暴露给 View 的数据与操作
-const jumpToPanelSection = (workspace: LabPanelWorkspace) => setPanelWorkspace(workspace);
 
 return {
   activeBatchComponentDefinition,
@@ -1802,7 +1799,6 @@ return {
   handleCanvasSelectionsChange,
   handleEntityMove,
   hasUnsavedCurrentPreset,
-  jumpToPanelSection,
   largeSelectionJsonRequiresConfirmation,
   map,
   mapDocument,
@@ -1817,7 +1813,6 @@ return {
   newPresetKey,
   newPresetName,
   options,
-  panelWorkspace,
   patternRendering,
   patterns,
   pendingMutationPlan,

@@ -60,14 +60,18 @@ app.whenReady().then(async () => {
     await pause(120);
     await page(`check(panel('entities').querySelector('input').value === entityName, 'Search lost on hide/show');
       change(panel('contents').querySelector('input'), '');change(panel('entities').querySelector('input'), '');
-      change(panel('components').querySelector('input'), 'spatial-body');`);
+      change(panel('components').querySelector('input'), 'spatial-body');
+      document.querySelector('#map-inspector-appearance > summary').click();
+      document.querySelector('#map-inspector-object > summary').click();`);
     await pause(100);
     await page(`window.componentRow = [...panel('components').querySelectorAll('.editor-hierarchy-row')].find(row => row.dataset.objectId.startsWith('component:') && row.querySelector('.editor-hierarchy-label').textContent !== entityName);
       check(componentRow, 'Missing global component instance');
+      check(document.querySelector('#map-inspector-appearance').open && !document.querySelector('#map-inspector-object').open, 'Inspector groups did not toggle independently');
       window.componentId = componentRow.querySelector('.map-browser-metadata span:last-child').textContent;
       window.ownerName = componentRow.querySelector('.editor-hierarchy-label').textContent;componentRow.click();`);
     await pause(450);
-    await page(`check(document.querySelector('.entity-primary-fields input').value === ownerName, 'Component owner selection failed');
+    await page(`check(document.querySelector('#map-inspector-object').open && document.querySelector('#map-inspector-appearance').open, 'Component navigation did not expand object properties independently');
+      check(document.querySelector('.entity-primary-fields input').value === ownerName, 'Component owner selection failed');
       check(document.querySelector('.map-component-anchor[data-selected="true"]').dataset.componentId === componentId, 'Inspector did not focus the component');
       check(panel('entities').querySelector('.editor-hierarchy-row.selected .editor-hierarchy-label').textContent === ownerName, 'Component/entity cross selection failed');
       check(panel('components').querySelector('.editor-hierarchy-row.selected'), 'Component row not highlighted');
@@ -103,7 +107,8 @@ app.whenReady().then(async () => {
     result.checks.push('reordered tree, split ratio and hidden panels survive reload');
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/dungeon-map-browsers-desktop.png'), (await window.webContents.capturePage()).toPNG());
     window.setSize(760, 820);
-    await page(`for (const label of ['地图内容','实体','组件','属性']) { const button=[...document.querySelectorAll('.map-workbench-panel-buttons button')].find(button=>button.textContent===label);if(button.getAttribute('aria-pressed')==='true')button.click(); }`);
+    await page(`for (const label of ['地图内容','实体','组件']) { const button=[...document.querySelectorAll('.map-workbench-panel-buttons button')].find(button=>button.textContent===label);if(button.getAttribute('aria-pressed')==='true')button.click(); }
+      if (document.querySelector('.dungeon-map-workbench').dataset.rightOpen === 'true') document.querySelector('[aria-label="收起 Inspector"]').click();`);
     await pause(150);
     const narrow = await page(`({overflow:document.body.scrollWidth>innerWidth, width:document.querySelector('.dungeon-lab__stage').getBoundingClientRect().width})`);
     assert.ok(!narrow.overflow && narrow.width >= 700, JSON.stringify(narrow));

@@ -8,7 +8,7 @@ import { collectDungeonSharedVariables } from '@/core/dungeon-interaction/dungeo
 import { defaultSharedVariableValue, type ISharedVariableComponent, type SharedVariableType } from '@/core/entity/components/shared-variable.component';
 import type { IVariableTriggerComponent } from '@/core/entity/components/variable-trigger.component';
 import type { IEventComponent } from '@/core/entity/components/event.component';
-import { ObjectHierarchy, InspectorPanel, InspectorSection } from '@/core/ui/editor-kit';
+import { ObjectHierarchy, InspectorSection } from '@/core/ui/editor-kit';
 import { DungeonMapWorkbench } from './DungeonMapWorkbench';
 import { createMapBrowserIndexes, createMapOutline } from './dungeonMapOutline';
 import type { DungeonMapTopologyMode } from '@/core/map';
@@ -20,6 +20,7 @@ import { valueWithPath, valueAtPath, SELECTION_LIST_PREVIEW_LIMIT, selectionObje
 import type { DungeonMapCanvasLabViewModel } from './DungeonMapCanvasLabActivity';
 
 export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabViewModel }) => {
+  const objectPanel = useRef<HTMLDetailsElement>(null);
   const componentAnchors = useRef(new Map<string, HTMLDivElement>());
   const focusComponent = (id: string) => {
     model.setSelectedComponentId(id);
@@ -29,6 +30,7 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     requestAnimationFrame(() => element?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
   useEffect(() => {
+    if (model.selectedEntityId && objectPanel.current) objectPanel.current.open = true;
     if (model.selectedComponentId) focusComponent(model.selectedComponentId);
   }, [model.selectedEntityId, model.selectedComponentId]);
   const {
@@ -90,7 +92,6 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     handleCanvasSelectionsChange,
     handleEntityMove,
     hasUnsavedCurrentPreset,
-    jumpToPanelSection,
     largeSelectionJsonRequiresConfirmation,
     map,
     mapDocument,
@@ -105,7 +106,6 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     newPresetKey,
     newPresetName,
     options,
-    panelWorkspace,
     patternRendering,
     patterns,
     pendingMutationPlan,
@@ -419,7 +419,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
       setSelectedEntityId('');setSelectedComponentId('');handleCanvasSelectionsChange([...next.values()]);
     }}
     onClearSelection={() => { setSelectedEntityId('');setSelectedComponentId('');handleCanvasSelectionsChange([]); }}
-    footer={<><span>{map.width} × {map.height} · 只列出有内容的空间</span><span>Ctrl / ⌘ 多选 · Shift 连选</span><button onClick={() => jumpToPanelSection('project')}>地图设置</button></>} />;
+    footer={<><span>{map.width} × {map.height} · 只列出有内容的空间</span><span>Ctrl / ⌘ 多选 · Shift 连选</span></>} />;
   const entityItems = useMemo(() => Object.fromEntries(Object.entries(browsers?.entities.items ?? {}).map(([id, item]) => [id, {
     ...item, typeLabel: item.typeLabel ? ENTITY_TYPE_REGISTRY.get(item.typeLabel)?.label ?? item.typeLabel : undefined,
     searchText: `${item.searchText ?? ''} ${(item.searchText ?? '').split(' ').map(type => COMPONENT_REGISTRY.get(type)?.label ?? '').join(' ')}`,
@@ -432,6 +432,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
   })), [browsers]);
   const chooseBrowserEntity = (entityId: string, componentId?: string) => {
     const locations = browsers?.entityLocations.get(entityId);if (!locations?.length) return;
+    if (objectPanel.current) objectPanel.current.open = true;
     const current = locations.find(location => canvasSelection && selectionObjectId(location) === selectionObjectId(canvasSelection));
     selectEntityAt(entityId, current ?? locations[0]);
     if (componentId) model.setSelectedComponentId(componentId);
@@ -467,7 +468,6 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               <span className={`validation-command${validationIssues.length ? ' has-errors' : ''}`} title={validationIssues[0]?.message ?? '地图校验通过'}>{validationIssues.length ? `${validationIssues.length} 项问题` : '✓ 校验通过'}</span>
               <button type="button" className="save-command" disabled={presetSaving} onClick={() => void saveMapPresets()}>{presetSaving ? '保存中…' : '保存'}</button>
               <div className="map-zoom"><button type="button" aria-label="缩小地图" onClick={() => setMapScale((scale) => Math.max(0.5, scale - 0.1))}>−</button><button type="button" className="map-zoom__value" onClick={() => setMapScale(1)} title="恢复为适配窗口">{Math.round(mapScale * 100)}%</button><button type="button" aria-label="放大地图" onClick={() => setMapScale((scale) => Math.min(2.5, scale + 0.1))}>＋</button></div>
-              <details className="viewport-menu"><summary title="视图设置" aria-label="视图设置">⚙</summary><div><strong>视图设置</strong><label><input type="checkbox" checked={showGrid} onChange={(event) => setShowGrid(event.target.checked)} />显示网格</label><label><input type="checkbox" checked={showCoordinates} onChange={(event) => setShowCoordinates(event.target.checked)} />显示坐标</label><label><input type="checkbox" checked={fogEnabled} onChange={(event) => setFogEnabled(event.target.checked)} />探索迷雾</label><button type="button" onClick={() => jumpToPanelSection('appearance')}>跳到完整外观设置</button></div></details>
             </div>
     </>}
     toolbar={<div className="editor-command-bar__selection">
@@ -483,8 +483,10 @@ const renderBatchField = (field: ComponentFieldSchema) => {
             </div>}
     outline={outlinePanel}
     entities={entitiesPanel} components={componentsPanel}
-    inspector={<InspectorPanel title={selectedEntity?.name ?? (canvasSelection ? selectionObjectLabel(canvasSelection) : '未选择对象')}
-      status={canvasSelections.length > 1 ? canvasSelections.length + ' 个空间' : selectedEntity?.entityType}>
+    inspectorTitle={selectedEntity?.name ?? (canvasSelection ? selectionObjectLabel(canvasSelection) : '未选择对象')}
+    inspectorStatus={canvasSelections.length > 1 ? canvasSelections.length + ' 个空间' : selectedEntity?.entityType}
+    inspector={<><details className="map-inspector-group" id="map-inspector-object" ref={objectPanel} open>
+        <summary>对象属性</summary>
       <section className="control-card entity-component-editor panel-section--inspector">
           <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('entity-component')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'entity-component')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('entity-component') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>Entity / Component</strong><small>{ENTITY_TYPE_DEFINITIONS.length} 种 Entity / {COMPONENT_DEFINITIONS.length} 种 Component 定义已自动扫描</small></span></button><strong>{canvasSelections.length > 1 ? `${canvasSelections.length} 个目标` : `${selectedContainerData?.entities.length ?? 0} Entity`}</strong></div>
           {!collapsedPanelIds.has('entity-component') ? <div className="collapsible-panel-body">
@@ -551,7 +553,9 @@ const renderBatchField = (field: ComponentFieldSchema) => {
                   })}{entity.components.length === 0 ? <div className="editor-empty">暂无 Component</div> : null}</div>
                   <div className="component-add-row"><label className="component-toolbar__field"><span>新增 Component</span><select aria-label={`新增 ${entity.name || entity.id} 的 Component 类型`} value={effectiveComponentTypeToAdd} disabled={availableComponentDefinitions.length === 0} onChange={(event) => setComponentTypeToAdd(event.target.value)}>{availableComponentDefinitions.length === 0 ? <option value="">当前 Entity 无可用组件</option> : null}{availableComponentDefinitions.map((definition) => <option key={definition.type} value={definition.type}>{definition.label}</option>)}</select></label><button type="button" className="compact-button" disabled={!effectiveComponentTypeToAdd} onClick={() => addComponentToEntity(entity.id, effectiveComponentTypeToAdd)}>＋ Component</button></div>
                 </div>
-                {entity.components.map(component => renderComponentCard(entity, component))}
+                {entity.components.length > 0 && <div className="map-component-stack">
+                  {entity.components.map(component => renderComponentCard(entity, component))}
+                </div>}
               </section>;
             }) : null}
           </div>}
@@ -583,9 +587,10 @@ const renderBatchField = (field: ComponentFieldSchema) => {
           </div> : null}
         </section>
 
-    </InspectorPanel>}
-    settingsMode={panelWorkspace} onSettingsMode={jumpToPanelSection}
-    settings={panelWorkspace === 'project' ? <><section id="lab-project-section" className="control-card panel-section panel-section--project">
+      </details>
+      <details className="map-inspector-group map-inspector-settings" id="map-inspector-project">
+        <summary>地图设置</summary>
+        <section id="lab-project-section" className="control-card panel-section panel-section--project">
           <div className="status-row"><span>地图结构</span><strong>{validationIssues.length === 0 ? '校验通过' : `${validationIssues.length} 项错误`}</strong></div>
           <div className="status-row"><span>公用边</span><strong>{map.sharedEdges?.length ?? 0} 条</strong></div>
           <div className="status-row"><span>公用点</span><strong>{map.sharedPoints?.length ?? 0} 个</strong></div>
@@ -647,7 +652,11 @@ const renderBatchField = (field: ComponentFieldSchema) => {
             </div>
             <div className="map-structure-note">删除含玩家 Spawn 的行或列会被阻止；删除入口、出口、阻碍或 Marker 前会先列出影响并请求确认。</div>
           </div> : null}
-        </section></> : <><section id="lab-appearance-section" className="control-card controls visual-controls panel-section panel-section--appearance">
+        </section>
+      </details>
+      <details className="map-inspector-group map-inspector-settings" id="map-inspector-appearance">
+        <summary>视图设置</summary>
+        <section id="lab-appearance-section" className="control-card controls visual-controls panel-section panel-section--appearance">
           <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('visual')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'visual')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('visual') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>视觉参数</strong><small>仅改变 Lab 显示，不重建地图数据</small></span></button></div>
           {!collapsedPanelIds.has('visual') ? <div className="collapsible-panel-body">
           <label>格子尺寸 <strong>{cellSize}px</strong><input type="range" min="24" max="128" value={cellSize} onChange={(event) => setCellSize(Number(event.target.value))} /></label>
@@ -746,7 +755,8 @@ const renderBatchField = (field: ComponentFieldSchema) => {
             )}
           </div>
           </div> : null}
-        </section></>}
+        </section>
+      </details></>}
     status={<div className="map-frame__footer editor-status-bar">
             <span>坐标 <strong>{canvasSelection ? `${canvasSelection.x}, ${canvasSelection.y}` : '—'}</strong></span>
             <span><strong>{uniqueBatchSelections.length}</strong> 个对象</span>

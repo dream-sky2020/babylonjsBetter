@@ -20,18 +20,23 @@ app.whenReady().then(async () => {
       const preset = document.querySelector('.map-workbench-preset');
       const original = preset.value;
       const dirty = () => document.querySelector('.map-workbench-document-bar .editor-command-bar__document i').textContent.includes('未保存');
-      const switchTo = async key => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(preset,key);preset.dispatchEvent(new Event('change',{bubbles:true}));await wait(150); };
+      const switchTo = async key => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(preset, key);
+        preset.dispatchEvent(new Event('change', { bubbles: true }));
+        await ready(() => document.querySelector('.editor-command-bar__document span').textContent === key);
+      };
       check(!dirty(), 'Initial preset incorrectly dirty');
       await switchTo('dungeon_map_2');
       check(!dirty(), 'Unmodified Agent plaza incorrectly dirty');
       check(document.querySelector('button[title="撤销最近一次数据修改"]').disabled, 'Loading executed an edit');
       let prompts = 0;window.confirm = () => { prompts++;return false; };
-      [...document.querySelectorAll('.map-workbench-panel-buttons button')].find(button=>button.textContent==='地图设置').click();await wait(80);
+      const mapSettings = document.querySelector('#map-inspector-project > summary');
+      mapSettings.click();await wait(80);
       document.querySelector('.reload-preset-button').click();
       await ready(() => !document.querySelector('.reload-preset-button').disabled);
       await wait(100);
       check(prompts===0, 'Unmodified reload asked to discard changes');check(!dirty(), 'Reload made plaza dirty');
-      document.querySelector('button[aria-label="关闭设置"]').click();await wait(80);
+      mapSettings.click();await wait(80);
       document.querySelector('.map-dock-panel[data-panel="entities"] .editor-hierarchy-row').click();await wait(100);
       check(!dirty(), 'Browsing an entity made plaza dirty');
       const rename = async () => {
@@ -44,7 +49,7 @@ app.whenReady().then(async () => {
       document.querySelector('button[title="重做最近一次数据修改"]').click();await wait(100);check(dirty(), 'Redo failed to mark dirty');
       await switchTo(original);check(!dirty(), 'Other preset unexpectedly dirty');
       await switchTo('dungeon_map_2');check(dirty(), 'Switching reset a real unsaved change');
-      [...document.querySelectorAll('.map-workbench-panel-buttons button')].find(button=>button.textContent==='地图设置').click();await wait(80);
+      mapSettings.click();await wait(80);
       document.querySelector('.reload-preset-button').click();await wait(80);check(prompts===1, 'Real unsaved changes lost reload warning');
       return ['initial load clean', 'Agent plaza clean without editing', 'unmodified reload has no discard prompt', 'browsing stays clean', 'edit/undo/redo dirty state correct', 'switching preserves real unsaved changes', 'real edits retain discard warning'];
     })()`);

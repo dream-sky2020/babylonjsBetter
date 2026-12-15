@@ -10,9 +10,9 @@
 
 拖动面板标题栏左侧把手到另一面板上下左右边缘，看到投放预览后松手即可重新排列。标题按钮折叠面板，× 隐藏面板；顶部“地图内容 / 实体 / 组件”恢复显示或隐藏，提供“上下排列 / 左右排列 / 重置布局”。隐藏、折叠和移动保留各面板搜索及树的展开状态；分隔线可拖动、使用方向键调节或双击均分。
 
-顶部“地图设置”打开预设、新建及行列结构操作；“视图设置”打开图案和外观参数。底部校验按钮展开问题列表。两侧分隔条可拖动或用左右方向键调宽；“属性”可收起 Inspector。窄屏使用覆盖式面板，可全部收起以查看完整地图。布局保存到 dungeon-map-canvas-lab:workspace:v2，兼容旧 v1 宽度和显隐设置，不进入地图编辑历史。
+右侧 Inspector 有对象属性、地图设置和视图设置三个独立的可折叠区块。对象属性默认展开，选中实体时会打开。地图设置提供预设、新建和行列结构操作，视图设置提供图案和外观参数。底部校验按钮展开问题列表。两侧分隔条可拖动或用左右方向键调宽，右侧箭头可收起或打开整个 Inspector。窄屏使用覆盖式面板，可全部收起以查看完整地图。布局保存到 dungeon-map-canvas-lab:workspace:v2，兼容旧 v1 宽度和显隐设置，不进入地图编辑历史。
 
-DungeonMapWorkbench.tsx 管工作台外壳和设置窗口；dungeonMapOutline.ts 管三个只读浏览索引；dungeonMapWorkspace.ts 管布局校验与迁移；dungeon-map-workbench.css 在现有领域表单样式上复用公共 scene-editor 主题。停靠机制与场景环境 Lab 共同使用 core/ui/editor-kit/DockWorkspace.tsx 和 dockLayout.ts。Activity 不通过面板 DOM ID 和滚动监听判断工作区；地图视口继续使用 ref 测量尺寸。
+DungeonMapWorkbench.tsx 管工作台外壳和 Inspector 布局；dungeonMapOutline.ts 管三个只读浏览索引；dungeonMapWorkspace.ts 管布局校验与迁移；dungeon-map-workbench.css 在现有领域表单样式上复用公共 scene-editor 主题。停靠机制与场景环境 Lab 共同使用 core/ui/editor-kit/DockWorkspace.tsx 和 dockLayout.ts。地图视口继续使用 ref 测量尺寸。
 
 加载及重新加载预设时，先由 dungeonMapEditorDocument.ts 完成旧空间组件的内存规范化，再创建文档、投影和“已保存”比较基准。因此旧 Agent 广场的兼容转换不显示为用户未保存编辑，也不回写原文件。基准不在普通预设切换时重置，实际编辑、撤销/重做及放弃修改提醒仍有效。
 
