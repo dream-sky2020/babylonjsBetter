@@ -21,6 +21,36 @@
   position: fixed;
 }
 
+.command-menu-search {
+  width: min(320px, calc(100vw - 16px));
+  background: #2b2d30;
+  pointer-events: auto;
+}
+.command-menu-search > input {
+  box-sizing: border-box;
+  width: calc(100% - 12px);
+  margin: 6px;
+  padding: 6px 8px;
+  background: #202124;
+  color: #eee;
+  border: 1px solid #575b61;
+  font: 12px "Microsoft YaHei", sans-serif;
+}
+.command-menu-search > input:focus { outline: 1px solid #77add7; }
+.command-menu-search .command-submenu { width: 258px; }
+.command-menu-search .is-search-results {
+  max-height: min(55vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.command-menu-search .is-search-results .command-menu-label {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  padding: 5px 0;
+  line-height: 1.5;
+}
+.command-menu-search .is-search-results .command-menu-label::first-line { color: #fff; font-weight: 600; }
+
 .command-menu-entry {
   position: relative;
 }

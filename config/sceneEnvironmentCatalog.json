@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "folders": [
+    {
+      "id": "game", "name": "游戏场景",
+      "children": [
+        { "id": "topdown", "name": "俯视场景", "match": { "prefix": "topdown-" } },
+        { "id": "outdoors", "name": "城市与荒野", "presets": ["minimal-city", "crossroads"] }
+      ]
+    },
+    { "id": "battle", "name": "战斗场景", "match": { "prefix": "battle-" },
+      "children": [{ "id": "forest", "name": "森林", "match": { "prefix": "battle-forest-" } }]
+    },
+    { "id": "story", "name": "剧情场景", "match": { "prefix": "story-" } },
+    { "id": "experiment", "name": "场景实验", "match": { "prefix": "monster-formation-" } },
+    {
+      "id": "showcase", "name": "模型资源展示",
+      "children": [
+        { "id": "loafbrr", "name": "Loafbrr", "match": { "prefix": "artist-loafbrr-" } },
+        { "id": "elbolilloduro", "name": "Elbolilloduro", "match": { "prefix": "artist-elbolilloduro-" } },
+        { "id": "philip", "name": "Philip Erd", "match": { "prefix": "artist-philip-erd-" } },
+        { "id": "cursedlake", "name": "Cursedlake", "match": { "prefix": "artist-cursedlake-" } },
+        { "id": "valsekamerplant", "name": "Valsekamerplant", "match": { "prefix": "artist-valsekamerplant-" } },
+        { "id": "artists", "name": "其他作者", "match": { "prefix": "artist-" } },
+        { "id": "collab", "name": "联合作者", "match": { "prefix": "artists-" } },
+        { "id": "local", "name": "本地模型测试", "presets": ["local-model-loading-test", "bathroom-set-model-test"] }
+      ]
+    },
+    { "id": "tests", "name": "开发测试", "match": { "suffix": "-ground" } }
+  ]
+}

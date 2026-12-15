@@ -9,52 +9,71 @@
   <body>
     <div class="layout scene-workbench">
       <div id="scene-hierarchy"></div>
-      <div id="scene-inspector"></div>
-      <aside class="scene-domain">
-        <h1>Scene Environment Lab</h1>
-        <div class="hint">验证 Map Entity 的 SceneEnvironmentComponent 通过 presetKey 加载 JSON 场景预设。</div>
-        <div class="card scene-info-card">
-          <div class="scene-info-content"><div class="scene-info-controls">
-          <label for="preset">场景预设</label>
-          <select id="preset"></select>
-          <div class="scene-preset-actions">
-            <button id="load" type="button" disabled>应用 / 重载当前草稿</button>
-            <button id="reload-preset" type="button" title="重新读取当前展示场景的预设" disabled>重新加载预设</button>
-            <button id="save-preset" type="button">保存预设 / 正式构建导出</button>
+      <aside class="scene-domain" aria-label="场景检查器">
+        <details id="inspector-object" open>
+          <summary>对象属性</summary>
+          <div id="scene-inspector"></div>
+        </details>
+        <details id="inspector-actions" open>
+          <summary>场景操作</summary>
+          <div class="scene-panel-body">
+            <label for="preset-trigger">场景预设</label>
+            <div class="scene-preset-picker">
+              <button type="button" id="preset-trigger" aria-haspopup="menu" aria-expanded="false" disabled>正在读取预设…</button>
+              <button type="button" id="preset-star" disabled aria-label="收藏所选预设">☆</button>
+            </div>
+            <select id="preset" hidden aria-hidden="true"></select>
+            <div class="scene-preset-actions">
+              <button id="load" type="button" disabled>应用 / 重载当前草稿</button>
+              <button id="reload-preset" type="button" title="重新读取当前展示场景的预设" disabled>重新加载预设</button>
+              <button id="save-preset" type="button">保存预设 / 正式构建导出</button>
+            </div>
+            <label class="scene-key-label" for="current-scene-key">当前展示的场景 Key</label>
+            <div class="key-copy-row">
+              <input id="current-scene-key" type="text" readonly spellcheck="false" aria-label="当前展示的场景 Key" />
+              <button id="copy-scene-key" type="button">复制</button>
+            </div>
+            <div id="status" class="status" role="status">正在读取场景预设……</div>
           </div>
-          <label class="scene-key-label" for="current-scene-key">当前展示的场景 Key</label>
-          <div class="key-copy-row">
-            <input id="current-scene-key" type="text" readonly spellcheck="false" aria-label="当前展示的场景 Key" />
-            <button id="copy-scene-key" type="button">复制</button>
+        </details>
+        <details id="inspector-stats">
+          <summary>资源统计</summary>
+          <div class="scene-panel-body">
+            <dl class="scene-model-statistics" aria-label="当前场景模型统计" title="统计全部已加载模型实例的三角面，不含基础几何体和编辑标记">
+              <div><dt>模型数量</dt><dd id="model-count">—</dd></div>
+              <div><dt>模型平均面数</dt><dd id="model-average-faces">—</dd></div>
+              <div><dt>模型总面数</dt><dd id="model-total-faces">—</dd></div>
+            </dl>
+            <dl class="scene-model-statistics scene-texture-statistics" aria-label="当前场景模型纹理统计" title="模型引用的纹理按 GPU 资源去重；估算包含 mipmap，不含驱动开销、阴影贴图和独立场景环境纹理">
+              <div><dt>纹理数量</dt><dd id="texture-count">—</dd></div>
+              <div><dt>平均估算显存</dt><dd id="texture-average-memory">—</dd></div>
+              <div><dt>总估算显存</dt><dd id="texture-total-memory">—</dd></div>
+            </dl>
           </div>
-          <div class="switch-row">
-            <label for="csm-debug">阴影级联 Debug</label>
-            <input id="csm-debug" type="checkbox" />
+        </details>
+        <details id="inspector-debug">
+          <summary>调试设置</summary>
+          <div class="scene-panel-body">
+            <div class="switch-row">
+              <label for="csm-debug">阴影级联 Debug</label>
+              <input id="csm-debug" type="checkbox" />
+            </div>
+            <div id="csm-debug-hint" class="switch-hint">用不同颜色显示 CSM 的各个 cascade。</div>
           </div>
-          <div id="csm-debug-hint" class="switch-hint">用不同颜色显示 CSM 的各个 cascade。</div>
-          </div><div class="scene-resource-summary">
-          <dl class="scene-model-statistics" aria-label="当前场景模型统计" title="统计全部已加载模型实例的三角面，不含基础几何体和编辑标记">
-            <div><dt>模型数量</dt><dd id="model-count">—</dd></div>
-            <div><dt>模型平均面数</dt><dd id="model-average-faces">—</dd></div>
-            <div><dt>模型总面数</dt><dd id="model-total-faces">—</dd></div>
-          </dl>
-          <dl class="scene-model-statistics scene-texture-statistics" aria-label="当前场景模型纹理统计" title="模型引用的纹理按 GPU 资源去重；估算包含 mipmap，不含驱动开销、阴影贴图和独立场景环境纹理">
-            <div><dt>纹理数量</dt><dd id="texture-count">—</dd></div>
-            <div><dt>平均估算显存</dt><dd id="texture-average-memory">—</dd></div>
-            <div><dt>总估算显存</dt><dd id="texture-total-memory">—</dd></div>
-          </dl>
-          </div></div>
-          <div id="status" class="status" style="margin-top:10px">正在读取场景预设……</div>
-        </div>
-        <div class="card">
-          <label>测试组件数据</label>
-          <pre id="component-json"></pre>
-        </div>
-        <div class="card">
-          <label>已解析的预设数据</label>
-          <pre id="preset-json"></pre>
-        </div>
-        <p class="hint"><a href="../../../index.html">返回工具入口</a></p>
+        </details>
+        <details id="inspector-data">
+          <summary>数据预览</summary>
+          <details id="inspector-component">
+            <summary>测试组件数据</summary>
+            <button type="button" data-copy-json="component-json">复制组件 JSON</button>
+            <pre id="component-json" tabindex="0"></pre>
+          </details>
+          <details id="inspector-preset">
+            <summary>已解析的预设数据</summary>
+            <button type="button" data-copy-json="preset-json">复制预设 JSON</button>
+            <pre id="preset-json" tabindex="0"></pre>
+          </details>
+        </details>
       </aside>
       <main id="stage"><div id="scene-toolbar"></div>
         <canvas id="preview"></canvas>

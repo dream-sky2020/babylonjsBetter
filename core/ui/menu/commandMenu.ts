@@ -27,6 +27,7 @@ type ElementAnchor = Readonly<{
   type: 'element';
   element: HTMLElement;
   align?: 'start' | 'end';
+  leftOf?: HTMLElement;
 }>;
 
 export type CommandMenuAnchor = PointAnchor | ElementAnchor;
@@ -35,6 +36,8 @@ export type OpenCommandMenuOptions = Readonly<{
   anchor: CommandMenuAnchor;
   items: readonly CommandMenuEntry[];
   ariaLabel?: string;
+  search?: { placeholder: string; results(query: string): readonly CommandMenuEntry[] };
+  onClose?: () => void;
 }>;
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -109,7 +112,10 @@ const placeSubmenu = (entry: HTMLElement, submenu: HTMLElement): void => {
   submenu.classList.remove('opens-left');
   submenu.style.top = '-5px';
   let bounds = submenu.getBoundingClientRect();
-  if (bounds.right > window.innerWidth - VIEWPORT_GAP) {
+  // Continue a left-opening cascade away from the Inspector instead of covering its parent.
+  const continueLeft = entry.closest('.command-submenu.opens-left, .command-menu-root.prefer-left') &&
+    entry.getBoundingClientRect().left >= bounds.width + VIEWPORT_GAP;
+  if (continueLeft || bounds.right > window.innerWidth - VIEWPORT_GAP) {
     submenu.classList.add('opens-left');
     bounds = submenu.getBoundingClientRect();
   }
@@ -228,10 +234,10 @@ const createMenuElement = (items: readonly CommandMenuEntry[], closeAll: () => v
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      buttons[(index + step + buttons.length) % buttons.length]?.focus({ preventScroll: true });
+      buttons[(index + step + buttons.length) % buttons.length]?.focus();
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus({ preventScroll: true });
+      buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus();
     } else if (event.key === 'ArrowRight' && target.hasAttribute('aria-haspopup')) {
       event.preventDefault();
       const entry = target.parentElement;
@@ -262,9 +268,15 @@ const placeRootMenu = (menu: HTMLElement, anchor: CommandMenuAnchor): void => {
     top = anchor.y + 2;
   } else {
     const anchorBounds = anchor.element.getBoundingClientRect();
-    left = anchor.align === 'end' ? anchorBounds.right - bounds.width : anchorBounds.left;
-    top = anchorBounds.bottom + 5;
-    if (top + bounds.height > window.innerHeight - VIEWPORT_GAP) top = anchorBounds.top - bounds.height - 5;
+    if (anchor.leftOf) {
+      left = anchor.leftOf.getBoundingClientRect().left - bounds.width - 12;
+      top = anchorBounds.top;
+      menu.classList.add('prefer-left');
+    } else {
+      left = anchor.align === 'end' ? anchorBounds.right - bounds.width : anchorBounds.left;
+      top = anchorBounds.bottom + 5;
+      if (top + bounds.height > window.innerHeight - VIEWPORT_GAP) top = anchorBounds.top - bounds.height - 5;
+    }
   }
   left = Math.min(Math.max(VIEWPORT_GAP, left), Math.max(VIEWPORT_GAP, window.innerWidth - bounds.width - VIEWPORT_GAP));
   top = Math.min(Math.max(VIEWPORT_GAP, top), Math.max(VIEWPORT_GAP, window.innerHeight - bounds.height - VIEWPORT_GAP));
@@ -287,16 +299,51 @@ export const openCommandMenu = (options: OpenCommandMenuOptions): CommandMenuHan
     closed = true;
     cleanupCallbacks.forEach((cleanup) => cleanup());
     layer.remove();
+    options.onClose?.();
     if (activeMenu?.id === id) activeMenu = null;
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   };
   activeMenu = { id, close };
-  const menu = createMenuElement(options.items, close);
-  menu.classList.add('command-menu-root');
-  menu.setAttribute('aria-label', options.ariaLabel ?? '操作菜单');
-  layer.append(menu);
+  let menu = createMenuElement(options.items, close);
+  const search = options.search;
+  const root = search ? document.createElement('div') : menu;
+  root.classList.add('command-menu-root');
+  const label = options.ariaLabel ?? '操作菜单';
+  menu.setAttribute('aria-label', label);
+  if (search) {
+    root.classList.add('command-menu-search');
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.placeholder = search.placeholder;
+    input.setAttribute('aria-label', search.placeholder);
+    root.append(input, menu);
+    input.addEventListener('input', () => {
+      const query = input.value.trim();
+      const next = createMenuElement(query ? search.results(query) : options.items, close);
+      next.setAttribute('aria-label', label);
+      next.classList.toggle('is-search-results', !!query);
+      menu.replaceWith(next);
+      menu = next;
+      placeRootMenu(root, options.anchor);
+      alignSeparatorHairlines(layer);
+    });
+    input.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'ArrowDown' || event.key === 'Enter') {
+        event.preventDefault();
+        const first = directButtons(menu)[0];
+        if (event.key === 'Enter') first?.click();
+        else {
+          layer.classList.add('is-keyboard-navigation');
+          first?.focus();
+        }
+      }
+    });
+  }
+  layer.append(root);
   document.body.append(layer);
-  placeRootMenu(menu, options.anchor);
+  placeRootMenu(root, options.anchor);
+  root.querySelector('input')?.focus({ preventScroll: true });
   alignSeparatorHairlines(layer);
 
   const onPointerDown = (event: PointerEvent): void => {
@@ -305,9 +352,13 @@ export const openCommandMenu = (options: OpenCommandMenuOptions): CommandMenuHan
   const onContextMenu = (event: MouseEvent): void => {
     if (event.target instanceof Node && !layer.contains(event.target)) close();
   };
-  const onWindowChange = (): void => close();
+  const onWindowChange = (event: Event): void => {
+    if (event.type === 'scroll' && event.target instanceof Node && layer.contains(event.target)) return;
+    close();
+  };
   const onPointerMove = (): void => layer.classList.remove('is-keyboard-navigation');
   const onDocumentKeyDown = (event: KeyboardEvent): void => {
+    if (event.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       close();

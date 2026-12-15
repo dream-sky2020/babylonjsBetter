@@ -37,8 +37,29 @@ app.whenReady().then(async () => {
         preset.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('#load').click();
         await wait(() => ready() && document.querySelector('#current-scene-key').value === key);
       };
+      phase = 'inspect full-height scene workspace';
+      check(document.querySelector('#stage').clientHeight === innerHeight, 'Scene viewport lost vertical space');
+      const operations = document.querySelector('#inspector-actions');
+      operations.open = true;
+      const stats = document.querySelector('#inspector-stats');
+      const statsBefore = stats.open;
+      stats.open = !statsBefore;
       phase = 'reload the saved scene without navigating';
-      await loadPreset('toon');
+      document.querySelector('#preset-trigger').click();
+      const searchBox = document.querySelector('.command-menu-search input');
+      check(searchBox && document.activeElement === searchBox, 'Preset search did not open');
+      check(document.querySelector('.command-menu-root').getBoundingClientRect().right <
+        document.querySelector('.scene-domain').getBoundingClientRect().left, 'Preset menu covers the Inspector');
+      searchBox.value = 'Browser Toon';
+      searchBox.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('.is-search-results [data-command-menu-item="preset:toon"]').click();
+      check(document.querySelector('#preset').value === 'toon' && document.querySelector('#current-scene-key').value !== 'toon',
+        'Menu selection should wait for Apply');
+      document.querySelector('#load').click();
+      await wait(() => ready() && document.querySelector('#current-scene-key').value === 'toon');
+      check(operations === document.querySelector('#inspector-actions') && stats.open !== statsBefore,
+        'Scene switch replaced the operations panel or reset its siblings');
+      stats.open = statsBefore;
       const sceneBeforeReload = runtime();
       const cameraBeforeReload = sceneBeforeReload.activeCamera;
       const loadTime = performance.timeOrigin;

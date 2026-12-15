@@ -1,3 +1,11 @@
+## Scene Environment Lab 检查器
+
+场景工作台使用全高三栏布局。右侧 `.scene-domain` 持有对象属性、场景操作、资源统计、调试设置与数据预览。仅 `#scene-inspector` 挂载随选择更新的 React 属性面板。外层折叠状态和两个 JSON 子面板分别以 `scene-environment.panels.v1.<面板 ID>` 保存在浏览器本地，不写入预设。
+
+## Scene Environment Lab 场景预设目录
+
+`config/sceneEnvironmentCatalog.json` 独立维护编辑器目录。`core/presetCatalog/` 负责手动分类、前后缀匹配、未分类回退及收藏、最近使用和搜索。场景选择器复用 `core/ui/menu` 的可搜索命令菜单，保留原有选择后应用流程。目录不改变 `config/sceneEnvironmentPresets/index.json` 的路径映射或预设读写。分类维护见 `labs/standalone/scene-environment-lab/README.md`。
+
 ## 卡片控制台 Lab
 
 对话地图编辑器和卡片控制台均可新建「文本数据」卡。V6 节点以 `text` 保存属性配置，以 `renderMode` 选择纯文本、JSON 或 TOML，以 `displayTemplate` 保存显示模板。模板中的 `{player.hp.value}` 读取嵌套属性，`{items.0.name}` 可读取数组元素，`{.}` 表示整个值。键名含点号等字符时可在占位符中使用引号包裹的 JSON Pointer，例如 `{"/a.b"}`。列表可用单独一行 `{#items}` 开始，以单独一行 `{/}` 结束，中间的每行对每个元素渲染一次。缺失字段显示 `—` 并在右侧提示路径。未配置模板的卡片继续自动显示属性。右侧的卡片布局保存在 `display.dataLayout`。读取含旧 `fieldDisplay` 的预设时会转换成模板，再保存时写入新字段。此类节点不含端口，也不参与对话编译或流程预览。

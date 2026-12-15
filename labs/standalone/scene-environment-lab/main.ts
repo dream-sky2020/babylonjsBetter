@@ -11,6 +11,8 @@ import { createFloatingCameraControlPanel } from '@/core/ui/FloatingCameraContro
 import { createSceneEnvironmentAsync } from '@/core/scene/createSceneEnvironment';
 import { warmupSceneRendering } from '@/core/scene/sceneRenderWarmup';
 import { updateSceneModelMaterials, isModelMaterialOnlyChange } from '@/core/scene/updateSceneModelMaterials';
+import sceneCatalog from '@/config/sceneEnvironmentCatalog.json';
+import { createPresetCatalogMenu } from '@/core/presetCatalog/presetCatalogMenu';
 import { parseSceneEnvironmentPresetLibrary } from '@/core/scene/sceneEnvironment.parser';
 import { parseShadowQualityPresetLibrary } from '@/core/scene/shadowQualityPreset.parser';
 import { resolveShadowQuality } from '@/core/scene/resolveShadowQuality';
@@ -45,9 +47,26 @@ const requireElement = <T extends Element>(selector: string, constructor: { new(
   return element;
 };
 
+document.querySelectorAll<HTMLDetailsElement>('.scene-domain details[id]').forEach(panel => {
+  const key = 'scene-environment.panels.v1.' + panel.id;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) panel.open = saved === 'true';
+  } catch { /* Keep the HTML defaults when storage is unavailable. */ }
+  panel.addEventListener('toggle', () => {
+    try { localStorage.setItem(key, String(panel.open)); } catch { /* Session only. */ }
+  });
+});
+
 const canvas = requireElement('#preview', HTMLCanvasElement);
 const stage = requireElement('#stage', HTMLElement);
 const presetSelect = requireElement('#preset', HTMLSelectElement);
+const presetTrigger = requireElement('#preset-trigger', HTMLButtonElement);
+const presetStar = requireElement('#preset-star', HTMLButtonElement);
+const presetMenu = createPresetCatalogMenu(sceneCatalog, 'scene-environment.catalog.v1', presetTrigger, presetStar, key => {
+  presetSelect.value = key;
+  presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+}, requireElement('.scene-domain', HTMLElement));
 const loadButton = requireElement('#load', HTMLButtonElement);
 const reloadPresetButton = requireElement('#reload-preset', HTMLButtonElement);
 const currentSceneKeyInput = requireElement('#current-scene-key', HTMLInputElement);
@@ -554,6 +573,7 @@ const updatePresetChoices = (selectedKey: string) => {
   presetSelect.replaceChildren(...Object.values(library).map(preset =>
     new Option(`${preset.name} · ${preset.presetKey}`, preset.presetKey)));
   if (library[selectedKey]) presetSelect.value = selectedKey;
+  presetMenu.update(new Map(Object.values(library).map(preset => [preset.presetKey, preset.name])), presetSelect.value);
 };
 
 const loadByComponentPresetKey = async (
@@ -665,6 +685,7 @@ const loadByComponentPresetKey = async (
   }
   currentInstance?.dispose();
   currentInstance = nextInstance;
+  presetMenu.loaded(nextInstance.presetKey);
   previewPreset = preset;
   nextInstance.root.setEnabled(true);
   scene.clearColor = Color4.FromHexString(preset.clearColor);
@@ -768,34 +789,45 @@ reloadPresetButton.addEventListener('click', () => { void (async () => {
   const hasDraft = editor.editing || JSON.stringify(rawLibrary[key]) !== JSON.stringify(savedDeclarations[key]);
   if (hasDraft && !window.confirm('重新加载会丢弃当前场景未保存的修改。继续吗？')) return;
   reloadInProgress = true;
-  reloadPresetButton.disabled = loadButton.disabled = presetSelect.disabled = csmDebugToggle.disabled = true;
+  reloadPresetButton.disabled = loadButton.disabled = presetTrigger.disabled = presetStar.disabled = presetSelect.disabled = csmDebugToggle.disabled = true;
   try {
     await loadByComponentPresetKey(key, { reloadSaved: true });
   } finally {
     reloadInProgress = false;
     if (!disposed) {
-      reloadPresetButton.disabled = loadButton.disabled = presetSelect.disabled = csmDebugToggle.disabled = false;
+      reloadPresetButton.disabled = loadButton.disabled = presetTrigger.disabled = presetStar.disabled = presetSelect.disabled = csmDebugToggle.disabled = false;
       editor.enabled = true; editor.refresh();
     }
   }
 })(); });
 currentSceneKeyInput.addEventListener('click', () => currentSceneKeyInput.select());
-copySceneKeyButton.addEventListener('click', () => {
-  const sceneKey = currentSceneKeyInput.value;
-  if (!sceneKey) return;
-  const copy = navigator.clipboard?.writeText
-    ? navigator.clipboard.writeText(sceneKey)
-    : Promise.reject(new Error('Clipboard API unavailable'));
-  void copy.catch(() => {
-    currentSceneKeyInput.select();
-    document.execCommand('copy');
-  }).finally(() => {
-    copySceneKeyButton.textContent = '已复制';
-    window.setTimeout(() => { copySceneKeyButton.textContent = '复制'; }, 1200);
+function bindCopy(button: HTMLButtonElement, source: HTMLInputElement | HTMLPreElement) {
+  const label = button.textContent;
+  let timer: number | undefined;
+  button.addEventListener('click', async () => {
+    const value = source instanceof HTMLInputElement ? source.value : source.textContent;
+    if (!value) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    } catch {
+      if (source instanceof HTMLInputElement) source.select();
+      else window.getSelection()?.selectAllChildren(source);
+      try { copied = document.execCommand('copy'); } catch { /* Leave text selected for manual copy. */ }
+    }
+    button.textContent = copied ? '已复制' : '请按 Ctrl+C';
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => { button.textContent = label; }, 1500);
   });
+}
+bindCopy(copySceneKeyButton, currentSceneKeyInput);
+document.querySelectorAll<HTMLButtonElement>('[data-copy-json]').forEach(button => {
+  bindCopy(button, requireElement('#' + button.dataset.copyJson, HTMLPreElement));
 });
 csmDebugToggle.addEventListener('change', () => { void loadByComponentPresetKey(activeKey); });
 presetSelect.addEventListener('change', () => {
+  presetMenu.select(presetSelect.value);
   component.presetKey = presetSelect.value;
   componentJson.textContent = JSON.stringify(component, null, 2);
 });
