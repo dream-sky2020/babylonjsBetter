@@ -1,0 +1,180 @@
+{
+  "presetKey": "floor-model-array",
+  "name": "地板模型 · 阵列铺设",
+  "clearColor": "#26323d",
+  "previewCamera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 0,
+    "pitch": 62,
+    "orthographicSize": 7
+  },
+  "lights": [
+    {
+      "id": "valse-ambient",
+      "name": "柔和展示环境光",
+      "intensity": 1.25,
+      "color": "#ffffff",
+      "light": {
+        "primitive": "hemispheric",
+        "direction": [
+          0.25,
+          1,
+          0.2
+        ],
+        "groundColor": "#66737f"
+      }
+    },
+    {
+      "id": "valse-key",
+      "name": "暖色展示主光",
+      "intensity": 0.8,
+      "color": "#fff2df",
+      "light": {
+        "primitive": "directional",
+        "direction": [
+          -0.4,
+          -1,
+          0.3
+        ],
+        "position": [
+          -20,
+          30,
+          -20
+        ]
+      }
+    }
+  ],
+  "objects": [],
+  "models": [
+    {
+      "id": "stone_floor_1x1",
+      "name": "石地板 · 1×1",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_1x1.glb",
+      "position": [
+        -5,
+        0,
+        -2.5
+      ],
+      "array": {
+        "count": [
+          4,
+          1,
+          4
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    },
+    {
+      "id": "stone_floor_2x2",
+      "name": "石地板 · 2×2",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+      "position": [
+        0,
+        0,
+        -2.5
+      ],
+      "array": {
+        "count": [
+          2,
+          1,
+          2
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    },
+    {
+      "id": "stone_floor_4x4",
+      "name": "石地板 · 4×4",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_4x4.glb",
+      "position": [
+        5,
+        0,
+        -2.5
+      ],
+      "array": {
+        "count": [
+          1,
+          1,
+          1
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    },
+    {
+      "id": "wooden_floor_1x1",
+      "name": "木地板 · 1×1",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_1x1.glb",
+      "position": [
+        -5,
+        0,
+        2.5
+      ],
+      "array": {
+        "count": [
+          4,
+          1,
+          4
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    },
+    {
+      "id": "wooden_floor_2x2",
+      "name": "木地板 · 2×2",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_2x2.glb",
+      "position": [
+        0,
+        0,
+        2.5
+      ],
+      "array": {
+        "count": [
+          2,
+          1,
+          2
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    },
+    {
+      "id": "wooden_floor_4x4",
+      "name": "木地板 · 4×4",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_4x4.glb",
+      "position": [
+        5,
+        0,
+        2.5
+      ],
+      "array": {
+        "count": [
+          1,
+          1,
+          1
+        ],
+        "anchor": "center"
+      },
+      "shadow": {
+        "receive": true
+      }
+    }
+  ]
+}

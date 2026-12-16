@@ -190,7 +190,7 @@ const sharedConfigPlugin = (): Plugin => ({
               chunks.push(buffer)
             }
             const library = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-            await writeSceneEnvironmentPreset(SCENE_ENVIRONMENT_PRESETS_PATH, library.presetKey, library.declaration)
+            await writeSceneEnvironmentPreset(SCENE_ENVIRONMENT_PRESETS_PATH, library.presetKey, library.declaration, library.create === true)
             sendJson(200, { success: true, presetKey: library.presetKey })
           } catch (error) {
             sendJson(400, { success: false, message: error instanceof Error ? error.message : String(error) })

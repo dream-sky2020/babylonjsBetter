@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createServer } from 'vite';
-import { Color4, NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import { Color4, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { DEFAULT_OVERHEAD_VIEW, resolveOverheadView } from '../../../core/dungeon-view/dungeonOverheadView.ts';
 import { DocumentHistory } from '../../../core/scene-editor/DocumentHistory.ts';
 import { isEnvironmentTransformOnlyChange } from './sceneEnvironmentTransformPreview.ts';
@@ -78,6 +78,16 @@ test('real factory builds forward references, parent transforms and isolated nes
     candidate.root.setEnabled(true); assert.equal(candidate.nodes.get('object:box').isEnabled(), true);
     assert.equal(candidate.nodes.get('light:lamp').isEnabled(), true);
     candidate.dispose(); candidate.dispose();
+    const model = new TransformNode('grid', scene);
+    let grid = { ...preset, lights: [], objects: [], transformNodes: [], models: [{ id: 'grid', position: [0,0,0], grid: {step: [2,0,2]} }] };
+    const snapped = createEnvironmentAdapter({ root: model, nodes: new Map([['model:grid', model]]), models: [] },
+      { read: () => grid, write: next => { grid = next; } });
+    const edit = { id: 'model:grid', channel: 'position', source: 'gizmo' };
+    const drag = x => snapped.adapter.preview(edit, { position: {x, y: .125, z: 0} });
+    drag(.4); drag(.4); assert.equal(model.position.x, 0);
+    drag(.4); near(model.position.asArray(), [2,.125,0]);
+    drag(2); near(model.position.asArray(), [2,.125,0]);
+    snapped.dispose(); model.dispose();
     const invalid = structuredClone(preset); invalid.transformNodes[1].parentId = 'object:box';
     assert.throws(() => createSceneEnvironment(scene, invalid, { shadowQualityPresets: {} }), /循环/);
     assert.equal(scene.transformNodes.length, 0);

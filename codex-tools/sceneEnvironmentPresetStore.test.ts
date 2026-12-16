@@ -42,6 +42,12 @@ test('migration is repeatable and parsed-equivalent; single scene writes preserv
     await assert.rejects(writeSceneEnvironmentPreset(dir, 'base', { ...base, lights: [{ id: 'light', name: 'Light', color: '#ffffff', intensity: 1, light: { primitive: 'point', position: [0, 1, 0] }, shadow: { qualityPresetKey: 'missing' } }] }));
     assert.equal(await readFile(join(dir, 'child.json'), 'utf8'), saved);
     assert.deepEqual((await readdir(dir)).sort(), ['base.json', 'child.json', 'index.json']);
+    const fresh = { ...base, presetKey:'fresh' };
+    await assert.rejects(writeSceneEnvironmentPreset(dir,'fresh',fresh));
+    await writeSceneEnvironmentPreset(dir,'fresh',fresh,true);
+    await assert.rejects(writeSceneEnvironmentPreset(dir,'fresh',{...fresh,name:'overwrite'},true));
+    await assert.rejects(writeSceneEnvironmentPreset(dir,'FRESH',{...fresh,presetKey:'FRESH'},true));
+    assert.deepEqual((await readSceneEnvironmentPresets(dir)).fresh,fresh);
   } finally { await rm(config, { recursive: true, force: true }); }
 });
 test('catalog rejects traversal, case collisions and Windows device filenames', () => {
@@ -56,5 +62,36 @@ test('interrupted migration refuses to overwrite divergent destination files', a
     await writeFile(join(config, 'sceneEnvironmentPresets', 'base.json'), JSON.stringify({ ...base, name: 'Edited' }));
     await assert.rejects(migrateSceneEnvironmentPresets(config));
     assert.equal(JSON.parse(await readFile(join(config, 'sceneEnvironmentPresets', 'base.json'), 'utf8')).name, 'Edited');
+  } finally { await rm(config, { recursive: true, force: true }); }
+});
+
+test('single-GLB carpet slice settings survive save and reload, invalid cuts leave the preset intact', async () => {
+  const config = await mkdtemp(join(tmpdir(), 'scene-carpet-'));
+  try {
+    const dir = join(config, 'sceneEnvironmentPresets');
+    const key = 'model-carpet-slice';
+    const file = key + '.json';
+    const source = await readFile(new URL('../config/sceneEnvironmentPresets/' + file, import.meta.url), 'utf8');
+    await mkdir(dir);
+    await writeFile(join(config, 'shadowQualityPresets.json'), '{}');
+    await writeFile(join(dir, 'index.json'), JSON.stringify({ version: 1, presets: { [key]: file } }));
+    await writeFile(join(dir, file), source);
+    const preset = JSON.parse(source);
+    const array = preset.models.find((m: { id: string }) => m.id === 'repeat').array;
+    array.borders.left = 17;
+    array.count = [6, 1, 5];
+    array.tail = [.35, 1, .6];
+    await writeSceneEnvironmentPreset(dir, key, preset);
+    const loaded = parseSceneEnvironmentPresetLibrary(await readSceneEnvironmentPresets(dir))[key];
+    assert.deepEqual(loaded.models.find(m => m.id === 'repeat')?.array, array);
+    assert.equal(loaded.models.find(m => m.id === 'stretch')?.array?.fill, 'stretch');
+    assert.equal(loaded.models.find(m => m.id === 'source')?.array, undefined);
+    const saved = await readFile(join(dir, file), 'utf8');
+    array.tail[0] = 0;
+    await assert.rejects(writeSceneEnvironmentPreset(dir, key, preset), /tail/);
+    delete array.tail;
+    array.borders.left = 99;
+    await assert.rejects(writeSceneEnvironmentPreset(dir, key, preset), /100%/);
+    assert.equal(await readFile(join(dir, file), 'utf8'), saved);
   } finally { await rm(config, { recursive: true, force: true }); }
 });

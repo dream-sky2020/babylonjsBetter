@@ -17,6 +17,7 @@ import {
 } from '@babylonjs/core';
 import type { SceneEnvironmentInstance, SceneEnvironmentLight, SceneEnvironmentObject, SceneEnvironmentPreset } from './sceneEnvironment.types';
 import { createModelEntity, type ModelEntity } from '../model';
+import { createModelArray } from './createModelArray.ts';
 import { getVisualDeformationRegistry } from '../render-deformation/visualDeformationRegistry.ts';
 import type { ShadowQualityPresetLibrary, ShadowQualitySettings, ShadowQualityTier } from './shadowQualityPreset.types';
 import { resolveShadowQuality } from './resolveShadowQuality';
@@ -252,35 +253,43 @@ export const createSceneEnvironmentAsync = async (
   const loadedModels: { definition: SceneEnvironmentPreset['models'][number]; entity: ModelEntity }[] = [];
   const modelCounts = new Map<string, number>();
   preset.models.forEach(model => modelCounts.set(model.modelPath, (modelCounts.get(model.modelPath) ?? 0) + 1));
-  try {
-    for (const definition of preset.models) {
-      options.signal?.throwIfAborted();
-      const entity = await createModelEntity(scene, definition.modelPath, {
-        parent: runtime.instance.root,
-        name: `${preset.presetKey}:${definition.id}`,
-        transparencyPolicy: definition.transparencyPolicy,
-        materialOverrides: definition.materialOverrides,
-        hardwareInstances: modelCounts.get(definition.modelPath)! > 1,
-        instanceShadows: { receive: !!definition.shadow?.receive, cast: !!definition.shadow?.cast },
-        signal: options.signal,
-        deformation: { id: `scene:${preset.presetKey}:model:${definition.id}`, groupId: 'scene-models', label: definition.id, tags: [preset.presetKey] },
-      });
-      if (options.signal?.aborted || scene.isDisposed) { entity.dispose(); throw new Error('场景加载已取消'); }
-      loadedModels.push({ definition, entity });
-      (runtime.instance.nodes as Map<string, Node>).set(`model:${definition.id}`, entity.root);
-      entity.root.parent = runtime.instance.root;
+  const nodes = runtime.instance.nodes as Map<string, Node>;
+  const loadModel = async (definition: SceneEnvironmentPreset['models'][number], parent: TransformNode, signal?: AbortSignal) => {
+    const entity = await createModelArray(scene, definition.array, (index, path) => createModelEntity(scene, path ?? definition.modelPath, {
+      uvTile: definition.uvTile,
+      parent,
+      name: `${preset.presetKey}:${definition.id}${index ? `:${index}` : ''}`,
+      transparencyPolicy: definition.transparencyPolicy,
+      materialOverrides: definition.materialOverrides,
+      hardwareInstances: definition.array?.mode !== 'slice' && (!!definition.array || modelCounts.get(definition.modelPath)! > 1),
+      instanceShadows: { receive: !!definition.shadow?.receive, cast: !!definition.shadow?.cast },
+      signal,
+      deformation: { id: `scene:${preset.presetKey}:model:${definition.id}${definition.array ? `:cell:${index}` : ''}`, groupId: 'scene-models', label: definition.id, tags: [preset.presetKey] },
+    }));
+    if (signal?.aborted || scene.isDisposed) { entity.dispose(); throw new Error('场景加载已取消'); }
+    try {
       entity.root.position.set(...definition.position);
       if (definition.rotation) entity.root.rotation.set(...definition.rotation);
       if (definition.scaling) entity.root.scaling.set(...definition.scaling);
-      entity.meshes.forEach((mesh) => {
-        mesh.receiveShadows = definition.shadow?.receive ?? false;
-        if (definition.shadow?.cast) {
-          runtime.shadowGenerators.forEach((generator) => generator.addShadowCaster(mesh));
-        }
-      });
       if (definition.animation?.autoplay === true) {
         entity.playAnimation(definition.animation?.name, definition.animation?.loop ?? true);
       }
+      entity.meshes.forEach(mesh => { mesh.receiveShadows = !!definition.shadow?.receive; });
+      return entity;
+    } catch (error) { entity.dispose(); throw error; }
+  };
+  const addCasters = ({ definition, entity }: typeof loadedModels[number]) => {
+    if (definition.shadow?.cast) for (const generator of runtime.shadowGenerators) {
+      for (const mesh of entity.meshes) generator.addShadowCaster(mesh, false);
+    }
+  };
+  try {
+    for (const definition of preset.models) {
+      options.signal?.throwIfAborted();
+      const entity = await loadModel(definition, runtime.instance.root, options.signal);
+      loadedModels.push({ definition, entity });
+      nodes.set('model:' + definition.id, entity.root);
+      addCasters({ definition, entity });
     }
     attachEnvironmentHierarchy(runtime.instance, preset);
   } catch (error) {
@@ -292,6 +301,36 @@ export const createSceneEnvironmentAsync = async (
   return {
     ...runtime.instance,
     models: loadedModels,
+    async replaceArrayModel(definition, signal, prepare) {
+      const slot = loadedModels.find(item => item.definition.id === definition.id);
+      if (disposed || !slot?.definition.array || !definition.array) throw new Error('阵列模型不可用');
+      const old = slot.entity;
+      const stage = new TransformNode('array:staging', scene);
+      stage.setEnabled(false);
+      let candidate: ModelEntity | undefined;
+      try {
+        candidate = await loadModel(definition, stage, signal);
+        if (prepare) await prepare(old, candidate);
+        signal.throwIfAborted();
+        if (disposed || scene.isDisposed || slot.entity !== old) throw new Error('阵列预览已过期');
+        addCasters({ definition, entity: candidate });
+        candidate.root.parent = old.root.parent;
+        // Keep authored children and light proxies, but let the old array dispose its cells.
+        const owned = new Set<Node>(old.transformNodes);
+        for (const child of old.root.getChildren()) if (!owned.has(child)) child.parent = candidate.root;
+        nodes.set('model:' + definition.id, candidate.root);
+        slot.definition = definition;
+        slot.entity = candidate;
+        candidate = undefined;
+        if (definition.shadow?.cast) for (const generator of runtime.shadowGenerators) {
+          for (const mesh of old.meshes) generator.removeShadowCaster(mesh, false);
+        }
+        old.dispose();
+      } finally {
+        candidate?.dispose();
+        stage.dispose();
+      }
+    },
     dispose: () => {
       if (disposed) return;
       disposed = true;

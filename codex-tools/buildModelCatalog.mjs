@@ -139,7 +139,8 @@ for (const file of localFiles(resolve(repo, recordRoot)).filter((name) => name.e
 
 const previews = new Map();
 const index = readJson(resolve(repo, presetRoot, 'index.json'));
-const presetFiles = Object.entries(index.presets).map(([key, file]) => ({
+// Keep derived gallery pages out of the original author index.
+const presetFiles = Object.entries(index.presets).filter(([key]) => !key.startsWith('asset-gallery-')).map(([key, file]) => ({
   key, models: readJson(resolve(repo, presetRoot, file)).models ?? [],
 }));
 // Prefer an author showcase and then the smaller preset when it lists the same GLB.

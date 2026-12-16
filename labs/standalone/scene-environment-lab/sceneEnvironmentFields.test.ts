@@ -126,3 +126,54 @@ test('batch fields intersect declared properties and update only changed axes in
   const history = new DocumentHistory(preset, () => {});
   history.set(next); history.undo(); assert.deepEqual(history.value, preset);
 });
+
+test('array edits round trip as a single model and reject invalid counts', () => {
+  const preset = parseSceneEnvironmentPresetLibrary(raw).base;
+  const fields = environmentFields(preset, 'model:m', []).filter(f => f.path.startsWith('array.'));
+  const edited = applyEnvironmentFields(preset, 'model:m', fields, { 'array.count': '[4,1,3]', 'array.anchor': 'center', 'array.gap': '[0.5,0,0]' });
+  const library = parseSceneEnvironmentPresetLibrary(JSON.parse(JSON.stringify(editSceneEnvironmentDeclaration(raw, 'base', edited))));
+  assert.equal(library.child.models.length, 1);
+  assert.deepEqual(library.child.models[0].array?.count, [4, 1, 3]);
+  assert.equal(applyEnvironmentFields(edited, 'model:m', fields, {}).models[0].array, undefined);
+  for (const count of ['[0,1,2]', '[1.5,1,1]', '[33,1,33]']) {
+    const invalid = applyEnvironmentFields(preset, 'model:m', fields, { 'array.count': count });
+    assert.throws(() => parseSceneEnvironmentPresetLibrary({ base: invalid }), /阵列数量/);
+  }
+});
+
+test('grid snaps in parent axes with an offset, while disabled axes stay free', () => {
+  const preset = parseSceneEnvironmentPresetLibrary(raw).base;
+  const fields = environmentFields(preset, 'model:m', []).filter(f => ['position','grid.step','grid.origin'].includes(f.path));
+  const next = applyEnvironmentFields(preset, 'model:m', fields, { position: '[-2.8,0.125,2.2]', 'grid.step': '[2,0,2]', 'grid.origin': '[1,0,1]' });
+  assert.deepEqual(next.models[0].position, [-3,.125,3]);
+  assert.deepEqual(applyEnvironmentBatchFields(next, ['model:m'], {}, { position: { 0: '4.7' } }, []).models[0].position, [5,.125,3]);
+});
+
+test('reject invalid grid, UV and multipart layouts', () => {
+  for (const extra of [{ grid:{ step:[-1,0,1] } },{ uvTile:{u:0,v:2} },{ array:{mode:'wall',count:[2,1,1]} },{ array:{mode:'nine',count:[4,1,2]} },{ array:{mode:'nine',count:[4,1,4],parts:{nearLeft:'x.txt'}} }]) {
+    assert.throws(() => parseSceneEnvironmentPresetLibrary({ base:{...raw.base,models:[{...raw.base.models[0],...extra}]} }));
+  }
+});
+
+test('changing other fields preserves half-cell pivots after resizing one edge', () => {
+  const preset = parseSceneEnvironmentPresetLibrary(raw).base;
+  preset.models[0].grid = { step: [2,0,2] };
+  preset.models[0].position = [1,0,1];
+  const edited = applyEnvironmentBatchFields(preset, ['model:m'], {}, { position: { 2: '3.8' } }, []);
+  assert.deepEqual(edited.models[0].position, [1,0,4]);
+});
+
+test('single-model nine slice survives field editing and rejects invalid borders and slots', () => {
+  const preset = parseSceneEnvironmentPresetLibrary(raw).base;
+  const fields = environmentFields(preset, 'model:m', []).filter(f => f.path.startsWith('array.'));
+  const values = { 'array.mode':'slice', 'array.fill':'stretch', 'array.count':'[4,1,5]',
+    'array.borders.left':'12', 'array.borders.right':'15', 'array.borders.near':'18', 'array.borders.far':'19' };
+  const parse = (patch:Record<string,string>) => parseSceneEnvironmentPresetLibrary({
+    base:applyEnvironmentFields(preset,'model:m',fields,{...values,...patch}),
+  }).base.models[0].array;
+  assert.equal(parse({})?.fill,'stretch');
+  assert.deepEqual(parse({})?.borders,{left:12,right:15,near:18,far:19});
+  assert.throws(()=>parse({'array.borders.left':'85'}),/100%/);
+  assert.throws(()=>parse({'array.count':'[3,2,3]'}),/九宫格/);
+  assert.throws(()=>parse({'array.parts.near':'bad.glb'}),/切片/);
+});

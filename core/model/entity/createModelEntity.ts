@@ -51,7 +51,7 @@ export const createModelEntity = async (
       ? null : options.assetProfile ?? (await loadModelAssetProfileLibrary())[normalizeModelAssetProfilePath(sourcePath)] ?? null;
     const policy = options.transparencyPolicy ?? profile?.transparencyPolicy;
     const prefabInstance = await instantiateModelPrefab(scene, sourcePath, root.name, {
-      hardwareInstances: options.hardwareInstances && !options.materialOverrides?.length,
+      hardwareInstances: options.hardwareInstances && !options.uvTile && !options.materialOverrides?.length,
       policy, receiveShadows: options.instanceShadows?.receive, castShadows: options.instanceShadows?.cast,
     });
     releasePrefab = prefabInstance.release;
@@ -71,7 +71,7 @@ export const createModelEntity = async (
       if (registered) unregisterDeformation();
       apply();
       if (registered) registerDeformation();
-    }, prefabInstance.hardwareInstanced ? { makeUnique: prefabInstance.makeUnique } : undefined);
+    }, prefabInstance.hardwareInstanced ? { makeUnique: prefabInstance.makeUnique } : undefined, options.uvTile);
     releaseMaterials = materials.dispose;
     await materials.update(options.materialOverrides, options.signal);
 

@@ -46,7 +46,25 @@ export type SceneEnvironmentObject = SceneEnvironmentHierarchy & {
   };
 };
 
+export type SceneModelArray = {
+  count: SceneEnvironmentVector3;
+  /** Fraction of the final interior cell on each axis. Omitted for full cells. */
+  tail?: SceneEnvironmentVector3;
+  /** Local origin-to-origin distance. Omit to measure the normalized model. */
+  step?: SceneEnvironmentVector3;
+  gap?: SceneEnvironmentVector3;
+  anchor?: 'start' | 'center' | 'corner' | 'bottom';
+  mode?: 'wall' | 'nine' | 'slice';
+  /** Border widths in percent of the normalized source footprint. */
+  borders?: { left: number; right: number; near: number; far: number };
+  fill?: 'repeat' | 'stretch';
+  parts?: Partial<Record<'left' | 'right' | 'near' | 'far' | 'nearLeft' | 'nearRight' | 'farLeft' | 'farRight', string>>;
+};
+
 export type SceneEnvironmentModel = SceneEnvironmentHierarchy & {
+  array?: SceneModelArray;
+  grid?: { step: SceneEnvironmentVector3; origin?: SceneEnvironmentVector3 };
+  uvTile?: { u: number; v: number };
   materialOverrides?: import('../model/material/modelMaterialBindings.ts').ModelMaterialBindings;
   id: string;
   name: string;
@@ -127,6 +145,9 @@ export type SceneEnvironmentInstance = {
   presetKey: string;
   root: TransformNode;
   models: readonly { definition: SceneEnvironmentModel; entity: ModelEntity }[];
+  /** Same declaration and parent, new layout. Prepare offscreen before swapping. */
+  replaceArrayModel?(definition: SceneEnvironmentModel, signal: AbortSignal,
+    prepare?: (old: ModelEntity, candidate: ModelEntity) => Promise<void>): Promise<void>;
   /** Stable declaration identities; imported render children are intentionally not edit targets. */
   nodes: ReadonlyMap<string, Node>;
   /** Ground visuals are separate from their logical parent so display scaling never stretches children. */

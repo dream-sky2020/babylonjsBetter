@@ -2,30 +2,2952 @@
   "version": 1,
   "folders": [
     {
-      "id": "game", "name": "游戏场景",
+      "id": "game",
+      "name": "游戏场景",
       "children": [
-        { "id": "topdown", "name": "俯视场景", "match": { "prefix": "topdown-" } },
-        { "id": "outdoors", "name": "城市与荒野", "presets": ["minimal-city", "crossroads"] }
+        {
+          "id": "topdown",
+          "name": "俯视场景",
+          "match": {
+            "prefix": "topdown-"
+          }
+        },
+        {
+          "id": "outdoors",
+          "name": "城市与荒野",
+          "presets": [
+            "minimal-city",
+            "crossroads"
+          ]
+        }
       ]
     },
-    { "id": "battle", "name": "战斗场景", "match": { "prefix": "battle-" },
-      "children": [{ "id": "forest", "name": "森林", "match": { "prefix": "battle-forest-" } }]
-    },
-    { "id": "story", "name": "剧情场景", "match": { "prefix": "story-" } },
-    { "id": "experiment", "name": "场景实验", "match": { "prefix": "monster-formation-" } },
     {
-      "id": "showcase", "name": "模型资源展示",
+      "id": "battle",
+      "name": "战斗场景",
+      "match": {
+        "prefix": "battle-"
+      },
       "children": [
-        { "id": "loafbrr", "name": "Loafbrr", "match": { "prefix": "artist-loafbrr-" } },
-        { "id": "elbolilloduro", "name": "Elbolilloduro", "match": { "prefix": "artist-elbolilloduro-" } },
-        { "id": "philip", "name": "Philip Erd", "match": { "prefix": "artist-philip-erd-" } },
-        { "id": "cursedlake", "name": "Cursedlake", "match": { "prefix": "artist-cursedlake-" } },
-        { "id": "valsekamerplant", "name": "Valsekamerplant", "match": { "prefix": "artist-valsekamerplant-" } },
-        { "id": "artists", "name": "其他作者", "match": { "prefix": "artist-" } },
-        { "id": "collab", "name": "联合作者", "match": { "prefix": "artists-" } },
-        { "id": "local", "name": "本地模型测试", "presets": ["local-model-loading-test", "bathroom-set-model-test"] }
+        {
+          "id": "forest",
+          "name": "森林",
+          "match": {
+            "prefix": "battle-forest-"
+          }
+        }
       ]
     },
-    { "id": "tests", "name": "开发测试", "match": { "suffix": "-ground" } }
+    {
+      "id": "story",
+      "name": "剧情场景",
+      "match": {
+        "prefix": "story-"
+      }
+    },
+    {
+      "id": "experiment",
+      "name": "场景实验",
+      "presets": [
+        "floor-model-array",
+        "model-grid-snap",
+        "model-uv-tiling",
+        "model-wall-three",
+        "model-nine-slice",
+        "model-carpet-slice"
+      ],
+      "match": {
+        "prefix": "monster-formation-"
+      }
+    },
+    {
+      "id": "by-use",
+      "name": "模型 · 作者与种类",
+      "children": [
+        {
+          "id": "acchihaven",
+          "name": "Acchihaven",
+          "children": [
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-acchihaven-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-acchihaven-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-acchihaven-light-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-acchihaven-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-acchihaven-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "aleksicluka",
+          "name": "Aleksicluka",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-aleksicluka-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-aleksicluka-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-aleksicluka-device-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "alstrainfinite",
+          "name": "Alstrainfinite",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-alstrainfinite-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-alstrainfinite-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-alstrainfinite-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-alstrainfinite-device-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-alstrainfinite-vehicle-001"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-alstrainfinite-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-alstrainfinite-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "apfelgarten",
+          "name": "Apfelgarten",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-apfelgarten-part-001",
+                "asset-gallery-apfelgarten-part-002",
+                "asset-gallery-apfelgarten-part-003",
+                "asset-gallery-apfelgarten-part-004"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-apfelgarten-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-apfelgarten-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-apfelgarten-device-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-apfelgarten-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bitsoft",
+          "name": "Bitsoft",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-bitsoft-floor-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-bitsoft-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-bitsoft-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-bitsoft-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-bitsoft-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-bitsoft-light-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-bitsoft-decor-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "blazowacho",
+          "name": "Blazowacho",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-blazowacho-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-blazowacho-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-blazowacho-device-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-blazowacho-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-blazowacho-vehicle-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bricchi-games",
+          "name": "Bricchi-games",
+          "children": [
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-bricchi-games-device-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-bricchi-games-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-bricchi-games-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "caliberuk",
+          "name": "Caliberuk",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-caliberuk-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-caliberuk-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-caliberuk-prop-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-caliberuk-nature-001",
+                "asset-gallery-caliberuk-nature-002",
+                "asset-gallery-caliberuk-nature-003"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-caliberuk-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-caliberuk-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chilly-durango",
+          "name": "Chilly-durango",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-chilly-durango-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-chilly-durango-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-chilly-durango-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-chilly-durango-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-chilly-durango-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-chilly-durango-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-chilly-durango-nature-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-chilly-durango-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ciprient",
+          "name": "Ciprient",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-ciprient-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-ciprient-prop-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-ciprient-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-ciprient-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "clonecrafts",
+          "name": "Clonecrafts",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-clonecrafts-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-clonecrafts-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-clonecrafts-prop-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-clonecrafts-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-clonecrafts-light-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-clonecrafts-decor-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "codyanka",
+          "name": "Codyanka",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-codyanka-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-codyanka-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "comp3interactive",
+          "name": "Comp3interactive",
+          "children": [
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-comp3interactive-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "craigsnedeker",
+          "name": "Craigsnedeker",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-craigsnedeker-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-craigsnedeker-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-craigsnedeker-prop-001",
+                "asset-gallery-craigsnedeker-prop-002",
+                "asset-gallery-craigsnedeker-prop-003"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-craigsnedeker-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-craigsnedeker-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-craigsnedeker-device-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-craigsnedeker-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-craigsnedeker-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-craigsnedeker-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-craigsnedeker-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cursedlake",
+          "name": "Cursedlake",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-cursedlake-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-cursedlake-prop-001",
+                "asset-gallery-cursedlake-prop-002"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-cursedlake-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-cursedlake-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-cursedlake-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-cursedlake-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-cursedlake-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-cursedlake-decor-001"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-cursedlake-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-cursedlake-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "danglingbat",
+          "name": "Danglingbat",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-danglingbat-part-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-danglingbat-nature-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-danglingbat-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "daniel-jurys",
+          "name": "Daniel-jurys",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-daniel-jurys-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-daniel-jurys-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-daniel-jurys-device-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-daniel-jurys-decor-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ddv23",
+          "name": "Ddv23",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-ddv23-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-ddv23-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "doctor-sci3nce",
+          "name": "Doctor-sci3nce",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-doctor-sci3nce-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-doctor-sci3nce-prop-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-doctor-sci3nce-nature-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-doctor-sci3nce-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "duendeds",
+          "name": "Duendeds",
+          "children": [
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-duendeds-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-duendeds-nature-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "duhgless",
+          "name": "Duhgless",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-duhgless-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-duhgless-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-duhgless-device-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-duhgless-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-duhgless-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dysfunctional-games",
+          "name": "Dysfunctional-games",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-dysfunctional-games-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-dysfunctional-games-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-dysfunctional-games-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-dysfunctional-games-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-dysfunctional-games-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-dysfunctional-games-nature-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-dysfunctional-games-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-dysfunctional-games-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "elbolilloduro",
+          "name": "Elbolilloduro",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-elbolilloduro-floor-001",
+                "asset-gallery-elbolilloduro-floor-002",
+                "asset-gallery-elbolilloduro-floor-003",
+                "asset-gallery-elbolilloduro-floor-004",
+                "asset-gallery-elbolilloduro-floor-005",
+                "asset-gallery-elbolilloduro-floor-006"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-elbolilloduro-part-001",
+                "asset-gallery-elbolilloduro-part-002",
+                "asset-gallery-elbolilloduro-part-003",
+                "asset-gallery-elbolilloduro-part-004",
+                "asset-gallery-elbolilloduro-part-005",
+                "asset-gallery-elbolilloduro-part-006",
+                "asset-gallery-elbolilloduro-part-007",
+                "asset-gallery-elbolilloduro-part-008",
+                "asset-gallery-elbolilloduro-part-009",
+                "asset-gallery-elbolilloduro-part-010",
+                "asset-gallery-elbolilloduro-part-011",
+                "asset-gallery-elbolilloduro-part-012",
+                "asset-gallery-elbolilloduro-part-013"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-elbolilloduro-prop-001",
+                "asset-gallery-elbolilloduro-prop-002",
+                "asset-gallery-elbolilloduro-prop-003",
+                "asset-gallery-elbolilloduro-prop-004",
+                "asset-gallery-elbolilloduro-prop-005",
+                "asset-gallery-elbolilloduro-prop-006",
+                "asset-gallery-elbolilloduro-prop-007",
+                "asset-gallery-elbolilloduro-prop-008",
+                "asset-gallery-elbolilloduro-prop-009",
+                "asset-gallery-elbolilloduro-prop-010",
+                "asset-gallery-elbolilloduro-prop-011",
+                "asset-gallery-elbolilloduro-prop-012",
+                "asset-gallery-elbolilloduro-prop-013",
+                "asset-gallery-elbolilloduro-prop-014",
+                "asset-gallery-elbolilloduro-prop-015",
+                "asset-gallery-elbolilloduro-prop-016",
+                "asset-gallery-elbolilloduro-prop-017",
+                "asset-gallery-elbolilloduro-prop-018",
+                "asset-gallery-elbolilloduro-prop-019",
+                "asset-gallery-elbolilloduro-prop-020",
+                "asset-gallery-elbolilloduro-prop-021",
+                "asset-gallery-elbolilloduro-prop-022",
+                "asset-gallery-elbolilloduro-prop-023",
+                "asset-gallery-elbolilloduro-prop-024",
+                "asset-gallery-elbolilloduro-prop-025",
+                "asset-gallery-elbolilloduro-prop-026",
+                "asset-gallery-elbolilloduro-prop-027",
+                "asset-gallery-elbolilloduro-prop-028",
+                "asset-gallery-elbolilloduro-prop-029",
+                "asset-gallery-elbolilloduro-prop-030",
+                "asset-gallery-elbolilloduro-prop-031",
+                "asset-gallery-elbolilloduro-prop-032",
+                "asset-gallery-elbolilloduro-prop-033",
+                "asset-gallery-elbolilloduro-prop-034",
+                "asset-gallery-elbolilloduro-prop-035",
+                "asset-gallery-elbolilloduro-prop-036",
+                "asset-gallery-elbolilloduro-prop-037",
+                "asset-gallery-elbolilloduro-prop-038",
+                "asset-gallery-elbolilloduro-prop-039",
+                "asset-gallery-elbolilloduro-prop-040"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-elbolilloduro-building-001",
+                "asset-gallery-elbolilloduro-building-002",
+                "asset-gallery-elbolilloduro-building-003",
+                "asset-gallery-elbolilloduro-building-004",
+                "asset-gallery-elbolilloduro-building-005"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-elbolilloduro-furniture-001",
+                "asset-gallery-elbolilloduro-furniture-002",
+                "asset-gallery-elbolilloduro-furniture-003",
+                "asset-gallery-elbolilloduro-furniture-004",
+                "asset-gallery-elbolilloduro-furniture-005",
+                "asset-gallery-elbolilloduro-furniture-006",
+                "asset-gallery-elbolilloduro-furniture-007",
+                "asset-gallery-elbolilloduro-furniture-008",
+                "asset-gallery-elbolilloduro-furniture-009",
+                "asset-gallery-elbolilloduro-furniture-010",
+                "asset-gallery-elbolilloduro-furniture-011",
+                "asset-gallery-elbolilloduro-furniture-012",
+                "asset-gallery-elbolilloduro-furniture-013"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-elbolilloduro-device-001",
+                "asset-gallery-elbolilloduro-device-002",
+                "asset-gallery-elbolilloduro-device-003",
+                "asset-gallery-elbolilloduro-device-004",
+                "asset-gallery-elbolilloduro-device-005",
+                "asset-gallery-elbolilloduro-device-006",
+                "asset-gallery-elbolilloduro-device-007",
+                "asset-gallery-elbolilloduro-device-008",
+                "asset-gallery-elbolilloduro-device-009",
+                "asset-gallery-elbolilloduro-device-010",
+                "asset-gallery-elbolilloduro-device-011"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-elbolilloduro-light-001",
+                "asset-gallery-elbolilloduro-light-002",
+                "asset-gallery-elbolilloduro-light-003"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-elbolilloduro-nature-001",
+                "asset-gallery-elbolilloduro-nature-002",
+                "asset-gallery-elbolilloduro-nature-003",
+                "asset-gallery-elbolilloduro-nature-004",
+                "asset-gallery-elbolilloduro-nature-005",
+                "asset-gallery-elbolilloduro-nature-006",
+                "asset-gallery-elbolilloduro-nature-007",
+                "asset-gallery-elbolilloduro-nature-008",
+                "asset-gallery-elbolilloduro-nature-009",
+                "asset-gallery-elbolilloduro-nature-010",
+                "asset-gallery-elbolilloduro-nature-011",
+                "asset-gallery-elbolilloduro-nature-012",
+                "asset-gallery-elbolilloduro-nature-013",
+                "asset-gallery-elbolilloduro-nature-014",
+                "asset-gallery-elbolilloduro-nature-015",
+                "asset-gallery-elbolilloduro-nature-016",
+                "asset-gallery-elbolilloduro-nature-017",
+                "asset-gallery-elbolilloduro-nature-018",
+                "asset-gallery-elbolilloduro-nature-019",
+                "asset-gallery-elbolilloduro-nature-020",
+                "asset-gallery-elbolilloduro-nature-021",
+                "asset-gallery-elbolilloduro-nature-022",
+                "asset-gallery-elbolilloduro-nature-023",
+                "asset-gallery-elbolilloduro-nature-024",
+                "asset-gallery-elbolilloduro-nature-025",
+                "asset-gallery-elbolilloduro-nature-026",
+                "asset-gallery-elbolilloduro-nature-027",
+                "asset-gallery-elbolilloduro-nature-028"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-elbolilloduro-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-elbolilloduro-decor-001",
+                "asset-gallery-elbolilloduro-decor-002",
+                "asset-gallery-elbolilloduro-decor-003",
+                "asset-gallery-elbolilloduro-decor-004"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-elbolilloduro-character-001",
+                "asset-gallery-elbolilloduro-character-002"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-elbolilloduro-unknown-001",
+                "asset-gallery-elbolilloduro-unknown-002",
+                "asset-gallery-elbolilloduro-unknown-003",
+                "asset-gallery-elbolilloduro-unknown-004",
+                "asset-gallery-elbolilloduro-unknown-005",
+                "asset-gallery-elbolilloduro-unknown-006",
+                "asset-gallery-elbolilloduro-unknown-007",
+                "asset-gallery-elbolilloduro-unknown-008",
+                "asset-gallery-elbolilloduro-unknown-009",
+                "asset-gallery-elbolilloduro-unknown-010",
+                "asset-gallery-elbolilloduro-unknown-011",
+                "asset-gallery-elbolilloduro-unknown-012",
+                "asset-gallery-elbolilloduro-unknown-013",
+                "asset-gallery-elbolilloduro-unknown-014",
+                "asset-gallery-elbolilloduro-unknown-015",
+                "asset-gallery-elbolilloduro-unknown-016",
+                "asset-gallery-elbolilloduro-unknown-017",
+                "asset-gallery-elbolilloduro-unknown-018",
+                "asset-gallery-elbolilloduro-unknown-019",
+                "asset-gallery-elbolilloduro-unknown-020",
+                "asset-gallery-elbolilloduro-unknown-021",
+                "asset-gallery-elbolilloduro-unknown-022",
+                "asset-gallery-elbolilloduro-unknown-023",
+                "asset-gallery-elbolilloduro-unknown-024"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "feldagger",
+          "name": "Feldagger",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-feldagger-prop-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-feldagger-nature-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-feldagger-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flakdeau19",
+          "name": "Flakdeau19",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-flakdeau19-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-flakdeau19-prop-001",
+                "asset-gallery-flakdeau19-prop-002"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-flakdeau19-furniture-001",
+                "asset-gallery-flakdeau19-furniture-002"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-flakdeau19-device-001",
+                "asset-gallery-flakdeau19-device-002"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-flakdeau19-light-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-flakdeau19-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-flakdeau19-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gataki",
+          "name": "Gataki",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-gataki-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-gataki-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-gataki-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-gataki-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-gataki-furniture-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-gataki-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-gataki-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-gataki-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ggbot",
+          "name": "Ggbot",
+          "children": [
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-ggbot-vehicle-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "godgoldfear",
+          "name": "Godgoldfear",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-godgoldfear-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-godgoldfear-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-godgoldfear-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-godgoldfear-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-godgoldfear-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-godgoldfear-device-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-godgoldfear-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heyheythere",
+          "name": "Heyheythere",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-heyheythere-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-heyheythere-part-001",
+                "asset-gallery-heyheythere-part-002",
+                "asset-gallery-heyheythere-part-003",
+                "asset-gallery-heyheythere-part-004"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-heyheythere-prop-001",
+                "asset-gallery-heyheythere-prop-002"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-heyheythere-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-heyheythere-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-heyheythere-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-heyheythere-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-heyheythere-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-heyheythere-decor-001"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-heyheythere-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-heyheythere-unknown-001",
+                "asset-gallery-heyheythere-unknown-002"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "heyitscdr",
+          "name": "Heyitscdr",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-heyitscdr-floor-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-heyitscdr-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-heyitscdr-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-heyitscdr-device-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-heyitscdr-nature-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-heyitscdr-decor-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "izkeas",
+          "name": "Izkeas",
+          "children": [
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-izkeas-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "jacarandaes",
+          "name": "Jacarandaes",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-jacarandaes-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-jacarandaes-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kamelionn",
+          "name": "Kamelionn",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-kamelionn-prop-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-kamelionn-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-kamelionn-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kenney-assets",
+          "name": "Kenney-assets",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-kenney-assets-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-kenney-assets-part-001",
+                "asset-gallery-kenney-assets-part-002",
+                "asset-gallery-kenney-assets-part-003",
+                "asset-gallery-kenney-assets-part-004"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-kenney-assets-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-kenney-assets-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-kenney-assets-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-kenney-assets-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-kenney-assets-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-kenney-assets-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-kenney-assets-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-kenney-assets-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "keysrec",
+          "name": "Keysrec",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-keysrec-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-keysrec-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kkryy",
+          "name": "Kkryy",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-kkryy-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-kkryy-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-kkryy-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-kkryy-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-kkryy-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-kkryy-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-kkryy-nature-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-kkryy-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-kkryy-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kyle-fuji",
+          "name": "Kyle-fuji",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-kyle-fuji-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-kyle-fuji-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-kyle-fuji-prop-001",
+                "asset-gallery-kyle-fuji-prop-002"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-kyle-fuji-furniture-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-kyle-fuji-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-kyle-fuji-nature-001",
+                "asset-gallery-kyle-fuji-nature-002",
+                "asset-gallery-kyle-fuji-nature-003",
+                "asset-gallery-kyle-fuji-nature-004",
+                "asset-gallery-kyle-fuji-nature-005"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-kyle-fuji-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-kyle-fuji-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "loafbrr",
+          "name": "Loafbrr",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-loafbrr-floor-001",
+                "asset-gallery-loafbrr-floor-002",
+                "asset-gallery-loafbrr-floor-003"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-loafbrr-part-001",
+                "asset-gallery-loafbrr-part-002",
+                "asset-gallery-loafbrr-part-003",
+                "asset-gallery-loafbrr-part-004",
+                "asset-gallery-loafbrr-part-005",
+                "asset-gallery-loafbrr-part-006",
+                "asset-gallery-loafbrr-part-007",
+                "asset-gallery-loafbrr-part-008",
+                "asset-gallery-loafbrr-part-009",
+                "asset-gallery-loafbrr-part-010",
+                "asset-gallery-loafbrr-part-011",
+                "asset-gallery-loafbrr-part-012",
+                "asset-gallery-loafbrr-part-013",
+                "asset-gallery-loafbrr-part-014",
+                "asset-gallery-loafbrr-part-015",
+                "asset-gallery-loafbrr-part-016",
+                "asset-gallery-loafbrr-part-017",
+                "asset-gallery-loafbrr-part-018",
+                "asset-gallery-loafbrr-part-019",
+                "asset-gallery-loafbrr-part-020",
+                "asset-gallery-loafbrr-part-021",
+                "asset-gallery-loafbrr-part-022",
+                "asset-gallery-loafbrr-part-023",
+                "asset-gallery-loafbrr-part-024",
+                "asset-gallery-loafbrr-part-025",
+                "asset-gallery-loafbrr-part-026"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-loafbrr-prop-001",
+                "asset-gallery-loafbrr-prop-002",
+                "asset-gallery-loafbrr-prop-003",
+                "asset-gallery-loafbrr-prop-004",
+                "asset-gallery-loafbrr-prop-005",
+                "asset-gallery-loafbrr-prop-006",
+                "asset-gallery-loafbrr-prop-007",
+                "asset-gallery-loafbrr-prop-008",
+                "asset-gallery-loafbrr-prop-009",
+                "asset-gallery-loafbrr-prop-010",
+                "asset-gallery-loafbrr-prop-011"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-loafbrr-building-001",
+                "asset-gallery-loafbrr-building-002",
+                "asset-gallery-loafbrr-building-003"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-loafbrr-furniture-001",
+                "asset-gallery-loafbrr-furniture-002",
+                "asset-gallery-loafbrr-furniture-003",
+                "asset-gallery-loafbrr-furniture-004",
+                "asset-gallery-loafbrr-furniture-005",
+                "asset-gallery-loafbrr-furniture-006",
+                "asset-gallery-loafbrr-furniture-007"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-loafbrr-device-001",
+                "asset-gallery-loafbrr-device-002"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-loafbrr-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-loafbrr-nature-001",
+                "asset-gallery-loafbrr-nature-002",
+                "asset-gallery-loafbrr-nature-003",
+                "asset-gallery-loafbrr-nature-004",
+                "asset-gallery-loafbrr-nature-005",
+                "asset-gallery-loafbrr-nature-006",
+                "asset-gallery-loafbrr-nature-007",
+                "asset-gallery-loafbrr-nature-008",
+                "asset-gallery-loafbrr-nature-009",
+                "asset-gallery-loafbrr-nature-010",
+                "asset-gallery-loafbrr-nature-011"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-loafbrr-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-loafbrr-decor-001",
+                "asset-gallery-loafbrr-decor-002",
+                "asset-gallery-loafbrr-decor-003",
+                "asset-gallery-loafbrr-decor-004",
+                "asset-gallery-loafbrr-decor-005"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-loafbrr-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-loafbrr-unknown-001",
+                "asset-gallery-loafbrr-unknown-002",
+                "asset-gallery-loafbrr-unknown-003",
+                "asset-gallery-loafbrr-unknown-004",
+                "asset-gallery-loafbrr-unknown-005",
+                "asset-gallery-loafbrr-unknown-006"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "luriddream",
+          "name": "Luriddream",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-luriddream-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-luriddream-building-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mayvector",
+          "name": "Mayvector",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-mayvector-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-mayvector-prop-001"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-mayvector-building-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-mayvector-device-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-mayvector-vehicle-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mcnuty",
+          "name": "Mcnuty",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-mcnuty-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-mcnuty-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-mcnuty-furniture-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-mcnuty-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-mcnuty-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-mcnuty-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-mcnuty-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mcsteeg",
+          "name": "Mcsteeg",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-mcsteeg-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-mcsteeg-prop-001",
+                "asset-gallery-mcsteeg-prop-002",
+                "asset-gallery-mcsteeg-prop-003"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-mcsteeg-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-mcsteeg-furniture-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-mcsteeg-light-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-mcsteeg-vehicle-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-mcsteeg-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "oxygen3d",
+          "name": "Oxygen3d",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-oxygen3d-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-oxygen3d-part-001",
+                "asset-gallery-oxygen3d-part-002",
+                "asset-gallery-oxygen3d-part-003"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-oxygen3d-prop-001",
+                "asset-gallery-oxygen3d-prop-002",
+                "asset-gallery-oxygen3d-prop-003"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-oxygen3d-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-oxygen3d-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-oxygen3d-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-oxygen3d-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-oxygen3d-nature-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-oxygen3d-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-oxygen3d-unknown-001",
+                "asset-gallery-oxygen3d-unknown-002"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "philip-erd",
+          "name": "Philip Erd",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-philip-erd-part-001",
+                "asset-gallery-philip-erd-part-002",
+                "asset-gallery-philip-erd-part-003",
+                "asset-gallery-philip-erd-part-004",
+                "asset-gallery-philip-erd-part-005"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-philip-erd-prop-001",
+                "asset-gallery-philip-erd-prop-002"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-philip-erd-building-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-philip-erd-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-philip-erd-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-philip-erd-nature-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-philip-erd-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-philip-erd-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-philip-erd-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "puszke",
+          "name": "Puszke",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-puszke-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-puszke-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "qabsurdo",
+          "name": "Qabsurdo",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-qabsurdo-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-qabsurdo-part-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rayzngames",
+          "name": "Rayzngames",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-rayzngames-floor-001"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-rayzngames-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-rayzngames-prop-001",
+                "asset-gallery-rayzngames-prop-002"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-rayzngames-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-rayzngames-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-rayzngames-light-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-rayzngames-vehicle-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-rayzngames-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-rayzngames-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "realduende",
+          "name": "Realduende",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-realduende-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-realduende-furniture-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-realduende-device-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-realduende-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "retroassetslibrary",
+          "name": "Retroassetslibrary",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-retroassetslibrary-prop-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-retroassetslibrary-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-retroassetslibrary-light-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-retroassetslibrary-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "retrovandal",
+          "name": "Retrovandal",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-retrovandal-prop-001"
+              ]
+            },
+            {
+              "id": "vehicle",
+              "name": "交通工具",
+              "presets": [
+                "asset-gallery-retrovandal-vehicle-001"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-retrovandal-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-retrovandal-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "runic-dev",
+          "name": "Runic-dev",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-runic-dev-prop-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-runic-dev-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shayno",
+          "name": "Shayno",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-shayno-prop-001"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-shayno-device-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "starkcrafts",
+          "name": "Starkcrafts",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-starkcrafts-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-starkcrafts-prop-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-starkcrafts-nature-001"
+              ]
+            },
+            {
+              "id": "character",
+              "name": "角色与生物",
+              "presets": [
+                "asset-gallery-starkcrafts-character-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-starkcrafts-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "stay-retro",
+          "name": "Stay-retro",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-stay-retro-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-stay-retro-prop-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-stay-retro-nature-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-stay-retro-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-stay-retro-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t4kum",
+          "name": "T4kum",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-t4kum-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-t4kum-furniture-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-t4kum-decor-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tiltamoose",
+          "name": "Tiltamoose",
+          "children": [
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-tiltamoose-part-001"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-tiltamoose-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-tiltamoose-furniture-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tinsonator",
+          "name": "Tinsonator",
+          "children": [
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-tinsonator-prop-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-tinsonator-furniture-001"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-tinsonator-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-tinsonator-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "valsekamerplant",
+          "name": "Valsekamerplant",
+          "children": [
+            {
+              "id": "floor",
+              "name": "地板与地面",
+              "presets": [
+                "asset-gallery-valsekamerplant-floor-001",
+                "asset-gallery-valsekamerplant-floor-002"
+              ]
+            },
+            {
+              "id": "part",
+              "name": "建筑零件",
+              "presets": [
+                "asset-gallery-valsekamerplant-part-001",
+                "asset-gallery-valsekamerplant-part-002",
+                "asset-gallery-valsekamerplant-part-003",
+                "asset-gallery-valsekamerplant-part-004",
+                "asset-gallery-valsekamerplant-part-005",
+                "asset-gallery-valsekamerplant-part-006",
+                "asset-gallery-valsekamerplant-part-007",
+                "asset-gallery-valsekamerplant-part-008",
+                "asset-gallery-valsekamerplant-part-009",
+                "asset-gallery-valsekamerplant-part-010"
+              ]
+            },
+            {
+              "id": "prop",
+              "name": "物体与道具",
+              "presets": [
+                "asset-gallery-valsekamerplant-prop-001",
+                "asset-gallery-valsekamerplant-prop-002",
+                "asset-gallery-valsekamerplant-prop-003",
+                "asset-gallery-valsekamerplant-prop-004",
+                "asset-gallery-valsekamerplant-prop-005",
+                "asset-gallery-valsekamerplant-prop-006"
+              ]
+            },
+            {
+              "id": "building",
+              "name": "完整建筑",
+              "presets": [
+                "asset-gallery-valsekamerplant-building-001"
+              ]
+            },
+            {
+              "id": "furniture",
+              "name": "家具",
+              "presets": [
+                "asset-gallery-valsekamerplant-furniture-001",
+                "asset-gallery-valsekamerplant-furniture-002"
+              ]
+            },
+            {
+              "id": "device",
+              "name": "电器与设备",
+              "presets": [
+                "asset-gallery-valsekamerplant-device-001"
+              ]
+            },
+            {
+              "id": "light",
+              "name": "灯具",
+              "presets": [
+                "asset-gallery-valsekamerplant-light-001"
+              ]
+            },
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-valsekamerplant-nature-001",
+                "asset-gallery-valsekamerplant-nature-002",
+                "asset-gallery-valsekamerplant-nature-003",
+                "asset-gallery-valsekamerplant-nature-004",
+                "asset-gallery-valsekamerplant-nature-005",
+                "asset-gallery-valsekamerplant-nature-006",
+                "asset-gallery-valsekamerplant-nature-007"
+              ]
+            },
+            {
+              "id": "decor",
+              "name": "装饰物",
+              "presets": [
+                "asset-gallery-valsekamerplant-decor-001"
+              ]
+            },
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-valsekamerplant-unknown-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "xeniithh",
+          "name": "Xeniithh",
+          "children": [
+            {
+              "id": "nature",
+              "name": "植被与自然",
+              "presets": [
+                "asset-gallery-xeniithh-nature-001"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "root",
+          "name": "本地模型",
+          "children": [
+            {
+              "id": "unknown",
+              "name": "待识别",
+              "presets": [
+                "asset-gallery-root-unknown-001"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "showcase",
+      "name": "模型资源展示",
+      "children": [
+        {
+          "id": "loafbrr",
+          "name": "Loafbrr",
+          "match": {
+            "prefix": "artist-loafbrr-"
+          }
+        },
+        {
+          "id": "elbolilloduro",
+          "name": "Elbolilloduro",
+          "match": {
+            "prefix": "artist-elbolilloduro-"
+          }
+        },
+        {
+          "id": "philip",
+          "name": "Philip Erd",
+          "match": {
+            "prefix": "artist-philip-erd-"
+          }
+        },
+        {
+          "id": "cursedlake",
+          "name": "Cursedlake",
+          "match": {
+            "prefix": "artist-cursedlake-"
+          }
+        },
+        {
+          "id": "valsekamerplant",
+          "name": "Valsekamerplant",
+          "match": {
+            "prefix": "artist-valsekamerplant-"
+          }
+        },
+        {
+          "id": "artists",
+          "name": "其他作者",
+          "match": {
+            "prefix": "artist-"
+          }
+        },
+        {
+          "id": "collab",
+          "name": "联合作者",
+          "match": {
+            "prefix": "artists-"
+          }
+        },
+        {
+          "id": "local",
+          "name": "本地模型测试",
+          "presets": [
+            "local-model-loading-test",
+            "bathroom-set-model-test"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "name": "开发测试",
+      "match": {
+        "suffix": "-ground"
+      }
+    }
   ]
 }

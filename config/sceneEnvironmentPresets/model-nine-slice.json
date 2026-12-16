@@ -1,0 +1,112 @@
+{
+  "presetKey": "model-nine-slice",
+  "name": "九宫格模型 · 固定边角",
+  "clearColor": "#26323d",
+  "previewCamera": {
+    "target": [
+      0.75,
+      0,
+      0
+    ],
+    "yaw": 0,
+    "pitch": 68,
+    "orthographicSize": 9.2
+  },
+  "lights": [
+    {
+      "id": "valse-ambient",
+      "name": "柔和展示环境光",
+      "intensity": 1.25,
+      "color": "#ffffff",
+      "light": {
+        "primitive": "hemispheric",
+        "direction": [
+          0.25,
+          1,
+          0.2
+        ],
+        "groundColor": "#66737f"
+      }
+    },
+    {
+      "id": "valse-key",
+      "name": "暖色展示主光",
+      "intensity": 0.8,
+      "color": "#fff2df",
+      "light": {
+        "primitive": "directional",
+        "direction": [
+          -0.4,
+          -1,
+          0.3
+        ],
+        "position": [
+          -20,
+          30,
+          -20
+        ]
+      }
+    }
+  ],
+  "objects": [],
+  "models": [
+    {
+      "id": "panel-3",
+      "name": "拼花地台 · 3 × 3",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_2x2.glb",
+      "position": [
+        -5.5,
+        0,
+        0
+      ],
+      "array": {
+        "mode": "nine",
+        "count": [
+          3,
+          1,
+          3
+        ],
+        "anchor": "bottom",
+        "parts": {
+          "left": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "right": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "near": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "far": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "nearLeft": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "nearRight": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "farLeft": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "farRight": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb"
+        }
+      }
+    },
+    {
+      "id": "panel-6",
+      "name": "拼花地台 · 6 × 5",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_2x2.glb",
+      "position": [
+        4,
+        0,
+        0
+      ],
+      "array": {
+        "mode": "nine",
+        "count": [
+          6,
+          1,
+          5
+        ],
+        "anchor": "bottom",
+        "parts": {
+          "left": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "right": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "near": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "far": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+          "nearLeft": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "nearRight": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "farLeft": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+          "farRight": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb"
+        }
+      }
+    }
+  ]
+}

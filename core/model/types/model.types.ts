@@ -15,6 +15,7 @@ export type ModelFileFormat = 'glb' | 'gltf';
 
 export type CreateModelEntityOptions = {
   hardwareInstances?: boolean;
+  uvTile?: { u: number; v: number };
   instanceShadows?: { receive: boolean; cast: boolean };
   materialOverrides?: ModelMaterialBindings;
   signal?: AbortSignal;

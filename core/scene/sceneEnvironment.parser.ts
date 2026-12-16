@@ -132,6 +132,51 @@ const parseObject = (value: unknown, path: string): SceneEnvironmentObject => {
   };
 };
 
+function parseArray(value: unknown, path: string): SceneEnvironmentModel['array'] {
+  if (value === undefined) return;
+  if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
+  const count = readVector3(value.count, path + '.count');
+  if (count.some(n => !Number.isSafeInteger(n) || n < 1) || count[0] * count[1] * count[2] > 1024) {
+    throw new Error(`${path} 阵列数量必须为正整数，总数不能超过 1024`);
+  }
+  const { anchor } = value;
+  if (anchor !== undefined && anchor !== 'start' && anchor !== 'center' && anchor !== 'corner' && anchor !== 'bottom') throw new Error(path + '.anchor 无效');
+  const { mode } = value;
+  if (mode !== undefined && mode !== 'wall' && mode !== 'nine' && mode !== 'slice') throw new Error(path + '.mode 无效');
+  if (mode === 'wall' && (count[0] < 3 || count[1] !== 1 || count[2] !== 1)) throw new Error('三段墙至少 3 列，Y、Z 数量须为 1');
+  if ((mode === 'nine' || mode === 'slice') && (count[0] < 3 || count[1] !== 1 || count[2] < 3)) throw new Error('九宫格至少 3×3，Y 数量须为 1');
+  const tail = value.tail === undefined ? undefined : readVector3(value.tail, path + '.tail');
+  if (tail && (!mode || tail.some(n => !(n > 0 && n <= 1)) || tail[1] !== 1 || (mode === 'wall' && tail[2] !== 1)
+    || value.step !== undefined || value.gap !== undefined)) throw new Error(path + '.tail 仅适用于自动间距的中段，比例须大于 0 且不超过 1');
+  if (mode === 'slice') {
+    if (value.parts !== undefined || value.step !== undefined || value.gap !== undefined) throw new Error('单模型切片由原网格计算间距，不能指定外部模块、步长或间隙');
+    const raw = value.borders === undefined ? { left: 20, right: 20, near: 20, far: 20 } : value.borders;
+    if (!isRecord(raw)) throw new Error(path + '.borders 必须是对象');
+    const borders = {
+      left: readPositiveNumber(raw.left, path + '.borders.left'), right: readPositiveNumber(raw.right, path + '.borders.right'),
+      near: readPositiveNumber(raw.near, path + '.borders.near'), far: readPositiveNumber(raw.far, path + '.borders.far'),
+    };
+    if (borders.left + borders.right >= 100 || borders.near + borders.far >= 100) throw new Error('切片两侧边宽之和必须小于 100%');
+    const fill = value.fill === undefined ? 'repeat' : value.fill;
+    if (fill !== 'repeat' && fill !== 'stretch') throw new Error('切片填充仅支持 repeat 或 stretch');
+    return { mode, count, anchor, borders, fill, ...(tail && { tail }) };
+  }
+  if (value.borders !== undefined || value.fill !== undefined) throw new Error('只有单模型切片支持边宽和填充方式');
+  const parts: Record<string, string> = {};
+  if (value.parts !== undefined) {
+    if (!mode || !isRecord(value.parts)) throw new Error(path + '.parts 需要三段墙或九宫格模式');
+    const slots = mode === 'wall' ? ['left','right'] : ['left','right','near','far','nearLeft','nearRight','farLeft','farRight'];
+    for (const [key, part] of Object.entries(value.parts)) {
+      if (!slots.includes(key) || typeof part !== 'string' || !/\.(glb|gltf)(?:[?#].*)?$/i.test(part)) throw new Error(path + '.parts.' + key + ' 模型无效');
+      parts[key] = part;
+    }
+  }
+  return { count, anchor, mode, ...(tail && { tail }), parts: value.parts ? parts : undefined,
+    step: value.step === undefined ? undefined : readVector3(value.step, path + '.step'),
+    gap: value.gap === undefined ? undefined : readVector3(value.gap, path + '.gap'),
+  };
+}
+
 const parseModel = (value: unknown, path: string): SceneEnvironmentModel => {
   if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
   const animation = value.animation;
@@ -142,6 +187,17 @@ const parseModel = (value: unknown, path: string): SceneEnvironmentModel => {
   if (transparencyPolicy !== undefined && transparencyPolicy !== 'source' && transparencyPolicy !== 'depth-safe-cutout') {
     throw new Error(`${path}.transparencyPolicy 只允许 source 或 depth-safe-cutout`);
   }
+  let grid: SceneEnvironmentModel['grid'], uvTile: SceneEnvironmentModel['uvTile'];
+  if (value.grid !== undefined) {
+    if (!isRecord(value.grid)) throw new Error(path + '.grid 必须是对象');
+    const step = readVector3(value.grid.step, path + '.grid.step');
+    if (step.some(n => n < 0) || !step.some(n => n > 0)) throw new Error('网格步长不能为负，至少一个轴应大于 0');
+    grid = { step, origin: value.grid.origin === undefined ? undefined : readVector3(value.grid.origin, path + '.grid.origin') };
+  }
+  if (value.uvTile !== undefined) {
+    if (!isRecord(value.uvTile)) throw new Error(path + '.uvTile 必须是对象');
+    uvTile = { u: readPositiveNumber(value.uvTile.u, path + '.uvTile.u'), v: readPositiveNumber(value.uvTile.v, path + '.uvTile.v') };
+  }
   const modelPath = readString(value.modelPath, `${path}.modelPath`);
   if (!/\.(?:glb|gltf)(?:[?#].*)?$/i.test(modelPath)) throw new Error(`${path}.modelPath 只支持 GLB 或 GLTF`);
   return {
@@ -149,6 +205,8 @@ const parseModel = (value: unknown, path: string): SceneEnvironmentModel => {
     id: readString(value.id, `${path}.id`),
     name: readString(value.name, `${path}.name`),
     modelPath,
+    grid, uvTile,
+    array: parseArray(value.array, `${path}.array`),
     materialOverrides: parseModelMaterialBindings(value.materialOverrides),
     position: readVector3(value.position, `${path}.position`),
     rotation: value.rotation === undefined ? undefined : readVector3(value.rotation, `${path}.rotation`),

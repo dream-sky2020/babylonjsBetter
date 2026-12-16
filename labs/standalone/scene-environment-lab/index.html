@@ -7,6 +7,16 @@
 
   </head>
   <body>
+    <header class="scene-titlebar">
+      <strong>Scene Environment Lab</strong>
+      <div class="scene-preset-picker">
+        <button type="button" id="preset-trigger" aria-haspopup="dialog" aria-expanded="false" disabled>正在读取预设…</button>
+        <button type="button" id="preset-star" disabled aria-label="收藏所选预设">☆</button>
+      </div>
+      <div id="scene-inspector-summary"></div>
+      <select id="preset" hidden aria-hidden="true"></select>
+      <button id="save-preset" type="button" title="开发环境保存到目录，正式构建导出 JSON">保存预设</button>
+    </header>
     <div class="layout scene-workbench">
       <div id="scene-hierarchy"></div>
       <aside class="scene-domain" aria-label="场景检查器">
@@ -17,16 +27,9 @@
         <details id="inspector-actions" open>
           <summary>场景操作</summary>
           <div class="scene-panel-body">
-            <label for="preset-trigger">场景预设</label>
-            <div class="scene-preset-picker">
-              <button type="button" id="preset-trigger" aria-haspopup="menu" aria-expanded="false" disabled>正在读取预设…</button>
-              <button type="button" id="preset-star" disabled aria-label="收藏所选预设">☆</button>
-            </div>
-            <select id="preset" hidden aria-hidden="true"></select>
             <div class="scene-preset-actions">
               <button id="load" type="button" disabled>应用 / 重载当前草稿</button>
               <button id="reload-preset" type="button" title="重新读取当前展示场景的预设" disabled>重新加载预设</button>
-              <button id="save-preset" type="button">保存预设 / 正式构建导出</button>
             </div>
             <label class="scene-key-label" for="current-scene-key">当前展示的场景 Key</label>
             <div class="key-copy-row">

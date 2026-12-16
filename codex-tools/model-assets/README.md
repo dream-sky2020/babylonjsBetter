@@ -32,3 +32,19 @@
 ## 其他导入要求
 
 继续采用项目现有的 glTF 2.0 GLB、按作者共享贴图、去重和展示预设流程。贴图尺寸遵循用户对当批资源的要求；当前默认上限为512×512，小图不放大。保留原始来源，不将转换中间文件发布为运行时资源。
+
+## 按作者和种类浏览及复核模型
+
+在 Scene Environment Lab 中按 Ctrl+O，展开「模型 · 作者与种类」，先选作者，再选该作者拥有的种类。选模型查看「模型档案」。在场景中右键选择「按作者和种类添加模型」，或搜索中文关键词、作者和文件名，多个词用空格连接。保留原作者分类与模型路径。
+
+在应用根目录依次执行下列命令。仅在增删、移动模型或更新原始展示预设后需要重新生成来源清单。离线检查依赖 Python 的 NumPy、Pillow、SciPy、Numba。
+
+    node codex-tools/buildModelCatalog.mjs
+    python codex-tools/scanModelAssets.py
+    python codex-tools/buildAssetLibrary.py --preview
+    python codex-tools/buildAssetLibrary.py
+
+- 预览、audit.jsonl、sheet 编号图和 draft.json 位于 node_modules/.cache/model-audit/v2。audit.jsonl 的零基行号与缩略图编号对应，preview 字段指向四视角 PNG。中断后重跑可复用缓存。小批量扫描追加 --match Alley --limit 100，结果写到 sample.jsonl，不能替代全库扫描。
+- 扫描器渲染默认场景中的静态三角面，读取基础色贴图、节点变换和共享图片。未复现动画蒙皮、完整材质着色、全部采样器和 UV 变换。检查项包括图片解码、贴图 UV 缺失、空预览和解析失败。没有报错也可能存在贴图错位。无法产生包围盒的条目仅保留档案。
+- visual 表示看过缩略图后初判，inferred 表示根据文件名、几何和预览色调推断，unknown 留空描述，review 表示有检查项。packTags 属于套件，不能据此确认单件用途。布局建议需要在实验场景中试拼。
+- 名称规则按 asset-rules.txt 顺序匹配。单件修正维护在 visual-reviews.json，以无前导斜线的模型路径为键，包含 category、name 和 description。同路径替换模型后需重新复核。元数据、展示页和 gallery-files.json 为生成物。重建前查看 --preview 结果。生成器会阻止覆盖手改的展示页，请把改动另存为独立场景。分页编号会随分类重排，游戏进度和剧情应引用独立场景。

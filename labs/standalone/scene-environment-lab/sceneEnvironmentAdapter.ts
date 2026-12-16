@@ -1,3 +1,4 @@
+import { snapModelPosition } from './modelGrid.ts';
 import { AbstractMesh, DirectionalLight, PointLight, Quaternion, TransformNode } from '@babylonjs/core';
 import type { EditorTransform, SceneEditorAdapter, SceneEditorObject } from '../../../core/scene-editor/types.ts';
 import type { SceneEnvironmentInstance, SceneEnvironmentPreset, SceneEnvironmentVector3 } from '@/core/scene/sceneEnvironment.types';
@@ -40,7 +41,7 @@ export function createEnvironmentAdapter(instance: SceneEnvironmentInstance, hos
         const role = 'role' in definition ? definition.role : undefined;
         const description = id.startsWith('transform:') ? ({ empty: '空节点', rig: 'Rig', socket: 'Socket 挂点' }[role ?? 'empty'])
           : light ? ({ hemispheric: '半球光', directional: '方向光', point: '点光' }[light.primitive])
-            : id.startsWith('model:') ? '模型' : '几何体';
+            : 'modelPath' in definition ? (definition.array?.mode === 'wall' ? '三段墙' : definition.array?.mode === 'slice' ? '单模切片' : definition.array?.mode === 'nine' ? '九宫格' : definition.array ? '阵列' : '模型') : '几何体';
         return [{ id, name: definition.name, parentId: definition.parentId ?? null, node, target,
           draggable: true, acceptsChildren: !light, pickNodes: markers.markers.has(id) ? [markers.markers.get(id)!] : undefined,
           channels: light ? light.primitive === 'hemispheric' ? [] : ['position'] : ['position', 'rotation', 'scaling'],
@@ -76,14 +77,34 @@ export function createEnvironmentAdapter(instance: SceneEnvironmentInstance, hos
       }
     }
   };
+  // Babylon applies incremental gizmo motion to the snapped node. Carry sub-cell movement across frames.
+  const residual = new WeakMap<object, SceneEnvironmentVector3>();
   const adapter: SceneEditorAdapter = {
     objects, sync,
-    preview(edit, value) { const node = instance.nodes.get(edit.id); if (node instanceof PointLight || node instanceof DirectionalLight) node.position.set(value.position.x, value.position.y, value.position.z); },
+    preview(edit, value) {
+      const node = instance.nodes.get(edit.id);
+      if (edit.channel === 'position' && edit.id.startsWith('model:') && node instanceof TransformNode) {
+        const grid = host.read().models.find(model => model.id === edit.id.slice(6))?.grid;
+        if (grid) {
+          const carry = residual.get(edit) ?? [0, 0, 0];
+          const raw = tuple(value.position).map((n, i) => n + carry[i]) as [number, number, number];
+          const snapped = snapModelPosition(raw, grid, edit.before && tuple(edit.before.position));
+          if (edit.source === 'gizmo') residual.set(edit, [raw[0]-snapped[0], raw[1]-snapped[1], raw[2]-snapped[2]]);
+          node.position.set(...snapped);
+        }
+      }
+      if (node instanceof PointLight || node instanceof DirectionalLight) node.position.set(value.position.x, value.position.y, value.position.z); },
     commit(edit, value) { host.write(updateEnvironmentTransform(host.read(), edit.id, value)); },
     undo() { host.undo(); sync(); }, redo() { host.redo(); sync(); },
   };
   return {
     adapter, setMarkersVisible: markers.setVisible,
+    refreshModel(id: string) {
+      const entity = instance.models.find(item => item.definition.id === id)?.entity;
+      if (!entity) return;
+      assetProperties.set('model:' + id, entity.normalizationRoot);
+      faceCounts.set('model:' + id, entity.meshes.reduce((total, mesh) => total + faces(mesh), 0));
+    },
     faceCount: (id: string): number | undefined => faceCounts.get(id),
     modelAssetProperties(id: string): EnvironmentModelAssetProperties | undefined {
       const node = assetProperties.get(id);

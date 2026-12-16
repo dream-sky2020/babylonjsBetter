@@ -57,7 +57,7 @@ server.middlewares.stack.unshift({ route: '', handle: async (req, res, next) => 
     else if (req.method === 'PUT') {
       const chunks = []; for await (const chunk of req) chunks.push(chunk);
       const body = JSON.parse(Buffer.concat(chunks).toString());
-      await writeSceneEnvironmentPreset(dir, body.presetKey, body.declaration);
+      await writeSceneEnvironmentPreset(dir, body.presetKey, body.declaration, body.create === true);
       res.end(JSON.stringify({ success: true }));
     } else { res.statusCode = 405; res.end('{}'); }
   } catch (error) { res.statusCode = 400; res.end(JSON.stringify({ success: false, message: String(error) })); }

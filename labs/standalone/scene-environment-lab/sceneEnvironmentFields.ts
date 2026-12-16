@@ -1,4 +1,5 @@
-import type { SceneEnvironmentPreset } from '../../../core/scene/sceneEnvironment.types.ts';
+import { snapModelPosition } from './modelGrid.ts';
+import type { SceneEnvironmentModel, SceneEnvironmentPreset } from '../../../core/scene/sceneEnvironment.types.ts';
 
 export type EnvironmentField = { path: string; label: string; type: 'text' | 'number' | 'vector' | 'boolean' | 'select' | 'color' | 'json'; options?: readonly string[]; optional?: boolean; min?: number; integer?: boolean };
 const field = (path: string, label: string, type: EnvironmentField['type'], optional = false, options?: readonly string[]): EnvironmentField => ({ path, label, type, optional, options });
@@ -23,7 +24,18 @@ export function environmentFields(preset: SceneEnvironmentPreset, id: string | n
     return [...common, field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true), field('color', '颜色', 'color'),
       ...sizes.map(path => ({ ...field(`geometry.${path}`, ({ width: '宽度', height: '高度 / 地面深度', depth: '深度', diameterTop: '顶部直径', diameterBottom: '底部直径', tessellation: '圆周细分' })[path] ?? path, 'number', path === 'tessellation'), min: path === 'diameterTop' ? 0 : path === 'tessellation' ? 3 : Number.MIN_VALUE, integer: path === 'tessellation' })), ...shadowFlags];
   }
-  if (id.startsWith('model:')) return [...common, field('modelPath', '模型路径（GLB / GLTF）', 'text'), field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true), field('transparencyPolicy', '透明策略', 'select', true, ['source', 'depth-safe-cutout']), field('animation.name', '动画名称', 'text', true), field('animation.autoplay', '自动播放', 'boolean', true), field('animation.loop', '循环动画', 'boolean', true), ...shadowFlags];
+  if (id.startsWith('model:')) return [...common, field('modelPath', '模型路径（GLB / GLTF）', 'text'), field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true), { ...field('array.count', '阵列数量', 'vector', true), min: 1, integer: true },
+    field('grid.step', '网格步长', 'vector', true), field('grid.origin', '网格原点', 'vector', true),
+    field('uvTile.u', 'U 重复', 'number', true), field('uvTile.v', 'V 重复', 'number', true),
+    field('array.mode', '铺设模式', 'select', true, ['wall', 'nine', 'slice']),
+    field('array.fill', '切片填充', 'select', true, ['repeat', 'stretch']),
+    ...Object.entries({left:'左边宽', right:'右边宽', near:'近边宽', far:'远边宽'}).map(([key,label]) =>
+      ({ ...field('array.borders.' + key, label + ' (%)', 'number', true), min: Number.MIN_VALUE })),
+    ...Object.entries({ left: '左端 / 左边', right: '右端 / 右边', near: '近边', far: '远边', nearLeft: '近左角', nearRight: '近右角', farLeft: '远左角', farRight: '远右角' })
+      .map(([key, label]) => field('array.parts.' + key, label, 'text', true)),
+    field('array.anchor', '阵列锚点', 'select', true, ['start', 'center', 'corner', 'bottom']),
+    field('array.step', '手动步长', 'vector', true), field('array.gap', '额外间隙', 'vector', true),
+    field('transparencyPolicy', '透明策略', 'select', true, ['source', 'depth-safe-cutout']), field('animation.name', '动画名称', 'text', true), field('animation.autoplay', '自动播放', 'boolean', true), field('animation.loop', '循环动画', 'boolean', true), ...shadowFlags];
   const light = target.light as { primitive: string };
   const fields = [...common, { ...field('intensity', '强度', 'number'), min: 0 }, field('color', '颜色', 'color')];
   if (light.primitive !== 'point') fields.push(field('light.direction', '方向', 'vector'));
@@ -40,10 +52,17 @@ export function formatField(value: unknown, type: EnvironmentField['type']) {
   return value === undefined ? '' : type === 'vector' || type === 'json' ? JSON.stringify(value) : String(value);
 }
 export type EnvironmentVectorChanges = Record<string, Partial<Record<0 | 1 | 2, string>>>;
+export const isLayoutField = (field: EnvironmentField) => /^(array|grid|uvTile)\./.test(field.path);
+function snapTarget(target: Record<string, unknown>, previous: Record<string, unknown>) {
+  const before = previous as unknown as SceneEnvironmentPreset['models'][number];
+  const model = target as unknown as SceneEnvironmentPreset['models'][number];
+  if (model.grid?.step) model.position = snapModelPosition(model.position, model.grid,
+    JSON.stringify(before.grid) === JSON.stringify(model.grid) ? before.position : undefined);
+}
 export function commonEnvironmentFields(preset: SceneEnvironmentPreset, ids: readonly string[], shadowKeys: readonly string[]): EnvironmentField[] {
   if (!ids.length) return [];
   const [first, ...rest] = ids.map(id => [...environmentFields(preset, id, shadowKeys), ...(id.startsWith('model:') ? [field('materialOverrides', '材质覆盖（按 glTF 索引，JSON）', 'json', true)] : [])]);
-  return first.filter(field => field.path !== 'name' && rest.every(fields => fields.some(candidate => candidate.path === field.path && candidate.type === field.type))).map(field => {
+  return first.filter(field => field.path !== 'name' && !isLayoutField(field) && rest.every(fields => fields.some(candidate => candidate.path === field.path && candidate.type === field.type))).map(field => {
     const variants = [field, ...rest.map(fields => fields.find(candidate => candidate.path === field.path)!)];
     const minimums = variants.flatMap(candidate => candidate.min === undefined ? [] : [candidate.min]);
     return { ...field, optional: variants.every(candidate => candidate.optional), min: minimums.length ? Math.max(...minimums) : undefined,
@@ -81,6 +100,21 @@ export function applyEnvironmentFields(preset: SceneEnvironmentPreset, id: strin
     const text = values[f.path]?.trim() ?? '';
     assign(target, f.path.split('.'), parseField(f, text));
   }
+  if (id?.startsWith('model:')) {
+    const original = environmentTarget(preset, id);
+    const array = target.array as SceneEnvironmentModel['array'];
+    const previous = original.array as SceneEnvironmentModel['array'];
+    if (array?.tail) {
+      if (!array.count || array.mode !== previous?.mode || array.step || array.gap) delete array.tail;
+      else {
+        const tail = array.tail.map((n, i) => array.count[i] === previous?.count[i] ? n : 1);
+        if (tail.every(n => n === 1)) delete array.tail;
+        else array.tail = [tail[0], 1, tail[2]];
+      }
+      if (!Object.keys(array).length) delete target.array;
+    }
+    snapTarget(target, original);
+  }
   if (id?.startsWith('light:') && !values['shadow.qualityPresetKey']) delete target.shadow;
   return next;
 }
@@ -101,6 +135,7 @@ export function applyEnvironmentBatchFields(preset: SceneEnvironmentPreset, ids:
       }
       assign(target, path.split('.'), parseField(byPath.get(path)!, JSON.stringify(vector)));
     }
+    if (id.startsWith('model:') && vectorChanges.position) snapTarget(target, environmentTarget(preset, id));
     if (Object.hasOwn(scalarChanges, 'shadow.qualityPresetKey') && !scalarChanges['shadow.qualityPresetKey']) delete target.shadow;
   }
   return next;

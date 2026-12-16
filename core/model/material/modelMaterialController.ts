@@ -3,10 +3,30 @@ import { applyModelMaterialPolicy, type ModelTransparencyPolicy } from './applyM
 import { parseModelMaterialBindings, type ModelMaterialBindings, type ModelTextureSlot } from './modelMaterialBindings.ts';
 import { acquireModelTexture } from './modelTextureCache.ts';
 import { resolvePublicResourceUrl } from '../../resources/appAssetUrl.ts';
+// Only textures owned by this controller may be edited during a temporary UV preview.
+const tileSources = new WeakMap<Texture, [number, number]>();
+export function previewModelTiling(meshes: readonly AbstractMesh[], u: number, v: number) {
+  const saved = new Map<Texture, [number, number]>();
+  for (const mesh of meshes) for (const texture of mesh.material?.getActiveTextures() ?? []) {
+    if (!(texture instanceof Texture) || saved.has(texture)) continue;
+    const source = tileSources.get(texture);
+    if (!source) continue;
+    saved.set(texture, [texture.uScale, texture.vScale]);
+    texture.uScale = source[0] * u;
+    texture.vScale = source[1] * v;
+  }
+  return () => {
+    for (const [texture, scale] of saved) {
+      texture.uScale = scale[0];
+      texture.vScale = scale[1];
+    }
+  };
+}
+
 const slots = { baseColor: 'albedoTexture', normal: 'bumpTexture', metallicRoughness: 'metallicTexture', occlusion: 'ambientTexture', emissive: 'emissiveTexture' } as const;
 export type PreparedModelMaterials = { validate(): void; commit(): void; rollback(): void; finalize(): void; dispose(): void };
 export type ModelMaterialPreview = (material: Material) => void;
-export function createModelMaterialController(scene: Scene, meshes: readonly AbstractMesh[], policy: ModelTransparencyPolicy | undefined, changed: (apply: () => void) => void, shared?: { makeUnique(): void }) {
+export function createModelMaterialController(scene: Scene, meshes: readonly AbstractMesh[], policy: ModelTransparencyPolicy | undefined, changed: (apply: () => void) => void, shared?: { makeUnique(): void }, uvTile?: { u: number; v: number }) {
   const sources = meshes.map(m => m.material);
   const indices = new Map<Material, number>();
   const visit = (m: Material | null) => {
@@ -76,6 +96,27 @@ export function createModelMaterialController(scene: Scene, meshes: readonly Abs
           if (binding.alphaMode) { m.transparencyMode = { OPAQUE: Material.MATERIAL_OPAQUE, MASK: Material.MATERIAL_ALPHATEST, BLEND: Material.MATERIAL_ALPHABLEND }[binding.alphaMode]; m.forceDepthWrite = false; m.useAlphaFromAlbedoTexture = binding.alphaMode !== 'OPAQUE'; if (m.albedoTexture) m.albedoTexture.hasAlpha = binding.alphaMode !== 'OPAQUE'; }
           if (binding.alphaCutoff !== undefined) m.alphaCutOff = binding.alphaCutoff;
         }
+      }
+      if (uvTile) {
+        const tiled = new Map<Texture, Texture>();
+        for (const material of map.values()) if (material instanceof PBRMaterial) {
+          for (const key of Object.values(slots)) {
+            const original = material[key];
+            if (!(original instanceof Texture)) continue;
+            let texture = tiled.get(original);
+            if (!texture) {
+              texture = state.textures.has(original) ? original : original.clone();
+              state.textures.add(texture);
+              texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE;
+              tileSources.set(texture, [texture.uScale, texture.vScale]);
+              texture.uScale *= uvTile.u;
+              texture.vScale *= uvTile.v;
+              tiled.set(original, texture);
+            }
+            material[key] = texture;
+          }
+        }
+        if (!tiled.size) throw new Error('UV 平铺需要带二维贴图的 PBR 材质');
       }
       if (preview) for (const material of map.values()) {
         if (!(material instanceof MultiMaterial)) preview(material);

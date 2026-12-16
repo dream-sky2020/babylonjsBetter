@@ -35,10 +35,11 @@ export function SceneEditorHierarchy({ editor, className = '', onContextMenu, ca
     expandedIds={expanded} onExpandedChange={setExpanded} canDrop={intent => Boolean(editor?.enabled) && (canDrop?.(intent) ?? true)} onMove={onMove}
     onSelectionChange={(ids, mode) => onSelectionChange ? onSelectionChange(ids, mode) : editor?.select(ids[0] ?? null)} onClearSelection={() => onSelectionChange ? onSelectionChange([], 'replace') : editor?.select(null)} onFocus={id => editor?.focus(id)} onContextMenu={onContextMenu} />;
 }
-export function SceneEditorToolbar({ editor }: { editor: SceneEditor | null }) {
+export function SceneEditorToolbar({ editor, extraTool, onTransform }: { editor: SceneEditor | null; extraTool?: ReactNode; onTransform?(): void }) {
   useSceneEditor(editor);
   return <div className="scene-editor-toolbar">
-    {([['position', '移动'], ['rotation', '旋转'], ['scaling', '缩放']] as const).map(([mode, label]) => <button key={mode} disabled={!editor?.canEdit(editor.selected, mode)} className={editor?.mode === mode ? 'active' : ''} onClick={() => { if (editor) { editor.cancel(); editor.mode = mode; editor.refresh(); } }}>{label}</button>)}
+    {([['position', '移动'], ['rotation', '旋转'], ['scaling', '缩放']] as const).map(([mode, label]) => <button key={mode} disabled={!editor?.canEdit(editor.selected, mode)} className={editor?.mode === mode && !editor.transformGizmoSuspended ? 'active' : ''} onClick={() => { if (editor) { editor.cancel(); onTransform?.(); editor.mode = mode; editor.refresh(); } }}>{label}</button>)}
+    {extraTool}
     <button onClick={() => { if (editor) { editor.cancel(); editor.space = editor.space === 'local' ? 'world' : 'local'; editor.refresh(); } }}>{editor?.space === 'world' ? 'WORLD' : 'LOCAL'}</button>
     <button className={editor?.snap.position ? 'active' : ''} title="移动 0.01 / 旋转 5° / 缩放 0.05" onClick={() => { if (editor) { editor.snap = editor.snap.position ? { position: 0, rotation: 0, scaling: 0 } : { position: .01, rotation: 5, scaling: .05 }; editor.refresh(); } }}>吸附</button>
     <button onClick={() => editor?.focus()}>聚焦</button><button onClick={() => editor?.reset()}>重置视角</button>

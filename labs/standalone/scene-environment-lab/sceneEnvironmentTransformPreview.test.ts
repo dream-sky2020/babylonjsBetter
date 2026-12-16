@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SceneEnvironmentPreset } from '../../../core/scene/sceneEnvironment.types.ts';
-import { isEnvironmentTransformOnlyChange } from './sceneEnvironmentTransformPreview.ts';
+import { isEnvironmentTransformOnlyChange, singleArrayResize } from './sceneEnvironmentTransformPreview.ts';
 
 const preset = (): SceneEnvironmentPreset => ({
   presetKey: 'p', name: 'P', clearColor: '#000000',
@@ -39,4 +39,19 @@ test('resource, hierarchy, geometry and light changes must still rebuild even al
     const next = structuredClone(previous); next.models[0].position = [1, 2, 3]; mutate(next);
     assert.equal(isEnvironmentTransformOnlyChange(previous, next), false);
   }
+});
+
+test('single array resize accepts pivot movement, fractional tails and undo, excluding unrelated edits', () => {
+  const previous = preset();
+  previous.models[0].array = {mode:'wall',count:[5,1,1],anchor:'bottom'};
+  const next = structuredClone(previous);
+  next.models[0].array = {mode:'wall',count:[6,1,1],tail:[.45,1,1],anchor:'bottom'};
+  next.models[0].position = [.45,0,0];
+  assert.equal(singleArrayResize(previous,next), next.models[0]);
+  assert.equal(singleArrayResize(next,previous), previous.models[0]);
+  next.lights[0].intensity = 3;
+  assert.equal(singleArrayResize(previous,next), undefined);
+  next.lights[0].intensity = 1;
+  next.models[0].array.anchor = 'corner';
+  assert.equal(singleArrayResize(previous,next), undefined);
 });

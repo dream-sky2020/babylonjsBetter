@@ -11,6 +11,8 @@ import { createFloatingCameraControlPanel } from '@/core/ui/FloatingCameraContro
 import { createSceneEnvironmentAsync } from '@/core/scene/createSceneEnvironment';
 import { warmupSceneRendering } from '@/core/scene/sceneRenderWarmup';
 import { updateSceneModelMaterials, isModelMaterialOnlyChange } from '@/core/scene/updateSceneModelMaterials';
+import legacyPages from './legacyGalleryPages.json';
+import { migrateGalleryPreferences } from './modelLibrary';
 import sceneCatalog from '@/config/sceneEnvironmentCatalog.json';
 import { createPresetCatalogMenu } from '@/core/presetCatalog/presetCatalogMenu';
 import { parseSceneEnvironmentPresetLibrary } from '@/core/scene/sceneEnvironment.parser';
@@ -20,11 +22,11 @@ import type { SceneEnvironmentInstance, SceneEnvironmentPresetLibrary, SceneEnvi
 import type { ShadowQualityPresetLibrary } from '@/core/scene/shadowQualityPreset.types';
 import type { ModelEntity } from '@/core/model';
 import { loadSceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.loader';
-import { prepareSceneEnvironmentDeclaration, type SceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.catalog';
+import { validateScenePresetKey, prepareSceneEnvironmentDeclaration, type SceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.catalog';
 import { loadConfig, downloadConfigJson } from '@/core/config';
 import { SceneEditor, DocumentHistory } from '@/core/scene-editor';
 import { createEnvironmentAdapter } from './sceneEnvironmentAdapter';
-import { isEnvironmentTransformOnlyChange } from './sceneEnvironmentTransformPreview';
+import { isEnvironmentTransformOnlyChange, singleArrayResize } from './sceneEnvironmentTransformPreview';
 import { moveEnvironmentNode, reparentEnvironmentNode } from './sceneEnvironmentHierarchy';
 import type { EditorHierarchyDropIntent } from '@/core/ui/editor-kit';
 import { mountEnvironmentEditor, openEnvironmentCreateMenu } from './sceneEnvironmentEditorView';
@@ -63,10 +65,31 @@ const stage = requireElement('#stage', HTMLElement);
 const presetSelect = requireElement('#preset', HTMLSelectElement);
 const presetTrigger = requireElement('#preset-trigger', HTMLButtonElement);
 const presetStar = requireElement('#preset-star', HTMLButtonElement);
-const presetMenu = createPresetCatalogMenu(sceneCatalog, 'scene-environment.catalog.v1', presetTrigger, presetStar, key => {
+const catalogNamespace = 'scene-environment.catalog.v1';
+migrateGalleryPreferences(catalogNamespace, legacyPages);
+const presetMenu = createPresetCatalogMenu(sceneCatalog, catalogNamespace, presetTrigger, presetStar, key => {
   presetSelect.value = key;
   presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
-}, requireElement('.scene-domain', HTMLElement));
+  void loadByComponentPresetKey(key).then(() => {
+    // A failed candidate must not leave the title and favorite button pointing at it.
+    if (!disposed && activeKey === key && currentInstance && currentInstance.presetKey !== key && !loadButton.disabled) {
+      activeKey = presetSelect.value = currentInstance.presetKey;
+      presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      editor.refresh();
+    }
+  });
+}, (key, name) => {
+  validateScenePresetKey(key);
+  if (Object.keys(rawLibrary).some(existing => existing.toLowerCase() === key.toLowerCase())) throw new Error('该场景 Key 已存在');
+  const next = { ...rawLibrary, [key]: {
+    presetKey: key, name, clearColor: '#26323d', objects: [], models: [],
+    lights: [{ id:'ambient', name:'环境光', intensity:1, color:'#ffffff',
+      light:{ primitive:'hemispheric', direction:[0,1,0], groundColor:'#66737f' } }],
+  } };
+  resolvedHistory.set(next, parseSceneEnvironmentPresetLibrary(next));
+  creationKeys.set(next, { key, previous: activeKey });
+  history.set(next);
+});
 const loadButton = requireElement('#load', HTMLButtonElement);
 const reloadPresetButton = requireElement('#reload-preset', HTMLButtonElement);
 const currentSceneKeyInput = requireElement('#current-scene-key', HTMLInputElement);
@@ -118,9 +141,10 @@ const toolbarResizeObserver = new ResizeObserver(() => {
 });
 toolbarResizeObserver.observe(document.getElementById('scene-toolbar')!);
 
+let arrayDragging = false;
 const drag = { active: false, pointerId: -1, x: 0, y: 0 };
 const pointerDown = (event: PointerEvent) => {
-  if (editor.editing || event.button !== 0) return;
+  if (arrayDragging || editor.editing || event.button !== 0) return;
   if (cameraController.state.lookControlMode === 'pointerLock') {
     void canvas.requestPointerLock?.();
     return;
@@ -165,7 +189,7 @@ const keyDown = (event: KeyboardEvent) => {
 };
 const keyUp = (event: KeyboardEvent) => cameraController.keys.delete(event.code);
 const wheel = (event: WheelEvent) => {
-  if (editor.editing || cameraController.state.mode !== 'orbit') return;
+  if (arrayDragging || editor.editing || cameraController.state.mode !== 'orbit') return;
   event.preventDefault();
   cameraController.handleWheel(event.deltaY);
   cameraPanel.syncFromController();
@@ -292,6 +316,13 @@ function analyzeUvCoverage() {
   };
   setTimeout(next, 0);
 }
+function refreshFaceStats(instance: SceneEnvironmentInstance) {
+  const modelCount = instance.models.length;
+  const modelTotalFaces = instance.models.reduce((total, model) => total + (binding!.faceCount(`model:${model.definition.id}`) ?? 0), 0);
+  modelCountElement.textContent = modelCount.toLocaleString();
+  modelAverageFacesElement.textContent = (modelCount ? modelTotalFaces / modelCount : 0).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  modelTotalFacesElement.textContent = modelTotalFaces.toLocaleString();
+}
 function refreshTextureStats() {
   if (!currentInstance) return;
   refreshOutlinePreview();
@@ -315,10 +346,23 @@ let previewQueued = false;
 let pendingSelectionId: string | null = null;
 let markersVisible = true;
 const resolvedHistory = new WeakMap<SceneEnvironmentDeclarations, SceneEnvironmentPresetLibrary>();
+const creationKeys = new WeakMap<SceneEnvironmentDeclarations, { key: string; previous: string }>();
 const history = new DocumentHistory<SceneEnvironmentDeclarations>({}, value => {
+  const previous = creationKeys.get(rawLibrary);
+  const created = creationKeys.get(value);
+  // Saving registers the key on disk. Undoing past its creation must not hide it.
+  for (const key of Object.keys(savedDeclarations)) {
+    if (!Object.hasOwn(value, key)) value = { ...value, [key]: savedDeclarations[key] };
+  }
+  const catalogChanged = Object.keys(rawLibrary).length !== Object.keys(value).length;
   rawLibrary = value;
   library = resolvedHistory.get(value) ?? parseSceneEnvironmentPresetLibrary(value);
   resolvedHistory.set(value, library);
+  if (catalogChanged) {
+    if (created) activeKey = created.key;
+    if (!Object.hasOwn(library, activeKey)) activeKey = previous?.previous ?? Object.keys(library)[0];
+    updatePresetChoices(activeKey);
+  }
   presetJson.textContent = JSON.stringify(library[currentInstance?.presetKey ?? ''], null, 2);
   setStatus('场景预设草稿已更新；点击保存预设写入配置');
   if (!previewQueued) {
@@ -424,6 +468,14 @@ const setShaderPreview = async (id: string, mode: EnvironmentShaderPreview) => {
 const editorHost = {
   read: () => library[activeKey],
   write: writePreset,
+  resizeEntity: findPreviewModel,
+  arrayDragging(active: boolean) {
+    arrayDragging = active;
+    drag.active = false;
+    cameraController.keys.clear();
+    cameraController.setInputEnabled(!active && !warmupInProgress);
+    canvas.style.cursor = active ? 'grabbing' : 'grab';
+  },
   shadowKeys: () => Object.keys(shadowQualityLibrary),
   markersVisible: () => markersVisible,
   modelAssetProperties: (id: string) => binding?.modelAssetProperties(id),
@@ -594,6 +646,41 @@ const loadByComponentPresetKey = async (
     setStatus('已通过变换增量预览；复用现有模型、材质和阴影。草稿尚未保存。');
     return;
   }
+  if (previewChanges && currentInstance?.replaceArrayModel && binding && previewPreset && nextPreset
+    && currentInstance.presetKey === requestedKey) {
+    const model = singleArrayResize(previewPreset, nextPreset);
+    if (model) {
+      loadAbort?.abort();
+      const abort = loadAbort = new AbortController();
+      const generation = ++loadGeneration;
+      editor.cancel(); editor.enabled = false; loadButton.disabled = true; editor.refresh();
+      try {
+        await currentInstance.replaceArrayModel(model, abort.signal, async (old, candidate) => {
+          const mode = shaderPreviewModes.get(old);
+          if (!mode || mode === 'source') return;
+          const { shading } = environmentShaderPreviews[mode];
+          pixelStyles.set(candidate, pixelStyle(old));
+          outlineStyles.set(candidate, outlineStyles.get(old) ?? defaultOutlineStyle);
+          if (shading !== 'source') {
+            const edit = await candidate.prepareMaterialBindings(model.materialOverrides, abort.signal, createPreviewShading(shading, pixelStyle(candidate)));
+            try { abort.signal.throwIfAborted(); edit.commit(); edit.finalize(); } finally { edit.dispose(); }
+          }
+          shaderPreviewModes.set(candidate, mode);
+        });
+        if (disposed || generation !== loadGeneration) return;
+        previewPreset = nextPreset;
+        binding.refreshModel(model.id);
+        refreshFaceStats(currentInstance);
+        refreshTextureStats();
+        setStatus('已更新「' + model.name + '」的尺寸，其他场景节点保持不变。草稿尚未保存。');
+      } catch (error) {
+        if (generation === loadGeneration) setStatus('尺寸更新失败：' + String(error), true);
+      } finally {
+        if (!disposed && generation === loadGeneration) { loadButton.disabled = false; editor.enabled = true; editor.refresh(); }
+      }
+      return;
+    }
+  }
   const selectedId = pendingSelectionId ?? (requestedKey === activeKey ? editor.selectedId : null);
   const selectedIds = pendingSelectionId ? [pendingSelectionId] : requestedKey === activeKey ? editorView.selection.ids : [];
   pendingSelectionId = null;
@@ -696,11 +783,7 @@ const loadByComponentPresetKey = async (
   });
   binding.setMarkersVisible(markersVisible);
   refreshTextureStats();
-  const modelCount = nextInstance.models.length;
-  const modelTotalFaces = nextInstance.models.reduce((total, model) => total + (binding!.faceCount(`model:${model.definition.id}`) ?? 0), 0);
-  modelCountElement.textContent = modelCount.toLocaleString();
-  modelAverageFacesElement.textContent = (modelCount ? modelTotalFaces / modelCount : 0).toLocaleString(undefined, { maximumFractionDigits: 1 });
-  modelTotalFacesElement.textContent = modelTotalFaces.toLocaleString();
+  refreshFaceStats(nextInstance);
   editor.refresh();
   editor.select(selectedId);
   editorView.selection.replace(selectedIds);
@@ -759,7 +842,7 @@ saveButton.addEventListener('click', () => { void (async () => {
   const key = activeKey;
   if (!rawLibrary[key]) return;
   const declaration = structuredClone(rawLibrary[key]);
-  const body = JSON.stringify({ presetKey: key, declaration });
+  const body = JSON.stringify({ presetKey: key, declaration, create: !Object.hasOwn(savedDeclarations, key) });
   if (!import.meta.env.DEV) { downloadConfigJson(`${key}.json`, declaration); return; }
   saveButton.disabled = true;
   try {
@@ -786,6 +869,7 @@ loadButton.addEventListener('click', () => { void loadByComponentPresetKey(); })
 reloadPresetButton.addEventListener('click', () => { void (async () => {
   const key = currentInstance?.presetKey ?? presetSelect.value;
   if (!key || !editor.enabled || loadButton.disabled || saveButton.disabled) return;
+  if (!Object.hasOwn(savedDeclarations, key)) { setStatus('新场景尚未保存，请先保存预设。', true); return; }
   const hasDraft = editor.editing || JSON.stringify(rawLibrary[key]) !== JSON.stringify(savedDeclarations[key]);
   if (hasDraft && !window.confirm('重新加载会丢弃当前场景未保存的修改。继续吗？')) return;
   reloadInProgress = true;
@@ -854,7 +938,7 @@ void fetchPresetLibraries().then((result) => {
 
 engine.runRenderLoop(() => {
   if (warmupInProgress) return;
-  if (!editor.editing) cameraController.update(engine.getDeltaTime() / 1000);
+  if (!arrayDragging && !editor.editing) cameraController.update(engine.getDeltaTime() / 1000);
   cameraPanel.updateStatus();
   scene.render();
 });
@@ -863,6 +947,7 @@ let disposed = false;
 const dispose = () => {
   if (disposed) return;
   disposed = true; loadGeneration++; loadAbort?.abort();
+  presetMenu.dispose();
   selectionEdges.dispose();
   clearModelPreviewLayers();
   releaseTexturePreviews(textureEntries);

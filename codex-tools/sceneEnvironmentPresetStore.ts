@@ -17,12 +17,17 @@ export async function readSceneEnvironmentPresets(dir: string) {
 }
 const queues = new Map<string, Promise<unknown>>();
 /** Serial read/validate/replace prevents simultaneous requests validating against stale dependencies. */
-export async function writeSceneEnvironmentPreset(dir: string, key: string, declaration: unknown) {
+export async function writeSceneEnvironmentPreset(dir: string, key: string, declaration: unknown, create = false) {
   const root = await realpath(dir);
   const previous = queues.get(root) ?? Promise.resolve();
   const operation = previous.catch(() => {}).then(async () => {
     validateScenePresetKey(key);
     const index = parseSceneEnvironmentCatalog(JSON.parse(await readFile(await safeFile(root, 'index.json'), 'utf8')));
+    if (create) {
+      if (Object.hasOwn(index.presets, key)) throw new Error('场景已存在，请重新加载目录');
+      index.presets[key] = key + '.json';
+      parseSceneEnvironmentCatalog(index);
+    }
     if (!Object.hasOwn(index.presets, key)) throw new Error(`未登记场景：${key}`);
     const raw = await readSceneEnvironmentPresets(root);
     const candidate = { ...raw, [key]: declaration };
@@ -32,6 +37,13 @@ export async function writeSceneEnvironmentPreset(dir: string, key: string, decl
       if (!('shadow' in light) || !light.shadow) continue;
       const settings = resolveShadowQuality(light.shadow, shadows);
       if (settings.enabled && settings.generator.type === 'cascaded' && light.light.primitive !== 'directional') throw new Error('CSM 仅支持方向光');
+    }
+    if (create) {
+      const file = path.join(root, index.presets[key]);
+      await writeFile(file, JSON.stringify(declaration, null, 2) + '\n', { encoding:'utf8', flag:'wx' });
+      try { await atomicJson(await safeFile(root, 'index.json'), index); }
+      catch (error) { await rm(file, {force:true}); throw error; }
+      return;
     }
     const target = await safeFile(root, index.presets[key]);
     await atomicJson(target, declaration);

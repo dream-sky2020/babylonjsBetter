@@ -1,0 +1,116 @@
+{
+  "presetKey": "model-carpet-slice",
+  "name": "单模型九宫格 · 地毯切片",
+  "clearColor": "#26323d",
+  "previewCamera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 0,
+    "pitch": 76,
+    "orthographicSize": 5.9
+  },
+  "lights": [
+    {
+      "id": "valse-ambient",
+      "name": "柔和展示环境光",
+      "intensity": 1.25,
+      "color": "#ffffff",
+      "light": {
+        "primitive": "hemispheric",
+        "direction": [
+          0.25,
+          1,
+          0.2
+        ],
+        "groundColor": "#66737f"
+      }
+    },
+    {
+      "id": "valse-key",
+      "name": "暖色展示主光",
+      "intensity": 0.8,
+      "color": "#fff2df",
+      "light": {
+        "primitive": "directional",
+        "direction": [
+          -0.4,
+          -1,
+          0.3
+        ],
+        "position": [
+          -20,
+          30,
+          -20
+        ]
+      }
+    }
+  ],
+  "objects": [],
+  "models": [
+    {
+      "id": "source",
+      "name": "原始地毯",
+      "modelPath": "resources/Model/GLB/artist_heyitscdr/LivingRoom/carpet.glb",
+      "position": [
+        0,
+        0,
+        -4.6
+      ]
+    },
+    {
+      "id": "repeat",
+      "name": "重复填充",
+      "modelPath": "resources/Model/GLB/artist_heyitscdr/LivingRoom/carpet.glb",
+      "position": [
+        0,
+        0,
+        -0.8
+      ],
+      "array": {
+        "mode": "slice",
+        "anchor": "bottom",
+        "count": [
+          4,
+          1,
+          4
+        ],
+        "fill": "repeat",
+        "borders": {
+          "left": 15,
+          "right": 15,
+          "near": 18,
+          "far": 18
+        }
+      }
+    },
+    {
+      "id": "stretch",
+      "name": "拉伸填充",
+      "modelPath": "resources/Model/GLB/artist_heyitscdr/LivingRoom/carpet.glb",
+      "position": [
+        0,
+        0,
+        4.1
+      ],
+      "array": {
+        "mode": "slice",
+        "anchor": "bottom",
+        "count": [
+          4,
+          1,
+          4
+        ],
+        "fill": "stretch",
+        "borders": {
+          "left": 15,
+          "right": 15,
+          "near": 18,
+          "far": 18
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "presetKey": "model-grid-snap",
+  "name": "网格吸附 · 步长与锚点",
+  "clearColor": "#26323d",
+  "previewCamera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 0,
+    "pitch": 65,
+    "orthographicSize": 7.5
+  },
+  "lights": [
+    {
+      "id": "valse-ambient",
+      "name": "柔和展示环境光",
+      "intensity": 1.25,
+      "color": "#ffffff",
+      "light": {
+        "primitive": "hemispheric",
+        "direction": [
+          0.25,
+          1,
+          0.2
+        ],
+        "groundColor": "#66737f"
+      }
+    },
+    {
+      "id": "valse-key",
+      "name": "暖色展示主光",
+      "intensity": 0.8,
+      "color": "#fff2df",
+      "light": {
+        "primitive": "directional",
+        "direction": [
+          -0.4,
+          -1,
+          0.3
+        ],
+        "position": [
+          -20,
+          30,
+          -20
+        ]
+      }
+    }
+  ],
+  "objects": [],
+  "models": [
+    {
+      "id": "grid",
+      "name": "参考网格 · 每格 2 单位",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/stone_floor_2x2.glb",
+      "position": [
+        0,
+        -0.05,
+        0
+      ],
+      "array": {
+        "count": [
+          7,
+          1,
+          5
+        ],
+        "anchor": "center",
+        "gap": [
+          0.05,
+          0,
+          0.05
+        ]
+      },
+      "scaling": [
+        0.9756097560975611,
+        1,
+        0.9756097560975611
+      ]
+    },
+    {
+      "id": "center",
+      "name": "木地板 · 底面中心",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_2x2.glb",
+      "position": [
+        -4,
+        0,
+        0
+      ],
+      "array": {
+        "count": [
+          1,
+          1,
+          1
+        ],
+        "anchor": "bottom"
+      },
+      "grid": {
+        "step": [
+          2,
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "id": "corner",
+      "name": "木平台 · 角点吸附",
+      "modelPath": "resources/Model/GLB/artist_valsekamerplant/PSX_Modular_Medieval/Building blocks/wooden_floor_2x2.glb",
+      "position": [
+        1,
+        0,
+        -1
+      ],
+      "array": {
+        "count": [
+          2,
+          1,
+          2
+        ],
+        "anchor": "corner"
+      },
+      "grid": {
+        "step": [
+          2,
+          0,
+          2
+        ],
+        "origin": [
+          1,
+          0,
+          1
+        ]
+      }
+    }
+  ]
+}

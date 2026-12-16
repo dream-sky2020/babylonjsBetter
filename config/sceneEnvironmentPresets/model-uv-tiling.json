@@ -1,0 +1,111 @@
+{
+  "presetKey": "model-uv-tiling",
+  "name": "UV 纹理平铺 · 密度对比",
+  "clearColor": "#26323d",
+  "previewCamera": {
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "yaw": 0,
+    "pitch": 65,
+    "orthographicSize": 6.2
+  },
+  "lights": [
+    {
+      "id": "valse-ambient",
+      "name": "柔和展示环境光",
+      "intensity": 1.25,
+      "color": "#ffffff",
+      "light": {
+        "primitive": "hemispheric",
+        "direction": [
+          0.25,
+          1,
+          0.2
+        ],
+        "groundColor": "#66737f"
+      }
+    },
+    {
+      "id": "valse-key",
+      "name": "暖色展示主光",
+      "intensity": 0.8,
+      "color": "#fff2df",
+      "light": {
+        "primitive": "directional",
+        "direction": [
+          -0.4,
+          -1,
+          0.3
+        ],
+        "position": [
+          -20,
+          30,
+          -20
+        ]
+      }
+    }
+  ],
+  "objects": [],
+  "models": [
+    {
+      "id": "uv-1",
+      "name": "瓷砖 · 1 × 1",
+      "modelPath": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+      "position": [
+        -4.5,
+        0,
+        0
+      ],
+      "scaling": [
+        2,
+        1,
+        2
+      ],
+      "uvTile": {
+        "u": 1,
+        "v": 1
+      }
+    },
+    {
+      "id": "uv-2",
+      "name": "瓷砖 · 2 × 2",
+      "modelPath": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scaling": [
+        2,
+        1,
+        2
+      ],
+      "uvTile": {
+        "u": 2,
+        "v": 2
+      }
+    },
+    {
+      "id": "uv-4",
+      "name": "瓷砖 · 4 × 4",
+      "modelPath": "resources/Model/GLB/artist_clonecrafts/bathroom-set/floor_clonecrafts_itch_io.glb",
+      "position": [
+        4.5,
+        0,
+        0
+      ],
+      "scaling": [
+        2,
+        1,
+        2
+      ],
+      "uvTile": {
+        "u": 4,
+        "v": 4
+      }
+    }
+  ]
+}

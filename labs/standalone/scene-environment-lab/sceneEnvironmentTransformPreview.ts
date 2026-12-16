@@ -18,3 +18,17 @@ export function isEnvironmentTransformOnlyChange(previous: SceneEnvironmentPrese
   };
   return structure(previous) === structure(next);
 }
+
+/** A resize handle can also translate the pivot to hold the opposite edge still. */
+export function singleArrayResize(previous: SceneEnvironmentPreset, next: SceneEnvironmentPreset) {
+  if (previous.models.length !== next.models.length) return;
+  const index = next.models.findIndex((model, i) => JSON.stringify(model.array) !== JSON.stringify(previous.models[i].array));
+  if (index < 0) return;
+  const before = previous.models[index], after = next.models[index];
+  if (!before.array || !after.array) return;
+  const fixed = ({ count, tail, ...rest }: NonNullable<typeof before.array>) => rest;
+  if (JSON.stringify(fixed(before.array)) !== JSON.stringify(fixed(after.array))) return;
+  const models = [...next.models];
+  models[index] = { ...after, position: before.position, array: before.array };
+  if (JSON.stringify({ ...next, models }) === JSON.stringify(previous)) return after;
+}

@@ -10,6 +10,7 @@ export class SceneEditor {
   space: EditorSpace = 'local';
   snap = { position: 0, rotation: 0, scaling: 0 };
   enabled = true;
+  transformGizmoSuspended = false;
   private active: { edit: TransformEdit; object: SceneEditorObject } | null = null;
   private camera: Camera | null = null;
   private resumeInput = false;
@@ -109,7 +110,7 @@ export class SceneEditor {
     g.gizmos.rotationGizmo!.snapDistance = this.snap.rotation * Math.PI / 180;
     const scale = g.gizmos.scaleGizmo!; scale.snapDistance = this.snap.scaling;
     scale.xGizmo.isEnabled = scale.yGizmo.isEnabled = scale.zGizmo.isEnabled = !object?.uniformScale;
-    g.attachToNode(this.canEdit(object) ? object!.target! : null);
+    g.attachToNode(!this.transformGizmoSuspended && this.canEdit(object) ? object!.target! : null);
     this.emit();
   }
   begin(channel: TransformChannel = this.mode, source: TransformEdit['source'] = 'inspector') {

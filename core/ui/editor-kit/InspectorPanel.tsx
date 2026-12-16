@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 
-export function InspectorPanel({ eyebrow = 'INSPECTOR', title = '对象属性', status, action, footer, className = '', children }: { eyebrow?: string; title?: string; status?: ReactNode; action?: ReactNode; footer?: ReactNode; className?: string; children: ReactNode }) {
-  return <aside className={`editor-inspector ${className}`.trim()}><header className="editor-inspector-heading"><div><b>{eyebrow}</b><span>{title}</span></div><div>{status && <em>{status}</em>}{action}</div></header><div className="editor-inspector-scroll">{children}</div>{footer && <footer>{footer}</footer>}</aside>;
+export function InspectorPanel({ showHeading = true, eyebrow = 'INSPECTOR', title = '对象属性', status, action, footer, className = '', children }: { showHeading?: boolean; eyebrow?: string; title?: string; status?: ReactNode; action?: ReactNode; footer?: ReactNode; className?: string; children: ReactNode }) {
+  return <aside className={`editor-inspector ${className}`.trim()}>{showHeading && <header className="editor-inspector-heading"><div><b>{eyebrow}</b><span>{title}</span></div><div>{status && <em>{status}</em>}{action}</div></header>}<div className="editor-inspector-scroll">{children}</div>{footer && <footer>{footer}</footer>}</aside>;
 }
 
 export function InspectorSection({ title, subtitle, defaultOpen = true, open: controlledOpen, onOpenChange, children, className = '', id }: { title: string; subtitle?: ReactNode; defaultOpen?: boolean; open?: boolean; onOpenChange?(open: boolean): void; id?: string; children: ReactNode; className?: string }) {

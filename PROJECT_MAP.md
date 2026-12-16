@@ -2299,3 +2299,27 @@ DialogueMapCanvasLab 的节点多选独立于属性选择；画布空白拖动�
 ## 2026-10-29：Dungeon Agent 寻路策略和 Debug 颜色
 
 Agent 的 `agent-controller` 组件可选 `debugColor`；追踪 Controller 的 `parameters.navigationStrategy` 支持 `path`、`direct`、`wall-follow`，旧地图默认 `path`。地图编辑器通过组件字段保存，组合式 Lab 可在本次运行覆盖策略和颜色；颜色优先级为运行时覆盖、地图颜色、追踪策略颜色、阵营颜色。广场地图使用沿墙追踪与完整路径作为对照，长廊地图使用直接靠近。轻量追踪只选择方向，实际移动仍由空间动作系统仲裁；沿墙状态保留历史、识别循环后使用预算内的局部搜索，可选 `wallFallbackToPath` 回退完整寻路。完整路径在规则网格启用支持环绕的 A* 启发式，非局部拓扑回退现有搜索。Lab 的 Controller 内存提供逐 Agent 决策和寻路搜索统计，可在面板清空对比；搜索时间包含于决策时间。
+## 场景模型阵列
+
+场景预设的 models[].array 可声明 count、step、gap 和 anchor。core/scene/createModelArray.ts 在应用场景层级之前测量资产归一化后的包围盒，在模型局部空间铺设，首件原点或整体中心作为锚点。每组最多 1024 件，复用模型缓存及可用的硬件实例。Scene Environment Lab 的 Inspector 单选模型后编辑阵列，整组共享层级节点、材质操作和变换。场景实验中的 floor-model-array 用六种地板示范相同面积的铺设。
+
+场景实验另有四个独立预设。model-grid-snap 演示按模型保存的 grid.step / origin，在父坐标系吸附移动，0 表示该轴自由。阵列锚点支持首件、包围盒中心、底面中心和最小角。model-uv-tiling 的 uvTile.u/v 通过模型材质控制器对实例贴图应用重复采样和 UV 缩放，适合整张平铺纹理。model-wall-three 和 model-nine-slice 使用 array.mode 的 wall / nine 以及 array.parts 指定端头、边和角的模型路径，主模型填充中心和省略的槽位。总数量包含边角，分别沿局部 X 或 XZ 排列，自动间距采用各列最大宽度及各行最大深度，底面齐平。不同模型需自行匹配方向及对应边长。
+
+Scene Environment Lab 工具栏的「尺寸」由 modelResizeHandles.ts 在 Babylon Gizmo 的 utilityLayerScene 中创建三维轴杆和手柄，modelResize.ts 根据局部步长计算固定对边时的整格数量与父空间位置。拖动预览外轮廓，松开写一次历史，Esc 取消。UV 地板沿局部 X/Z 调整宽深并固定对边，保留纹理重复次数。UV 重复由 Inspector 的 U/V 滑杆和数值框独立调整，previewModelTiling 仅预览已启用平铺的实例贴图并在退出时恢复，不修改几何变换。
+
+单选模型时 Inspector 顶部的「尺寸 · Size」通过 ModelSizeSection.tsx 和 modelResize.ts 显示模型自身局部包围盒乘以声明缩放后的宽、高、深，不计父节点缩放。输入目标值后，普通模型换算为缩放，阵列按步长换算为整件数量，保留声明锚点和 UV 重复次数。保存沿用 scaling 与 array.count，不重复存储推导尺寸。
+
+Scene Environment Lab 的 InspectorActions.tsx 复用 InspectorPanel 的固定页脚，集中提交单选属性、尺寸、父级、材质和批量字段。自动应用默认关闭，偏好写入本机 localStorage。停止输入 650 毫秒且结束拖动或输入法组合后提交到场景草稿，沿用校验、撤销和显式保存流程，切换选区时取消未触发的提交。
+
+场景实验 model-carpet-slice 展示单个静态地毯 GLB 的原件、重复填充、拉伸填充。Inspector → 模型阵列 → 单模型九宫格切片对应 array.mode = slice。array.borders 的 left/right/near/far 按源模型局部 XZ 尺寸百分比计算，默认各 20%，两侧和须小于 100%。array.count 从 [3,1,3] 开始，中心区沿 X/Z 各扩展至数量减二倍，array.fill 选择 repeat 或 stretch。core/scene/sliceModel.ts 按归一化模型的统一边界切割三角面并插值顶点属性，在独立实例网格内重建材质分区。原始 GLB、缓存和其他实例保持不变。仅支持静态三角网格，生成顶点上限 100 万。步长由中心区尺寸计算，复用尺寸输入、三维手柄与锚点规则。
+
+尺寸输入和三维手柄共用 modelResize.ts 的 changeSpan。普通阵列及指定 step 或 gap 的模块保持整格。自动间距的 wall、nine、slice 使用整数 count 和可选 array.tail（末个中段的 X、Y、Z 占比，默认 [1,1,1]）。多模型仅缩放末个中段，单模型重复填充裁切末格，拉伸填充连续映射中心。UV 地板尺寸独立于位置吸附和 UV 重复次数。
+Scene Environment Lab 的单组尺寸修改与撤销通过 singleArrayResize 识别 count、tail 和拖动引起的位置变化。replaceArrayModel 在隐藏节点下准备目标组，成功后转移声明子节点、更新阴影与编辑器统计，保留场景其余实例并跳过整场预热。普通模型及 UV 地板仍走变换同步。
+
+Scene Environment Lab 顶栏按最近打开、收藏展示一级快速切换，Ctrl+O 打开完整分类浏览器。core/presetCatalog/presetCatalogMenu.ts 沿用原有收藏和最近记录，仅在加载成功后更新最近列表。新建场景先进入草稿，开发环境首次保存通过 create 标识独占创建文件并更新 index.json，正式构建导出 JSON。
+
+场景浏览器的「打开文件夹」设置快速菜单范围并打开目录顺序中的首个预设。首项已打开时不重载，空目录或解除范围时保留当前场景。分类 ID 路径独立保存于 .scope，包含子分类，顶部固定最近打开与最近收藏各 3 条，下方按原顺序独立滚动全部文件夹场景，展开时尽量居中当前项。最近记录按已成功打开的 Key 去重后保留，先按范围过滤再取前三。Ctrl+O 仍可浏览全目录。
+
+### 模型用途库与展示场景
+
+codex-tools/scanModelAssets.py 从 model-assets/model-catalog.csv 读取原始路径，解析 GLB 与共享贴图，缓存四视角预览和检查记录。codex-tools/buildAssetLibrary.py 合并 model-assets/visual-reviews.json 与 asset-rules.txt，按作者写入 config/modelAssetMetadata/*.json，按作者和种类写入 config/sceneEnvironmentPresets/asset-gallery-*.json 并更新预设索引和 sceneEnvironmentCatalog.json 的 by-use 分组。buildModelCatalog.mjs 排除派生展示页，保留原始作者索引。场景实验室的 modelLibrary.ts 以模型路径连接档案、按作者和种类添加菜单和搜索，sceneEnvironmentEditorView.tsx 展示说明、原始尺寸、面数和来源。展示页按最多 48 个模型和约 18 万三角面分页，统一调整展示大小。legacyGalleryPages.json 保存旧混合展示页到作者分类页的对应关系，收藏迁移到所有关联页，最近记录取重合模型最多的页。复核和再生成步骤见 codex-tools/model-assets/README.md。
