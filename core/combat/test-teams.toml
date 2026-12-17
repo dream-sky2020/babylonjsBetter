@@ -1,0 +1,151 @@
+# 每回合开始时，Combat 为每名角色分配 1 次普通行动和 0 次额外行动。
+# 库存用物品 ID 作为键，数值表示数量。
+[[teams]]
+teamId = "player"
+speed = 150
+currentRoundSpeed = 150 # 当前回合整体速度
+characterIds = ["A", "B", "C"]
+
+# 以下均为测试数值。
+# fleshLoss 肉体损失值。超过 constitution（体质）时无法正常行动，超过 bodySize（体型）时灰飞烟灭。
+# strength 力量，toughness 坚韧（肉体抵抗破坏的能力），grease 油脂（施法资源）。
+# speed 个人速度（相同时间内能做多少事，与成败无关），precision 精密（命中和工作成功率）。
+# 玄奥相关：luck 幸运（上天的青睐），destiny 命格（影响世界命运），majesty 威仪（生物天生的能力），prominence 瞩目。
+# memory 记忆（记住与回忆），rigor 严谨（推理和避免错误），reaction 反应（思考速度）。
+# endurance 忍耐（克服不情愿、抵抗痛苦和面对强敌），comprehension 理解（从复杂现实中提取有效信息）。
+# integration 融纳（融会贯通新经验和知识），inspiration 灵感（无中生有），conviction 坚定（坚持自己的判断）。
+
+# A、B、C 共用这一份库存。
+[teams.sharedInventory]
+potion = 3
+antidote = 1
+
+
+[teams.attributes.A]
+defaultActions = { normal = 1, extra = 0 }
+fleshLoss = 0
+bodySize = 100
+constitution = 70
+strength = 85
+toughness = 80
+grease = 30
+speed = 55
+precision = 60
+luck = 45
+destiny = 50
+majesty = 70
+prominence = 65
+memory = 55
+rigor = 60
+reaction = 50
+endurance = 85
+comprehension = 55
+integration = 50
+inspiration = 40
+conviction = 80
+
+[teams.attributes.B]
+defaultActions = { normal = 1, extra = 0 }
+fleshLoss = 0
+bodySize = 80
+constitution = 50
+strength = 40
+toughness = 45
+grease = 90
+speed = 65
+precision = 80
+luck = 55
+destiny = 70
+majesty = 50
+prominence = 45
+memory = 90
+rigor = 80
+reaction = 65
+endurance = 50
+comprehension = 85
+integration = 80
+inspiration = 90
+conviction = 60
+
+[teams.attributes.C]
+defaultActions = { normal = 1, extra = 0 }
+fleshLoss = 0
+bodySize = 90
+constitution = 60
+strength = 60
+toughness = 55
+grease = 50
+speed = 90
+precision = 90
+luck = 70
+destiny = 40
+majesty = 45
+prominence = 35
+memory = 70
+rigor = 65
+reaction = 95
+endurance = 60
+comprehension = 75
+integration = 60
+inspiration = 70
+conviction = 50
+
+[[teams]]
+teamId = "enemy"
+speed = 100
+currentRoundSpeed = 100 # 当前回合整体速度
+characterIds = ["D", "E"]
+
+# 按角色 ID 分开存放，D 和 E 各自持有物品。
+[teams.personalInventories.D]
+potion = 1
+
+[teams.personalInventories.E]
+potion = 2
+antidote = 1
+
+[teams.attributes.D]
+defaultActions = { normal = 1, extra = 0 }
+fleshLoss = 0
+bodySize = 120
+constitution = 85
+strength = 90
+toughness = 95
+grease = 20
+speed = 40
+precision = 45
+luck = 30
+destiny = 40
+majesty = 80
+prominence = 85
+memory = 40
+rigor = 35
+reaction = 45
+endurance = 90
+comprehension = 40
+integration = 35
+inspiration = 25
+conviction = 85
+
+[teams.attributes.E]
+defaultActions = { normal = 1, extra = 0 }
+fleshLoss = 0
+bodySize = 75
+constitution = 45
+strength = 45
+toughness = 40
+grease = 75
+speed = 80
+precision = 75
+luck = 60
+destiny = 55
+majesty = 40
+prominence = 30
+memory = 75
+rigor = 70
+reaction = 85
+endurance = 45
+comprehension = 80
+integration = 70
+inspiration = 65
+conviction = 55
