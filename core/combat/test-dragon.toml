@@ -1,0 +1,185 @@
+# 聚合关系只记录归属。各部位独立计算血肉损失，连锁破坏由后续被动技能处理。
+[composite]
+id = "dragon"
+name = "巨龙"
+memberIds = ["dragonBody", "dragonHead", "dragonTail"]
+
+[attributes.dragonBody]
+defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
+fleshLoss = 0
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[attributes.dragonBody.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[attributes.dragonBody.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+[attributes.dragonHead]
+defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
+fleshLoss = 0
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[attributes.dragonHead.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[attributes.dragonHead.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+[attributes.dragonTail]
+defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
+fleshLoss = 0
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[attributes.dragonTail.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[attributes.dragonTail.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 装备栏 ID 在角色内唯一。装入、卸下、生效相互独立。
+# 搜身、偷窃、掉落、缴械分别配置，禁用时等级填 0。
+
+[[equipmentSlots.dragonBody]]
+id = "armor01"
+type = "armor"
+name = "鳞甲"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = false, level = 0 }
+
+[[equipmentSlots.dragonHead]]
+id = "horn01"
+type = "horn"
+name = "角"
+canEquip = false
+canUnequip = false
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[equipmentSlots.dragonTail]]
+id = "tail01"
+type = "tail"
+name = "尾部"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = false, level = 0 }

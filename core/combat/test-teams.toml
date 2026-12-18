@@ -6,14 +6,21 @@ speed = 150
 currentRoundSpeed = 150 # 当前回合整体速度
 characterIds = ["A", "B", "C"]
 
-# 以下均为测试数值。
-# fleshLoss 肉体损失值。超过 constitution（体质）时无法正常行动，超过 bodySize（体型）时灰飞烟灭。
+# 普通人类的属性基准为 10，血肉默认为 100，初始肉体损失为 0。
+# bud 花蕾（等级），nutrients 养分（特殊经验值）。
+# fleshLoss（血肉损失值）超过无法行动血肉损失阈值时，角色无法行动。超过 flesh（血肉）时，角色灰飞烟灭。
+# 该阈值由公式换算，具体公式待定。constitution（体质）是基础属性，不能直接据此确定阈值。
+# bodySize 仅表示体型。血肉压缩强化手术可让体型较小的角色拥有更多血肉。
 # strength 力量，toughness 坚韧（肉体抵抗破坏的能力），grease 油脂（施法资源）。
 # speed 个人速度（相同时间内能做多少事，与成败无关），precision 精密（命中和工作成功率）。
-# 玄奥相关：luck 幸运（上天的青睐），destiny 命格（影响世界命运），majesty 威仪（生物天生的能力），prominence 瞩目。
+# luck 幸运（上天的青睐），destiny 命格（影响世界命运），majesty 威仪（生物天生的能力），prominence 瞩目。
 # memory 记忆（记住与回忆），rigor 严谨（推理和避免错误），reaction 反应（思考速度）。
-# endurance 忍耐（克服不情愿、抵抗痛苦和面对强敌），comprehension 理解（从复杂现实中提取有效信息）。
+# endurance 忍耐（克服不情愿、抵抗痛苦和强撑面对强敌的压迫感不逃跑的能力），comprehension 理解（从复杂现实中提取有效信息）。
 # integration 融纳（融会贯通新经验和知识），inspiration 灵感（无中生有），conviction 坚定（坚持自己的判断）。
+
+
+# 暴击值也是一种特殊的异常值，不过每次会覆盖上一次，通过看是否超过100这样换算变成概率
+# 这样就能既能利用原本的计算公式，也可以做到概率事件
 
 # A、B、C 共用这一份库存。
 [teams.sharedInventory]
@@ -23,129 +30,486 @@ antidote = 1
 
 [teams.attributes.A]
 defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
 fleshLoss = 0
-bodySize = 100
-constitution = 70
-strength = 85
-toughness = 80
-grease = 30
-speed = 55
-precision = 60
-luck = 45
-destiny = 50
-majesty = 70
-prominence = 65
-memory = 55
-rigor = 60
-reaction = 50
-endurance = 85
-comprehension = 55
-integration = 50
-inspiration = 40
-conviction = 80
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[teams.attributes.A.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.A.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
 
 [teams.attributes.B]
 defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
 fleshLoss = 0
-bodySize = 80
-constitution = 50
-strength = 40
-toughness = 45
-grease = 90
-speed = 65
-precision = 80
-luck = 55
-destiny = 70
-majesty = 50
-prominence = 45
-memory = 90
-rigor = 80
-reaction = 65
-endurance = 50
-comprehension = 85
-integration = 80
-inspiration = 90
-conviction = 60
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[teams.attributes.B.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.B.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
 
 [teams.attributes.C]
 defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
 fleshLoss = 0
-bodySize = 90
-constitution = 60
-strength = 60
-toughness = 55
-grease = 50
-speed = 90
-precision = 90
-luck = 70
-destiny = 40
-majesty = 45
-prominence = 35
-memory = 70
-rigor = 65
-reaction = 95
-endurance = 60
-comprehension = 75
-integration = 60
-inspiration = 70
-conviction = 50
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[teams.attributes.C.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.C.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 装备栏 ID 在角色内唯一。装入、卸下、生效相互独立。
+# canEquip 能否装入，canUnequip 能否卸下，canActivate 装备能否生效。
+# search 搜身，steal 偷窃，drop 死亡掉落，disarm 缴械。enabled 表示是否允许，level 表示等级，禁用时填 0。
+
+# 玩家佩戴戒指的位置统一称为戒指栏，用 ring01、ring02 等编号区分。
+# 玩家队伍的手部栏位不分左右，用 hand01、hand02 等编号区分。
+[[teams.equipmentSlots.A]]
+id = "hand01"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "hand02"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "ring01"
+type = "ring"
+name = "戒指栏"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "ring02"
+type = "ring"
+name = "戒指栏"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.B]]
+id = "hand01"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.B]]
+id = "hand02"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.B]]
+id = "body01"
+type = "body"
+name = "身体"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.C]]
+id = "hand01"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.C]]
+id = "head01"
+type = "head"
+name = "头部"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
 
 [[teams]]
 teamId = "enemy"
 speed = 100
 currentRoundSpeed = 100 # 当前回合整体速度
 characterIds = ["D", "E"]
+compositeFiles = ["test-dragon.toml"]
 
-# 按角色 ID 分开存放，D 和 E 各自持有物品。
-[teams.personalInventories.D]
-potion = 1
-
-[teams.personalInventories.E]
+# 敌方队伍的掉落库存，独立于角色个人库存。
+[teams.dropInventory]
 potion = 2
 antidote = 1
 
+# 每个敌人可有多个容器。搜身、偷窃、使用、死亡掉落共用容器内的物品数量。
+# enabled 表示是否允许，level 表示对应等级，禁用时等级填 0。
+[[teams.personalInventories.D]]
+id = "medicineBag"
+name = "药袋"
+description = "随身携带，战斗中可取用药品。"
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+use    = { enabled = true, level = 1 }
+drop   = { enabled = false, level = 0 }
+items = { potion = 1 }
+
+[[teams.personalInventories.D]]
+id = "pocket"
+name = "外衣口袋"
+description = "容易搜到，死亡时物品会掉落。"
+search = { enabled = true, level = 1 }
+steal  = { enabled = false, level = 0 }
+use    = { enabled = false, level = 0 }
+drop   = { enabled = true, level = 1 }
+items = { potion = 1, gold = 90 }
+
+[[teams.personalInventories.D]]
+id = "hiddenPocket"
+name = "夹层暗袋"
+description = "缝在内衬里的钱袋，可搜身或偷窃取得。"
+search = { enabled = true, level = 1 }
+steal  = { enabled = true, level = 5 }
+use    = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+items = { gold = 100 }
+
+[[teams.personalInventories.D]]
+id = "lining"
+name = "衣服夹层"
+description = "藏在内衬缝线里，只能通过偷窃取得。"
+search = { enabled = false, level = 0 }
+steal  = { enabled = true, level = 5 }
+use    = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+items = { silverRing = 1 }
+
+[[teams.personalInventories.E]]
+id = "medicineBag"
+name = "药袋"
+description = "随身携带，战斗中可取用药品。"
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+use    = { enabled = true, level = 1 }
+drop   = { enabled = false, level = 0 }
+items = { potion = 2, antidote = 1 }
+
+[[teams.personalInventories.E]]
+id = "pocket"
+name = "外衣口袋"
+description = "容易搜到，死亡时物品会掉落。"
+search = { enabled = true, level = 1 }
+steal  = { enabled = false, level = 0 }
+use    = { enabled = false, level = 0 }
+drop   = { enabled = true, level = 1 }
+items = { antidote = 1 }
+
+[[teams.personalInventories.E]]
+id = "lining"
+name = "衣服夹层"
+description = "藏在内衬缝线里，只能通过偷窃取得。"
+search = { enabled = false, level = 0 }
+steal  = { enabled = true, level = 8 }
+use    = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+items = { sealedLetter = 1 }
+
 [teams.attributes.D]
 defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
 fleshLoss = 0
-bodySize = 120
-constitution = 85
-strength = 90
-toughness = 95
-grease = 20
-speed = 40
-precision = 45
-luck = 30
-destiny = 40
-majesty = 80
-prominence = 85
-memory = 40
-rigor = 35
-reaction = 45
-endurance = 90
-comprehension = 40
-integration = 35
-inspiration = 25
-conviction = 85
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[teams.attributes.D.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.D.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
 
 [teams.attributes.E]
 defaultActions = { normal = 1, extra = 0 }
+bud = 1
+nutrients = 0
 fleshLoss = 0
-bodySize = 75
-constitution = 45
-strength = 45
-toughness = 40
-grease = 75
-speed = 80
-precision = 75
-luck = 60
-destiny = 55
-majesty = 40
-prominence = 30
-memory = 75
-rigor = 70
-reaction = 85
-endurance = 45
-comprehension = 80
-integration = 70
-inspiration = 65
-conviction = 55
+flesh = 100
+bodySize = 10
+constitution = 10
+strength = 10
+toughness = 10
+grease = 10
+speed = 10
+precision = 10
+luck = 10
+destiny = 10
+majesty = 10
+prominence = 10
+memory = 10
+rigor = 10
+reaction = 10
+endurance = 10
+comprehension = 10
+integration = 10
+inspiration = 10
+conviction = 10
+
+[teams.attributes.E.combat.fleshLoss]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.E.combat.baseCritical]
+attack = 10
+damageBonus = 0
+defense = 10
+penetration = 0
+evasion = 10
+accuracy = 10
+resistance = 0
+ignoreResistance = 0
+
+# 装备栏 ID 在角色内唯一。装入、卸下、生效相互独立。
+# canEquip 能否装入，canUnequip 能否卸下，canActivate 装备能否生效。
+# search 搜身，steal 偷窃，drop 死亡掉落，disarm 缴械。enabled 表示是否允许，level 表示等级，禁用时填 0。
+
+# 敌方手部栏位通常区分左右，类型统一为 hand。
+[[teams.equipmentSlots.D]]
+id = "rightHand"
+type = "hand"
+name = "右手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = true, level = 8 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = true, level = 5 }
+
+[[teams.equipmentSlots.D]]
+id = "leftHand"
+type = "hand"
+name = "左手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = true, level = 8 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = true, level = 5 }
+
+[[teams.equipmentSlots.E]]
+id = "rightHand"
+type = "hand"
+name = "右手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = true, level = 8 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = true, level = 5 }
+
+[[teams.equipmentSlots.E]]
+id = "finger01"
+type = "finger"
+name = "手指"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = true, level = 1 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = true, level = 1 }
+disarm = { enabled = false, level = 0 }
