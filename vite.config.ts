@@ -1,5 +1,6 @@
 import { writeSceneEnvironmentPreset, readSceneEnvironmentPresets } from './codex-tools/sceneEnvironmentPresetStore.ts'
 import { handleUiPreviewPresetRequest } from './codex-tools/uiPreviewPresetStore.ts'
+import { skillPresetRequest } from './codex-tools/skillPresetStore.mjs'
 import { defineConfig, type Plugin } from 'vite'
 import { labNavigationPlugin } from './codex-tools/labNavigation.ts'
 import { createBackendHandler } from './nodejs/server.mjs'
@@ -12,6 +13,7 @@ import { parseWeaponLibrary } from './core/model/preset/firstPersonWeaponPreset.
 
 const CONFIG_ROUTE = '/config'
 const CONFIG_DIR = path.resolve(__dirname, 'config')
+const SKILL_PRESETS = path.join(CONFIG_DIR, 'skillEffects')
 const LAB_CONFIG_DIR = path.resolve(CONFIG_DIR, 'labs')
 const RESOURCE_DIR = path.resolve(__dirname, 'public/resources')
 const PUBLIC_DIR = path.resolve(__dirname, 'public')
@@ -115,6 +117,7 @@ const sharedConfigPlugin = (): Plugin => ({
       if (changedPath === CARD_CONSOLE_PRESETS_DIR
         || changedPath.startsWith(`${CARD_CONSOLE_PRESETS_DIR}${path.sep}`)) return []
       if (changedPath.startsWith(`${UI_PREVIEW_PRESETS_DIR}${path.sep}`)) return []
+      if (changedPath === SKILL_PRESETS || changedPath.startsWith(SKILL_PRESETS + path.sep)) return []
       return undefined
     },
   },
@@ -122,6 +125,10 @@ const sharedConfigPlugin = (): Plugin => ({
     server.middlewares.use((req, res, next) => {
       const url = req.url ?? ''
       const pathname = url.split('?')[0]
+      if (pathname === '/api/skill-effects') {
+        void skillPresetRequest(req, res, SKILL_PRESETS)
+        return
+      }
       if (pathname === '/api/dialogue-preview-presets') {
         void handleUiPreviewPresetRequest(req, res, UI_PREVIEW_PRESETS_DIR)
         return
@@ -256,16 +263,29 @@ const sharedConfigPlugin = (): Plugin => ({
   }
 })
 
+// Use the merged server options, including CLI and createServer overrides.
+// With automatic port selection the actual port is not known until listen().
+const isolateDevCache: Plugin = {
+  name: 'isolate-dev-cache',
+  apply: 'serve',
+  config(config) {
+    if (config.cacheDir) return
+    const server = config.server
+    const key = server?.strictPort && server.port && server.host === '127.0.0.1'
+      ? String(server.port)
+      : `auto-${process.pid}`
+    return { cacheDir: `node_modules/.cache/vite-dev-${key}` }
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  // Development and test servers must never overwrite each other's dependency metadata.
-  cacheDir: 'node_modules/.cache/vite-dev',
   // 正式构建由 Electron/file:// 直接打开；所有入口必须使用相对资源路径。
   base: './',
   // Each Lab is a real HTML entry. Missing pages must not silently serve the homepage.
   appType: 'mpa',
   define: { 'import.meta.env.VITE_SAME_ORIGIN_DEV_BACKEND': true },
-  plugins: [react(), labNavigationPlugin(), sharedConfigPlugin()],
+  plugins: [isolateDevCache, react(), labNavigationPlugin(), sharedConfigPlugin()],
   server: {
     // Use the same loopback address as verification clients. Separate ::1/127.0.0.1
     // listeners can otherwise share port 1184 and corrupt each other's optimizer cache.
@@ -306,6 +326,7 @@ export default defineConfig({
         dungeonTransitionLab: path.resolve(__dirname, 'labs/composable/dungeon-transition-lab/index.html'),
         dungeonSpatialActionsLab: path.resolve(__dirname, 'labs/composable/dungeon-spatial-actions-lab/index.html'),
         dungeonAgentLab: path.resolve(__dirname, 'labs/composable/dungeon-agent-lab/index.html'),
+        combatUiComposableLab: path.resolve(__dirname, 'labs/composable/combat-ui-lab/index.html'),
         monsterVisualComposableLab: path.resolve(__dirname, 'labs/composable/monster-visual-lab/index.html'),
         monsterDissolveComposableLab: path.resolve(__dirname, 'labs/composable/monster-dissolve-lab/index.html'),
         // 普通 Lab

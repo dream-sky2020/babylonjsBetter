@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "combat_hud",
+  "name": "战斗 HUD · 基础布局",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#20242a",
+    "backgroundBottom": "#20242a",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "turn",
+    "log",
+    "targets",
+    "player",
+    "commands"
+  ],
+  "nodes": {
+    "turn": {
+      "id": "turn",
+      "type": "combat-turn",
+      "definitionVersion": 1,
+      "name": "行动条",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.01875,
+          "y": 0.03333333333333333
+        },
+        "anchorMax": {
+          "x": 0.503125,
+          "y": 0.14166666666666666
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "round": 1,
+        "ally": "我方",
+        "enemy": "敌方",
+        "current": 0
+      },
+      "bindings": {
+        "round": {
+          "source": "combat.round"
+        },
+        "current": {
+          "source": "combat.current"
+        }
+      }
+    },
+    "log": {
+      "id": "log",
+      "type": "combat-log",
+      "definitionVersion": 1,
+      "name": "战斗记录",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.6609375,
+          "y": 0.03333333333333333
+        },
+        "anchorMax": {
+          "x": 0.98125,
+          "y": 0.18055555555555555
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "title": "战斗记录",
+        "last": "战斗开始。",
+        "message": "轮到你了，请选择行动。"
+      },
+      "bindings": {
+        "last": {
+          "source": "combat.last"
+        },
+        "message": {
+          "source": "combat.message"
+        }
+      }
+    },
+    "targets": {
+      "id": "targets",
+      "type": "combat-targets",
+      "definitionVersion": 1,
+      "name": "巨龙 · 部位选择",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.2734375,
+          "y": 0.5777777777777777
+        },
+        "anchorMax": {
+          "x": 0.7265625,
+          "y": 0.6833333333333333
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "headName": "龙首",
+        "head": 60,
+        "headMax": 60,
+        "bodyName": "躯体",
+        "body": 100,
+        "bodyMax": 100,
+        "tailName": "龙尾",
+        "tail": 50,
+        "tailMax": 50,
+        "target": 1,
+        "locked": 0,
+        "showTargets": 0
+      },
+      "bindings": {
+        "head": {
+          "source": "combat.head"
+        },
+        "body": {
+          "source": "combat.body"
+        },
+        "tail": {
+          "source": "combat.tail"
+        },
+        "target": {
+          "source": "combat.target"
+        },
+        "locked": {
+          "source": "combat.locked"
+        },
+        "showTargets": {
+          "source": "combat.showTargets"
+        }
+      }
+    },
+    "player": {
+      "id": "player",
+      "type": "combat-player",
+      "definitionVersion": 1,
+      "name": "玩家状态卡",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.01875,
+          "y": 0.7055555555555556
+        },
+        "anchorMax": {
+          "x": 0.3234375,
+          "y": 0.9666666666666667
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 4
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "name": "角色 A",
+        "status": "正常",
+        "flesh": 100,
+        "loss": 18,
+        "grease": 20,
+        "capacity": 20,
+        "normal": 1,
+        "extra": 1
+      },
+      "bindings": {
+        "loss": {
+          "source": "combat.loss"
+        },
+        "grease": {
+          "source": "combat.grease"
+        },
+        "normal": {
+          "source": "combat.normal"
+        },
+        "extra": {
+          "source": "combat.extra"
+        },
+        "status": {
+          "source": "combat.status"
+        }
+      }
+    },
+    "commands": {
+      "id": "commands",
+      "type": "combat-commands",
+      "definitionVersion": 1,
+      "name": "行动选择",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.3421875,
+          "y": 0.7055555555555556
+        },
+        "anchorMax": {
+          "x": 0.98125,
+          "y": 0.9666666666666667
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 5
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "sword": "斩击",
+        "swordCost": "近战",
+        "swordReady": 1,
+        "thrust": "突刺",
+        "thrustCost": "穿透",
+        "thrustReady": 1,
+        "fire": "火球术",
+        "fireCost": "油脂 10",
+        "fireReady": 1,
+        "potion": "治疗药水",
+        "potionCost": "剩余 3",
+        "potionReady": 1,
+        "selected": "",
+        "subject": "行动",
+        "detail": "请选择行动。",
+        "confirm": "确认行动",
+        "locked": 0,
+        "menu": "main",
+        "attack": "攻击",
+        "skills": "技能",
+        "items": "物品",
+        "guard": "防御",
+        "escape": "逃跑",
+        "back": "返回",
+        "bottle": "油脂瓶",
+        "bottleCost": "剩余 2",
+        "bottleReady": 0,
+        "canConfirm": 0
+      },
+      "bindings": {
+        "selected": {
+          "source": "combat.selected"
+        },
+        "subject": {
+          "source": "combat.subject"
+        },
+        "detail": {
+          "source": "combat.detail"
+        },
+        "potionCost": {
+          "source": "combat.potionCost"
+        },
+        "fireReady": {
+          "source": "combat.fireReady"
+        },
+        "potionReady": {
+          "source": "combat.potionReady"
+        },
+        "confirm": {
+          "source": "combat.confirm"
+        },
+        "locked": {
+          "source": "combat.locked"
+        },
+        "menu": {
+          "source": "combat.menu"
+        },
+        "bottleReady": {
+          "source": "combat.bottleReady"
+        },
+        "bottleCost": {
+          "source": "combat.bottleCost"
+        },
+        "canConfirm": {
+          "source": "combat.canConfirm"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "runtime": "combat-preview"
+  }
+}

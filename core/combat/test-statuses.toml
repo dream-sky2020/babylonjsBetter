@@ -1,0 +1,26 @@
+# 所有状态按角色独立保存。statuses.<状态ID> 定义状态，fields 声明可记录的字段。
+
+[statuses.fleshLoss]
+name = "血肉损失"
+description = "记录角色已损失的血肉。超过无法行动阈值时角色无法行动，超过自身血肉总量时灰飞烟灭。"
+fields = ["value"]
+
+[statuses.incapacitated]
+name = "战斗不能"
+description = "角色无法进行普通行动或额外行动，仍可成为攻击或治疗的目标。"
+fields = []
+
+[statuses.poison]
+name = "中毒"
+description = "每个完整回合结束时，中毒者受到一次血肉损失攻击。中毒层数越高，伤害越高。"
+fields = ["value", "stacks", "uses"]
+
+[statuses.poison.trigger]
+timing = "roundEnd"
+consumeUses = 1
+removeAtZeroUses = true
+
+[statuses.baseCritical]
+name = "基础暴击"
+description = "角色保留最近一次基础暴击判定的值，每次判定用新值覆盖旧值。"
+fields = ["value"]

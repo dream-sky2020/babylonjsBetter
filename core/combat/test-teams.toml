@@ -28,146 +28,152 @@ potion = 3
 antidote = 1
 
 
+[teams.statuses.A.fleshLoss]
+value = 0
+
 [teams.attributes.A]
-defaultActions = { normal = 1, extra = 0 }
-bud = 1
-nutrients = 0
-fleshLoss = 0
-flesh = 100
-bodySize = 10
-constitution = 10
-strength = 10
-toughness = 10
-grease = 10
-speed = 10
-precision = 10
-luck = 10
-destiny = 10
-majesty = 10
-prominence = 10
-memory = 10
-rigor = 10
-reaction = 10
-endurance = 10
-comprehension = 10
-integration = 10
-inspiration = 10
-conviction = 10
+defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。
+bud = 1 # 花蕾，角色等级。
+nutrients = 0 # 养分，特殊经验值。
+flesh = 100 # 血肉总量。血肉损失超过此值时，角色灰飞烟灭。
+bodySize = 10 # 体型。血肉压缩强化手术可让小体型角色拥有更多血肉。
+constitution = 10 # 体质基础值。无法行动的血肉损失阈值由待定公式换算。
+strength = 10 # 力量。
+toughness = 10 # 坚韧，肉体抵抗破坏的能力。
+grease = 10 # 油脂，施法资源。
+speed = 10 # 个人速度，表示同一时间内能做多少事，与成败无关。
+precision = 10 # 精密，影响命中和工作成功率。
+luck = 10 # 幸运，上天的青睐。
+destiny = 10 # 命格，影响世界命运。
+majesty = 10 # 威仪，生物天生的能力。
+prominence = 10 # 瞩目，受到关注的程度。
+memory = 10 # 记忆，记住与回忆的能力。
+rigor = 10 # 严谨，推理和避免错误的能力。
+reaction = 10 # 反应，思考速度。
+endurance = 10 # 忍耐，克服不情愿、抵抗痛苦和顶住强敌压迫的能力。
+comprehension = 10 # 理解，从复杂现实中提取有效信息的能力。
+integration = 10 # 融纳，融会贯通新经验和知识的能力。
+inspiration = 10 # 灵感，产生新想法的能力。
+conviction = 10 # 坚定，坚持自己判断的能力。
 
 [teams.attributes.A.combat.fleshLoss]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
 
 # 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
 [teams.attributes.A.combat.baseCritical]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+[teams.statuses.B.fleshLoss]
+value = 0
 
 [teams.attributes.B]
-defaultActions = { normal = 1, extra = 0 }
-bud = 1
-nutrients = 0
-fleshLoss = 0
-flesh = 100
-bodySize = 10
-constitution = 10
-strength = 10
-toughness = 10
-grease = 10
-speed = 10
-precision = 10
-luck = 10
-destiny = 10
-majesty = 10
-prominence = 10
-memory = 10
-rigor = 10
-reaction = 10
-endurance = 10
-comprehension = 10
-integration = 10
-inspiration = 10
-conviction = 10
+defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。
+bud = 1 # 花蕾，角色等级。
+nutrients = 0 # 养分，特殊经验值。
+flesh = 100 # 血肉总量。血肉损失超过此值时，角色灰飞烟灭。
+bodySize = 10 # 体型。血肉压缩强化手术可让小体型角色拥有更多血肉。
+constitution = 10 # 体质基础值。无法行动的血肉损失阈值由待定公式换算。
+strength = 10 # 力量。
+toughness = 10 # 坚韧，肉体抵抗破坏的能力。
+grease = 10 # 油脂，施法资源。
+speed = 10 # 个人速度，表示同一时间内能做多少事，与成败无关。
+precision = 10 # 精密，影响命中和工作成功率。
+luck = 10 # 幸运，上天的青睐。
+destiny = 10 # 命格，影响世界命运。
+majesty = 10 # 威仪，生物天生的能力。
+prominence = 10 # 瞩目，受到关注的程度。
+memory = 10 # 记忆，记住与回忆的能力。
+rigor = 10 # 严谨，推理和避免错误的能力。
+reaction = 10 # 反应，思考速度。
+endurance = 10 # 忍耐，克服不情愿、抵抗痛苦和顶住强敌压迫的能力。
+comprehension = 10 # 理解，从复杂现实中提取有效信息的能力。
+integration = 10 # 融纳，融会贯通新经验和知识的能力。
+inspiration = 10 # 灵感，产生新想法的能力。
+conviction = 10 # 坚定，坚持自己判断的能力。
 
 [teams.attributes.B.combat.fleshLoss]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
 
 # 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
 [teams.attributes.B.combat.baseCritical]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+[teams.statuses.C.fleshLoss]
+value = 0
 
 [teams.attributes.C]
-defaultActions = { normal = 1, extra = 0 }
-bud = 1
-nutrients = 0
-fleshLoss = 0
-flesh = 100
-bodySize = 10
-constitution = 10
-strength = 10
-toughness = 10
-grease = 10
-speed = 10
-precision = 10
-luck = 10
-destiny = 10
-majesty = 10
-prominence = 10
-memory = 10
-rigor = 10
-reaction = 10
-endurance = 10
-comprehension = 10
-integration = 10
-inspiration = 10
-conviction = 10
+defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。
+bud = 1 # 花蕾，角色等级。
+nutrients = 0 # 养分，特殊经验值。
+flesh = 100 # 血肉总量。血肉损失超过此值时，角色灰飞烟灭。
+bodySize = 10 # 体型。血肉压缩强化手术可让小体型角色拥有更多血肉。
+constitution = 10 # 体质基础值。无法行动的血肉损失阈值由待定公式换算。
+strength = 10 # 力量。
+toughness = 10 # 坚韧，肉体抵抗破坏的能力。
+grease = 10 # 油脂，施法资源。
+speed = 10 # 个人速度，表示同一时间内能做多少事，与成败无关。
+precision = 10 # 精密，影响命中和工作成功率。
+luck = 10 # 幸运，上天的青睐。
+destiny = 10 # 命格，影响世界命运。
+majesty = 10 # 威仪，生物天生的能力。
+prominence = 10 # 瞩目，受到关注的程度。
+memory = 10 # 记忆，记住与回忆的能力。
+rigor = 10 # 严谨，推理和避免错误的能力。
+reaction = 10 # 反应，思考速度。
+endurance = 10 # 忍耐，克服不情愿、抵抗痛苦和顶住强敌压迫的能力。
+comprehension = 10 # 理解，从复杂现实中提取有效信息的能力。
+integration = 10 # 融纳，融会贯通新经验和知识的能力。
+inspiration = 10 # 灵感，产生新想法的能力。
+conviction = 10 # 坚定，坚持自己判断的能力。
 
 [teams.attributes.C.combat.fleshLoss]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
 
 # 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
 [teams.attributes.C.combat.baseCritical]
-attack = 10
-damageBonus = 0
-defense = 10
-penetration = 0
-evasion = 10
-accuracy = 10
-resistance = 0
-ignoreResistance = 0
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
 
 # 装备栏 ID 在角色内唯一。装入、卸下、生效相互独立。
 # canEquip 能否装入，canUnequip 能否卸下，canActivate 装备能否生效。
@@ -367,11 +373,13 @@ use    = { enabled = false, level = 0 }
 drop   = { enabled = false, level = 0 }
 items = { sealedLetter = 1 }
 
+[teams.statuses.D.fleshLoss]
+value = 0
+
 [teams.attributes.D]
 defaultActions = { normal = 1, extra = 0 }
 bud = 1
 nutrients = 0
-fleshLoss = 0
 flesh = 100
 bodySize = 10
 constitution = 10
@@ -414,11 +422,13 @@ accuracy = 10
 resistance = 0
 ignoreResistance = 0
 
+[teams.statuses.E.fleshLoss]
+value = 0
+
 [teams.attributes.E]
 defaultActions = { normal = 1, extra = 0 }
 bud = 1
 nutrients = 0
-fleshLoss = 0
 flesh = 100
 bodySize = 10
 constitution = 10

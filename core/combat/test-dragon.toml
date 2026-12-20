@@ -4,11 +4,13 @@ id = "dragon"
 name = "巨龙"
 memberIds = ["dragonBody", "dragonHead", "dragonTail"]
 
+[statuses.dragonBody.fleshLoss]
+value = 0
+
 [attributes.dragonBody]
 defaultActions = { normal = 1, extra = 0 }
 bud = 1
 nutrients = 0
-fleshLoss = 0
 flesh = 100
 bodySize = 10
 constitution = 10
@@ -51,11 +53,13 @@ accuracy = 10
 resistance = 0
 ignoreResistance = 0
 
+[statuses.dragonHead.fleshLoss]
+value = 0
+
 [attributes.dragonHead]
 defaultActions = { normal = 1, extra = 0 }
 bud = 1
 nutrients = 0
-fleshLoss = 0
 flesh = 100
 bodySize = 10
 constitution = 10
@@ -98,11 +102,13 @@ accuracy = 10
 resistance = 0
 ignoreResistance = 0
 
+[statuses.dragonTail.fleshLoss]
+value = 0
+
 [attributes.dragonTail]
 defaultActions = { normal = 1, extra = 0 }
 bud = 1
 nutrients = 0
-fleshLoss = 0
 flesh = 100
 bodySize = 10
 constitution = 10

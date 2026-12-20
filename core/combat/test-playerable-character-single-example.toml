@@ -1,0 +1,132 @@
+# 每回合开始时，Combat 为每名角色分配 1 次普通行动和 0 次额外行动。
+# 库存用物品 ID 作为键，数值表示数量。
+[[teams]]
+teamId = "player"
+speed = 150
+currentRoundSpeed = 150 # 当前回合整体速度
+characterIds = ["A"]
+
+# 普通人类的属性基准为 10，血肉默认为 100，初始肉体损失为 0。
+# bud 花蕾（等级），nutrients 养分（特殊经验值）。
+# fleshLoss（血肉损失值）超过无法行动血肉损失阈值时，角色无法行动。超过 flesh（血肉）时，角色灰飞烟灭。
+# 该阈值由公式换算，具体公式待定。constitution（体质）是基础属性，不能直接据此确定阈值。
+# bodySize 仅表示体型。血肉压缩强化手术可让体型较小的角色拥有更多血肉。
+# strength 力量，toughness 坚韧（肉体抵抗破坏的能力），grease 油脂（施法资源）。
+# speed 个人速度（相同时间内能做多少事，与成败无关），precision 精密（命中和工作成功率）。
+# luck 幸运（上天的青睐），destiny 命格（影响世界命运），majesty 威仪（生物天生的能力），prominence 瞩目。
+# memory 记忆（记住与回忆），rigor 严谨（推理和避免错误），reaction 反应（思考速度）。
+# endurance 忍耐（克服不情愿、抵抗痛苦和强撑面对强敌的压迫感不逃跑的能力），comprehension 理解（从复杂现实中提取有效信息）。
+# integration 融纳（融会贯通新经验和知识），inspiration 灵感（无中生有），conviction 坚定（坚持自己的判断）。
+
+
+# 暴击值也是一种特殊的异常值，不过每次会覆盖上一次，通过看是否超过100这样换算变成概率
+# 这样就能既能利用原本的计算公式，也可以做到概率事件
+
+# 单角色队伍的库存由 A 使用。
+[teams.sharedInventory]
+potion = 3
+antidote = 1
+
+
+[teams.statuses.A.fleshLoss]
+value = 0 # 初始血肉损失。超过无法行动阈值时，角色无法行动。
+
+[teams.attributes.A]
+defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。
+bud = 1 # 花蕾，角色等级。
+nutrients = 0 # 养分，特殊经验值。
+flesh = 100 # 血肉总量。血肉损失超过此值时，角色灰飞烟灭。
+bodySize = 10 # 体型。血肉压缩强化手术可让小体型角色拥有更多血肉。
+constitution = 10 # 体质基础值。无法行动的血肉损失阈值由待定公式换算。
+strength = 10 # 力量。
+toughness = 10 # 坚韧，肉体抵抗破坏的能力。
+grease = 10 # 油脂，施法资源。
+speed = 10 # 个人速度，表示同一时间内能做多少事，与成败无关。
+precision = 10 # 精密，影响命中和工作成功率。
+luck = 10 # 幸运，上天的青睐。
+destiny = 10 # 命格，影响世界命运。
+majesty = 10 # 威仪，生物天生的能力。
+prominence = 10 # 瞩目，受到关注的程度。
+memory = 10 # 记忆，记住与回忆的能力。
+rigor = 10 # 严谨，推理和避免错误的能力。
+reaction = 10 # 反应，思考速度。
+endurance = 10 # 忍耐，克服不情愿、抵抗痛苦和顶住强敌压迫的能力。
+comprehension = 10 # 理解，从复杂现实中提取有效信息的能力。
+integration = 10 # 融纳，融会贯通新经验和知识的能力。
+inspiration = 10 # 灵感，产生新想法的能力。
+conviction = 10 # 坚定，坚持自己判断的能力。
+
+[teams.attributes.A.combat.fleshLoss]
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[teams.attributes.A.combat.baseCritical]
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+# 装备栏 ID 在角色内唯一。装入、卸下、生效相互独立。
+# canEquip 能否装入，canUnequip 能否卸下，canActivate 装备能否生效。
+# search 搜身，steal 偷窃，drop 死亡掉落，disarm 缴械。enabled 表示是否允许，level 表示等级，禁用时填 0。
+
+# 玩家佩戴戒指的位置统一称为戒指栏，用 ring01、ring02 等编号区分。
+# 玩家队伍的手部栏位不分左右，用 hand01、hand02 等编号区分。
+[[teams.equipmentSlots.A]]
+id = "hand01"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "hand02"
+type = "hand"
+name = "手"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "ring01"
+type = "ring"
+name = "戒指栏"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }
+
+[[teams.equipmentSlots.A]]
+id = "ring02"
+type = "ring"
+name = "戒指栏"
+canEquip = true
+canUnequip = true
+canActivate = true
+search = { enabled = false, level = 0 }
+steal  = { enabled = false, level = 0 }
+drop   = { enabled = false, level = 0 }
+disarm = { enabled = false, level = 0 }

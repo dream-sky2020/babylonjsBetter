@@ -2,6 +2,14 @@
 
 沿用 ui-preview-canvas-lab 历史 URL；页面已经是纯 React 组件布局编辑器。
 
+## 战斗 HUD · 基础布局
+
+选择预设 `combat_hud`，或打开本页时带上 `?preset=combat_hud`。右键“添加 UI → 战斗”可单独添加行动条、玩家状态卡、行动选择、部位目标选择和战斗记录。玩家头像使用占位框，行动按纵向文字列表排列。
+
+主菜单有攻击、技能、物品、防御和逃跑。点击技能或物品进入相应列表，选中条目后确认，或点击返回取消。预览时，点击攻击或选定需要目标的条目才显示部位列表，选定有效部位后才可确认。切换菜单、返回或执行后清空目标。编辑模式保留部位列表方便布局。预览中，防御结束我方行动并使下次反击伤害减半，逃跑结束演示。普通行动和额外行动用完后点击“结算敌方行动”。战斗结束后可重新开始，底栏可随时重置。编辑模式显示静态属性，预览时 `metadata.runtime = "combat-preview"` 会为 `combat.*` 绑定提供本地演示数据。数值、角色和行动均来自 `combatPreview.ts`，不读写战斗存档或 TOML。组件向宿主发送 `combat:target:序号`、`combat:menu:main|skills|items`、`combat:select:行动ID`和 `combat:confirm`。
+
+## 编辑器结构
+
 `UiPreviewCanvasLab.tsx` 持有 UI 文档、选择、编辑操作和演示会话。
 `UiPreviewWorkbench.tsx` 管文档栏、两侧浏览/属性区域、可调宽分隔条、常驻设置面板、问题与状态栏。
 `uiPreviewWorkspace.ts` 规范化和恢复独立于文档的本地工作区偏好。

@@ -1,3 +1,31 @@
+## Vite 开发依赖缓存
+
+`vite.config.ts` 中的 `isolateDevCache` 根据合并后的启动参数选择缓存。固定监听 127.0.0.1 且启用 strictPort 的开发服务按端口使用 `node_modules/.cache/vite-dev-<端口>`，默认 1184。自动选端口或其他监听地址的辅助进程使用 `vite-dev-auto-<进程 ID>`。显式指定的测试 cacheDir 保持不变。验证优先复用 1184，同一进程启动多个自动选端口的服务时应为每个实例指定不同的 cacheDir。
+
+## 技能特效编辑器 Lab
+
+编辑器按素材目录的 `path` 关联时间轴和 TOML，若条目另有 `previewPath`，预览时使用该副本。当前仅 tktk01 的 Cure2 使用此机制修正追踪星光的混合模式。
+
+`backdrop.js` 在同一张不透明 WebGL 画布上先绘制纯色、棋盘格或居中铺满的背景图，再绘制可选的居中角色面片。`player.js` 接着绘制 Effekseer 粒子。背景与角色仅用于当次预览，不写入 TOML，不上传或修改图片。
+
+开发首页「普通 Lab」下的 `labs/standalone/skill-effect-editor-lab/` 紧接两个动画对照页。编辑器使用独立 Effekseer WebGL、Babylon.js 和 Web Audio，按 60 FPS 编辑多层特效和音效。素材、原工程及许可位于本机 `skill-local/`，不提交、不随默认构建发布。素材来源及还原方式见 `codex-tools/README.md`。
+
+`vite.config.ts` 挂载 `codex-tools/skillPresetStore.mjs`。开发接口 `GET /api/skill-effects` 列出配置，带 `?name=配置名` 的 GET 和 PUT 读写 `config/skillEffects/<配置名>.toml`。编辑器及服务端共用 `timeline.js` 校验配置。TOML 引用素材相对路径，本地文件夹导入只对当前页面有效，重开页面需重新选择同名目录。项目配置随现有 config 构建流程复制，素材另行管理。
+
+## 二维技能动画与音效 Lab（Babylon.js）
+
+开发首页「普通 Lab」中紧邻 MZ 对照入口的 `labs/standalone/babylon-skill-animation-lab/` 使用 Babylon.js 正交相机和三层面片。点击舞台移动目标，双击居中。`core/skill-animation-2d/SkillPlayer2D.js` 在同一个 WebGL 画布上绘制 Effekseer 特效，通过 Web Audio 播放原始音效，接收左上角为原点的像素坐标。与对照页共享本地 `mz-local/` 数据及 Effekseer 库，不加载 MZ 核心或 PIXI。两个入口仅供本地开发预览。
+
+## MZ 技能动画 Lab
+
+开发首页「普通 Lab」中的「技能动画与音效预览 Lab」链接指向 `labs/standalone/mz-animation-lab/index.html`，在独立 iframe 中运行 MZ 的 PIXI、Effekseer、Sprite_Animation 和 AudioManager。运行 `node codex-tools/importMzAnimations.mjs` 从本机 Steam 目录恢复 `mz-local/`，也可传入 MZ 安装根目录。该目录不提交、不复制到 public 或默认构建。预览采用单个 Goblin 目标，不接入游戏战斗逻辑。
+
+## 战斗 HUD 预设
+
+`labs/composable/combat-ui-lab/` 装配 `combat-ui` 和 `ui-runtime`。独立模块 `labs/modules/combat/combat-ui/` 使用 `core/combat` 管理行动权与回合，按名单选择当前队内仍能行动的首名成员。界面布局使用 `config/uiPreviewPresets/combat_turns.json`。点击下一行动或开启自动推进，可在侧栏切换敌方先手。仅验证行动顺序，不进行技能、物品和伤害结算。
+
+`core/ui/prefabs/战斗/` 提供战斗界面组件，`config/uiPreviewPresets/combat_hud.json` 保存战斗 HUD 基础布局。React UI Layout Lab 的 `combatPreview.ts` 只负责预览联动，不参与 `core/combat/` 的实际结算。
+
 ## Scene Environment Lab 检查器
 
 场景工作台使用全高三栏布局。右侧 `.scene-domain` 持有对象属性、场景操作、资源统计、调试设置与数据预览。仅 `#scene-inspector` 挂载随选择更新的 React 属性面板。外层折叠状态和两个 JSON 子面板分别以 `scene-environment.panels.v1.<面板 ID>` 保存在浏览器本地，不写入预设。

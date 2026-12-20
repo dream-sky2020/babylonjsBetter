@@ -103,6 +103,7 @@
         <a href="./labs/composable/dungeon-transition-lab/index.html">Dungeon Transition Lab</a>
         <a href="./labs/composable/dungeon-spatial-actions-lab/index.html">统一空间动作 Lab · 推动 / 换位</a>
         <a href="./labs/composable/dungeon-agent-lab/index.html">Dungeon Agent Lab</a>
+        <a href="./labs/composable/combat-ui-lab/index.html">战斗行动顺序 Lab · 战斗 UI</a>
         <a href="./labs/composable/monster-visual-lab/index.html">Monster Visual Lab · 怪物视觉对象编辑</a>
         <a href="./labs/composable/monster-dissolve-lab/index.html">Monster Dissolve Lab · 怪物分层消散测试</a>
       </div>
@@ -161,6 +162,9 @@
         <a href="./labs/standalone/camera-scene-lab/index.html">Camera Scene Lab</a>
         <a href="./labs/standalone/pop-number-lab/index.html">Pop Number Lab</a>
         <a href="./labs/standalone/particle-motion-lab/index.html">L2 粒子运动接管 Lab</a>
+        <a data-local-preview href="./labs/standalone/mz-animation-lab/index.html">技能动画与音效预览 Lab</a>
+        <a data-local-preview href="./labs/standalone/babylon-skill-animation-lab/index.html">二维技能动画与音效 Lab（Babylon.js）</a>
+        <a data-local-preview href="./labs/standalone/skill-effect-editor-lab/index.html">技能特效编辑器 Lab</a>
         <a href="./labs/standalone/target-link-lab/index.html">Target Link Lab</a>
         <a href="./labs/standalone/battle-lab/battle.html">Battle Lab</a>
         <a href="./labs/standalone/oscilloscope-ui-lab/index.html">Oscilloscope UI Lab</a>
@@ -207,6 +211,9 @@
     </section>
     <div class="hint">如果只想调一个页面，直接访问对应链接即可。</div>
   </main>
+    <script type="module">
+      if (import.meta.env.PROD) document.querySelectorAll('[data-local-preview]').forEach(link => link.remove())
+    </script>
 </body>
 
 </html>

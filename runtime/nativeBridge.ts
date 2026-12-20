@@ -89,7 +89,7 @@ export const invokeNative = async <TResponse, TCommand extends keyof NativeInvok
   command: TCommand,
   payload?: NativeInvokeMap[TCommand]
 ): Promise<TResponse> => {
-  if (!isElectronRuntime()) {
+  if (!isElectronRuntime() || !window.electronAPI) {
     throw new Error("Native invoke is only available in Electron runtime");
   }
   return window.electronAPI.invoke(command, payload) as Promise<TResponse>;
@@ -101,7 +101,7 @@ export const listenNative = async <TEvent extends keyof NativeEventPayloadMap>(
   eventName: TEvent,
   handler: (payload: NativeEventPayloadMap[TEvent]) => void
 ): Promise<() => void> => {
-  if (!isElectronRuntime()) {
+  if (!isElectronRuntime() || !window.electronAPI) {
     throw new Error("Native listen is only available in Electron runtime");
   }
   return window.electronAPI.listen(eventName, handler as (payload: unknown) => void);

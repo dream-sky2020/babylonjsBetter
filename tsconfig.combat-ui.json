@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.app.json",
+  "include": [
+    "apps/electron/electron-api.d.ts",
+    "labs/composable/combat-ui-lab/main.ts",
+    "labs/modules/combat/**/*.ts",
+    "core/ui/prefabs/战斗/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

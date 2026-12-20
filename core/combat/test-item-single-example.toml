@@ -1,0 +1,59 @@
+# 标准仪式杖（单件物品配置标准样例）
+# 引用技能：test-skill-single-example.toml 中的 standardAttack
+[items.standardRitualStaff]
+name = "标准仪式杖"
+description = "用于施展标准攻击技能的仪式杖，握持时略微增幅血肉破坏力。"
+category = "weapon"          # 物品大类：weapon(武器) | armor(防具) | accessory(饰品) | consumable(消耗品) | material(材料) | key(关键道具)
+tags = ["staff", "ritual", "melee"] # 物品标签：供技能校验（如“需持法杖”）或特定规则检索
+maxStack = 1                 # 最大堆叠数量（装备通常为 1，药水/材料可填 99）
+# durability = { current = 100, max = 100 } # 可选：耐久度（供 skills.costs 扣除，不填表示永不磨损）
+
+# ==========================================
+# 1. 主动使用配置 (Use)
+# ==========================================
+[items.standardRitualStaff.use]
+requireEquipped = true       # 使用前提：true(必须已装备且槽位 canActivate=true 才可使用) | false(在背包中即可直接使用，如药水)
+
+# 战斗中可用的技能列表：
+# id: 引用技能 ID | level: 赋予该技能的等级 | consume: 每次使用消耗自身堆叠数量（装备填 0，消耗品填 1） | paySkillCost: 是否需要额外支付技能自身的 costs（如油脂）
+battle = [
+  { id = "standardAttack", level = 1, consume = 0, paySkillCost = false }
+]
+
+# 非战斗（大地图/探索交互）中可用的技能列表（无则留空）
+field = []
+
+# ==========================================
+# 2. 装备规则与穿戴限制 (Equipment)
+# ==========================================
+[items.standardRitualStaff.equipment]
+slotTypes = ["hand"]         # 允许装入的槽位类型（对齐角色表 equipmentSlots.type，如 "hand" | "ring"）
+slotCount = 1                # 占用槽位数量（单手武器填 1，双手巨杖填 2）
+
+# 穿戴硬性门槛（默认读取 caster.attributes.*，全部满足才允许装入）
+[items.standardRitualStaff.equipment.requirements]
+strength = 8                 # 最低力量要求
+# bud = 1                    # 示例：最低花蕾（等级）要求
+# customCondition = "statuses.fleshLoss.value < 50" # 进阶：支持任意异常值/属性条件表达式
+
+# ==========================================
+# 3. 装备期间的常驻属性修正 (Modifiers)
+# 完全复用 statuses 的 modifiers 规范！仅在装备且槽位 canActivate = true 时生效，卸下自动失效
+# ==========================================
+[[items.standardRitualStaff.equipment.modifiers]]
+targetField = "combat.fleshLoss.attack"
+mode = "add"                 # add(加固定值) | mul(乘算倍率) | override(强制覆盖)
+value = 5                    # 装备后血肉攻击力 +5
+
+[[items.standardRitualStaff.equipment.modifiers]]
+targetField = "combat.baseCritical.attack"
+mode = "add"
+value = 5                    # 装备后基础暴击值 +5
+
+# ==========================================
+# 4. 装备期间赋予的常驻状态 (Granted Statuses)
+# 穿戴生效期间自动挂载，卸下或槽位被禁用（canActivate=false）时自动移除（无需单独写代码！）
+# ==========================================
+# [[items.standardRitualStaff.equipment.grantStatuses]]
+# statusId = "ritualAura"    # 引用 statuses.toml 中的状态 ID
+# stacks = 1

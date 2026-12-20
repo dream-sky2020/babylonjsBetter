@@ -1,0 +1,131 @@
+# items.<物品ID> 与 sharedInventory 中的键对应，数量由库存记录。
+# skills 记录持有时提供的技能，equipment.skills 记录装备生效后额外提供的技能。
+# 两处均按 test-skills.toml 中的技能 ID = 等级填写。
+# use 按菜单顺序列出直接使用物品的主动技能，选项名称取自技能表。
+# battle（战斗内）和 field（战斗外）分别配置。省略或空数组表示不可用，
+# 只有一项时直接使用，多项时由玩家选择其中一项。
+# consume 为选中该项时消耗的当前物品数量，默认 0。
+# paySkillCost 默认 false。仅设为 true 时检查并扣除技能 cost，不影响 consume。
+
+[items.potion]
+name = "治疗药水"
+description = "恢复血肉的药水。"
+tags = ["potion", "liquid"]
+
+[items.potion.use]
+battle = [{ id = "heal", level = 1, consume = 1, paySkillCost = false }]
+field = [{ id = "heal", level = 3, consume = 1, paySkillCost = false }]
+
+[items.antidote]
+name = "解毒药"
+description = "解除中毒状态的药物。"
+tags = ["medicine"]
+
+[items.antidote.use]
+battle = [{ id = "removePoison", level = 1, consume = 1, paySkillCost = false }]
+field = [{ id = "removePoison", level = 1, consume = 1, paySkillCost = false }]
+
+[items.ironOre]
+name = "铁矿石"
+description = "可用于冶炼铁的矿石。"
+tags = ["mineral", "metal", "material"]
+
+[items.greaseBottle]
+name = "油脂瓶"
+description = "装满油脂的玻璃瓶。"
+tags = ["liquid", "flammable"]
+
+[items.greaseBottle.use]
+battle = [
+    { id = "throwGrease", level = 1, consume = 1, paySkillCost = false },
+    { id = "restoreGrease", level = 1, consume = 1, paySkillCost = false },
+]
+field = [{ id = "restoreGrease", level = 1, consume = 1, paySkillCost = false }]
+
+[items.cursedCoin]
+name = "诅咒金币"
+description = "一枚刻有诅咒符文的金币。"
+tags = ["coin", "curse"]
+
+# slotTypes 列出可选的栏位类型，slotCount 表示同时占用的栏位数。
+# requirements 为最低属性要求。attributes 和 combat 为固定加值，未填写的加值为 0。
+
+[items.ironSword]
+name = "铁剑"
+description = "单手使用的铁制长剑。"
+tags = ["weapon", "sword", "metal"]
+
+[items.ironSword.skills]
+cutting = 3
+
+[items.ironSword.use]
+battle = [{ id = "throwSword", level = 1, consume = 1, paySkillCost = false }]
+field = [{ id = "inspectSword", level = 1, consume = 0, paySkillCost = false }]
+
+[items.ironSword.equipment]
+slotTypes = ["hand"]
+slotCount = 1
+
+[items.ironSword.equipment.requirements]
+strength = 8
+
+[items.ironSword.equipment.attributes]
+strength = 2
+precision = 1
+
+[items.ironSword.equipment.combat.fleshLoss]
+attack = 15
+penetration = 5
+
+[items.ironSword.equipment.combat.baseCritical]
+attack = 3
+
+[items.ironSword.equipment.skills]
+slash = 1
+thrust = 1
+
+[items.greatSword]
+name = "双手巨剑"
+description = "需要双手握持的重剑。"
+tags = ["weapon", "sword", "metal", "heavy"]
+
+[items.greatSword.equipment]
+slotTypes = ["hand"]
+slotCount = 2
+
+[items.greatSword.equipment.requirements]
+strength = 10
+
+[items.greatSword.equipment.combat.fleshLoss]
+attack = 30
+penetration = 10
+accuracy = -5
+
+[items.powerRing]
+name = "力量戒指"
+description = "增强佩戴者的力量和体质。"
+tags = ["accessory", "magic"]
+
+[items.powerRing.equipment]
+slotTypes = ["ring", "finger"]
+slotCount = 1
+
+[items.powerRing.equipment.attributes]
+strength = 5
+constitution = 2
+
+[items.dragonHorn]
+name = "巨龙之角"
+description = "巨龙头部长出的尖角，可用于突刺。"
+tags = ["natural", "organ", "dragon"]
+
+[items.dragonHorn.equipment]
+slotTypes = ["horn"]
+slotCount = 1
+
+[items.dragonHorn.equipment.combat.fleshLoss]
+attack = 30
+penetration = 20
+
+[items.dragonHorn.equipment.skills]
+hornStrike = 1

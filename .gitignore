@@ -61,3 +61,9 @@ release/
 # Track public assets except 3D models and textures synced through Drive.
 !/public/**
 /public/resources/Model/
+
+# Local RPG Maker MZ preview data
+/mz-local/
+
+# Local skill editor sample packs and standalone WebGL runtime
+/skill-local/

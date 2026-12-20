@@ -12,10 +12,11 @@ function loadTeams() {
   const { teams } = readToml("./test-teams.toml");
   for (const team of teams) {
     for (const file of team.compositeFiles ?? []) {
-      const { composite, attributes, equipmentSlots } = readToml(file);
+      const { composite, attributes, statuses, equipmentSlots } = readToml(file);
       (team.composites ??= []).push(composite);
       team.characterIds.push(...composite.memberIds);
       Object.assign(team.attributes, attributes);
+      Object.assign(team.statuses ??= {}, statuses);
       Object.assign(team.equipmentSlots ??= {}, equipmentSlots);
     }
     delete team.compositeFiles;
@@ -79,6 +80,24 @@ test("每回合从角色配置重新分配普通行动和额外行动", () => {
   assert.deepEqual(combat.getActionCounts("A"), { normal: 0, extra: 2 });
 });
 
+test("血肉损失由角色状态保存，战斗不能按状态是否存在判断", () => {
+  const { statuses } = readToml("./test-statuses.toml");
+  assert.deepEqual(statuses.fleshLoss.fields, ["value"]);
+  assert.deepEqual(statuses.baseCritical.fields, ["value"]);
+  for (const status of Object.values(statuses)) {
+    assert.equal(Object.hasOwn(status, "scope"), false);
+  }
+  assert.deepEqual(statuses.incapacitated.fields, []);
+  for (const team of loadTeams()) {
+    for (const id of team.characterIds) {
+      assert.equal(team.statuses[id].fleshLoss.value, 0);
+      assert.equal(Object.hasOwn(team.attributes[id], "fleshLoss"), false);
+      assert.ok(team.attributes[id].combat.fleshLoss);
+      assert.equal(Object.hasOwn(team.statuses[id], "incapacitated"), false);
+    }
+  }
+});
+
 test("巨龙只记录成员归属，各部位独立保存血肉损失", () => {
   const teams = loadTeams();
   const enemy = teams.find(team => team.teamId === "enemy");
@@ -86,9 +105,9 @@ test("巨龙只记录成员归属，各部位独立保存血肉损失", () => {
   assert.deepEqual(dragon.memberIds, ["dragonBody", "dragonHead", "dragonTail"]);
   assert.ok(!enemy.characterIds.includes(dragon.id));
   for (const id of dragon.memberIds) assert.ok(enemy.characterIds.includes(id));
-  enemy.attributes.dragonTail.fleshLoss = 30;
-  assert.equal(enemy.attributes.dragonBody.fleshLoss, 0);
-  assert.equal(enemy.attributes.dragonHead.fleshLoss, 0);
+  enemy.statuses.dragonTail.fleshLoss.value = 30;
+  assert.equal(enemy.statuses.dragonBody.fleshLoss.value, 0);
+  assert.equal(enemy.statuses.dragonHead.fleshLoss.value, 0);
 });
 
 test("各角色独立配置装备栏，同类栏位可单独指定", () => {

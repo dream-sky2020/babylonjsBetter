@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二维技能动画与音效 Lab</title>
+<link rel="stylesheet" href="./style.css">
+<header><a href="../../../index.html">‹ Lab 首页</a><b>二维技能动画与音效</b><small>BABYLON.JS　/　2D</small></header>
+<main>
+<aside>
+  <h3>动画库 <small id="count"></small></h3>
+  <input type="search" placeholder="编号、动画、技能或音效" aria-label="搜索" id="query">
+  <select id="group" aria-label="分类"></select>
+  <nav></nav>
+</aside>
+<section>
+  <div class="title"><h2></h2><output>载入中…</output></div>
+  <canvas width="816" height="624" aria-label="二维技能动画舞台"></canvas>
+  <footer>
+    <button id="play" disabled>▶　播放</button><button id="stop">■　停止</button>
+    <label><input type="checkbox" id="loop"> 循环</label>
+    <label><input type="checkbox" id="mirror"> 镜像</label>
+    <label><input type="checkbox" id="target" checked> 目标</label>
+    <label><input type="checkbox" id="scene" checked> 森林</label>
+  </footer>
+  <p>点击舞台移动目标　·　双击居中　·　空格重播　·　↑ ↓ 切换</p>
+</section>
+<article>
+  <h3>原版参数</h3><div id="info"></div>
+  <h3>音效时间表</h3><p>点击试听　/　音量 · 音高 · 声像</p>
+  <div id="cues"></div>
+  <h3>目标闪光</h3><div id="flashes"></div>
+</article>
+</main>
+<script src="/mz-local/js/libs/effekseer.min.js"></script><script type="module" src="./main.js"></script>
+</html>
+

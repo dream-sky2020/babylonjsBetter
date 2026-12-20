@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能特效编辑器 Lab</title>
+<link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+<header>
+  <a href="../../../index.html">‹ 普通 Lab</a><h1>技能特效编辑器</h1>
+  <input id="name" aria-label="配置名称" value="未命名" maxlength="64">
+  <button id="blank">新建</button>
+  <select id="saved" aria-label="打开项目配置"><option value="">打开配置</option></select>
+  <button id="save" class="primary">保存到项目</button>
+  <button id="open">导入 TOML</button><input hidden type="file" id="toml" accept=".toml">
+  <button id="export">导出 TOML</button>
+</header>
+<main>
+  <aside>
+    <h2>素材库 <small id="total"></small></h2>
+    <div class="tabs"><button data-kind="effect" class="active">特效</button><button data-kind="sound">音效</button></div>
+    <input type="search" id="search" placeholder="搜索素材名称或作者">
+    <select id="pack" aria-label="素材包"></select>
+    <div id="library"></div>
+    <button id="import">＋ 导入本地素材文件夹</button>
+    <input type="file" id="files" webkitdirectory multiple hidden>
+    <small>单击独立预览 · ＋ 添加到时间轴</small>
+    <div id="source"></div>
+  </aside>
+  <section>
+    <div class="bar"><b id="mode">时间轴预览</b><button id="back" hidden>返回时间轴</button><output id="notice" role="status">加载素材…</output></div>
+    <fieldset id="stageOptions" disabled aria-label="预览设置">
+      <label>背景<select id="background">
+        <option value="black">纯黑</option><option value="white">纯白</option>
+        <option value="gray">灰色</option><option value="checker" selected>棋盘格</option>
+        <option value="custom">自定义图片</option>
+      </select></label>
+      <button id="chooseBackground" title="保持比例，居中铺满画布">选择背景图</button>
+      <input hidden type="file" id="backgroundFile" accept="image/png,image/jpeg,image/webp">
+      <button id="chooseActor" title="加载居中的角色面片，建议使用透明 PNG">选择角色图</button>
+      <input hidden type="file" id="actorFile" accept="image/png,image/jpeg,image/webp">
+      <label><input id="showActor" type="checkbox" disabled>显示角色</label>
+    </fieldset>
+    <div id="viewport"><canvas width="816" height="624" aria-label="特效预览"></canvas></div>
+    <div class="bar transport">
+      <button id="start" title="回到开头">|◀</button><button id="prev" title="上一帧">−1</button>
+      <button id="play" class="primary">▶ 播放</button><button id="next" title="下一帧">+1</button>
+      <label><input type="checkbox" id="loop"> 循环</label>
+      <strong id="time">000 / 240 F</strong><small>60 FPS</small>
+    </div>
+  </section>
+  <article>
+    <h2>片段属性</h2>
+    <div id="inspector"></div>
+    <div id="actions"><button id="duplicate">复制片段</button> <button id="remove">删除片段</button></div>
+    <div id="credit"></div>
+  </article>
+  <footer>
+    <div class="bar"><h2>时间轴</h2><label>总帧数 <input id="length" type="number" min="1" max="3600" value="240"></label>
+      <button id="undo">撤销</button><button id="redo">重做</button>
+      <small>拖动片段移位 · 拖右端调整时长 · 点击标尺定位</small>
+    </div>
+    <div id="tracks"></div>
+  </footer>
+</main>
+<script src="/skill-local/runtime/effekseer.min.js"></script>
+<script type="module" src="./main.js"></script>
+</body></html>

@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "combat_turns",
+  "name": "战斗 · 行动顺序",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "gridSize": 8,
+    "backgroundTop": "#191d22",
+    "backgroundBottom": "#191d22"
+  },
+  "rootIds": [
+    "order",
+    "spider",
+    "A",
+    "dragon",
+    "B",
+    "skeleton",
+    "C",
+    "log",
+    "reset",
+    "next"
+  ],
+  "nodes": {
+    "order": {
+      "id": "order",
+      "type": "combat-order",
+      "definitionVersion": 1,
+      "name": "行动顺序",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 24,
+        "y": 16,
+        "width": 1232,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "round": 1,
+        "index": 0,
+        "order": "角色 A|角色 B|角色 C|蜘蛛|飞龙|骷髅兵"
+      },
+      "bindings": {
+        "order": {
+          "source": "turn.order"
+        },
+        "index": {
+          "source": "turn.index"
+        },
+        "round": {
+          "source": "turn.round"
+        }
+      }
+    },
+    "spider": {
+      "id": "spider",
+      "type": "combat-monster",
+      "definitionVersion": 1,
+      "name": "蜘蛛",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 96,
+        "y": 105,
+        "width": 256,
+        "height": 240,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "蜘蛛",
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_042.png",
+        "status": "等待",
+        "active": 0,
+        "accent": "#eeeeee",
+        "fill": "#20242a"
+      },
+      "bindings": {
+        "status": {
+          "source": "spider.status"
+        },
+        "active": {
+          "source": "spider.active"
+        }
+      }
+    },
+    "A": {
+      "id": "A",
+      "type": "combat-player",
+      "definitionVersion": 1,
+      "name": "角色 A",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 24,
+        "y": 372,
+        "width": 400,
+        "height": 192,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "角色 A",
+        "portraitText": "",
+        "flesh": 100,
+        "loss": 0,
+        "grease": 10,
+        "capacity": 10,
+        "normal": 1,
+        "extra": 0,
+        "status": "行动中",
+        "fill": "#20242a",
+        "accent": "#435469"
+      },
+      "bindings": {
+        "status": {
+          "source": "A.status"
+        },
+        "normal": {
+          "source": "A.normal"
+        },
+        "extra": {
+          "source": "A.extra"
+        }
+      }
+    },
+    "dragon": {
+      "id": "dragon",
+      "type": "combat-monster",
+      "definitionVersion": 1,
+      "name": "飞龙",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 512,
+        "y": 105,
+        "width": 256,
+        "height": 240,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "飞龙",
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_004.png",
+        "status": "等待",
+        "active": 0,
+        "accent": "#eeeeee",
+        "fill": "#20242a"
+      },
+      "bindings": {
+        "status": {
+          "source": "dragon.status"
+        },
+        "active": {
+          "source": "dragon.active"
+        }
+      }
+    },
+    "B": {
+      "id": "B",
+      "type": "combat-player",
+      "definitionVersion": 1,
+      "name": "角色 B",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 440,
+        "y": 372,
+        "width": 400,
+        "height": 192,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "角色 B",
+        "portraitText": "",
+        "flesh": 100,
+        "loss": 0,
+        "grease": 10,
+        "capacity": 10,
+        "normal": 1,
+        "extra": 0,
+        "status": "等待",
+        "fill": "#20242a",
+        "accent": "#435469"
+      },
+      "bindings": {
+        "status": {
+          "source": "B.status"
+        },
+        "normal": {
+          "source": "B.normal"
+        },
+        "extra": {
+          "source": "B.extra"
+        }
+      }
+    },
+    "skeleton": {
+      "id": "skeleton",
+      "type": "combat-monster",
+      "definitionVersion": 1,
+      "name": "骷髅兵",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 928,
+        "y": 105,
+        "width": 256,
+        "height": 240,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "骷髅兵",
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_020.png",
+        "status": "等待",
+        "active": 0,
+        "accent": "#eeeeee",
+        "fill": "#20242a"
+      },
+      "bindings": {
+        "status": {
+          "source": "skeleton.status"
+        },
+        "active": {
+          "source": "skeleton.active"
+        }
+      }
+    },
+    "C": {
+      "id": "C",
+      "type": "combat-player",
+      "definitionVersion": 1,
+      "name": "角色 C",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 856,
+        "y": 372,
+        "width": 400,
+        "height": 192,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "name": "角色 C",
+        "portraitText": "",
+        "flesh": 100,
+        "loss": 0,
+        "grease": 10,
+        "capacity": 10,
+        "normal": 1,
+        "extra": 0,
+        "status": "等待",
+        "fill": "#20242a",
+        "accent": "#435469"
+      },
+      "bindings": {
+        "status": {
+          "source": "C.status"
+        },
+        "normal": {
+          "source": "C.normal"
+        },
+        "extra": {
+          "source": "C.extra"
+        }
+      }
+    },
+    "log": {
+      "id": "log",
+      "type": "combat-log",
+      "definitionVersion": 1,
+      "name": "行动记录",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 24,
+        "y": 584,
+        "width": 650,
+        "height": 116,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "title": "累计行动 0 次",
+        "last": "战斗开始。",
+        "message": "当前行动：角色 A"
+      },
+      "bindings": {
+        "message": {
+          "source": "turn.message"
+        },
+        "last": {
+          "source": "turn.previous"
+        },
+        "title": {
+          "source": "turn.count"
+        }
+      }
+    },
+    "reset": {
+      "id": "reset",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "重置战斗",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 698,
+        "y": 612,
+        "width": 230,
+        "height": 60,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "action": "turn:reset",
+        "content": "重置战斗",
+        "fill": "#20242a",
+        "stroke": "#878e98",
+        "fontSize": 24,
+        "cornerRadius": 0
+      },
+      "bindings": {}
+    },
+    "next": {
+      "id": "next",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "下一行动",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 952,
+        "y": 612,
+        "width": 304,
+        "height": 60,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "action": "turn:next",
+        "content": "下一行动",
+        "fill": "#435469",
+        "stroke": "#878e98",
+        "fontSize": 24,
+        "cornerRadius": 0
+      },
+      "bindings": {
+        "text": {
+          "source": "turn.next"
+        }
+      }
+    }
+  }
+}

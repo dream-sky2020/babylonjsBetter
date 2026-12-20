@@ -1,0 +1,126 @@
+# 标准攻击技能供 test-item-single-example.toml 中的 standardRitualStaff 使用
+[skills.standardAttack]
+name = "标准攻击技能"
+description = "攻击一名敌人，造成血肉损失。"
+category = "damage"          # 技能类型：damage(伤害) | heal(治疗) | buff(增益) | debuff(减益) | utility(功能)
+tags = ["melee", "physical", "basic", "staff"]          # 用于特殊的计算
+outputOrder = ["baseCritical", "isCritical", "baseDamage", "finalDamage"]
+criticalWhen = "outputs.isCritical" # 复用本次暴击判定，成立时触发 onCrit
+
+# ==========================================
+# 1. 释放条件与限制 (Limits & Cooldown)
+# ==========================================
+[skills.standardAttack.limits]
+cooldownTurns = 0            # 冷却时间：0 表示无冷却（普攻）；填 2 表示释放后需等待 2 回合
+initialCooldown = 0          # 开局初始冷却：0 表示第一回合即可使用
+maxUsesPerTurn = -1          # 每回合最多使用次数（-1 表示不限制；填 1 表示每回合限用 1 次）
+maxUsesPerBattle = -1        # 每场战斗最多使用次数（-1 表示不限制；填 5 表示整场战斗限用 5 次）
+# maxUsesPerRest = -1        # 每次休息/回城前总次数限制（可选）
+
+# 消耗列表（支持多种资源同时消耗；若完全零消耗，可直接省略整个 [[...costs]] 区块）
+[[skills.standardAttack.costs]]
+resource = "caster.attributes.grease" # 扣除释放者的油脂（物品资源路径示例：item.standardRitualStaff.durability）
+amount = 0                   # 固定扣除数值（普攻为 0，法术技能可填如 15）
+# amount = "caster.attributes.grease * 0.1" # 按当前油脂的 10% 扣除
+
+# ==========================================
+# 2. 目标选择规则 (Targeting)
+# ==========================================
+[skills.standardAttack.targeting]
+side = "enemy"               # 目标阵营：enemy(敌方) | ally(友方) | self(自身) | all(全场)
+scope = "single"             # 选择模式：single(手动单体) | all(全体AOE) | random(随机抽取) | filter(预留给公式筛选)
+count = 1                    # 每次选取的独立目标数（random/filter 生效，single/all 忽略）
+hits = 1                     # 打击段数
+retargetMode = "reuse"       # 每段选目标的模式：reuse(沿用首次所选目标) | random(每段重新随机选取)
+includeSelf = true           # [仅 side="ally" 时生效] 群体/随机治疗或上 Buff 时是否包含施法者自己：true(包含) | false(仅队友)
+allowDead = false            # 是否可选中阵亡目标：false(仅存活) | true(可对阵亡单位释放，如复活技能)
+
+# ==========================================
+# 3. 请求输入数据 (Inputs)
+# ==========================================
+[skills.standardAttack.inputs.attack]
+source = "caster.combat.fleshLoss.attack"
+description = "释放者的血肉损失攻击力"
+type = "number"
+required = true
+
+[skills.standardAttack.inputs.defense]
+source = "target.combat.fleshLoss.defense"
+description = "目标的血肉损失防御力"
+type = "number"
+required = true
+
+# ==========================================
+# 4. 技能自身参数 (Params)
+# ==========================================
+[skills.standardAttack.params]
+multiplier = 1.0             # 技能倍率（普攻为 1.0）
+variance = 0.1               # 伤害浮动范围（±10%）
+minDamage = 1                # 保底伤害，防止 0 伤害死局
+
+# ==========================================
+# 5. 计算结果 (Outputs)
+# 按 outputOrder 从左到右计算，每个输出在本次结算中只求值一次。
+# 每个输出名须恰好出现一次，公式只能引用排在前面的输出。
+# 全部算完后，数值变更和外部读取复用这批结果。
+# ==========================================
+[skills.standardAttack.outputs.baseCritical]
+description = "本次攻击的基础暴击判定值"
+type = "number"
+formula = "caster.combat.baseCritical.attack + random(0, 100) + 5"
+
+[skills.standardAttack.outputs.isCritical]
+description = "本次攻击是否暴击"
+type = "boolean"
+formula = "outputs.baseCritical > 100"
+
+[skills.standardAttack.outputs.baseDamage]
+description = "应用暴击倍率前的血肉损失量"
+type = "integer"
+# 基础公式：(4 * 攻 - 防) * 倍率 * 随机浮动，向下取整，且不低于保底伤害
+formula = "max(minDamage, floor((4 * attack - defense) * multiplier * random(1 - variance, 1 + variance)))"
+
+[skills.standardAttack.outputs.finalDamage]
+description = "应用暴击倍率后的最终血肉损失量"
+type = "integer"
+formula = "outputs.baseDamage * (outputs.isCritical ? 2 : 1)"
+
+# ==========================================
+# 6. 永久数值变更 (Modifies)
+# 按顺序把本次计算结果写入属性或状态槽位。
+# ==========================================
+[[skills.standardAttack.modifies]]
+targetField = "caster.statuses.baseCritical.value"
+operation = "set"
+value = "${outputs.baseCritical}"
+
+[[skills.standardAttack.modifies]]
+targetField = "target.statuses.fleshLoss.value" # 对齐角色表中的血肉损失异常值槽位
+operation = "add"            # 写入模式：add(累加 +=) | sub(累减 -=) | set(覆盖 =) | max(最大覆盖) | min(最小覆盖)
+value = "${outputs.finalDamage}" # 读取第 5 步算出来的纯计算结果
+# min = 0                    # 可选：写入后的最终结果下限钳制
+# max = "target.attributes.flesh" # 可选：以目标的血肉总量为写入上限
+
+# ==========================================
+# 7. 使用时执行的动作 / 副作用管线 (Effects)
+# ==========================================
+# 每次使用技能时，按数组顺序依次执行（支持事件广播、全局变量修改、外部系统指令调用）
+[[skills.standardAttack.effects]]
+trigger = "onUse"            # 触发时机：onUse(每次施法触发1次，默认) | onHit(每次命中目标触发) | onCrit(暴击触发) | onKill(击杀目标触发)
+type = "event"               # 动作类型：event(派发系统事件) | shared-variable(修改全局/关卡变量) | service(调用外部服务指令) | status(施加状态)
+eventType = "combat.standardAttack.used"
+version = 1
+# payload = { casterId = "${caster.id}", damage = "${outputs.finalDamage}" } # 可选：支持引用本次结算的动态上下文
+
+[[skills.standardAttack.effects]]
+trigger = "onUse"
+type = "shared-variable"
+variableId = "dialogue-gate-count"
+variableOperation = "add"    # 操作模式与 modifies 一致：add | sub | set | max | min
+value = 1                    # 支持固定数值，或引用本次输出（如 "${outputs.finalDamage}"）
+
+[[skills.standardAttack.effects]]
+trigger = "onUse"
+type = "service"
+commandId = "obstacle.set-active"
+parameters = { entityId = "dialogue-gate", active = false }

@@ -120,14 +120,14 @@ export function createLabPerformancePanel(ui: LabUi, viewport: LabViewportManage
       copyStatus.textContent = `无法访问剪贴板，可手动复制这行数据：${text}`;
     } finally {
       copying = false;
-      copyPerformance.disabled = hud.hidden;
+      copyPerformance.disabled = Boolean(hud.hidden);
     }
   }, 'copy-current');
   copyPerformance.disabled = true;
   const toggleHud = button('显示实时性能', () => {
     hud.hidden = !hud.hidden; stats.setLiveEnabled(!hud.hidden);
     toggleHud.textContent = hud.hidden ? '显示实时性能' : '隐藏实时性能';
-    copyPerformance.disabled = hud.hidden || copying;
+    copyPerformance.disabled = Boolean(hud.hidden) || copying;
     if (hudTimer) clearInterval(hudTimer); hudTimer = undefined;
     if (!hud.hidden) {
       const update = () => {

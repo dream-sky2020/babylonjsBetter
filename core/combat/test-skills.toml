@@ -1,0 +1,57 @@
+# 技能等级由物品或装备指定。ability 只提供等级供查询，无需执行逻辑。
+# cost 记录发动技能时角色支付的资源数量，未配置的资源消耗为 0。
+
+[skills.cutting]
+name = "切割"
+description = "表示物品的切割能力，供任务、对话和制作等系统查询等级。"
+type = "ability"
+
+[skills.slash]
+name = "斩击"
+description = "挥动武器斩击一名敌人，造成血肉损失。等级越高，攻击力加成越高。"
+
+[skills.thrust]
+name = "突刺"
+description = "突刺一名敌人，造成血肉损失。本次攻击提高穿透，等级越高，攻击力加成越高。"
+
+[skills.hornStrike]
+name = "角击"
+description = "用角撞击一名敌人，造成血肉损失。等级越高，攻击力加成越高。"
+
+[skills.heal]
+name = "治疗"
+description = "减少一名友方的血肉损失，可以对自己使用。等级越高，恢复越多，血肉损失最低降至零。"
+
+[skills.removePoison]
+name = "解毒"
+description = "解除一名友方的中毒状态，可以对自己使用。"
+
+[skills.throwGrease]
+name = "投掷油脂瓶"
+description = "向一名敌人投掷油脂瓶，使其进入易燃状态。"
+
+[skills.restoreGrease]
+name = "恢复油脂"
+description = "恢复自身油脂，等级越高，恢复越多。"
+
+[skills.throwSword]
+name = "投掷铁剑"
+description = "向一名敌人投掷铁剑，造成血肉损失。等级越高，攻击力加成越高。"
+
+[skills.inspectSword]
+name = "查看铁剑"
+description = "查看铁剑，成功后发布一次铁剑查看事件。"
+
+# 独立的资源消耗示例，暂未关联物品。
+[skills.fireball]
+name = "火球术"
+description = "向一名敌人发射火球，造成血肉损失。等级越高，攻击力加成越高。"
+
+[skills.fireball.cost]
+grease = 10
+
+# 仅供 dungeon_dialogue_test 地图联调，引用该地图已登记的石障计数。
+# 不绑定任何常规物品或角色。
+[skills.gateCounterDemo]
+name = "石障计数测试"
+description = "在对话测试室中使用，成功后将石障计数增加一次。"
