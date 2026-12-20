@@ -4,11 +4,19 @@
 
 ## 技能特效编辑器 Lab
 
+独立特效预览的「记住预览倍速」默认开启。浏览器 localStorage 中的 `skill-effect-editor.previewRate` 记录百分数或关闭标记 `off`。关闭后从下一次预览起恢复 1×。该偏好独立于项目 TOML，不同开发端口分别保存。
+
+TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态，片段的 `track` 从 1 开始编号。同轨片段可首尾相接，不可重叠。旧配置加载时按类型、启用状态及空位分配轨道。拖入或移动时，目标位置被占用会顺延至下一个足够长的空位。特效的 `speed` 仍以百分数保存，界面以倍数输入；调整后按原素材范围换算入点和时长，发生冲突时保留开始时间并选择空闲轨道。音效不提供调速入口，旧配置保留已有音高。
+
+`tracks.js` 负责时间尺、缩放、滚动、波形和拖动裁切。`timeline.js` 统一换算帧数、秒数和分:秒:帧。TOML v1 片段的 `offset` 是按时间轴帧数计的素材入点，旧文件默认为 0，`muted` 未设置时启用。总长上限为 216000 帧，缩短前需先裁切越界的片段。
+
+`player.js` 使用固定随机种子探测特效时长，按解码长度和音高计算音频时长。独立预览不受工程长度限制，未探测到结尾时跟随实际粒子生命周期。此类素材加入时间轴时默认占用剩余时长且至少 10 秒，可手动调整。
+
 编辑器按素材目录的 `path` 关联时间轴和 TOML，若条目另有 `previewPath`，预览时使用该副本。当前仅 tktk01 的 Cure2 使用此机制修正追踪星光的混合模式。
 
 `backdrop.js` 在同一张不透明 WebGL 画布上先绘制纯色、棋盘格或居中铺满的背景图，再绘制可选的居中角色面片。`player.js` 接着绘制 Effekseer 粒子。背景与角色仅用于当次预览，不写入 TOML，不上传或修改图片。
 
-开发首页「普通 Lab」下的 `labs/standalone/skill-effect-editor-lab/` 紧接两个动画对照页。编辑器使用独立 Effekseer WebGL、Babylon.js 和 Web Audio，按 60 FPS 编辑多层特效和音效。素材、原工程及许可位于本机 `skill-local/`，不提交、不随默认构建发布。素材来源及还原方式见 `codex-tools/README.md`。
+开发首页「普通 Lab」下的 `labs/standalone/skill-effect-editor-lab/` 紧接两个动画对照页。编辑器使用独立 Effekseer WebGL、Babylon.js 和 Web Audio，按 60 FPS 编辑多层特效和音效。素材、原工程、许可、索引及运行库位于 `public/resources/SkillEffects/`，与 `public/resources/Model/` 一样通过 Drive 手动同步，Git 忽略整个目录。浏览器从 `/resources/SkillEffects/` 加载。素材来源及还原方式见 `codex-tools/README.md`。
 
 `vite.config.ts` 挂载 `codex-tools/skillPresetStore.mjs`。开发接口 `GET /api/skill-effects` 列出配置，带 `?name=配置名` 的 GET 和 PUT 读写 `config/skillEffects/<配置名>.toml`。编辑器及服务端共用 `timeline.js` 校验配置。TOML 引用素材相对路径，本地文件夹导入只对当前页面有效，重开页面需重新选择同名目录。项目配置随现有 config 构建流程复制，素材另行管理。
 

@@ -1,7 +1,7 @@
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { createBackdrop } from './backdrop.js'
 
-const root = '/skill-local/'
+export const root = '/resources/SkillEffects/'
 const viewport = 4096
 
 export async function createPlayer(canvas, assetMap) {
@@ -18,6 +18,7 @@ export async function createPlayer(canvas, assetMap) {
   fx.init(gl)
   const audio=new AudioContext()
   const cache=new Map(), voices=new Set(), handles=new Map()
+  const lengths=new Map()
   let frame=-1, ticket=0, clips=[]
   const backdrop=await createBackdrop(engine,draw)
 
@@ -35,7 +36,7 @@ export async function createPlayer(canvas, assetMap) {
         const redirect=asset.file ? path=>{
           const key=decodeURIComponent(new URL(path.replaceAll('\\','/'),'https://local/'+asset.path).pathname.slice(1))
           const blob=assetMap.get(key)?.blob
-          if(!blob) return '/skill-local/missing/'+encodeURIComponent(key)
+          if(!blob) return root+'missing/'+encodeURIComponent(key)
           // Effekseer chooses the image decoder by the last file extension.
           return /\.(png|jpe?g)$/i.test(key) ? blob+'#.png' : blob
         } : undefined
@@ -67,12 +68,31 @@ export async function createPlayer(canvas, assetMap) {
     handles.clear()
     frame=-1
   }
+  // Measure once while transport is stopped. A live emitter can be infinite.
+  // The probe budget only limits measurement, never standalone playback.
+  function measure(clip,resource) {
+    if(clip.type==='sound') return Math.max(1,Math.ceil(resource.duration*6000/clip.pitch))
+    const key=JSON.stringify([clip.path,clip.speed])
+    if(lengths.has(key))return lengths.get(key)
+    reset()
+    const probe=fx.play(resource,0,0,0)
+    if(!probe)throw Error('无法测量特效时长')
+    probe.setRandomSeed(1)
+    probe.setSpeed(clip.speed/100)
+    const until=performance.now()+650
+    let n=0
+    while(probe.exists && n<3600 && performance.now()<until){fx.update();n++}
+    const result=probe.exists?null:Math.max(1,n)
+    reset()
+    lengths.set(key,result)
+    return result
+  }
   function draw() {
     engine.wipeCaches(true)
     backdrop.render()
     fx.setCameraMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-10,1])
     for(const [clip,h] of handles) {
-      if(!h.exists) continue
+      if(!h.exists || clip.frame>frame) continue
       const y=clip.path.startsWith('DreamsCircle/') ? -1 : 1
       fx.setProjectionMatrix([clip.mirror?-1:1,0,0,0, 0,y,0,0, 0,0,1,-viewport/624, 0,0,0,1])
       gl.viewport(408+clip.x-viewport/2,312-clip.y-viewport/2,viewport,viewport)
@@ -83,18 +103,30 @@ export async function createPlayer(canvas, assetMap) {
     engine.wipeCaches(true)
   }
   function seek(to) {
+    // Rebuild only overlapping emitters when seeking. Empty space on the
+    // timeline costs no simulation ticks, even far beyond the first minute.
+    const effects=clips.filter(({clip:c})=>c.type==='effect' && c.frame+c.duration>to)
     if(to<frame) reset()
+    if(frame===-1) frame=Math.min(to,...effects.map(({clip:c})=>c.frame-(c.offset||0)-1))
     while(frame<to) {
-      frame++
+      if(!handles.size){
+        const starts=effects.map(({clip:c})=>c.frame-(c.offset||0)).filter(n=>n>frame)
+        frame=Math.min(to,...starts)
+      }else frame++
       fx.update()
       for(const [clip,h] of handles) {
         if(frame>=clip.frame+clip.duration || !h.exists) {
+          // A finite effect may outlive the initial probe. Remember its actual
+          // end for the next insertion and for restoring a trimmed clip.
+          if(!h.exists && clip.duration===Infinity){
+            lengths.set(JSON.stringify([clip.path,clip.speed]),frame-clip.frame)
+          }
           if(h.exists) h.stop()
           handles.delete(clip)
         }
       }
-      for(const {clip,resource} of clips) {
-        if(clip.type!=='effect' || clip.frame!==frame) continue
+      for(const {clip,resource} of effects) {
+        if(clip.frame-(clip.offset||0)!==frame) continue
         const h=fx.play(resource,0,0,0)
         if(!h) throw Error('特效实例不足')
         h.setRandomSeed(1)
@@ -108,7 +140,7 @@ export async function createPlayer(canvas, assetMap) {
   }
   async function prepare(list,to) {
     const id=++ticket
-    const ready=await Promise.all(list.map(async clip=>{
+    const ready=await Promise.all(list.filter(c=>!c.muted).map(async clip=>{
       const asset=assetMap.get(clip.path)
       if(!asset || asset.type!==clip.type) throw Error('请先导入素材 '+clip.path)
       return {clip,resource:await load(asset)}
@@ -124,7 +156,7 @@ export async function createPlayer(canvas, assetMap) {
     const now=audio.currentTime
     for(const {clip:c,resource} of clips) {
       if(c.type!=='sound'||c.frame+c.duration<=from) continue
-      const rate=c.pitch/100, offset=Math.max(0,from-c.frame)/60*rate
+      const rate=c.pitch/100, offset=((c.offset||0)+Math.max(0,from-c.frame))/60*rate
       if(offset>=resource.duration) continue
       const source=audio.createBufferSource(), gain=audio.createGain(), pan=audio.createStereoPanner()
       source.buffer=resource
@@ -146,5 +178,9 @@ export async function createPlayer(canvas, assetMap) {
     engine.dispose()
     audio.close()
   })
-  return {prepare,seek,schedule,silence,audio,load,gl,backdrop}
+  function finished(){
+    return !handles.size && clips.every(({clip:c})=>frame>=
+      (c.type==='sound'?c.frame+c.duration:c.frame))
+  }
+  return {prepare,seek,schedule,silence,audio,load,gl,backdrop,measure,finished}
 }

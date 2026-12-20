@@ -19,7 +19,7 @@ app.whenReady().then(async()=>{
  const results=await run(`(async()=>{
    const {createPlayer}=await import('./player.js')
    const {makeClip}=await import('./timeline.js')
-   const list=await (await fetch('/skill-local/catalog.json')).json()
+   const list=await (await fetch('/resources/SkillEffects/catalog.json')).json()
    const p=await createPlayer(document.querySelector('canvas'),new Map(list.map(a=>[a.path,a])))
    const gl=p.gl, stage=p.backdrop
    function pixels(){
@@ -35,7 +35,7 @@ app.whenReady().then(async()=>{
    stage.background('checker')
    const board=pixels()
    if(board[0]===board[24*4])throw Error('Checker missing')
-   const image=async n=>(await fetch('/skill-local/CC0/Effekseer01/Texture/'+n+'.png')).blob()
+   const image=async n=>(await fetch('/resources/SkillEffects/CC0/Effekseer01/Texture/'+n+'.png')).blob()
    await stage.loadImage('background',await image('Cloud01'))
    stage.background('custom')
    const custom=pixels()

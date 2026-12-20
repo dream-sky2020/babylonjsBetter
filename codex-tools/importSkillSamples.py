@@ -1,9 +1,9 @@
 from pathlib import Path
 import json, zipfile, sys
 base = Path(__file__).resolve().parents[1]
-dest = base/'skill-local'
+dest = base/'public'/'resources'/'SkillEffects'
 src = Path(sys.argv[1]).resolve()
-dest.mkdir(exist_ok=True)
+dest.mkdir(parents=True,exist_ok=True)
 packs = ['Effekseer01','NextSoft01','Pierre01','Pierre02','MAGICALxSPIRAL','Suzuki01','AndrewFM01','tktk01','tktk02','HATO01']
 catalog = []
 def write(path,data):

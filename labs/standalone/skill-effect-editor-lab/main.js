@@ -1,5 +1,6 @@
-import {createPlayer} from './player.js'
-import {decode,encode,limits,makeClip} from './timeline.js'
+import {createTracks} from './tracks.js'
+import {createPlayer,root} from './player.js'
+import {decode,encode,limits,makeClip,MAX,extent,end,readTime,timecode,cut,place,nextGap,retime} from './timeline.js'
 
 const $=id=>document.getElementById(id)
 const el=(tag,text,cls)=>{
@@ -9,12 +10,42 @@ const el=(tag,text,cls)=>{
   return node
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
-const empty=()=>({version:1,fps:60,name:'未命名',length:480,clips:[]})
+const empty=()=>({version:1,fps:60,name:'未命名',length:480,tracks:{effect:[true],sound:[true]},clips:[]})
 let doc=empty(), selected=-1, position=0, solo=null, soloPos=0, kind='effect', active, player
 let playing=false, raf, token=0, opened='', savedText=encode(doc)
 const assets=new Map(), past=[], future=[]
 const current=()=>solo||doc
 const cursor=()=>solo?soloPos:position
+// Sample the original simulation at the preview rate. Web Audio keeps its own clock.
+const sourceFrame=()=>solo?.rate?Math.floor(soloPos*solo.rate/100):cursor()
+function setupSpeed(input){
+  input.type='number'
+  input.min=limits.speed[1]/100
+  input.max=limits.speed[2]/100
+  input.step='0.01'
+}
+const rateKey='skill-effect-editor.previewRate'
+const rememberSpeed=$('rememberSpeed')
+let previewRate=100
+try{
+  const saved=localStorage.getItem(rateKey)
+  rememberSpeed.checked=saved!=='off'
+  const rate=Number(saved)
+  if(Number.isInteger(rate)&&rate>=limits.speed[1]&&rate<=limits.speed[2])previewRate=rate
+}catch{ /* Browser storage may be disabled. Keep the in-page preference. */ }
+function rememberRate(rate){
+  previewRate=rememberSpeed.checked?rate:100
+  try{localStorage.setItem(rateKey,rememberSpeed.checked?String(rate):'off')}
+  catch{notice('浏览器无法保存设置，仅本页有效',true)}
+}
+rememberSpeed.onchange=()=>rememberRate(solo?.rate??100)
+setupSpeed($('soloSpeed'))
+function speedPercent(input){
+  const value=Math.round(Number(input.value)*100)
+  if(!Number.isInteger(value)||value<limits.speed[1]||value>limits.speed[2])
+    throw Error('倍速范围为 '+input.min+'×–'+input.max+'×')
+  return value
+}
 const notice=(s,error=false)=>{
   $('notice').textContent=s
   $('notice').classList.toggle('error',error)
@@ -27,14 +58,40 @@ function pause(){
   playing=false
   $('play').textContent='▶ 播放'
 }
-function showTime(){
-  $('time').textContent=String(cursor()).padStart(3,'0')+' / '+current().length+' F'
-  const needle=$('needle')
-  if(needle){
-    needle.style.left='calc(85px + (100% - 85px) * '+position/doc.length+')'
-    needle.style.height=$('tracks').scrollHeight+'px'
-  }
+
+let view, scrubRAF
+const fmt=n=>$('unit').value==='frames'?String(n):timecode(n)
+const timeHelp='可输入帧数、秒数（2.5s）或 分:秒:帧（00:02:30）'
+function timeField(input,frames){
+  input.value=fmt(frames)
+  input.title=timeHelp+' · '+frames+' 帧'
+  input.onkeydown=e=>{if(e.key==='Enter') input.blur()}
+  input.onfocus=()=>input.select()
 }
+function showTime(){
+  const length=current().length
+  $('time').textContent=cursor()+' F · '+timecode(cursor())+' / '+(current().open?'持续播放':timecode(length))
+  $('soloRange').hidden=!solo
+  $('soloRate').hidden=!solo?.rate
+  $('soloRange').max=length-1
+  $('soloRange').value=cursor()
+  if(document.activeElement!==$('position'))timeField($('position'),position)
+  const c=doc.clips[selected]
+  $('split').disabled=!c||position<=c.frame||position>=end(c)
+  view?.moveHead(playing&&!solo)
+}
+function editTime(input,value,min,max,commit){
+  try{
+    const frames=readTime(input.value)
+    if(frames<min||frames>max)throw Error('允许范围 '+min+'–'+max+' 帧')
+    commit(frames)
+  }catch(e){timeField(input,value);notice(e.message,true)}
+}
+function showDuration(){
+  timeField($('length'),doc.length)
+  $('hint').textContent='60 FPS · '+doc.length+' 帧 · '+timecode(doc.length)
+}
+
 function setTime(n){
   const t=clamp(Math.round(n),0,current().length-1)
   if(solo) soloPos=t
@@ -47,36 +104,83 @@ async function preview(play=false) {
   $('mode').textContent=solo?'素材预览':'时间轴预览'
   $('back').hidden=!solo
   if(!player) return
-  if(play && cursor()>=current().length-1) setTime(0)
+  if(play && !current().open && cursor()>=current().length-1) setTime(0)
+  if(solo?.rate && cursor()===0){
+    solo.audioPos=0
+    if(!solo.open)solo.length=Math.max(Math.ceil(solo.sourceLength*100/solo.rate),solo.audioLength)
+    showTime()
+  }
   notice('准备中…')
   try {
     if(play) await player.audio.resume()
-    if(id!==token || !await player.prepare(current().clips,cursor()) || id!==token) return
+    const visible=solo?solo.clips:doc.clips.filter(c=>doc.tracks[c.type][c.track-1])
+    if(id!==token || !await player.prepare(visible,sourceFrame()) || id!==token) return
     notice(solo?active.name:'就绪')
     if(!play || !current().clips.length) return
-    const first=cursor(), start=player.schedule(first)
+    const first=cursor(), start=player.schedule(solo?.audioPos??first)
+    if(solo?.rate)solo.clock={first,start,audioStart:solo.audioPos}
     playing=true
     $('play').textContent='Ⅱ 暂停'
     function tick(){
       if(id!==token) return
       try {
-        const frame=first+Math.floor((player.audio.currentTime-start)*60)
+        const clock=solo?.clock
+        const now=player.audio.currentTime
+        const frame=clock?clock.first+Math.floor((now-clock.start)*60):first+Math.floor((now-start)*60)
+        if(clock)solo.audioPos=clock.audioStart+Math.floor((now-start)*60)
+        if(solo?.open && frame>=solo.length-1)solo.length=frame+60
         if(frame>=current().length){
           pause()
           if($('loop').checked){setTime(0);preview(true)}
-          else {setTime(current().length-1);player.seek(cursor());notice('播放完成')}
+          else {setTime(current().length-1);player.seek(sourceFrame());notice('播放完成')}
           return
         }
-        if(frame!==cursor()){setTime(frame);player.seek(cursor())}
+        if(frame!==cursor()){
+          setTime(frame)
+          player.seek(sourceFrame())
+          if(solo?.open && player.finished()){
+            solo.sourceLength=sourceFrame()+1
+            solo.length=frame+1
+            solo.open=false
+            pause()
+            showTime()
+            if($('loop').checked){setTime(0);preview(true)}
+            else notice('播放完成')
+            return
+          }
+        }
         raf=requestAnimationFrame(tick)
       } catch(e){pause();fail(e)}
     }
     tick()
   } catch(e){if(id===token) fail(e)}
 }
+$('position').onchange=e=>editTime(e.target,position,0,doc.length-1,n=>{solo=null;jump(n);view.moveHead(true)})
+$('unit').onchange=()=>{showTime();showDuration();inspect();view.render()}
+$('end').onclick=()=>{jump(current().length-1);view.moveHead(true)}
+$('soloRange').oninput=e=>jump(+e.target.value)
+$('soloSpeed').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
+$('soloSpeed').onchange=e=>{
+  if(!solo?.rate)return
+  try{
+    const rate=speedPercent(e.target)
+    const next=Math.round(soloPos*solo.rate/rate)
+    rememberRate(rate)
+    solo.rate=rate
+    e.target.value=rate/100
+    solo.length=Math.max(solo.open?next+600:Math.ceil(solo.sourceLength*100/rate),
+      next+Math.max(0,solo.audioLength-solo.audioPos))
+    setTime(next)
+    if(playing){
+      solo.clock.first=soloPos
+      solo.clock.start=player.audio.currentTime
+    }else preview()
+  }catch(error){e.target.value=solo.rate/100;notice(error.message,true)}
+}
 function jump(frame){
   pause()
   setTime(frame)
+  if(solo?.rate)solo.audioPos=soloPos
   preview()
 }
 $('play').onclick=()=>playing?pause():preview(true)
@@ -103,10 +207,11 @@ function refresh(){
   solo=null
   position=clamp(position,0,doc.length-1)
   $('name').value=doc.name
-  $('length').value=doc.length
+  showDuration()
   $('undo').disabled=!past.length
   $('redo').disabled=!future.length
-  tracks()
+  view.render()
+  showTime()
   inspect()
   preview()
 }
@@ -114,14 +219,11 @@ $('name').onchange=e=>{
   const name=e.target.value.trim()||'未命名'
   if(name!==doc.name){mark();doc.name=name;refresh()}
 }
-$('length').onchange=e=>{
-  const length=clamp(Math.round(Number(e.target.value)),1,3600)
-  if(doc.clips.some(c=>c.frame>=length)){notice('请先移动超出范围的片段',true);e.target.value=doc.length;return}
-  mark()
-  doc.length=length
-  for(const c of doc.clips)c.duration=Math.min(c.duration,length-c.frame)
-  refresh()
-}
+$('length').onchange=e=>editTime(e.target,doc.length,1,MAX,length=>{
+  if(length<extent(doc))throw Error('请先裁短片段，当前最短为 '+extent(doc)+' 帧')
+  if(length!==doc.length){mark();doc.length=length;refresh()}
+  showDuration()
+})
 function credit(node,asset){
   node.replaceChildren()
   if(!asset) return
@@ -129,32 +231,76 @@ function credit(node,asset){
   if(asset.url){label.href=asset.url;label.target='_blank';label.rel='noopener'}
   node.append(label,el('div',asset.license))
 }
-function clipsFor(asset,start,length){
-  const duration=Math.min(240,length-start)
-  const list=[makeClip(asset,start,duration)]
+async function clipsFor(asset,start,soloMode,id){
+  const list=[makeClip(asset,start,1)]
   for(const sound of asset.sounds||[]){
-    const frame=start+sound.frame
-    if(frame<length) list.push({type:'sound',...sound,frame,duration:Math.min(240,length-frame)})
+    list.push({type:'sound',...sound,frame:start+sound.frame,offset:0})
   }
-  return list
+  const resources=await Promise.all(list.map(c=>player.load(assets.get(c.path))))
+  if(token!==id)return
+  let open=false
+  for(const [index,c] of list.entries()){
+    const n=player.measure(c,resources[index])
+    if(n===null){
+      open=true
+      c.duration=soloMode?Infinity:Math.max(600,doc.length-start)
+    }else c.duration=n
+  }
+  return {clips:list,open,length:open?600:Math.max(...list.map(end))}
 }
-function browse(asset){
+async function browse(asset){
+  pause()
+  const id=token
   active=asset
   credit($('source'),asset)
   for(const row of $('library').children)row.classList.toggle('selected',row.dataset.path===asset.path)
-  solo={length:240,clips:clipsFor(asset,0,240)}
-  setTime(0)
-  preview(true)
+  notice('读取完整素材…')
+  try{
+    await player.audio.resume()
+    const result=await clipsFor(asset,0,true,id)
+    if(!result)return
+    solo=result
+    if(asset.type==='effect'){
+      solo.rate=previewRate
+      solo.sourceLength=solo.clips[0].duration
+      solo.audioLength=Math.max(0,...solo.clips.slice(1).map(end))
+      solo.audioPos=0
+      $('soloSpeed').value=previewRate/100
+    }
+    setTime(0)
+    preview(true)
+  }catch(e){if(id===token)fail(e)}
 }
-function add(asset){
-  const list=clipsFor(asset,position,doc.length)
-  if(doc.clips.length+list.length>128) return notice('最多 128 个片段',true)
-  mark()
-  selected=doc.clips.length
-  doc.clips.push(...list)
-  refresh()
-  $('tracks').scrollTop=$('tracks').scrollHeight
+async function add(asset,start=position,track){
+  pause()
+  const id=token
+  try{
+    const result=await clipsFor(asset,start,false,id)
+    if(!result)return
+    if(doc.clips.length+result.clips.length>128) return notice('最多 128 个片段',true)
+    const next=structuredClone(doc)
+    const first=result.clips[0]
+    const activeClip=doc.clips[selected]
+    const lane=track??(activeClip?.type===asset.type?activeClip.track:1)
+    for(const c of result.clips){
+      if(c!==first)c.frame+=first.frame-start
+      place(next,c,c===first?lane:undefined)
+      if(end(c)>MAX)return notice('片段超出一小时，请前移播放头',true)
+      next.clips.push(c)
+    }
+    mark()
+    selected=doc.clips.length
+    doc=next
+    position=first.frame
+    doc.length=Math.max(doc.length,extent(doc))
+    refresh()
+    view.moveHead(true)
+    $('tracks').querySelector('.clip.selected')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    if(first.frame!==start)$('hint').textContent='原位置空间不足，已顺延至 '+fmt(first.frame)
+    else if(result.open)$('hint').textContent='持续发射或未测到结尾 · 已设可编辑时长'
+  }catch(e){if(id===token)fail(e)}
 }
+
 function packs(){
   $('pack').replaceChildren(new Option('全部素材包',''))
   for(const name of new Set([...assets.values()].filter(a=>a.type).map(a=>a.pack))) $('pack').add(new Option(name,name))
@@ -172,8 +318,8 @@ function library(){
     const button=el('button',asset.name), plus=el('button','＋')
     button.title=asset.name
     button.append(el('small',asset.pack+(asset.sounds?' · 含音效':'')))
-    button.onclick=()=>browse(asset)
-    plus.title='添加到第 '+position+' 帧'
+    view.bindAsset(button,asset,()=>browse(asset))
+    plus.title='添加到时间轴播放头位置'
     plus.setAttribute('aria-label','添加 '+asset.name)
     plus.onclick=()=>add(asset)
     row.append(button,plus)
@@ -207,29 +353,62 @@ $('files').onchange=e=>{
 function inspect(){
   const c=doc.clips[selected],box=$('inspector')
   box.replaceChildren()
-  $('actions').hidden=!c
+  $('actions').hidden=$('natural').hidden=!c
   credit($('credit'),assets.get(c?.path))
   if(!c){box.append(el('small','点击素材右侧的 ＋ 添加片段，选择时间轴上的片段可编辑参数。'));return}
   box.append(el('b',assets.get(c.path)?.name||c.path))
   for(const [k,[label,min,max]] of Object.entries(limits)){
-    if(!(k in c))continue
+    if(!(k in c)||k==='pitch'||k==='speed')continue
     const line=el('label',label),input=el('input')
     input.id='param-'+k
-    input.type='number'
-    input.value=c[k]
-    input.min=min
-    input.max=k==='frame'?doc.length-1:k==='duration'?doc.length-c.frame:max
-    input.onchange=()=>{
+    const isTime=['frame','duration','offset'].includes(k)
+    const apply=n=>{
+      if(n===c[k])return
+      const candidate={...c,[k]:n}
+      if(isTime && doc.clips.some(b=>b!==c && b.type===c.type && b.track===c.track && b.frame<end(candidate) && end(b)>candidate.frame))
+        throw Error('同轨片段会重叠，请先移开片段或换轨')
       mark()
-      c[k]=clamp(Math.round(Number(input.value)),min,Number(input.max))
-      c.duration=Math.min(c.duration,doc.length-c.frame)
+      c[k]=n
+      doc.length=Math.max(doc.length,end(c))
       if(k==='frame')position=c.frame
       refresh()
+      if(k==='frame')view.moveHead(true)
+    }
+    if(isTime){
+      timeField(input,c[k])
+      const bound=k==='frame'?MAX-c.duration:k==='duration'?MAX-c.frame:max
+      input.onchange=()=>editTime(input,c[k],min,bound,apply)
+    }else{
+      input.type='number'
+      input.value=c[k]
+      input.min=min
+      input.max=max
+      input.onchange=()=>apply(clamp(Math.round(Number(input.value)),min,max))
     }
     line.append(input)
     box.append(line)
   }
   if(c.type==='effect'){
+    const speed=el('input'),rate=el('label','播放倍速 ×')
+    speed.id='param-speed'
+    setupSpeed(speed)
+    speed.value=c.speed/100
+    speed.onchange=()=>{
+      try{
+        const value=speedPercent(speed)
+        if(value===c.speed)return
+        const changed=retime(c,value)
+        mark()
+        Object.assign(c,changed)
+        if(nextGap(doc,c,c.track,c.frame)!==c.frame)place(doc,c)
+        doc.length=Math.max(doc.length,end(c))
+        position=clamp(position,c.frame,end(c)-1)
+        refresh()
+        view.moveHead(true)
+      }catch(e){speed.value=c.speed/100;notice(e.message,true)}
+    }
+    rate.append(speed)
+    box.insertBefore(rate,box.children[1])
     const check=el('input'),label=el('label','水平镜像')
     check.type='checkbox'
     check.checked=c.mirror
@@ -240,10 +419,11 @@ function inspect(){
 }
 $('duplicate').onclick=()=>{
   if(doc.clips.length>=128)return
-  mark()
   const c={...doc.clips[selected]}
-  c.frame=Math.min(doc.length-1,c.frame+10)
-  c.duration=Math.min(doc.length-c.frame,c.duration)
+  c.frame=nextGap(doc,c,c.track,end(c))
+  if(end(c)>MAX)return notice('复制后超出一小时',true)
+  mark()
+  doc.length=Math.max(doc.length,end(c))
   doc.clips.push(c)
   selected=doc.clips.length-1
   refresh()
@@ -252,87 +432,76 @@ $('remove').onclick=()=>{
   if(selected<0)return
   mark();doc.clips.splice(selected,1);selected=-1;refresh()
 }
-function tracks(){
-  const box=$('tracks')
-  const scroll=box.scrollTop
-  box.replaceChildren()
-  function lane(title,ruler=false){
-    const row=el('div',null,ruler?'row ruler':'row'), area=el('div',null,'lane')
-    row.append(el('span',title),area)
-    box.append(row)
-    area.onpointerdown=e=>{
-      if(e.target.closest('.clip')) return
-      const bounds=area.getBoundingClientRect()
-      area.setPointerCapture(e.pointerId)
-      const scrub=event=>{
-        solo=null
-        jump((event.clientX-bounds.left)/bounds.width*doc.length)
-      }
-      area.onpointermove=scrub
-      area.onlostpointercapture=()=>{area.onpointermove=null}
-      scrub(e)
+$('natural').onclick=async()=>{
+  const c=doc.clips[selected]
+  pause()
+  const id=token
+  try{
+    const resource=await player.load(assets.get(c.path))
+    if(id!==token)return
+    const n=player.measure(c,resource)
+    if(n===null||c.frame+n>MAX){
+      await preview()
+      return notice('未测到有限时长或超出一小时，请手动设置片段时长',true)
     }
-    return area
-  }
-  const ruler=lane('帧',true)
-  for(let i=0;i<10;i++){
-    const tick=el('span',Math.round(i*doc.length/10))
-    tick.style.left=i*10+'%'
-    ruler.append(tick)
-  }
-  for(const type of ['effect','sound']){
-    let number=0
-    const title=type==='effect'?'特效':'音效'
-    doc.clips.forEach((c,i)=>{
-      if(c.type!==type)return
-      const area=lane(title+' '+ ++number)
-      const name=assets.get(c.path)?.name||c.path
-      const clip=el('div',name,'clip '+type+(selected===i?' selected':''))
-      clip.append(el('i'))
-      area.append(clip)
-      const layout=()=>{
-        clip.style.left=c.frame/doc.length*100+'%'
-        clip.style.width=c.duration/doc.length*100+'%'
-        clip.title=name+' · '+c.frame+'–'+(c.frame+c.duration-1)+' F'
-      }
-      layout()
-      clip.onpointerdown=e=>{
-        pause()
-        const resize=e.target.tagName==='I', start=e.clientX
-        const width=area.clientWidth, oldFrame=c.frame, oldDuration=c.duration
-        let changed=false
-        selected=i
-        solo=null
-        clip.setPointerCapture(e.pointerId)
-        box.querySelector('.selected')?.classList.remove('selected')
-        clip.classList.add('selected')
-        inspect()
-        clip.onpointermove=event=>{
-          const delta=Math.round((event.clientX-start)*doc.length/width)
-          if(!changed && !delta)return
-          if(!changed) mark()
-          changed=true
-          if(resize)c.duration=clamp(oldDuration+delta,1,doc.length-c.frame)
-          else c.frame=clamp(oldFrame+delta,0,doc.length-c.duration)
-          layout()
-          $('param-frame').value=c.frame
-          $('param-duration').value=c.duration
-        }
-        clip.onlostpointercapture=()=>{
-          clip.onpointermove=null
-          if(!changed) position=clamp(position,c.frame,c.frame+c.duration-1)
-          refresh()
-        }
-      }
-    })
-    if(!number)lane(title)
-  }
-  const needle=el('div')
-  needle.id='needle'
-  box.append(needle)
-  box.scrollTop=scroll
-  showTime()
+    mark()
+    c.offset=0
+    c.duration=n
+    if(nextGap(doc,c,c.track,c.frame)!==c.frame)place(doc,c)
+    doc.length=Math.max(doc.length,end(c))
+    position=c.frame
+    refresh()
+    view.moveHead(true)
+  }catch(e){fail(e)}
 }
+$('split').onclick=()=>{
+  const c=doc.clips[selected]
+  if(!c||position<=c.frame||position>=end(c))return
+  if(doc.clips.length>=128)return notice('最多 128 个片段',true)
+  mark()
+  doc.clips.splice(++selected,0,cut(c,position))
+  refresh()
+}
+function setupTracks(){
+  view=createTracks({
+    get doc(){return doc}, get selected(){return selected}, get position(){return position},
+    mark, asset:path=>assets.get(path),load:a=>player.load(a),
+    add,notice,
+    toggle(type,i){mark();doc.tracks[type][i]=!doc.tracks[type][i];refresh()},
+    lane(type,index){
+      const flags=doc.tracks[type]
+      if(index===undefined){
+        if(flags.length>=128)return notice('最多 128 条同类轨道',true)
+        mark()
+        flags.push(true)
+      }else{
+        mark()
+        flags.splice(index,1)
+        for(const c of doc.clips)if(c.type===type && c.track>index+1)c.track--
+      }
+      refresh()
+      if(index===undefined)$('tracks').querySelector('[data-type="'+type+'"][data-track="'+flags.length+'"]')?.parentElement.scrollIntoView({block:'nearest'})
+    },
+    select(i){pause();selected=i;solo=null;inspect();showTime()},
+    dragInfo(c){
+      showDuration()
+      for(const key of ['frame','duration','offset'])timeField($('param-'+key),c[key])
+      $('hint').textContent=fmt(c.frame)+' → '+fmt(end(c))+' · '+c.duration+' 帧'
+    },
+    done(c,changed){
+      if(!changed)position=clamp(position,c.frame,end(c)-1)
+      refresh()
+    },
+    scrub(to){
+      pause()
+      solo=null
+      setTime(to)
+      cancelAnimationFrame(scrubRAF)
+      scrubRAF=requestAnimationFrame(()=>preview())
+    }
+  })
+}
+
 const api='/api/skill-effects'
 async function request(name,options){
   const response=await fetch(name?api+'?name='+encodeURIComponent(name):api,options)
@@ -354,6 +523,7 @@ function replace(next,name=''){
   selected=doc.clips.length-1
   past.length=future.length=position=0
   refresh()
+  view.fit()
 }
 $('blank').onclick=()=>replace(empty())
 $('save').onclick=async()=>{
@@ -388,9 +558,9 @@ $('toml').onchange=async e=>{
   try{replace(decode(await file.text()))}catch(error){fail(error)}
 }
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,button'))return
-  const keys={Space:'play',ArrowLeft:'prev',ArrowRight:'next',Delete:'remove'}
-  const action=e.ctrlKey && e.key==='z'?'undo':keys[e.code]
+  if(e.target.matches('input,select')||!view)return
+  const keys={Space:'play',ArrowLeft:'prev',ArrowRight:'next',Delete:'remove',Home:'start',End:'end',KeyS:'split',Equal:'plus',Minus:'minus'}
+  const action=e.ctrlKey||e.metaKey?({KeyZ:e.shiftKey?'redo':'undo',KeyY:'redo',KeyS:'save'}[e.code]):keys[e.code]
   if(action){e.preventDefault();$(action).click()}
 })
 function bindBackdrop(stage){
@@ -434,16 +604,20 @@ function bindBackdrop(stage){
   $('stageOptions').disabled=false
 }
 async function init(){
-  const response=await fetch('/skill-local/catalog.json')
-  if(!response.ok)throw Error('未找到素材目录，请先导入样品')
+  const response=await fetch(root+'catalog.json')
+  if(!response.ok||!response.headers.get('content-type')?.includes('json'))
+    throw Error('请从 Drive 恢复 public/resources/SkillEffects/ 文件夹后刷新页面')
   const data=await response.json()
   for(const asset of data)assets.set(asset.path,asset)
   player=await createPlayer(document.querySelector('canvas'),assets)
   bindBackdrop(player.backdrop)
+  setupTracks()
   packs()
   const sample=data.find(a=>a.type==='effect' && a.name==='EE01_05_Rejuvenate')
   doc.name='Rejuvenate'
-  doc.clips=clipsFor(sample,0,doc.length)
+  doc.clips=(await clipsFor(sample,0,false,token)).clips
+  for(const c of doc.clips)place(doc,c)
+  doc.length=Math.max(doc.length,extent(doc))
   selected=0
   position=0
   savedText=encode(doc)

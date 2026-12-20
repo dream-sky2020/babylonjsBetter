@@ -58,12 +58,13 @@ release/
 .vite/
 .turbo/
 
-# Track public assets except 3D models and textures synced through Drive.
+# Keep Drive-managed model and skill assets out of Git.
 !/public/**
 /public/resources/Model/
+/public/resources/SkillEffects/
 
 # Local RPG Maker MZ preview data
 /mz-local/
 
-# Local skill editor sample packs and standalone WebGL runtime
+# Legacy local skill editor directory
 /skill-local/

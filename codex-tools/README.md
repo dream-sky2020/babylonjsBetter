@@ -2,13 +2,17 @@
 
 ## 技能特效编辑器
 
+换机时从 Drive 下载整个 `SkillEffects` 文件夹并放到 `public/resources/` 下，与 `Model` 同级。确认 `public/resources/SkillEffects/` 直接包含 `catalog.json`、`CC0/`、`DreamsCircle/` 和 `runtime/` 后刷新编辑器，无需重新导入。旧工作区可将仓库根目录的 `skill-local/` 整体迁至该位置，TOML 中的相对路径无需修改。
+
+Git 忽略该目录。Vite 默认构建会复制 public 下的文件，公开发布前检查产物，避免将原工程及样品库作为独立资源包分发。
+
 导入脚本完成转换后调用 `compileSkillPreviews.py`。已有素材库可单独运行 `python codex-tools/compileSkillPreviews.py <Effekseer.exe路径>`。它只在临时工程中将 tktk01 的 Cure2「光追跡」星光改为加法混合，另存 `Cure2.preview.efkefc`，通过目录项的 `previewPath` 供编辑器读取。原工程、原编译文件、贴图和 TOML 的素材路径保持不变。素材测试在白、灰、棋盘格、黑四种背景下检查十个帧位的 RGB，防止重新出现暗边。
 
 `skillSampleSources.json` 记录官方地址、归档文件名与 SHA-256。只选用 Effekseer 官网 CC0 分区的十个包，排除 Old 分区。Dreams Circle 的两个 itch.io 页面各取 Download demo 下的 SAMPLE.zip，保留压缩包内的英文手册与署名。仅抽取 VFX、SFX 及对应演示动画的时间参数，不能单独分发作者的素材。发布使用相应素材的作品时按手册分别署名 EVFX Sanctuary © Dreams Circle 和 EVFX Inventor © Dreams Circle。两款作者页面标注未使用生成式 AI。CC0 是版权授权，未逐件核实创作方式。
 
 恢复时按清单将下载内容放进 `.asset-migration/skill-import/`，把 https://raw.githubusercontent.com/effekseer/EffekseerForWebGL/master/LICENSE 保存为该目录的 webgl-license.txt，解压 tool.zip。使用 Python 3.11 以上运行 `python codex-tools/importSkillSamples.py .asset-migration/skill-import .asset-migration/skill-import/Effekseer1.80.8Win/Tool/bin/Effekseer.exe`。原始工程保留，转换时清理 MAGICALxSPIRAL 八个工程中的无效图片引用及 NextSoft01 的 MagicWater 和 MagicFire1 中三个缺失的 WAV 引用，未补入任何声音或贴图。导入后可移除临时下载目录。
 
-`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillSamples.cjs` 逐个载入特效、抽帧绘制并解码音频，写入 node_modules/.cache/editor-samples.json。`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillEditor.cjs` 运行编辑和配置读写测试，使用隔离目录，截图保存到 node_modules/.cache/editor-stage.png。
+`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillSamples.cjs` 逐个载入特效、抽帧绘制并解码音频，写入 node_modules/.cache/editor-samples.json。`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillEditor.cjs` 在隔离目录测试 iwai-ume 完整播放、素材拖入、同轨排列、跨轨移动、特效倍速、裁切、分割、缩放、时码定位和配置读写，截图保存到 node_modules/.cache/ 下的 editor-stage.png、editor-long.png 和 editor-tracks.png。
 
 运行 `node codex-tools/runElectronVerification.mjs codex-tools/verifyBabylonSkills.cjs` 静音测试二维技能动画 Lab。独立 Vite 服务通过测试插件读取舞台，逐个推进 120 个特效、抽帧绘制，检查逐帧闪光强度、音效事件和运行时脚本依赖。截图保存在 `node_modules/.cache/skill2d-idle.png` 和 `skill2d-fire.png`。
 

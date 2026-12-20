@@ -37,4 +37,4 @@ def compile_previews(root, cli):
 
 
 if __name__ == '__main__':
-    compile_previews(Path(__file__).resolve().parents[1] / 'skill-local', Path(sys.argv[1]).resolve(strict=True))
+    compile_previews(Path(__file__).resolve().parents[1] / 'public' / 'resources' / 'SkillEffects', Path(sys.argv[1]).resolve(strict=True))
