@@ -41,7 +41,8 @@ export const dialogueLabModule: LabModule = {
         if (!result.program) throw new Error(result.issues.filter(item => item.severity === 'error').map(item => item.message).join('\n'));
         return result.program;
       },
-      open: (presetKey, values, onAction, needsChoices, followAnchor) => ui.open({ id: 'dialogue', presetKey, context: values, onAction, inputMode: 'modal', followAnchor,
+      open: (presetKey, values, onAction, needsChoices, followAnchor, displayMode) => ui.open({
+        id: 'dialogue', presetKey, context: values, onAction, inputMode: 'modal', displayMode, followAnchor,
         validatePreset(document) {
           const issues = getDialogueUiIssues(document, needsChoices);
           if (issues.length) throw new Error(`对话 UI 预设 ${presetKey} 不兼容：${issues.join('；')}。`);

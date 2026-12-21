@@ -29,7 +29,7 @@ export function DialogueVisualsEditor({ visuals, onChange }: {
     <summary>立绘与 CG{visuals ? ' · 已配置' : ''}</summary>
     <label className="field"><span>本句演出更新（visuals）</span>
       <textarea rows={Math.min(14, Math.max(5, draft.split('\n').length))} spellCheck={false} value={draft}
-        placeholder={'{\n  "characters": { "dragon": { "src": "resources/龙猫立绘.jpeg", "crop": { "x": 0, "y": 16, "width": 1500, "height": 1480 } } },\n  "illustration": null\n}'}
+        placeholder={'{\n  "characters": { "dragon": { "src": "resources/龙猫立绘.png", "crop": { "x": 0, "y": 16, "width": 1500, "height": 1480 } } },\n  "illustration": null\n}'}
         onChange={event => { setDraft(event.target.value); setError(''); }} />
     </label>
     <small>立绘 crop 按原图像素取图。x、y 从左上角起算，width、height 为取图宽高。后续句可单独更新 crop，填 null 恢复整图。</small>

@@ -18,6 +18,7 @@ import type { CreateLabOptions, LabContext, LabHost, LabModuleLifecycle } from '
 import { LabUi } from './labUi';
 import { LabFrameClock } from './labFrameClock';
 import { LabViewportManager } from './labViewportManager';
+import { mountLabViewportScreenshot } from './labViewportScreenshot';
 import {
   LabKeyboardRouter,
   createLabKeyboardDebugPanel,
@@ -196,6 +197,8 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
     lockSettingsInput: () => { const lock = keyboard.acquireLock({ ownerId: 'lab:settings', label: '管理需要记住的设置' }); return () => lock.release(); },
     reveal: category => category === 'diagnostics' ? workbench.showDiagnostics() : workbench.showModules() });
   if (configuration) ui.useConfig(configuration);
+  const labName = options.labId ?? (options.title.replace(/[<>:"/\\|?*]/g, '-').trim() || 'lab');
+  const disposeViewportScreenshot = mountLabViewportScreenshot(screenshot, stage, labName, (message, error) => ui.setStatus(message, error));
   let disposeConfigToolbar = () => {};
   const objects = new LabObjects(error => ui.setStatus(error instanceof Error ? error.message : String(error), true));
   const disposeExecutionPlanPanel = createLabExecutionPlanPanel(ui, executionMonitor, runner, services, communication);
@@ -402,7 +405,6 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
         ui.setStatus('当前没有可截图的游戏画面。', true);
         return;
       }
-      const labName = options.labId ?? (options.title.replace(/[<>:"/\\|?*]/g, '-').trim() || 'lab');
       const filename = `${labName}-${canvas.width}x${canvas.height}-${new Date().toISOString().replaceAll(':', '-')}.png`;
       screenshot.disabled = true;
       const finish = (blob: Blob | null) => {
@@ -458,6 +460,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   } catch (error) {
     screenshot.onclick = null;
     screenshot.disabled = true;
+    disposeViewportScreenshot();
     disposeConfigToolbar(); ui.disposeConfig();
     disposeFrameClock();
     disposeObjectTree();
@@ -507,6 +510,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
       disposed = true;
       screenshot.onclick = null;
       screenshot.disabled = true;
+      disposeViewportScreenshot();
       disposeConfigToolbar(); ui.disposeConfig();
       disposeFrameClock();
       disposeObjectTree();

@@ -2,6 +2,7 @@ import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialogu
 import { bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { CompiledDialogue } from '@/core/dialogue-map/dialogueCompiler';
+import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
 import { resolveDialoguePresentationLayout } from '@/core/dialogue-preview/dialoguePresentationLayout';
 import type { LabUiFollowAnchor, LabUiOverlay } from '../ui-runtime/uiRuntime.service';
 import type { DialogueConfig } from './dialogue.config';
@@ -11,7 +12,8 @@ import type { DialogueVisualLayer } from './dialogueVisualLayer';
 export type DialogueRuntimeOptions = {
   config: DialogueConfig;
   load(presetKey: string, entryNodeId: string): Promise<CompiledDialogue>;
-  open(presetKey: string, context: Record<string, unknown>, onAction: (action: string) => void, needsChoices: boolean, followAnchor?: LabUiFollowAnchor): Promise<LabUiOverlay>;
+  open(presetKey: string, context: Record<string, unknown>, onAction: (action: string) => void, needsChoices: boolean,
+    followAnchor: LabUiFollowAnchor | undefined, displayMode: UiDisplayMode): Promise<LabUiOverlay>;
   acquireInput(): () => void;
   openVisuals?(): DialogueVisualLayer;
   onUiAction?(action: 'next' | 'cancel'): void;
@@ -28,7 +30,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
   let overlay: LabUiOverlay | null = null, releaseInput: (() => void) | null = null;
   let visuals: DialogueVisualLayer | undefined;
   let opening = false, hidden = false, overlayPreset = '', overlayFallback: string | undefined;
-  type Run = { token: number; request: DialogueStartOptions; uiPreset: string; controller: AbortController };
+  type Run = { token: number; request: DialogueStartOptions; uiPreset: string; displayMode: UiDisplayMode; controller: AbortController };
   let run: Run | undefined;
   const inspect = (): DialogueManagerState => {
     const effect = session.effect;
@@ -118,7 +120,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
             if (options.onUiChoice) options.onUiChoice(choiceId);
             else manager.choose(choiceId);
           }
-        }, needsChoices, followAnchor);
+        }, needsChoices, followAnchor, current.displayMode);
         if (!active(current)) { result.dispose(); return; }
         overlay = result;
         overlayPreset = preset;
@@ -141,7 +143,8 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       const preset = request.presetKey ?? options.config.preset, entry = request.entryNodeId ?? options.config.entry;
       const uiPreset = request.uiPresetKey ?? options.config['ui-preset'];
       const current: Run = { token, request: { ...request, inputs: request.inputs && Object.fromEntries(Object.entries(request.inputs).map(([name, value]) =>
-        [name, typeof value === 'object' && value !== null ? { ...value } : value])) }, uiPreset, controller: new AbortController() };
+        [name, typeof value === 'object' && value !== null ? { ...value } : value])) }, uiPreset,
+        displayMode: options.config['display-mode'], controller: new AbortController() };
       run = current;
       pending = true; status = 'loading'; error = ''; notify();
       try {

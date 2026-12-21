@@ -64,6 +64,7 @@ type NativeInvokeMap = {
   "window:switch-to-game-mode": undefined;
   "window:get-display-settings": undefined;
   "window:apply-display-settings": ApplyDisplaySettingsPayload;
+  "lab:capture-viewport": { left: number; top: number; right: number; bottom: number };
   "performance:get-app-memory": undefined;
   "checkpoint:slots": LabSaveRequest;
   "sprite-presets:read-json": undefined;

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "dialogue_large_portraits_test",
+  "name": "对白演出测试 · 双人大立绘",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "双人立绘 · 半身构图",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "龙猫",
+            "text": "现在画面里能同时看到我们的上半身。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "position": {
+                    "x": 0.26,
+                    "y": 1.41
+                  },
+                  "scale": 2.04,
+                  "zIndex": 1
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "position": {
+                    "x": 0.74,
+                    "y": 1.45
+                  },
+                  "scale": 2.08,
+                  "zIndex": 2
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  }
+}

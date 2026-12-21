@@ -1203,6 +1203,23 @@
         }
       },
       {
+        "id": "room-agent-operator:large-portraits-dialogue",
+        "entityId": "room-agent-operator",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "ruleName": "双人大立绘测试",
+        "targetRule": "front",
+        "priority": 10,
+        "actorScope": "player",
+        "action": {
+          "type": "dialogue",
+          "presetKey": "dialogue_large_portraits_test",
+          "entryNodeId": "start",
+          "uiPresetKey": "default_dialogue_ui"
+        }
+      },
+      {
         "id": "test-push-agent:portrait-dialogue",
         "entityId": "test-push-agent",
         "type": "event",

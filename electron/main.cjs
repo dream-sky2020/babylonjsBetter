@@ -142,6 +142,26 @@ const createWindows = async () => {
 // - window mode switching
 // - sprite preset persistence
 const registerIpcHandlers = () => {
+  ipcMain.handle("lab:capture-viewport", async (event, bounds) => {
+    const contents = event.sender;
+    if (!gameWindow || gameWindow.isDestroyed() || contents !== gameWindow.webContents
+      || event.senderFrame !== contents.mainFrame) {
+      throw new Error("游戏视口不可用。");
+    }
+    const { left, top, right, bottom } = bounds ?? {};
+    if (![left, top, right, bottom].every(Number.isFinite)) throw new Error("截图范围无效。");
+    const zoom = contents.getZoomFactor();
+    const [width, height] = gameWindow.getContentSize();
+    const x = Math.max(0, Math.round(left * zoom));
+    const y = Math.max(0, Math.round(top * zoom));
+    const captureWidth = Math.min(width, Math.round(right * zoom)) - x;
+    const captureHeight = Math.min(height, Math.round(bottom * zoom)) - y;
+    if (captureWidth <= 0 || captureHeight <= 0) throw new Error("游戏视口不可见。");
+    const image = await contents.capturePage({ x, y, width: captureWidth, height: captureHeight });
+    if (image.isEmpty()) throw new Error("无法生成完整画面截图。");
+    return image.toDataURL();
+  });
+
   // Return current pet state snapshot.
   ipcMain.handle("pet:get-state", async () => petState);
 

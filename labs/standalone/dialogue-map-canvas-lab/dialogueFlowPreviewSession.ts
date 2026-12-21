@@ -78,7 +78,7 @@ export function createDialogueFlowPreviewSession(options: {
   };
   const manager = createDialogueManager({
     openVisuals: options.openVisuals,
-    config: { preset: document.presetKey, entry: '', 'ui-preset': 'default_dialogue_ui' },
+    config: { preset: document.presetKey, entry: '', 'ui-preset': 'default_dialogue_ui', 'display-mode': 'fit' },
     async load(_preset, entry) {
       const { program, issues } = compilePreviewEntry(document, entry);
       options.onIssues?.(issues.filter(issue => issue.severity === 'error'));
@@ -88,8 +88,8 @@ export function createDialogueFlowPreviewSession(options: {
         return [title || issue.nodeId, issue.lineId, issue.message].filter(Boolean).join(' · ');
       }).join('\n'));
     },
-    open: (presetKey, context, onAction, needsChoices, followAnchor) => ui.open({
-      id: 'dialogue', presetKey, context, followAnchor, inputMode: 'modal',
+    open: (presetKey, context, onAction, needsChoices, followAnchor, displayMode) => ui.open({
+      id: 'dialogue', presetKey, context, followAnchor, inputMode: 'modal', displayMode,
       onAction(action) { options.onAction(); onAction(action); },
       validatePreset(layout) {
         const issues = getDialogueUiIssues(layout, needsChoices);

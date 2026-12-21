@@ -23,122 +23,364 @@
       "start": {
         "id": "start",
         "title": "核对队伍登记",
-        "position": { "x": 0, "y": 120 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "choice",
-        "lines": {
-          "greeting": { "id": "greeting", "label": "补给员", "text": "{队伍.名称}，请让{队伍.队员.0.名称}过来核对补给。" }
+        "position": {
+          "x": 0,
+          "y": 120
         },
-        "lineOrder": ["greeting"],
-        "inputs": { "start:in": { "id": "start:in" } },
-        "inputOrder": ["start:in"],
-        "outputs": { "start:check": { "id": "start:check", "label": "查看药水库存", "branch": "choice" } },
-        "outputOrder": ["start:check"]
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
+        "lines": {
+          "greeting": {
+            "id": "greeting",
+            "label": "补给员",
+            "text": "{队伍.名称}，请让{队伍.队员.0.名称}过来核对补给。"
+          }
+        },
+        "lineOrder": [
+          "greeting"
+        ],
+        "inputs": {
+          "start:in": {
+            "id": "start:in"
+          }
+        },
+        "inputOrder": [
+          "start:in"
+        ],
+        "outputs": {
+          "start:check": {
+            "id": "start:check",
+            "label": "查看药水库存",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "start:check"
+        ],
+        "kind": "choice"
       },
       "check": {
         "id": "check",
         "title": "检查药水库存",
-        "position": { "x": 408, "y": 120 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "condition",
-        "formula": "{补给.药水.剩余数量} > 0",
+        "position": {
+          "x": 408,
+          "y": 120
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
         "lines": {},
         "lineOrder": [],
-        "inputs": { "check:in": { "id": "check:in" } },
-        "inputOrder": ["check:in"],
-        "outputs": {
-          "port:check:output:true": { "id": "port:check:output:true", "label": "成立", "branch": "true" },
-          "port:check:output:false": { "id": "port:check:output:false", "label": "不成立", "branch": "false" }
+        "inputs": {
+          "check:in": {
+            "id": "check:in"
+          }
         },
-        "outputOrder": ["port:check:output:true", "port:check:output:false"]
+        "inputOrder": [
+          "check:in"
+        ],
+        "outputs": {
+          "port:check:output:true": {
+            "id": "port:check:output:true",
+            "label": "成立",
+            "branch": "true"
+          },
+          "port:check:output:false": {
+            "id": "port:check:output:false",
+            "label": "不成立",
+            "branch": "false"
+          }
+        },
+        "outputOrder": [
+          "port:check:output:true",
+          "port:check:output:false"
+        ],
+        "kind": "condition",
+        "formula": "{补给.药水.剩余数量} > 0"
       },
       "available": {
         "id": "available",
         "title": "报告剩余瓶数",
-        "position": { "x": 816, "y": 0 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "choice",
+        "position": {
+          "x": 816,
+          "y": 0
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
         "lines": {
-          "stock": { "id": "stock", "label": "补给员", "text": "箱里还有 {补给.药水.剩余数量} 瓶药水。" }
+          "stock": {
+            "id": "stock",
+            "label": "补给员",
+            "text": "箱里还有 {补给.药水.剩余数量} 瓶药水。"
+          }
         },
-        "lineOrder": ["stock"],
-        "inputs": { "available:in": { "id": "available:in" } },
-        "inputOrder": ["available:in"],
+        "lineOrder": [
+          "stock"
+        ],
+        "inputs": {
+          "available:in": {
+            "id": "available:in"
+          }
+        },
+        "inputOrder": [
+          "available:in"
+        ],
         "outputs": {
-          "available:put": { "id": "available:put", "label": "放入一瓶", "branch": "choice" },
-          "available:take": { "id": "available:take", "label": "取出一瓶", "branch": "choice" },
-          "available:close": { "id": "available:close", "label": "离开", "branch": "choice" }
+          "available:put": {
+            "id": "available:put",
+            "label": "放入一瓶",
+            "branch": "choice"
+          },
+          "available:take": {
+            "id": "available:take",
+            "label": "取出一瓶",
+            "branch": "choice"
+          },
+          "available:close": {
+            "id": "available:close",
+            "label": "离开",
+            "branch": "choice"
+          }
         },
-        "outputOrder": ["available:put", "available:take", "available:close"]
+        "outputOrder": [
+          "available:put",
+          "available:take",
+          "available:close"
+        ],
+        "kind": "choice"
       },
       "empty": {
         "id": "empty",
         "title": "告知库存已空",
-        "position": { "x": 816, "y": 264 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "choice",
+        "position": {
+          "x": 816,
+          "y": 264
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
         "lines": {
-          "no-stock": { "id": "no-stock", "label": "补给员", "text": "药水已经发完了。你也可以放一瓶进去补货。" }
+          "no-stock": {
+            "id": "no-stock",
+            "label": "补给员",
+            "text": "药水已经发完了。你也可以放一瓶进去补货。"
+          }
         },
-        "lineOrder": ["no-stock"],
-        "inputs": { "empty:in": { "id": "empty:in" } },
-        "inputOrder": ["empty:in"],
+        "lineOrder": [
+          "no-stock"
+        ],
+        "inputs": {
+          "empty:in": {
+            "id": "empty:in"
+          }
+        },
+        "inputOrder": [
+          "empty:in"
+        ],
         "outputs": {
-          "empty:put": { "id": "empty:put", "label": "放入一瓶", "branch": "choice" },
-          "empty:close": { "id": "empty:close", "label": "离开", "branch": "choice" }
+          "empty:put": {
+            "id": "empty:put",
+            "label": "放入一瓶",
+            "branch": "choice"
+          },
+          "empty:close": {
+            "id": "empty:close",
+            "label": "离开",
+            "branch": "choice"
+          }
         },
-        "outputOrder": ["empty:put", "empty:close"]
+        "outputOrder": [
+          "empty:put",
+          "empty:close"
+        ],
+        "kind": "choice"
       },
       "put": {
         "id": "put",
         "title": "放入一瓶药水",
-        "position": { "x": 1224, "y": 0 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "action",
-        "action": { "type": "toml-input-add", "input": "补给", "path": "药水.剩余数量", "amount": 1 },
+        "position": {
+          "x": 1224,
+          "y": 0
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
         "lines": {},
         "lineOrder": [],
-        "inputs": { "put:in": { "id": "put:in" } },
-        "inputOrder": ["put:in"],
-        "outputs": { "put:next": { "id": "put:next", "label": "继续", "branch": "next" } },
-        "outputOrder": ["put:next"]
+        "inputs": {
+          "put:in": {
+            "id": "put:in"
+          }
+        },
+        "inputOrder": [
+          "put:in"
+        ],
+        "outputs": {
+          "put:next": {
+            "id": "put:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "put:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "toml-input-add",
+          "input": "补给",
+          "path": "药水.剩余数量",
+          "amount": 1
+        }
       },
       "take": {
         "id": "take",
         "title": "取出一瓶药水",
-        "position": { "x": 1224, "y": 264 },
-        "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
-        "kind": "action",
-        "action": { "type": "toml-input-add", "input": "补给", "path": "药水.剩余数量", "amount": -1 },
+        "position": {
+          "x": 1224,
+          "y": 264
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 14,
+          "heightUnits": 8
+        },
         "lines": {},
         "lineOrder": [],
-        "inputs": { "take:in": { "id": "take:in" } },
-        "inputOrder": ["take:in"],
-        "outputs": { "take:next": { "id": "take:next", "label": "继续", "branch": "next" } },
-        "outputOrder": ["take:next"]
+        "inputs": {
+          "take:in": {
+            "id": "take:in"
+          }
+        },
+        "inputOrder": [
+          "take:in"
+        ],
+        "outputs": {
+          "take:next": {
+            "id": "take:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "take:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "toml-input-add",
+          "input": "补给",
+          "path": "药水.剩余数量",
+          "amount": -1
+        }
       }
     },
     "edges": {
       "start-check": {
         "id": "start-check",
-        "from": { "nodeId": "start", "portId": "start:check" },
-        "to": { "nodeId": "check", "portId": "check:in" }
+        "from": {
+          "nodeId": "start",
+          "portId": "start:check"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "check:in"
+        }
       },
       "check-available": {
         "id": "check-available",
-        "from": { "nodeId": "check", "portId": "port:check:output:true" },
-        "to": { "nodeId": "available", "portId": "available:in" }
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:true"
+        },
+        "to": {
+          "nodeId": "available",
+          "portId": "available:in"
+        }
       },
       "check-empty": {
         "id": "check-empty",
-        "from": { "nodeId": "check", "portId": "port:check:output:false" },
-        "to": { "nodeId": "empty", "portId": "empty:in" }
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:false"
+        },
+        "to": {
+          "nodeId": "empty",
+          "portId": "empty:in"
+        }
       },
-      "available-put": { "id": "available-put", "from": { "nodeId": "available", "portId": "available:put" }, "to": { "nodeId": "put", "portId": "put:in" } },
-      "available-take": { "id": "available-take", "from": { "nodeId": "available", "portId": "available:take" }, "to": { "nodeId": "take", "portId": "take:in" } },
-      "empty-put": { "id": "empty-put", "from": { "nodeId": "empty", "portId": "empty:put" }, "to": { "nodeId": "put", "portId": "put:in" } },
-      "put-check": { "id": "put-check", "from": { "nodeId": "put", "portId": "put:next" }, "to": { "nodeId": "check", "portId": "check:in" } },
-      "take-check": { "id": "take-check", "from": { "nodeId": "take", "portId": "take:next" }, "to": { "nodeId": "check", "portId": "check:in" } }
+      "available-put": {
+        "id": "available-put",
+        "from": {
+          "nodeId": "available",
+          "portId": "available:put"
+        },
+        "to": {
+          "nodeId": "put",
+          "portId": "put:in"
+        }
+      },
+      "available-take": {
+        "id": "available-take",
+        "from": {
+          "nodeId": "available",
+          "portId": "available:take"
+        },
+        "to": {
+          "nodeId": "take",
+          "portId": "take:in"
+        }
+      },
+      "empty-put": {
+        "id": "empty-put",
+        "from": {
+          "nodeId": "empty",
+          "portId": "empty:put"
+        },
+        "to": {
+          "nodeId": "put",
+          "portId": "put:in"
+        }
+      },
+      "put-check": {
+        "id": "put-check",
+        "from": {
+          "nodeId": "put",
+          "portId": "put:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "check:in"
+        }
+      },
+      "take-check": {
+        "id": "take-check",
+        "from": {
+          "nodeId": "take",
+          "portId": "take:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "check:in"
+        }
+      }
     }
   }
 }

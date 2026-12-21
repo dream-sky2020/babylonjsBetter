@@ -24,11 +24,28 @@
       "parentId": null,
       "childIds": [],
       "layout": {
-        "mode": "absolute",
-        "x": 142,
-        "y": 584,
-        "width": 1098,
-        "height": 221,
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 0.9,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": -316
+        },
+        "sizeDelta": {
+          "x": -182,
+          "y": 221
+        },
+        "relativeTo": "parent",
         "zIndex": 11
       },
       "visible": true,
@@ -94,11 +111,28 @@
       "parentId": null,
       "childIds": [],
       "layout": {
-        "mode": "absolute",
-        "x": 762,
-        "y": 808,
-        "width": 448,
-        "height": 45,
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.62,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 0.9,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -230,
+          "y": -92
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 45
+        },
+        "relativeTo": "parent",
         "zIndex": 20
       },
       "visible": true,
@@ -133,11 +167,28 @@
       "parentId": null,
       "childIds": [],
       "layout": {
-        "mode": "absolute",
-        "x": 158,
-        "y": 586,
-        "width": 1284,
-        "height": 278,
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 0.9,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -2,
+          "y": -314
+        },
+        "sizeDelta": {
+          "x": 4,
+          "y": 278
+        },
+        "relativeTo": "parent",
         "zIndex": 10
       },
       "visible": true,
@@ -197,11 +248,28 @@
         "portrait-right"
       ],
       "layout": {
-        "mode": "absolute",
-        "x": 1240,
-        "y": 610,
-        "width": 176,
-        "height": 225,
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.9,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 0.9,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -200,
+          "y": -290
+        },
+        "sizeDelta": {
+          "x": 176,
+          "y": 225
+        },
+        "relativeTo": "parent",
         "zIndex": 11
       },
       "visible": true,

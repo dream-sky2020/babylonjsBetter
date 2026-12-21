@@ -1,5 +1,7 @@
 {
   "schemaVersion": 6,
+  "presetKey": "dialogue_visuals_test",
+  "name": "对白演出测试 · 立绘与 CG",
   "graph": {
     "nodes": {
       "start": {
@@ -46,12 +48,12 @@
             "visuals": {
               "characters": {
                 "dragon": {
-                  "src": "resources/龙猫立绘.jpeg",
+                  "src": "resources/龙猫立绘.png",
                   "crop": {
                     "x": 0,
-                    "y": 16,
-                    "width": 1500,
-                    "height": 1480
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
                   },
                   "position": {
                     "x": 0.28,
@@ -61,12 +63,12 @@
                   "zIndex": 2
                 },
                 "boy": {
-                  "src": "resources/主角立绘.jpeg",
+                  "src": "resources/主角立绘.png",
                   "crop": {
                     "x": 0,
-                    "y": 410,
-                    "width": 2090,
-                    "height": 2440
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
                   },
                   "position": {
                     "x": 0.73,
@@ -125,10 +127,10 @@
               "characters": {
                 "dragon": {
                   "crop": {
-                    "x": 1500,
-                    "y": 16,
-                    "width": 1500,
-                    "height": 1480
+                    "x": 1522,
+                    "y": 0,
+                    "width": 1385,
+                    "height": 1444
                   }
                 }
               },
@@ -190,12 +192,6 @@
             }
           }
         },
-        "inputs": {
-          "port:start:in": {
-            "id": "port:start:in"
-          }
-        },
-        "outputs": {},
         "lineOrder": [
           "line:start:1",
           "line:start:2",
@@ -206,15 +202,19 @@
           "line:start:7",
           "line:start:8"
         ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
         "inputOrder": [
           "port:start:in"
         ],
+        "outputs": {},
         "outputOrder": [],
         "kind": "choice"
       }
     },
     "edges": {}
-  },
-  "presetKey": "dialogue_visuals_test",
-  "name": "对白演出测试 · 立绘与 CG"
+  }
 }

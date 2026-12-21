@@ -158,12 +158,12 @@ test('visuals round-trip and apply per-line changes without losing existing inst
   session.next();
   const entrance = session.inspect().visuals!;
   assert.deepEqual(Object.keys(entrance.characters), ['dragon', 'boy']);
-  assert.equal(entrance.characters.dragon.src, 'resources/龙猫立绘.jpeg');
-  assert.equal(entrance.characters.boy.src, 'resources/主角立绘.jpeg');
-  assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.dragon.crop ?? undefined, 3000, 1546),
-    { x: 0, y: 16, width: 1500, height: 1480 });
-  assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.boy.crop ?? undefined, 4380, 3000),
-    { x: 0, y: 410, width: 2090, height: 2440 });
+  assert.equal(entrance.characters.dragon.src, 'resources/龙猫立绘.png');
+  assert.equal(entrance.characters.boy.src, 'resources/主角立绘.png');
+  assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.dragon.crop ?? undefined, 2907, 1444),
+    { x: 0, y: 0, width: 1426, height: 1444 });
+  assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.boy.crop ?? undefined, 4181, 2393),
+    { x: 0, y: 0, width: 1999, height: 2380 });
   session.next();
   assert.deepEqual(session.inspect().visuals, entrance);
   session.next();
@@ -175,8 +175,8 @@ test('visuals round-trip and apply per-line changes without losing existing inst
   session.next();
   const turned = session.inspect().visuals!.characters.dragon;
   assert.equal(turned.src, entrance.characters.dragon.src);
-  assert.deepEqual(dialoguePortraitSourceRect(turned.crop ?? undefined, 3000, 1546),
-    { x: 1500, y: 16, width: 1500, height: 1480 });
+  assert.deepEqual(dialoguePortraitSourceRect(turned.crop ?? undefined, 2907, 1444),
+    { x: 1522, y: 0, width: 1385, height: 1444 });
   session.next();
   assert.deepEqual(Object.keys(session.inspect().visuals!.characters), ['dragon']);
   session.next();

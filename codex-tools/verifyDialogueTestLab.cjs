@@ -45,6 +45,13 @@ app.whenReady().then(async () => {
     assert.equal(await page(`document.querySelectorAll('[data-viewport-layer="ui:dialogue"]').length`), 0);
     await click('[data-dialogue-test]');
     await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('欢迎来到对话测试场景')`);
+    assert.equal(await page(`(() => {
+      const layer = document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-display-mode="viewport"]');
+      const panel = layer?.querySelector('[data-ui-node="dialogue-panel"]');
+      return !!panel && Math.abs(layer.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom - 36) < 1;
+    })()`), true);
+    await select('display-mode', 'fit');
+    assert.equal(await page(`!!document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-display-mode="viewport"]')`), true);
     assert.equal(await page(`document.querySelector('[data-dialogue-test]').disabled`), true);
     await click('[data-dialogue-next]');
     await wait(`document.querySelectorAll('[data-dialogue-choice]').length === 2`);
@@ -59,7 +66,10 @@ app.whenReady().then(async () => {
     await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]') && !document.querySelector('[data-dialogue-test]').disabled`);
     checks.push('configured dialogue + UI preset + multiple lines + branch + normal completion');
     await click('[data-dialogue-test]'); await wait(`!!document.querySelector('[data-dialogue-cancel]')`);
+    assert.equal(await page(`!!document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-display-mode="fit"]')`), true);
     await click('[data-dialogue-cancel]'); await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
+    await select('display-mode', 'viewport');
+    checks.push('UI display mode applies when the next dialogue opens');
     checks.push('cancel + restart');
     await click('[data-dialogue-test]'); await wait(`!!document.querySelector('[data-dialogue-next]')`);
     await page(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter', bubbles: true }));`);

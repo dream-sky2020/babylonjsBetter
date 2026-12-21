@@ -11,7 +11,14 @@
           "x": 48,
           "y": 48
         },
-        "kind": "choice",
+        "display": {
+          "colorToken": "blue-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
         "lines": {
           "line:intro:main": {
             "id": "line:intro:main",
@@ -40,14 +47,7 @@
         "outputOrder": [
           "port:intro:output:next"
         ],
-        "display": {
-          "colorToken": "blue-muted",
-          "heightUnits": 6,
-          "shape": "rounded",
-          "showPreviewText": true,
-          "showSpeakerList": true,
-          "widthUnits": 12
-        }
+        "kind": "choice"
       },
       "step": {
         "id": "step",
@@ -56,7 +56,14 @@
           "x": 480,
           "y": 48
         },
-        "kind": "action",
+        "display": {
+          "colorToken": "red-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
         "lines": {},
         "lineOrder": [],
         "inputs": {
@@ -77,18 +84,11 @@
         "outputOrder": [
           "port:step:output:next"
         ],
+        "kind": "action",
         "action": {
           "type": "actor-move-step",
           "targetEntityId": "test-push-agent",
           "direction": "east"
-        },
-        "display": {
-          "colorToken": "red-muted",
-          "heightUnits": 6,
-          "shape": "rounded",
-          "showPreviewText": true,
-          "showSpeakerList": true,
-          "widthUnits": 12
         }
       },
       "complete": {
@@ -98,7 +98,14 @@
           "x": 912,
           "y": 48
         },
-        "kind": "choice",
+        "display": {
+          "colorToken": "blue-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
         "lines": {
           "line:complete:main": {
             "id": "line:complete:main",
@@ -119,14 +126,7 @@
         ],
         "outputs": {},
         "outputOrder": [],
-        "display": {
-          "colorToken": "blue-muted",
-          "heightUnits": 6,
-          "shape": "rounded",
-          "showPreviewText": true,
-          "showSpeakerList": true,
-          "widthUnits": 12
-        }
+        "kind": "choice"
       }
     },
     "edges": {
