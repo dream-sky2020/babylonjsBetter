@@ -8,12 +8,19 @@ export type LabUiOverlay = {
   hide(): void;
   dispose(): void;
 };
+export type LabUiFollowAnchor = {
+  /** Live point in normalized viewport coordinates, or undefined when outside the camera. */
+  read(): { x: number; y: number } | undefined;
+  fallbackPresetKey: string;
+};
+
 export type LabUiOverlayOptions = {
   id: string;
   presetKey: string;
   /** Ready-to-render document when the caller has already resolved the selected preset. */
   presetDocument?: UiDocument;
   context?: Record<string, unknown>;
+  followAnchor?: LabUiFollowAnchor;
   onAction?(action: string): void | Promise<void>;
   /** Modal captures the viewport and pauses scene input; HUD passes empty space through. */
   inputMode?: 'passthrough' | 'modal';

@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "top_dialogue_portrait_right_ui",
+  "name": "顶部对白 · 右侧头像",
+  "canvas": {
+    "width": 1600,
+    "height": 900,
+    "backgroundTop": "#141b26",
+    "backgroundBottom": "#222937",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "dialogue-panel"
+  ],
+  "nodes": {
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "对话区底板",
+      "parentId": null,
+      "childIds": [
+        "portrait-stack",
+        "dialogue-box",
+        "dialogue-actions"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.12,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.88,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 36
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 272
+        },
+        "relativeTo": "parent",
+        "zIndex": 10
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
+      }
+    },
+    "portrait-stack": {
+      "id": "portrait-stack",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "头像与对白标签",
+      "parentId": "dialogue-panel",
+      "childIds": [
+        "speaker-name",
+        "portrait-right"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": -36,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 144,
+          "y": 188
+        },
+        "relativeTo": "parent",
+        "zIndex": 11
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "speaker-name": {
+      "id": "speaker-name",
+      "type": "nameplate",
+      "definitionVersion": 1,
+      "name": "对白标签",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 34
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "向导",
+        "accent": "#ffffff",
+        "cornerRadius": 0,
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "fontSize": 19,
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "textColor": "#ffffff",
+        "singleLine": true,
+        "hideWhenEmpty": true
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.label"
+        }
+      }
+    },
+    "portrait-right": {
+      "id": "portrait-right",
+      "type": "portrait",
+      "definitionVersion": 1,
+      "name": "右侧对白头像",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 144
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "",
+        "accent": "#ffffff",
+        "cornerRadius": 0,
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "fontSize": 112,
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "textColor": "#ffffff"
+      },
+      "bindings": {
+        "portrait": {
+          "source": "dialogue.portrait"
+        }
+      }
+    },
+    "dialogue-box": {
+      "id": "dialogue-box",
+      "type": "dialogue-box",
+      "definitionVersion": 1,
+      "name": "主对话框",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -115,
+          "y": 9
+        },
+        "sizeDelta": {
+          "x": -193,
+          "y": 193
+        },
+        "relativeTo": "parent",
+        "zIndex": 11
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "雨停之前，我们先在这里休息。沿着石墙走到尽头，就能看到通往旧钟楼的小门。门旁有一盏灯，等灯亮起来的时候再过去。要是外面还有脚步声，就留在原地，听清楚了再决定往哪边走。",
+        "accent": "transparent",
+        "cornerRadius": 0,
+        "fill": "transparent",
+        "fontSize": 27,
+        "stroke": "#ffffff",
+        "strokeWidth": 0,
+        "textColor": "#ffffff",
+        "verticalAlign": "top"
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.text"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作与选项",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": -212,
+          "y": -20
+        },
+        "sizeDelta": {
+          "x": 448,
+          "y": 38
+        },
+        "relativeTo": "parent",
+        "zIndex": 20
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#ffffff",
+        "fontSize": 18,
+        "cornerRadius": 0,
+        "strokeWidth": 1.5,
+        "choicesAbove": -59,
+        "buttonPaddingY": 6
+      },
+      "bindings": {
+        "choices": {
+          "source": "dialogue.choices"
+        },
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    }
+  },
+  "previewContext": {
+    "dialogue.label": "向导",
+    "dialogue.text": "雨停之前，我们先在这里休息。沿着石墙走到尽头，就能看到通往旧钟楼的小门。门旁有一盏灯，等灯亮起来的时候再过去。要是外面还有脚步声，就留在原地，听清楚了再决定往哪边走。",
+    "dialogue.choices": "[]",
+    "dialogue.canAdvance": 1,
+    "dialogue.portrait": "{\"src\":\"resources/头像测试图例.png\",\"crop\":{\"x\":36,\"y\":34,\"width\":502,\"height\":490},\"side\":\"right\"}"
+  }
+}

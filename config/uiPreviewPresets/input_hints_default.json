@@ -9,7 +9,9 @@
     "backgroundBottom": "#101820",
     "gridSize": 16
   },
-  "rootIds": ["input-hints"],
+  "rootIds": [
+    "input-hints"
+  ],
   "nodes": {
     "input-hints": {
       "id": "input-hints",
@@ -20,11 +22,26 @@
       "childIds": [],
       "layout": {
         "mode": "rect-transform",
-        "anchorMin": { "x": 0, "y": 1 },
-        "anchorMax": { "x": 1, "y": 1 },
-        "pivot": { "x": 0.5, "y": 1 },
-        "anchoredPosition": { "x": 0, "y": -4 },
-        "sizeDelta": { "x": -48, "y": 80 },
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": -4
+        },
+        "sizeDelta": {
+          "x": -48,
+          "y": 80
+        },
         "relativeTo": "safe-area",
         "zIndex": 0
       },
@@ -40,9 +57,15 @@
         "iconSize": 32
       },
       "bindings": {
-        "rows": { "source": "input-hints.rows" },
-        "plain": { "source": "input-hints.plain" },
-        "labelAlignment": { "source": "input-hints.labelAlignment" }
+        "rows": {
+          "source": "input-hints.rows"
+        },
+        "plain": {
+          "source": "input-hints.plain"
+        },
+        "labelAlignment": {
+          "source": "input-hints.labelAlignment"
+        }
       }
     }
   },

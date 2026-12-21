@@ -1,6 +1,7 @@
 import type { DialogueEditorDocument, DialogueEditorNode, DialogueMapValidationIssue, DialogueRuleCatalog, DialogueCondition, DialogueEffect, DialogueEditorLine, DialogueEventWait, DialogueMapAction } from './dialogueMap.types.ts';
 import { diagnoseDialogueEntry, validateDialogueEditorDocument } from './dialogueMap.ts';
 import { validateDialogueNodeRules } from './dialogueRules.ts';
+import { isDialoguePresentation } from './dialoguePresentation.ts';
 import { dialogueTextVariableNames, findDialogueTextBinding } from './dialogueText.ts';
 import type { DialogueTextBindings } from './dialogueMap.types.ts';
 import { compileDialogueFormula, type DialogueFormula } from './dialogueFormula.ts';
@@ -33,6 +34,10 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   });
   flowNodes.forEach(node => {
     node.lines.forEach(line => {
+      if (isDialoguePresentation(line.presentation) && line.presentation.kind === 'actor-bubble' && line.presentation.anchor.kind === 'entity'
+        && !line.presentation.anchor.entityId.trim()) {
+        issues.push({ code: 'missing-dialogue-anchor', message: '地图角色气泡需要填写实体 ID。', severity: 'error', nodeId: node.id, lineId: line.id });
+      }
       for (const name of dialogueTextVariableNames(line.text)) {
         const binding = findDialogueTextBinding(document.textVariables, name);
         const message = !binding ? `对白变量「${name}」未绑定。` :

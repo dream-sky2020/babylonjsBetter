@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "actor_bubble_dialogue_ui",
+  "name": "地图角色气泡 · 无头像",
+  "canvas": {
+    "width": 420,
+    "height": 180,
+    "backgroundTop": "#151b25",
+    "backgroundBottom": "#222a36",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "dialogue-panel",
+    "bubble-tail"
+  ],
+  "nodes": {
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "角色气泡底板",
+      "parentId": null,
+      "childIds": [
+        "dialogue-box",
+        "dialogue-actions"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 4,
+        "y": 4,
+        "width": 412,
+        "height": 130,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
+      }
+    },
+    "dialogue-box": {
+      "id": "dialogue-box",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "气泡正文",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 20,
+        "y": 13,
+        "width": 372,
+        "height": 70,
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "你听，机关开始转动了。",
+        "fill": "transparent",
+        "textColor": "#f0f6fa",
+        "fontSize": 22,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.text"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 182,
+        "y": 87,
+        "width": 210,
+        "height": 31,
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "transparent",
+        "textColor": "#b4ccdd",
+        "fontSize": 15,
+        "strokeWidth": 0,
+        "cornerRadius": 4,
+        "buttonPaddingY": 5
+      },
+      "bindings": {
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    },
+    "bubble-tail": {
+      "id": "bubble-tail",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "气泡尖角",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 198,
+        "y": 122,
+        "width": 24,
+        "height": 28,
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "▼",
+        "fill": "transparent",
+        "textColor": "#8aacc1",
+        "fontSize": 19,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    }
+  },
+  "previewContext": {
+    "dialogue.text": "你听，机关开始转动了。",
+    "dialogue.canAdvance": 1
+  }
+}

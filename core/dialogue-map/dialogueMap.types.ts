@@ -37,7 +37,29 @@ export type DialogueNodeDisplay = {
   dataLayout?: DialogueDataLayout;
 };
 
-export type DialogueEditorLine = { id: string; speaker: string; text: string };
+export type DialoguePortraitCrop = { x: number; y: number; width: number; height: number };
+export type DialoguePortrait = { src: string; crop?: DialoguePortraitCrop; side?: 'left' | 'right' };
+export type DialogueActorAnchor =
+  | { kind: 'interaction-target' | 'player' }
+  | { kind: 'entity'; entityId: string };
+export type DialoguePresentation =
+  | { kind: 'bottom' | 'top' | 'centered' }
+  | { kind: 'actor-bubble'; anchor: DialogueActorAnchor };
+export type DialogueCharacterArt = {
+  src: string;
+  crop?: DialoguePortraitCrop | null;
+  position: { x: number; y: number };
+  scale: number;
+  zIndex: number;
+};
+export type DialogueIllustration = { src: string; fit?: 'cover' | 'contain' };
+export type DialogueVisualTransition = { kind: 'fade' | 'move'; durationMs: number };
+export type DialogueVisuals = {
+  characters?: Record<string, Partial<DialogueCharacterArt> | null> | null;
+  illustration?: DialogueIllustration | null;
+  transition?: DialogueVisualTransition;
+};
+export type DialogueEditorLine = { id: string; label: string; text: string; portrait?: DialoguePortrait; presentation?: DialoguePresentation; visuals?: DialogueVisuals };
 export type DialogueInputPort = { id: string; label?: string };
 export type DialogueScalar = string | number | boolean | null;
 export const MAX_DIALOGUE_DATA_INPUT_LENGTH = 32768;

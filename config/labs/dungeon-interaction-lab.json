@@ -6,7 +6,7 @@
     "dialogue": {
       "entry": "greeting",
       "preset": "dialogue_test",
-      "ui-preset": "dialogue_test_ui"
+      "ui-preset": "default_dialogue_ui"
     },
     "dungeon-agent": {
       "controllers-enabled": true,
@@ -163,6 +163,11 @@
       "debug-directions": false,
       "debug-compare-atlases": false,
       "comparison-layout": "rows"
+    },
+    "input-hints": {
+      "visible": true,
+      "plain": true,
+      "label-alignment": "bottom"
     }
   }
 }

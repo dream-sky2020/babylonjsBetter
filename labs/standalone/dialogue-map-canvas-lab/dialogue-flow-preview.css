@@ -1,22 +1,36 @@
-.dialogue-flow-backdrop { position: fixed; inset: 0; z-index: 1000; background: #020617cc; backdrop-filter: blur(7px); display: grid; place-items: center; padding: 24px; }
-.dialogue-flow-modal { width: min(820px, 100%); max-height: calc(100dvh - 48px); overflow: auto; border: 1px solid #51627d; border-radius: 20px; background: #101a2a; color: #e2e8f0; box-shadow: 0 30px 100px #0009; }
-.dialogue-flow-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; gap: 16px; }
-.dialogue-flow-header small, .dialogue-flow-judgment small { color: #a5b4fc; letter-spacing: .12em; }
-.dialogue-flow-header h2 { margin: 6px 0 0; font-size: 20px; }
-.dialogue-flow-close { font-size: 26px; min-width: 40px; min-height: 40px; }
-.dialogue-flow-scene { height: 120px; background: radial-gradient(ellipse at 70% 0, #536c9570, transparent 65%), linear-gradient(140deg, #152a38, #1d1931); display: flex; align-items: end; padding: 20px 24px; color: #b5c2d3; font-size: 13px; }
-.dialogue-flow-content { padding: 24px; }
-.dialogue-flow-speech strong { display: inline-block; padding: 6px 14px; background: #b7c9ed; color: #14233a; border-radius: 6px; }
-.dialogue-flow-speech p { font-size: 18px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 64px; }
-.dialogue-flow-options { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-.dialogue-flow-modal button { border: 1px solid #4b5d7c; border-radius: 8px; background: #22324b; color: #e2e8f0; cursor: pointer; padding: 10px 14px; }
-.dialogue-flow-modal button:hover { background: #344d73; border-color: #a5b4fc; }
-.dialogue-flow-modal button:focus-visible, .dialogue-flow-modal summary:focus-visible { outline: 2px solid #c4b5fd; outline-offset: 3px; }
-.dialogue-flow-options button { display: flex; gap: 14px; align-items: center; text-align: left; min-height: 48px; font-size: 15px; }
-.dialogue-flow-options button span { color: #a5b4fc; font-size: 12px; }
-.dialogue-flow-options button b { margin-left: auto; }
-.dialogue-flow-judgment li { padding: 8px 0; overflow-wrap: anywhere; }
-.dialogue-flow-footer { padding: 16px 24px; border-top: 1px solid #334155; font-size: 12px; color: #aebcd0; }
-.dialogue-flow-footer details { margin-top: 10px; } .dialogue-flow-footer summary { cursor: pointer; }
-.dialogue-flow-ending { text-align: center; padding: 16px 0; }
-@media (max-width: 600px) { .dialogue-flow-backdrop { padding: 10px; } .dialogue-flow-modal { max-height: calc(100dvh - 20px); } .dialogue-flow-scene { height: 70px; } }
+.dialogue-flow-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #080d16c9; }
+.dialogue-flow-modal { width: min(1440px, 100%); max-height: calc(100dvh - 40px); overflow: auto; border: 1px solid #354559; border-radius: 12px; background: #141d29; color: #e7edf5; box-shadow: 0 24px 80px #0009; }
+.dialogue-flow-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #344154; }
+.dialogue-flow-header h2 { margin: 0; font-size: 16px; }
+.dialogue-flow-header button { width: 34px; height: 34px; font-size: 24px; line-height: 1; }
+.dialogue-flow-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); }
+.dialogue-flow-viewport { position: relative; align-self: center; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(ellipse at 50% 64%, #26374a, #101823 70%); }
+.dialogue-flow-viewport :where(.lab-viewport-overlays, .lab-viewport-layer, .lab-viewport-layer-body) { position: absolute; inset: 0; overflow: hidden; }
+.dialogue-flow-viewport .lab-viewport-overlays { pointer-events: none; z-index: 0; }
+.dialogue-flow-viewport .lab-viewport-layer-html { box-sizing: border-box; width: 100%; height: 100%; }
+.dialogue-flow-viewport:focus-visible { outline: 1px solid #708ba6; outline-offset: -1px; }
+.dialogue-flow-controls { min-width: 0; max-height: min(66vh, 680px); overflow: auto; padding: 16px; display: grid; align-content: start; gap: 14px; border-left: 1px solid #344154; }
+.dialogue-flow-location, .dialogue-flow-prompt, .dialogue-flow-controls fieldset { display: grid; gap: 8px; min-width: 0; }
+.dialogue-flow-location span, .dialogue-flow-keys { color: #a6b6c9; font-size: 12px; }
+.dialogue-flow-keys, .dialogue-flow-error { margin: 0; }
+.dialogue-flow-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialogue-flow-modal :where(.dialogue-flow-controls, .dialogue-flow-header) button { border: 1px solid #475d75; border-radius: 6px; background: #26364b; color: #e7edf5; cursor: pointer; }
+.dialogue-flow-controls button { padding: 7px 10px; }
+.dialogue-flow-modal :where(.dialogue-flow-controls, .dialogue-flow-header) button:hover:not(:disabled) { background: #324760; }
+.dialogue-flow-controls button:disabled { opacity: .55; cursor: default; }
+.dialogue-flow-controls fieldset { margin: 0; padding: 9px; border: 1px solid #344154; border-radius: 6px; }
+.dialogue-flow-controls legend, .dialogue-flow-controls summary { color: #cbd7e6; font-size: 13px; }
+.dialogue-flow-controls select, .dialogue-flow-controls input:not([type="checkbox"]), .dialogue-flow-controls textarea { box-sizing: border-box; width: 100%; }
+.dialogue-flow-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dialogue-flow-error, .dialogue-flow-issues { color: #ffb2af; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.dialogue-flow-issues { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dialogue-flow-issues button { width: 100%; text-align: left; }
+.dialogue-flow-controls code, .dialogue-flow-controls li { overflow-wrap: anywhere; }
+.dialogue-flow-anchor { position: absolute; z-index: 2; width: 22px; height: 22px; padding: 0; transform: translate(-50%, -50%); border: 2px solid #d0eaf6; border-radius: 50%; background: #477e9f; cursor: grab; touch-action: none; }
+.dialogue-flow-anchor:active { cursor: grabbing; }
+@media (max-width: 820px) {
+  .dialogue-flow-backdrop { padding: 8px; }
+  .dialogue-flow-modal { max-height: calc(100dvh - 16px); }
+  .dialogue-flow-workspace { grid-template-columns: minmax(0, 1fr); }
+  .dialogue-flow-controls { max-height: none; border-left: 0; border-top: 1px solid #344154; }
+}

@@ -2,8 +2,16 @@
   "schemaVersion": 2,
   "presetKey": "lab_save_default",
   "name": "Lab 存档 · 默认界面",
-  "canvas": { "width": 940, "height": 640, "backgroundTop": "#0b1321", "backgroundBottom": "#152436", "gridSize": 20 },
-  "rootIds": ["save-list"],
+  "canvas": {
+    "width": 940,
+    "height": 640,
+    "backgroundTop": "#0b1321",
+    "backgroundBottom": "#152436",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "save-list"
+  ],
   "nodes": {
     "save-list": {
       "id": "save-list",
@@ -12,7 +20,14 @@
       "name": "存档列表",
       "parentId": null,
       "childIds": [],
-      "layout": { "mode": "absolute", "x": 40, "y": 50, "width": 860, "height": 540, "zIndex": 1 },
+      "layout": {
+        "mode": "absolute",
+        "x": 40,
+        "y": 50,
+        "width": 860,
+        "height": 540,
+        "zIndex": 1
+      },
       "visible": true,
       "locked": false,
       "opacity": 1,
@@ -26,7 +41,11 @@
         "cornerRadius": 12,
         "strokeWidth": 1
       },
-      "bindings": { "model": { "source": "lab-save.model" } }
+      "bindings": {
+        "model": {
+          "source": "lab-save.model"
+        }
+      }
     }
   },
   "previewContext": {

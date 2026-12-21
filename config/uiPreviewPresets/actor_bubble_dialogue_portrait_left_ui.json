@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "actor_bubble_dialogue_portrait_left_ui",
+  "name": "地图角色气泡 · 左侧头像",
+  "canvas": {
+    "width": 420,
+    "height": 180,
+    "backgroundTop": "#151b25",
+    "backgroundBottom": "#222a36",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "dialogue-panel",
+    "bubble-tail"
+  ],
+  "nodes": {
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "角色气泡底板",
+      "parentId": null,
+      "childIds": [
+        "portrait-stack",
+        "dialogue-box",
+        "dialogue-actions"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 4,
+        "y": 4,
+        "width": 412,
+        "height": 130,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
+      }
+    },
+    "dialogue-box": {
+      "id": "dialogue-box",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "气泡正文",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 110,
+        "y": 13,
+        "width": 282,
+        "height": 70,
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "你听，机关开始转动了。",
+        "fill": "transparent",
+        "textColor": "#f0f6fa",
+        "fontSize": 22,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.text"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 182,
+        "y": 87,
+        "width": 210,
+        "height": 31,
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "transparent",
+        "textColor": "#b4ccdd",
+        "fontSize": 15,
+        "strokeWidth": 0,
+        "cornerRadius": 4,
+        "buttonPaddingY": 5
+      },
+      "bindings": {
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    },
+    "bubble-tail": {
+      "id": "bubble-tail",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "气泡尖角",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 198,
+        "y": 122,
+        "width": 24,
+        "height": 28,
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "▼",
+        "fill": "transparent",
+        "textColor": "#8aacc1",
+        "fontSize": 19,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "portrait-left": {
+      "id": "portrait-left",
+      "type": "portrait",
+      "definitionVersion": 1,
+      "name": "左侧头像",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 28,
+        "width": 76,
+        "height": 76,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "",
+        "accent": "#68d5c3",
+        "cornerRadius": 8,
+        "fill": "#243a55",
+        "fontSize": 112,
+        "stroke": "#7dd3fc",
+        "strokeWidth": 3,
+        "textColor": "#f8fafc"
+      },
+      "bindings": {
+        "portrait": {
+          "source": "dialogue.portrait"
+        }
+      }
+    },
+    "portrait-stack": {
+      "id": "portrait-stack",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "头像与对白标签",
+      "parentId": "dialogue-panel",
+      "childIds": [
+        "speaker-name",
+        "portrait-left"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 16,
+        "y": 13,
+        "width": 76,
+        "height": 104,
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "speaker-name": {
+      "id": "speaker-name",
+      "type": "nameplate",
+      "definitionVersion": 1,
+      "name": "对白标签",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 76,
+        "height": 21,
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "向导",
+        "accent": "#68d5c3",
+        "cornerRadius": 5,
+        "fill": "#263549",
+        "fontSize": 14,
+        "stroke": "#445a70",
+        "strokeWidth": 1,
+        "textColor": "#f8fafc",
+        "singleLine": true,
+        "hideWhenEmpty": true
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.label"
+        }
+      }
+    }
+  },
+  "previewContext": {
+    "dialogue.text": "你听，机关开始转动了。",
+    "dialogue.portrait": "{\"src\":\"resources/头像测试图例.png\",\"crop\":{\"x\":36,\"y\":34,\"width\":502,\"height\":490},\"side\":\"left\"}",
+    "dialogue.label": "向导",
+    "dialogue.canAdvance": 1
+  }
+}

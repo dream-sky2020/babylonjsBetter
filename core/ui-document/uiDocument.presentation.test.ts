@@ -40,3 +40,63 @@ test('viewport mode uses safe-area anchors and aligns the overlay origin and tex
   assert.equal(resolveUiTextureScale(1, presentation.pixelRatio) * 1.5, 2);
   assert.equal(resolveUiTextureScale(1.5), 1.5);
 });
+
+test('top and bottom dialogue frames mirror while their actions stay below the text', () => {
+  const pairs = [
+    ['default_dialogue_ui', 'top_dialogue_ui'],
+    ['dialogue_test_ui', 'top_dialogue_portrait_left_ui'],
+    ['dialogue_portrait_right_ui', 'top_dialogue_portrait_right_ui'],
+  ];
+  for (const [bottomKey, topKey] of pairs) {
+    const bottom = preset(bottomKey), top = preset(topKey);
+    assert.deepEqual(top.canvas, bottom.canvas);
+    assert.deepEqual(top.rootIds, bottom.rootIds);
+    assert.deepEqual(top.previewContext, bottom.previewContext);
+    for (const [id, node] of Object.entries(bottom.nodes)) {
+      const original = resolveUiNodeLayout(bottom, id)!.layout;
+      const mirrored = resolveUiNodeLayout(top, id)!.layout;
+      const referenceId = node.type === 'dialogue-actions' ? 'dialogue-panel' : node.parentId;
+      const expectedY = referenceId
+        ? resolveUiNodeLayout(top, referenceId)!.layout.y + original.y - resolveUiNodeLayout(bottom, referenceId)!.layout.y
+        : bottom.canvas.height - original.y - original.height;
+      assert.deepEqual(mirrored, { ...original, y: expectedY }, topKey + '/' + id);
+      assert.equal(top.nodes[id].type, node.type);
+      assert.deepEqual(top.nodes[id].bindings, node.bindings);
+      const props = { ...node.props };
+      if (node.type === 'dialogue-actions') {
+        const topPanel = resolveUiNodeLayout(top, 'dialogue-panel')!.layout;
+        const bottomPanel = resolveUiNodeLayout(bottom, 'dialogue-panel')!.layout;
+        const choicesTop = mirrored.y - Number(top.nodes[id].props.choicesAbove);
+        const choicesBottom = original.y + original.height - Number(props.choicesAbove);
+        assert.equal(choicesTop - (topPanel.y + topPanel.height), bottomPanel.y - choicesBottom);
+        props.choicesAbove = top.nodes[id].props.choicesAbove;
+      }
+      if (node.type === 'dialogue-box') props.verticalAlign = 'bottom';
+      assert.deepEqual(top.nodes[id].props, props);
+    }
+  }
+});
+
+test('every portrait dialogue preset places the bound label above its portrait', () => {
+  const keys = [
+    'dialogue_test_ui', 'dialogue_portrait_right_ui', 'top_dialogue_portrait_left_ui', 'top_dialogue_portrait_right_ui',
+    'centered_dialogue_portrait_left_ui', 'centered_dialogue_portrait_right_ui',
+    'actor_bubble_dialogue_portrait_left_ui', 'actor_bubble_dialogue_portrait_right_ui',
+  ];
+  for (const key of keys) {
+    const document = preset(key);
+    const portrait = Object.values(document.nodes).find(node => node.type === 'portrait')!;
+    const label = document.nodes['speaker-name'];
+    assert.equal(label.bindings?.text?.source, 'dialogue.label', key);
+    assert.equal(label.parentId, portrait.parentId, key);
+    const labelBox = resolveUiNodeLayout(document, label)!.layout;
+    const portraitBox = resolveUiNodeLayout(document, portrait)!.layout;
+    assert.equal(labelBox.x, portraitBox.x, key);
+    assert.equal(labelBox.width, portraitBox.width, key);
+    assert.ok(labelBox.y + labelBox.height < portraitBox.y, key);
+    const button = resolveUiNodeLayout(document, 'dialogue-actions')!;
+    const { x, y, width, height } = resolveUiNodeLayout(document, 'portrait-stack')!.layout;
+    const a = button.layout;
+    assert.ok(a.x >= x + width || a.x + a.width <= x || a.y >= y + height || a.y + a.height <= y, key);
+  }
+});

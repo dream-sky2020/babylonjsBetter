@@ -118,7 +118,7 @@ test('arrange uses actual card bounds for alignment and equal gaps and supports 
 test('individual content and appearance panels copy only their editable values with detached references', () => {
   const doc = graph(), source = doc.graph.nodes.get('start');
   const target = createDialogueEditorNode('target', { x: 1200, y: 100 }); doc.graph.nodes.set(target.id, target);
-  source.lines.get(source.lineOrder[0]).speaker = 'Speaker';
+  source.lines.get(source.lineOrder[0]).label = '广播';
   source.inputs.get(source.inputOrder[0]).label = 'Incoming';
   source.outputs.get(source.outputOrder[0]).label = 'Continue';
   const identities = { id: target.id, lines: [...target.lineOrder], inputs: [...target.inputOrder], outputs: [...target.outputOrder], position: { ...target.position } };
@@ -127,7 +127,7 @@ test('individual content and appearance panels copy only their editable values w
     const writeId = scope === 'line' ? target.lineOrder[0] : scope === 'input' ? target.inputOrder[0] : target.outputOrder[0];
     applyDialogueProperties(doc, { nodeId: target.id, scope, id: writeId }, captureDialogueProperties(doc, { nodeId: source.id, scope, id: readId }));
   }
-  assert.equal(target.lines.get(target.lineOrder[0]).speaker, 'Speaker');
+  assert.equal(target.lines.get(target.lineOrder[0]).label, '广播');
   assert.equal(target.inputs.get(target.inputOrder[0]).label, 'Incoming');
   assert.equal(target.outputs.get(target.outputOrder[0]).label, 'Continue');
   const appearance = captureDialogueProperties(doc, { nodeId: source.id, scope: 'appearance' });

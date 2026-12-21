@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.app.json",
   "compilerOptions": { "types": ["vite/client", "node"] },
-  "include": ["core/dialogue-map/**/*.ts", "labs/standalone/dialogue-map-canvas-lab/**/*.ts", "labs/standalone/dialogue-map-canvas-lab/**/*.tsx"],
+  "include": ["apps/electron/electron-api.d.ts", "core/resources/virtual-modules.d.ts", "core/dialogue-map/**/*.ts", "labs/standalone/dialogue-map-canvas-lab/**/*.ts", "labs/standalone/dialogue-map-canvas-lab/**/*.tsx"],
   "exclude": ["node_modules"]
 }

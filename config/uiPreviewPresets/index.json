@@ -3,8 +3,63 @@
   "presets": {
     "default_dialogue_ui": {
       "presetKey": "default_dialogue_ui",
-      "name": "默认对话界面",
+      "name": "底部对话 · 无头像",
       "file": "default_dialogue_ui.json"
+    },
+    "dialogue_test_ui": {
+      "presetKey": "dialogue_test_ui",
+      "name": "底部对话 · 左侧头像",
+      "file": "dialogue_test_ui.json"
+    },
+    "dialogue_portrait_right_ui": {
+      "presetKey": "dialogue_portrait_right_ui",
+      "name": "底部对话 · 右侧头像",
+      "file": "dialogue_portrait_right_ui.json"
+    },
+    "top_dialogue_ui": {
+      "presetKey": "top_dialogue_ui",
+      "name": "顶部对白 · 无头像",
+      "file": "top_dialogue_ui.json"
+    },
+    "top_dialogue_portrait_left_ui": {
+      "presetKey": "top_dialogue_portrait_left_ui",
+      "name": "顶部对白 · 左侧头像",
+      "file": "top_dialogue_portrait_left_ui.json"
+    },
+    "top_dialogue_portrait_right_ui": {
+      "presetKey": "top_dialogue_portrait_right_ui",
+      "name": "顶部对白 · 右侧头像",
+      "file": "top_dialogue_portrait_right_ui.json"
+    },
+    "centered_dialogue_ui": {
+      "presetKey": "centered_dialogue_ui",
+      "name": "居中叙事 · 无头像",
+      "file": "centered_dialogue_ui.json"
+    },
+    "centered_dialogue_portrait_left_ui": {
+      "presetKey": "centered_dialogue_portrait_left_ui",
+      "name": "居中叙事 · 左侧头像",
+      "file": "centered_dialogue_portrait_left_ui.json"
+    },
+    "centered_dialogue_portrait_right_ui": {
+      "presetKey": "centered_dialogue_portrait_right_ui",
+      "name": "居中叙事 · 右侧头像",
+      "file": "centered_dialogue_portrait_right_ui.json"
+    },
+    "actor_bubble_dialogue_ui": {
+      "presetKey": "actor_bubble_dialogue_ui",
+      "name": "地图角色气泡 · 无头像",
+      "file": "actor_bubble_dialogue_ui.json"
+    },
+    "actor_bubble_dialogue_portrait_left_ui": {
+      "presetKey": "actor_bubble_dialogue_portrait_left_ui",
+      "name": "地图角色气泡 · 左侧头像",
+      "file": "actor_bubble_dialogue_portrait_left_ui.json"
+    },
+    "actor_bubble_dialogue_portrait_right_ui": {
+      "presetKey": "actor_bubble_dialogue_portrait_right_ui",
+      "name": "地图角色气泡 · 右侧头像",
+      "file": "actor_bubble_dialogue_portrait_right_ui.json"
     },
     "combat_hud": {
       "presetKey": "combat_hud",
@@ -35,11 +90,6 @@
       "presetKey": "bottom_pixel_panel",
       "name": "底部像素面板",
       "file": "bottom_pixel_panel.json"
-    },
-    "dialogue_test_ui": {
-      "presetKey": "dialogue_test_ui",
-      "name": "对话模块 · 测试界面",
-      "file": "dialogue_test_ui.json"
     },
     "message_bar_default": {
       "presetKey": "message_bar_default",

@@ -1,15 +1,19 @@
+import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialoguePortrait';
 import { bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { CompiledDialogue } from '@/core/dialogue-map/dialogueCompiler';
-import type { LabUiOverlay } from '../ui-runtime/uiRuntime.service';
+import { resolveDialoguePresentationLayout } from '@/core/dialogue-preview/dialoguePresentationLayout';
+import type { LabUiFollowAnchor, LabUiOverlay } from '../ui-runtime/uiRuntime.service';
 import type { DialogueConfig } from './dialogue.config';
 import type { DialogueManager, DialogueManagerState, DialogueMapContext, DialogueStartOptions } from './dialogue.service';
+import type { DialogueVisualLayer } from './dialogueVisualLayer';
 
 export type DialogueRuntimeOptions = {
   config: DialogueConfig;
   load(presetKey: string, entryNodeId: string): Promise<CompiledDialogue>;
-  open(presetKey: string, context: Record<string, unknown>, onAction: (action: string) => void, needsChoices: boolean): Promise<LabUiOverlay>;
+  open(presetKey: string, context: Record<string, unknown>, onAction: (action: string) => void, needsChoices: boolean, followAnchor?: LabUiFollowAnchor): Promise<LabUiOverlay>;
   acquireInput(): () => void;
+  openVisuals?(): DialogueVisualLayer;
   onUiAction?(action: 'next' | 'cancel'): void;
   onUiChoice?(choiceId: string): void;
   readMemory?: DialogueMapContext['readMemory'];
@@ -22,7 +26,8 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
   const session = new DialogueSession(), listeners = new Set<() => void>();
   let status: DialogueManagerState['status'] = 'idle', error = '', pending = false, disposed = false, generation = 0;
   let overlay: LabUiOverlay | null = null, releaseInput: (() => void) | null = null;
-  let opening = false, hidden = false;
+  let visuals: DialogueVisualLayer | undefined;
+  let opening = false, hidden = false, overlayPreset = '', overlayFallback: string | undefined;
   type Run = { token: number; request: DialogueStartOptions; uiPreset: string; controller: AbortController };
   let run: Run | undefined;
   const inspect = (): DialogueManagerState => {
@@ -34,12 +39,17 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
   const notify = () => listeners.forEach(listener => listener());
   const context = (): Record<string, unknown> => {
     const state = session.inspect();
-    return { 'dialogue.speaker': state.speaker, 'dialogue.text': state.text,
+    // Saved UI documents may still bind the original key.
+    return { 'dialogue.label': state.label, 'dialogue.speaker': state.label, 'dialogue.text': state.text,
+      [DIALOGUE_PORTRAIT_BINDING]: JSON.stringify(state.portrait ?? null),
       'dialogue.choices': JSON.stringify(state.choices), 'dialogue.canAdvance': Number(state.canAdvance) };
   };
   const cleanup = () => {
-    const current = overlay; overlay = null; hidden = false;
-    try { current?.dispose(); } finally { const release = releaseInput; releaseInput = null; release?.(); }
+    const current = overlay; overlay = null; hidden = false; overlayPreset = ''; overlayFallback = undefined;
+    const visualLayer = visuals; visuals = undefined;
+    try { current?.dispose(); } finally {
+      try { visualLayer?.dispose(); } finally { const release = releaseInput; releaseInput = null; release?.(); }
+    }
   };
   const active = (current: Run) => !disposed && current.token === generation;
   const fail = (current: Run, failure: unknown) => {
@@ -56,6 +66,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       if (instruction.kind === 'event' && instruction.mode === 'wait') {
         if (instruction.wait.allowMovement) {
           if (overlay && !hidden) { overlay.hide(); hidden = true; }
+          visuals?.hide();
           const release = releaseInput; releaseInput = null; release?.();
         } else {
           releaseInput ??= options.acquireInput();
@@ -70,12 +81,33 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       session.advanceEffect(target);
     }
     if (!active(current)) return;
-    if (session.inspect().status === 'ended') { status = 'ended'; cleanup(); notify(); return; }
+    const playback = session.inspect();
+    if (playback.status === 'ended') { status = 'ended'; cleanup(); notify(); return; }
     releaseInput ??= options.acquireInput();
+    if (playback.visuals) {
+      visuals ??= options.openVisuals?.();
+      visuals?.update(playback.visuals);
+      visuals?.show();
+    }
+    const { presetKey: preset, fallbackPresetKey } = resolveDialoguePresentationLayout(current.uiPreset, playback);
+    const needsChoices = playback.presentation ? playback.choices.length > 0 : session.hasChoices;
+    const followAnchor: LabUiFollowAnchor | undefined = fallbackPresetKey ? {
+      fallbackPresetKey,
+      read() {
+        if (!active(current)) return undefined;
+        const presentation = session.inspect().presentation;
+        return presentation?.kind === 'actor-bubble' ? current.request.map?.readActorAnchor?.(presentation.anchor) : undefined;
+      },
+    } : undefined;
+    if (overlay && (preset !== overlayPreset || fallbackPresetKey !== overlayFallback)) {
+      overlay.dispose();
+      overlay = null;
+      hidden = false;
+    }
     if (!overlay) {
       opening = true;
       try {
-        const result = await options.open(current.uiPreset, context(), action => {
+        const result = await options.open(preset, context(), action => {
           if (!active(current) || status !== 'playing') return;
           if (action === 'dialogue.next' || action === 'dialogue.cancel') {
             const command = action === 'dialogue.next' ? 'next' : 'cancel';
@@ -86,9 +118,11 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
             if (options.onUiChoice) options.onUiChoice(choiceId);
             else manager.choose(choiceId);
           }
-        }, session.hasChoices);
+        }, needsChoices, followAnchor);
         if (!active(current)) { result.dispose(); return; }
         overlay = result;
+        overlayPreset = preset;
+        overlayFallback = fallbackPresetKey;
       } finally { opening = false; if (!active(current) && !disposed) notify(); }
     }
     if (hidden) { overlay.show(); hidden = false; }

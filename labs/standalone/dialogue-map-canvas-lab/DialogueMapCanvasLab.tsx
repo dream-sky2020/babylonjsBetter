@@ -48,6 +48,11 @@ import { captureDialogueProperties, applyDialogueProperties, dialoguePropertyPas
 import { DialogueMultiSelectionInspector } from './DialogueMultiSelectionInspector';
 import { DialoguePropertyClipboardContext } from './dialoguePropertyClipboardContext';
 import { DialogueFlowPreview } from './DialogueFlowPreviewModal.tsx';
+import { DialoguePresentationEditor } from './DialoguePresentationEditor';
+import { DialoguePortraitEditor } from './DialoguePortraitEditor';
+import { DialogueVisualsEditor } from './DialogueVisualsEditor';
+import { drawDialoguePortrait, loadDialoguePortraitImage } from '@/core/dialogue-preview/dialoguePortraitDrawing';
+import { dialoguePortraitSourceRect } from '@/core/dialogue-map/dialoguePortrait';
 import { DialogueLineTextEditor, DialogueTextBindingsEditor } from './DialogueTextEditors';
 import { InspectorGroup } from './InspectorGroup';
 import { EventNodeEditor } from './DialogueRuleEditor';
@@ -57,7 +62,7 @@ import { dialogueRuleCatalog, type DialogueLabTarget } from './dialogueRuleCatal
 import { createDialogueHistory, commitDialogueHistory, undoDialogueHistory, redoDialogueHistory, resolveDialoguePresetKey, type DialogueHistory } from './dialogueHistory';
 import { fitGraphView, graphWorldPoint, graphScreenPoint, zoomGraphViewWithWheel } from '@/core/ui/node-graph/graphViewport';
 import { getDialogueCanvasLayout as computeDialogueNodeLayout, measureDialogueCanvasText } from './dialogueCanvasLayout';
-import { getDialogueDataMaxLines, getDialogueNodeDisplayLines, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
+import { getDialogueDataMaxLines, getDialogueNodeDisplayLines, DIALOGUE_NODE_PORTRAIT_WIDTH, DIALOGUE_NODE_TEXT_STYLE, dialogueNodeTextFont, type DialogueNodeLayoutDensity } from '@/core/dialogue-map/dialogueNodeLayout';
 import { formatDialogueDataText } from '@/core/dialogue-map/dialogueDataText';
 import { layoutCanvasText, type CanvasTextLayout } from '@/core/ui/canvas-text/canvasTextLayout';
 import { drawDialogueCanvasText, fitDialogueCanvasText, getDialogueCanvasFontSize, getDialogueCanvasTextDetail, getDialogueCanvasTextWidthInset } from './dialogueCanvasText';
@@ -191,6 +196,22 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [view, setView] = useState({ x: 48, y: 48, scale: 1 });
   const density = getDialogueCanvasTextDetail(view.scale);
+  const [portraitImages, setPortraitImages] = useState(new Map<string, HTMLImageElement>());
+  useEffect(() => {
+    if (density !== 'full') return;
+    const sources = new Set<string>();
+    for (const node of sourceDocument.graph.nodes.values()) {
+      if (node.kind !== 'choice' || node.display.collapsed) continue;
+      for (const line of node.lines.values()) if (line.portrait) sources.add(line.portrait.src);
+    }
+    let cancelled = false;
+    const images = [...sources].map(async src => [src, await loadDialoguePortraitImage(src)] as const);
+    void Promise.all(images).then(results => {
+      if (cancelled) return;
+      setPortraitImages(new Map(results.filter((entry): entry is readonly [string, HTMLImageElement] => !!entry[1])));
+    });
+    return () => { cancelled = true; };
+  }, [sourceDocument, density]);
   const [connectPointer, setConnectPointer] = useState<Point>();
   const gesture = useRef<{
     mode: 'pan' | 'node' | 'connect' | 'marquee';
@@ -481,10 +502,18 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
               height: rowLayout.rect.height * unit - 8 * view.scale, scale: view.scale, color: '#d3dae3',
             }));
           } else if (fullDetail) {
+            const portrait = line.portrait;
+            const portraitInset = portrait && rowLayout.rect.width >= 3 ? DIALOGUE_NODE_PORTRAIT_WIDTH * view.scale : 0;
+            const image = portraitInset && portrait ? portraitImages.get(portrait.src) : undefined;
+            const source = image && dialoguePortraitSourceRect(portrait?.crop, image.naturalWidth, image.naturalHeight);
+            if (image && source) {
+              const side = Math.min(portraitInset - 6 * view.scale, rowLayout.rect.height * unit - 4 * view.scale);
+              drawDialoguePortrait(ctx, image, source, { x: x + rowWidth - portraitInset, y: y + 2 * view.scale, width: side, height: side });
+            }
             rowLayout.textBlocks?.forEach(block => paintText(block, {
-              x, y: y + block.offsetY * view.scale, width: rowWidth,
+              x, y: y + block.offsetY * view.scale, width: rowWidth - portraitInset,
               height: block.lines.length * DIALOGUE_NODE_TEXT_STYLE.lineHeight * view.scale,
-              scale: view.scale, color: block.role === 'speaker' ? '#aeb9c7' : '#d3dae3',
+              scale: view.scale, color: block.role === 'line-label' ? '#aeb9c7' : '#d3dae3',
             }));
           } else if (node.kind === 'data' || node.display.showPreviewText !== false) {
             const text = node.kind === 'data' ? line.text : line.text || '（空对白）';
@@ -569,7 +598,7 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [document, previewEntry, selection, selectedIds, size, view, connectPointer]);
+  }, [document, previewEntry, selection, selectedIds, size, view, connectPointer, portraitImages]);
   const point = (event: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -686,7 +715,7 @@ const DIALOGUE_OPERATION_HELP = [
   ['批量编辑与整理', '多选后在右侧点击“批量编辑属性”，可统一颜色、尺寸和留白；不同值显示“混合”，只修改操作的字段。对齐至少选择 2 个节点，等间距分布至少选择 3 个，按卡片实际边界计算。'],
   ['连接节点', '从紫色出口圆点拖到其他卡片的灰色入口圆点。一个出口至多一条线，入口可汇入多条线；从已连接出口拖动立即断开旧线，取消后可撤销恢复。'],
   ['留白与检查入口', '开启工具栏的“留白选最近内容”后，点卡片留白会选择邻近的标题、内容或出口。仍可从右侧“留白设置”调整 7 项留白。检查入口可在右键菜单、节点属性或左侧下拉框中设置。'],
-  ['流程预览', '“预览选中节点”从当前属性所属节点开始；右键也可指定起点。事件仅模拟，判断手动选择，Esc 关闭预览。'],
+  ['流程预览', '“预览选中节点”用游戏 UI 播放当前草稿，右键也可指定起点。右侧可填写模拟值、计算判断及模拟事件。Esc 关闭预览。'],
   ['撤销与重做', 'Ctrl+Z 撤销；Ctrl+Shift+Z 或 Ctrl+Y 重做。一次批量删除、粘贴、属性粘贴或整组移动只需撤销一次。输入框保留原生文字快捷键，菜单及弹窗不触发画布快捷键。'],
   ['检查与导出', '“检查／编译”验证当前入口，成功后可“导出数据”。节点和属性剪贴板保留在当前页面，刷新后清空。'],
 ];
@@ -953,7 +982,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
       new Set(node.lines.keys()),
     );
     updateNode(node.id, (draft) => {
-      draft.lines.set(id, { id, speaker: '', text: '' });
+      draft.lines.set(id, { id, label: '', text: '' });
       draft.lineOrder.push(id);
     });
     setSelection({ kind: 'line', nodeId: node.id, lineId: id });
@@ -1133,7 +1162,19 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
     }}>
     <div className={session ? 'dialogue-lab card-console' : 'dialogue-lab'}>
       {helpOpen ? <DialogueOperationHelp consoleSession={usesSession} onClose={() => setHelpOpen(false)} /> : null}
-      {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} onClose={() => setFlowPreview(undefined)} /> : null}
+      {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} entryNodeId={previewEntry}
+        onClose={() => setFlowPreview(undefined)} onLocate={issue => {
+          setFlowPreview(undefined);
+          const edge = issue.edgeId ? document.graph.edges.get(issue.edgeId) : undefined;
+          if (edge) {
+            setSelection({ kind: 'edge', edgeId: edge.id });
+            canvasApi.current?.focus([edge.from.nodeId, edge.to.nodeId]);
+          } else if (issue.nodeId && document.graph.nodes.has(issue.nodeId)) {
+            setSelection(issue.lineId && document.graph.nodes.get(issue.nodeId)?.lines.has(issue.lineId)
+              ? { kind: 'line', nodeId: issue.nodeId, lineId: issue.lineId } : { kind: 'node', nodeId: issue.nodeId });
+            canvasApi.current?.focus([issue.nodeId]);
+          }
+        }} /> : null}
       <header className="dialogue-lab__header stage-toolbar">
         <div className="stage-toolbar__meta">
           {session ? <a href="../../../index.html">返回首页</a> : null}
@@ -1541,7 +1582,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
               <button onClick={() => addLine(selectedNode)}>＋对白</button>
               <select aria-label="选择对白" value={selection.kind === 'line' ? selection.lineId : ''} onChange={e => { if (e.target.value) setSelection({ kind: 'line', nodeId: selectedNode.id, lineId: e.target.value }); }}>
                 <option value="">选择对白</option>
-                {selectedNode.lineOrder.map((id, index) => <option key={id} value={id}>对白 {index + 1} · {selectedNode.lines.get(id)?.speaker || '无说话者'}</option>)}
+                {selectedNode.lineOrder.map((id, index) => <option key={id} value={id}>对白 {index + 1} · {selectedNode.lines.get(id)?.label || '无标签'}</option>)}
               </select>
               <button disabled={selection.kind !== 'line'} onClick={() => {
                 if (selection.kind !== 'line') return;
@@ -1559,13 +1600,13 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
                 <input value={target.line.id} disabled />
               </label>
               <label className="field">
-                <span>说话者</span>
+                <span>对白标签</span>
                 <input
-                  value={target.line.speaker}
+                  value={target.line.label}
                   onChange={(e) =>
                     updateNode(target.node.id, (node) => {
                       const line = node.lines.get(target.line.id);
-                      if (line) line.speaker = e.target.value;
+                      if (line) line.label = e.target.value;
                     })
                   }
                 />
@@ -1576,6 +1617,24 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
                   const line = node.lines.get(target.line.id);
                   if (line) line.text = text;
                 })} />
+              <DialoguePresentationEditor presentation={target.line.presentation} onChange={presentation => updateNode(target.node.id, node => {
+                const line = node.lines.get(target.line.id);
+                if (!line) return;
+                if (presentation) line.presentation = presentation;
+                else delete line.presentation;
+              })} />
+              <DialoguePortraitEditor portrait={target.line.portrait} onChange={portrait => updateNode(target.node.id, node => {
+                const line = node.lines.get(target.line.id);
+                if (!line) return;
+                if (portrait) line.portrait = portrait;
+                else delete line.portrait;
+              })} />
+              <DialogueVisualsEditor visuals={target.line.visuals} onChange={visuals => updateNode(target.node.id, node => {
+                const line = node.lines.get(target.line.id);
+                if (!line) return;
+                if (visuals) line.visuals = visuals;
+                else delete line.visuals;
+              })} />
             </InspectorGroup>
             );
           })}

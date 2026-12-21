@@ -7,6 +7,67 @@ def _number(value):
     return type(value) in (int, float) and math.isfinite(value)
 
 
+def _valid_dialogue_portrait(portrait):
+    if not isinstance(portrait, dict) or not isinstance(portrait.get('src'), str) or not portrait['src'].strip():
+        return False
+    if 'side' in portrait and portrait['side'] not in ('left', 'right'):
+        return False
+    if 'crop' not in portrait:
+        return True
+    crop = portrait['crop']
+    return isinstance(crop, dict) and all(
+        type(crop.get(key)) in (int, float) and minimum <= crop[key] <= 2**53 - 1 and int(crop[key]) == crop[key]
+        for key, minimum in (('x', 0), ('y', 0), ('width', 1), ('height', 1))
+    )
+
+
+def _valid_dialogue_presentation(value):
+    if not isinstance(value, dict):
+        return False
+    if value.get('kind') in ('bottom', 'top', 'centered'):
+        return 'anchor' not in value
+    anchor = value.get('anchor')
+    if value.get('kind') != 'actor-bubble' or not isinstance(anchor, dict):
+        return False
+    if anchor.get('kind') == 'entity':
+        entity_id = anchor.get('entityId')
+        return isinstance(entity_id, str) and len(entity_id) <= 256
+    return anchor.get('kind') in ('interaction-target', 'player') and 'entityId' not in anchor
+
+
+def _valid_dialogue_visuals(value):
+    def only(item, *keys):
+        return isinstance(item, dict) and item.keys() <= set(keys)
+
+    def src(item):
+        return isinstance(item, str) and bool(item.strip())
+
+    def character(patch):
+        if patch is None:
+            return True
+        if not only(patch, 'src', 'crop', 'position', 'scale', 'zIndex'):
+            return False
+        position, crop, scale, z_index = (patch.get(key) for key in ('position', 'crop', 'scale', 'zIndex'))
+        return (
+            ('src' not in patch or src(patch['src']))
+            and ('position' not in patch or only(position, 'x', 'y') and _number(position.get('x')) and _number(position.get('y')))
+            and (crop is None or _valid_dialogue_portrait({'src': 'crop', 'crop': crop}))
+            and ('scale' not in patch or _number(scale) and scale > 0)
+            and ('zIndex' not in patch or _number(z_index) and abs(z_index) <= 2**53 - 1 and int(z_index) == z_index)
+        )
+
+    if not only(value, 'characters', 'illustration', 'transition'):
+        return False
+    cast, illustration, transition = (value.get(key) for key in ('characters', 'illustration', 'transition'))
+    return (
+        (cast is None or isinstance(cast, dict) and all(key.strip() and character(patch) for key, patch in cast.items()))
+        and (illustration is None or only(illustration, 'src', 'fit') and src(illustration.get('src'))
+             and ('fit' not in illustration or illustration['fit'] in ('cover', 'contain')))
+        and ('transition' not in value or only(transition, 'kind', 'durationMs') and transition.get('kind') in ('fade', 'move')
+             and _number(transition.get('durationMs')) and 0 <= transition['durationMs'] <= 10000)
+    )
+
+
 def validate_value(value):
     if not isinstance(value, dict):
         return ['value must be an object']
@@ -59,6 +120,22 @@ def validate_wait(value):
     return errors
 
 def validate_action(value):
+    if isinstance(value, dict) and value.get('type') == 'toml-input-add':
+        def valid_name(name):
+            return 1 <= len(name) <= 64 and all(ch.isalnum() or ch in '_-' for ch in name)
+        name, path, amount = value.get('input'), value.get('path'), value.get('amount')
+        if (isinstance(name, str) and (not name or valid_name(name)) and isinstance(path, str)
+            and (not path or all(valid_name(part) for part in path.split('.')))
+            and type(amount) in (int, float) and -(2**53 - 1) <= amount <= 2**53 - 1 and int(amount) == amount):
+            return []
+        return ['TOML input action shape is invalid']
+    if isinstance(value, dict) and value.get('type') in ('actor-teleport', 'actor-move-step'):
+        def draft_id(key):
+            item = value.get(key)
+            return key not in value or item == '' or isinstance(item, str) and len(item) <= 256 and bool(item.strip())
+        directions = ('north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west')
+        valid_target = draft_id('tileId') if value['type'] == 'actor-teleport' else 'direction' not in value or value['direction'] in directions
+        return [] if draft_id('targetEntityId') and valid_target else ['map actor action shape is invalid']
     if not isinstance(value, dict) or value.get('type') not in ('message', 'visual-state', 'shared-variable', 'shared-variable-input', 'service'):
         return ['map action shape is invalid']
     kind = value['type']
@@ -195,8 +272,14 @@ def validate_document(preset_key, preset):
                 if not isinstance(item, dict) or item.get('id') != item_id:
                     errors.append(f'{node_id}: {name} id is invalid')
                     continue
-                if name == 'lines' and not all(isinstance(item.get(field), str) for field in ('speaker', 'text')):
+                if name == 'lines' and (not isinstance(item.get('label', item.get('speaker')), str) or not isinstance(item.get('text'), str)):
                     errors.append(f'{node_id}: line shape is invalid')
+                if name == 'lines' and 'presentation' in item and not _valid_dialogue_presentation(item['presentation']):
+                    errors.append(f'{node_id}: dialogue presentation shape is invalid')
+                if name == 'lines' and 'portrait' in item and not _valid_dialogue_portrait(item['portrait']):
+                    errors.append(f'{node_id}: dialogue portrait shape is invalid')
+                if name == 'lines' and 'visuals' in item and not _valid_dialogue_visuals(item['visuals']):
+                    errors.append(f'{node_id}: dialogue visuals shape is invalid')
                 if name == 'outputs' and item.get('branch') not in branches:
                     errors.append(f'{node_id}: branch shape is invalid')
                 if name != 'lines' and 'label' in item and not isinstance(item['label'], str):

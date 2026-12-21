@@ -10,6 +10,7 @@ import { LAB_UI_RUNTIME } from '../ui-runtime/uiRuntime.service';
 import { LAB_DIALOGUE } from './dialogue.service';
 import { registerDialogueConfig } from './dialogue.config';
 import { createDialogueManager } from './dialogue.runtime';
+import { createDialogueVisualLayer } from './dialogueVisualLayer';
 import { mountDialoguePanel } from './dialogue.panel';
 import { runDialogueEffect, validateDialogueEffect } from './dialogue.effects';
 import { dialogueQuestAcceptedEvent } from './dialogue.protocol';
@@ -29,6 +30,7 @@ export const dialogueLabModule: LabModule = {
     let library: Promise<DialogueEditorDocumentLibrary> | undefined;
     const loadLibrary = () => library ??= loadDialogueEditorDocumentLibrary();
     const manager = createDialogueManager({ config,
+      openVisuals: () => createDialogueVisualLayer(context.viewport),
       readMemory: context.memory.readScalar,
       validateEffect: validateDialogueEffect,
       runEffect: (instruction, request, signal) => runDialogueEffect(context.communication, instruction, request, signal, request.map?.readMemory ?? context.memory.readScalar),
@@ -39,7 +41,7 @@ export const dialogueLabModule: LabModule = {
         if (!result.program) throw new Error(result.issues.filter(item => item.severity === 'error').map(item => item.message).join('\n'));
         return result.program;
       },
-      open: (presetKey, values, onAction, needsChoices) => ui.open({ id: 'dialogue', presetKey, context: values, onAction, inputMode: 'modal',
+      open: (presetKey, values, onAction, needsChoices, followAnchor) => ui.open({ id: 'dialogue', presetKey, context: values, onAction, inputMode: 'modal', followAnchor,
         validatePreset(document) {
           const issues = getDialogueUiIssues(document, needsChoices);
           if (issues.length) throw new Error(`对话 UI 预设 ${presetKey} 不兼容：${issues.join('；')}。`);
@@ -89,7 +91,8 @@ export const dialogueLabModule: LabModule = {
       const { playback, ...state } = manager.inspect();
       return {
         ...state, presetKey: playback?.presetKey ?? null, nodeId: playback?.nodeId ?? null,
-        lineIndex: playback?.lineIndex ?? null, speaker: playback?.speaker ?? null,
+        // Saved text variable bindings can still read the original memory field.
+        lineIndex: playback?.lineIndex ?? null, label: playback?.label ?? null, speaker: playback?.label ?? null,
         choiceIds: playback?.choices.map(choice => choice.id) ?? [],
       };
     });

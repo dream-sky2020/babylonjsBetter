@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 6,
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "地牢场景 · 立绘与 CG",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "旁白",
+            "text": "01/08 · 灯光照亮了地牢的通道。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "illustration": {
+                "src": "resources/测试用cg用例.png",
+                "fit": "cover"
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "龙猫",
+            "text": "02/08 · 我从左边走来。你从那边过来吧。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.jpeg",
+                  "crop": {
+                    "x": 0,
+                    "y": 16,
+                    "width": 1500,
+                    "height": 1480
+                  },
+                  "position": {
+                    "x": 0.28,
+                    "y": 0.84
+                  },
+                  "scale": 0.91,
+                  "zIndex": 2
+                },
+                "boy": {
+                  "src": "resources/血仆少年立绘.jpeg",
+                  "crop": {
+                    "x": 0,
+                    "y": 410,
+                    "width": 2090,
+                    "height": 2440
+                  },
+                  "position": {
+                    "x": 0.73,
+                    "y": 0.83
+                  },
+                  "scale": 0.96,
+                  "zIndex": 1
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          },
+          "line:start:3": {
+            "id": "line:start:3",
+            "label": "血仆少年",
+            "text": "03/08 · 好。先看看前面的通道。",
+            "presentation": {
+              "kind": "top"
+            }
+          },
+          "line:start:4": {
+            "id": "line:start:4",
+            "label": "血仆少年",
+            "text": "04/08 · 我靠近一些，挡在你前面。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "boy": {
+                  "position": {
+                    "x": 0.48,
+                    "y": 0.9
+                  },
+                  "scale": 1.05,
+                  "zIndex": 3
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            }
+          },
+          "line:start:5": {
+            "id": "line:start:5",
+            "label": "龙猫",
+            "text": "05/08 · 我转过身去看看路口。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "crop": {
+                    "x": 1500,
+                    "y": 16,
+                    "width": 1500,
+                    "height": 1480
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          },
+          "line:start:6": {
+            "id": "line:start:6",
+            "label": "旁白",
+            "text": "06/08 · 少年沿着侧廊离开，龙猫留在窗前。",
+            "presentation": {
+              "kind": "top"
+            },
+            "visuals": {
+              "characters": {
+                "boy": null
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          },
+          "line:start:7": {
+            "id": "line:start:7",
+            "label": "旁白",
+            "text": "07/08 · 大厅再次安静下来。",
+            "presentation": {
+              "kind": "centered"
+            },
+            "visuals": {
+              "characters": null,
+              "illustration": {
+                "src": "resources/测试用cg用例.png",
+                "fit": "contain"
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          },
+          "line:start:8": {
+            "id": "line:start:8",
+            "label": "旁白",
+            "text": "08/08 · 地牢演出结束。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "illustration": null,
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              }
+            }
+          }
+        },
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "outputs": {},
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2",
+          "line:start:3",
+          "line:start:4",
+          "line:start:5",
+          "line:start:6",
+          "line:start:7",
+          "line:start:8"
+        ],
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "presetKey": "dialogue_visuals_test",
+  "name": "对白演出测试 · 立绘与 CG"
+}

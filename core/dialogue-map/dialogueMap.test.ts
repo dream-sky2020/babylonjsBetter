@@ -11,6 +11,25 @@ import { renderDialogueText } from './dialogueText.ts';
 import { dialogueRuleCatalog } from '../../labs/standalone/dialogue-map-canvas-lab/dialogueRuleCatalog.ts';
 
 const preset = () => parseDialogueEditorDocument(JSON.parse(readFileSync(new URL('../../config/dialogueMapPresets/village_gate.json', import.meta.url), 'utf8')));
+test('legacy dialogue labels are preserved and saved as label', () => {
+  const saved = encodeDialogueEditorDocument(createDialogueEditorDocument('demo', 'Demo'));
+  const node = saved.graph.nodes.start;
+  if (node.kind !== 'choice') throw new Error('expected a dialogue card');
+  const id = node.lineOrder[0];
+  const legacy = { id, speaker: '中央广播', text: '请留在原地。' };
+  const read = (line: object) => parseDialogueEditorDocument({
+    ...saved, graph: { ...saved.graph, nodes: { start: { ...node, lines: { [id]: line } } } },
+  });
+
+  const document = read(legacy);
+  assert.deepEqual(document.graph.nodes.get('start')?.lines.get(id), { id, label: '中央广播', text: legacy.text });
+  const roundTrip = encodeDialogueEditorDocument(document).graph.nodes.start;
+  assert.equal(roundTrip.kind, 'choice');
+  assert.deepEqual(roundTrip.lines[id], { id, label: '中央广播', text: legacy.text });
+  assert.equal(read({ ...legacy, label: '' }).graph.nodes.get('start')?.lines.get(id)?.label, '');
+  assert.throws(() => read({ ...legacy, label: null }), /字段必须是字符串/);
+});
+
 test('a data card keeps literal text and never participates in dialogue flow', () => {
   const document = createDialogueEditorDocument('data', 'Data');
   const card = createDialogueEditorNode('notes', { x: 48, y: 96 }, 'data');

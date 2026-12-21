@@ -1,6 +1,11 @@
 {
   "version": 1,
   "presets": {
+    "dialogue_visuals_test": {
+      "presetKey": "dialogue_visuals_test",
+      "name": "对白演出测试 · 立绘与 CG",
+      "file": "dialogue_visuals_test.json"
+    },
     "room_cardboard_box": {
       "presetKey": "room_cardboard_box",
       "name": "开合纸箱 · 引用入参",
@@ -20,6 +25,16 @@
       "presetKey": "dialogue_test",
       "name": "对话模块 · 基础测试",
       "file": "dialogue_test.json"
+    },
+    "dialogue_presentation_test": {
+      "presetKey": "dialogue_presentation_test",
+      "name": "对白演出测试 · 12 套布局",
+      "file": "dialogue_presentation_test.json"
+    },
+    "dialogue_portrait_test": {
+      "presetKey": "dialogue_portrait_test",
+      "name": "对白头像 · 裁切与表情测试",
+      "file": "dialogue_portrait_test.json"
     },
     "dungeon_actor_action_demo": {
       "presetKey": "dungeon_actor_action_demo",

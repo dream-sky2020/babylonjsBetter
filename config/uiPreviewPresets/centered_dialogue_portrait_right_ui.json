@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "centered_dialogue_portrait_right_ui",
+  "name": "居中叙事 · 右侧头像",
+  "canvas": {
+    "width": 1600,
+    "height": 900,
+    "backgroundTop": "#151b25",
+    "backgroundBottom": "#222a36",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "dialogue-panel"
+  ],
+  "nodes": {
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "居中文本底板",
+      "parentId": null,
+      "childIds": [
+        "portrait-stack",
+        "dialogue-box",
+        "dialogue-actions"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.22,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 0.78,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 238
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
+      }
+    },
+    "dialogue-box": {
+      "id": "dialogue-box",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "居中正文",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": -84,
+          "y": -14
+        },
+        "sizeDelta": {
+          "x": -240,
+          "y": 144
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "石碑上的字已经磨损。\n最后一行仍然清晰可见。\n「钟响三次之后，请勿回头。」",
+        "fill": "transparent",
+        "textColor": "#ffffff",
+        "fontSize": 29,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.text"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": -196,
+          "y": -20
+        },
+        "sizeDelta": {
+          "x": 236,
+          "y": 38
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "fontSize": 18,
+        "buttonPaddingY": 6
+      },
+      "bindings": {
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    },
+    "portrait-stack": {
+      "id": "portrait-stack",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "头像与对白标签",
+      "parentId": "dialogue-panel",
+      "childIds": [
+        "speaker-name",
+        "portrait-right"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": -36,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 132,
+          "y": 172
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "speaker-name": {
+      "id": "speaker-name",
+      "type": "nameplate",
+      "definitionVersion": 1,
+      "name": "对白标签",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 32
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "碑文",
+        "accent": "#ffffff",
+        "cornerRadius": 0,
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "fontSize": 18,
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "textColor": "#ffffff",
+        "singleLine": true,
+        "hideWhenEmpty": true
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.label"
+        }
+      }
+    },
+    "portrait-right": {
+      "id": "portrait-right",
+      "type": "portrait",
+      "definitionVersion": 1,
+      "name": "右侧头像",
+      "parentId": "portrait-stack",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 132
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "",
+        "accent": "#ffffff",
+        "cornerRadius": 0,
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "fontSize": 112,
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "textColor": "#ffffff"
+      },
+      "bindings": {
+        "portrait": {
+          "source": "dialogue.portrait"
+        }
+      }
+    }
+  },
+  "previewContext": {
+    "dialogue.text": "石碑上的字已经磨损。\n最后一行仍然清晰可见。\n「钟响三次之后，请勿回头。」",
+    "dialogue.portrait": "{\"src\":\"resources/头像测试图例.png\",\"crop\":{\"x\":36,\"y\":34,\"width\":502,\"height\":490},\"side\":\"right\"}",
+    "dialogue.label": "碑文",
+    "dialogue.canAdvance": 1
+  }
+}

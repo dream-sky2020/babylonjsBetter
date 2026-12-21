@@ -6,6 +6,7 @@ import { DUNGEON_PLAYER_STATE_MEMORY } from '../dungeon-runtime/dungeonRuntime.m
 import { LAB_MESSAGE_BAR } from '@/labs/modules/shared/message-bar/messageBar.service';
 import { LAB_DIALOGUE } from '@/labs/modules/shared/dialogue/dialogue.service';
 import { DUNGEON_VISUAL_OBJECT_CONTROL } from '../dungeon-visual-object-control/dungeonVisualObjectControl.labModule';
+import { createDungeonDialogueActorAnchor } from './dungeonDialogueActorAnchor';
 import { createDungeonSharedVariableRuntime } from './dungeonSharedVariableRuntime';
 import { addDungeonDialogueTomlValue, readDungeonDialogueComponentInput } from '@/core/dungeon-interaction/dungeonDialogueComponentInput';
 import type { DungeonMapDocumentV2 } from '@/core/map-document';
@@ -19,12 +20,13 @@ export const DUNGEON_MAP_ACTION_EXECUTOR = createServiceToken<{
 
 export const dungeonMapActionExecutorLabModule: LabModule = {
   id: 'dungeon-map-action-executor',
-  dependencies: ['dungeon-map-loader', 'message-bar', 'dungeon-visual-object-control'],
+  dependencies: ['dungeon-map-loader', 'dungeon-overhead-view', 'message-bar', 'dungeon-visual-object-control'],
   events: [{ definition: dungeonVariableChangedEvent, publishes: true }],
   setup(context) {
     const assembly = context.services.get(DUNGEON_RUNTIME_ASSEMBLY_SERVICE_KEY);
     const player = context.memory.acquire(DUNGEON_PLAYER_STATE_MEMORY);
     const variables = createDungeonSharedVariableRuntime(context.memory);
+    const readActorAnchor = createDungeonDialogueActorAnchor(context);
     const channel = 'dungeon-interaction';
     let activeMap: { loadId: number; document: DungeonMapDocumentV2 } | undefined;
     const offPreparation = assembly.registerPreparation('dungeon-map-action-executor', runtime => ({
@@ -82,6 +84,7 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
                 loadId: input.loadId,
                 execute: next => executor.execute(next, { ...input, variableTrace: undefined }),
                 readMemory: context.memory.readScalar,
+                readActorAnchor: anchor => readActorAnchor(input.loadId, input.sourceEntityId, anchor),
                 addTomlInput: ({ input: name, path, amount }) => {
                   if (activeMap?.loadId !== input.loadId || player.current?.loadId !== input.loadId
                     || assembly.isPaused || context.scheduler.isPaused) {

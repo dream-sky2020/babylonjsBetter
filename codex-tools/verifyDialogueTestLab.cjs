@@ -1,6 +1,8 @@
 const { resolveRepoPath } = require('./electronWorkspace.cjs');
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
+const { sep } = require('node:path');
+const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 app.commandLine.appendSwitch('use-angle', 'swiftshader');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
@@ -8,7 +10,13 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: 1440, height: 1000, webPreferences: { offscreen: true, backgroundThrottling: false } });
   const errors = [], network = [], checks = [];
   win.webContents.on('console-message', details => { if (details.level === 'error') errors.push(details.message); });
-  win.webContents.session.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => { network.push(details.url); callback({ cancel: true }); });
+  const builtResources = pathToFileURL(resolveRepoPath('node_modules/.cache/dialogue-test-build/resources') + sep).href;
+  const publicResources = pathToFileURL(resolveRepoPath('public/resources') + sep).href;
+  win.webContents.session.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'file://*/*'] }, (details, callback) => {
+    if (details.url.startsWith(builtResources)) callback({ redirectURL: publicResources + details.url.slice(builtResources.length) });
+    else if (details.url.startsWith('file:')) callback({ cancel: false });
+    else { network.push(details.url); callback({ cancel: true }); }
+  });
   const page = source => win.webContents.executeJavaScript(source);
   const wait = async expression => {
     const deadline = Date.now() + 30000;
@@ -30,7 +38,8 @@ app.whenReady().then(async () => {
       const picker = document.querySelector('[data-lab-panel="dialogue"] select[data-lab-setting="ui-preset"]');
       const textOnly = picker.querySelector('option[value="default_dialogue_ui"]');
       const other = picker.querySelector('option[value="message_bar_default"]');
-      return picker.value === 'dialogue_test_ui' && textOnly.disabled && textOnly.textContent.includes('缺少可见的对话选项')
+      const withPortrait = picker.querySelector('option[value="dialogue_test_ui"]');
+      return picker.value === 'default_dialogue_ui' && !textOnly.disabled && !withPortrait.disabled
         && other.disabled && other.textContent.includes('缺少可见的对白正文');
     })()`), true);
     assert.equal(await page(`document.querySelectorAll('[data-viewport-layer="ui:dialogue"]').length`), 0);
@@ -67,12 +76,39 @@ app.whenReady().then(async () => {
     await wait(`document.querySelector('[data-ui-document="default_dialogue_ui"] [data-ui-node="dialogue-box"]')?.textContent.includes('操作面板只负责发送开始请求')`);
     await click('[data-dialogue-stop]');
     await select('entry', 'greeting');
-    await wait(`document.querySelector('[data-dialogue-status]').textContent.includes('缺少可见的对话选项') && document.querySelector('[data-dialogue-test]').disabled`);
-    assert.equal(await page(`document.querySelectorAll('[data-viewport-layer="ui:dialogue"]').length`), 0);
     await select('ui-preset', 'dialogue_test_ui');
-    await click('[data-dialogue-test]'); await wait(`!!document.querySelector('[data-dialogue-cancel]')`);
+    await click('[data-dialogue-test]');
+    await wait(`document.querySelector('[data-ui-document="default_dialogue_ui"] [data-ui-node="dialogue-box"]')?.textContent.includes('欢迎来到对话测试场景')`);
+    await click('[data-dialogue-next]');
+    await wait(`document.querySelectorAll('[data-dialogue-choice]').length === 2`);
     await click('[data-dialogue-cancel]'); await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
-    checks.push('the picker explains incompatibility, allows a text-only UI for a text-only entry and recovers when a choice-capable UI is selected');
+    checks.push('both bottom layouts are selectable and choice-capable, and a line without a portrait uses the wide layout');
+
+    await select('preset', 'dialogue_portrait_test');
+    await click('[data-dialogue-test]');
+    const crop = `document.querySelector('[data-dialogue-portrait]')?.dataset.portraitCrop`;
+    const body = `document.querySelector('[data-ui-node="dialogue-box"]')`;
+    await wait(crop + " === '36,34,502,490'");
+    const portraitWidth = await page(body + '.getBoundingClientRect().width');
+    assert.equal(await page(`document.querySelector('[data-dialogue-portrait]').getBoundingClientRect().right <
+      document.querySelector('[data-ui-node="dialogue-box"]').getBoundingClientRect().left + 54`), true);
+    assert.equal(await page(`document.querySelector('[data-ui-node="dialogue-panel"]').getBoundingClientRect().top <
+      document.querySelector('[data-dialogue-portrait]').getBoundingClientRect().top`), true);
+    await click('[data-dialogue-next]');
+    await wait(crop + " === '620,34,502,490'");
+    assert.equal(await page(`document.querySelector('[data-ui-document="dialogue_portrait_right_ui"]')
+      ?.querySelector('[data-ui-node="portrait-right"]')?.getBoundingClientRect().left >
+      document.querySelector('[data-ui-node="dialogue-box"]').getBoundingClientRect().left`), true);
+    await click('[data-dialogue-next]');
+    await wait(`document.querySelector('[data-ui-document="default_dialogue_ui"] [data-ui-node="dialogue-box"]')?.textContent.includes('这句没有头像')`);
+    assert.equal(await page(crop), undefined);
+    assert.ok(await page(body + '.getBoundingClientRect().width') > portraitWidth);
+    await click('[data-dialogue-next]');
+    await wait(crop + " === '1181,34,502,490'");
+    assert.equal(await page('!!document.querySelector(\'[data-ui-document="dialogue_test_ui"] [data-ui-node="portrait-left"]\')'), true);
+    await click('[data-dialogue-cancel]');
+    await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
+    checks.push('portrait layout switches between left, right and full-width text in sequence');
 
     assert.deepEqual(errors, []); assert.deepEqual(network, []);
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/dialogue-test.json'), JSON.stringify({ passed: true, checks, errors, network }, null, 2));

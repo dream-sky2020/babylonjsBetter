@@ -27,7 +27,7 @@
         "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
         "kind": "choice",
         "lines": {
-          "greeting": { "id": "greeting", "speaker": "补给员", "text": "{队伍.名称}，请让{队伍.队员.0.名称}过来核对补给。" }
+          "greeting": { "id": "greeting", "label": "补给员", "text": "{队伍.名称}，请让{队伍.队员.0.名称}过来核对补给。" }
         },
         "lineOrder": ["greeting"],
         "inputs": { "start:in": { "id": "start:in" } },
@@ -59,7 +59,7 @@
         "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
         "kind": "choice",
         "lines": {
-          "stock": { "id": "stock", "speaker": "补给员", "text": "箱里还有 {补给.药水.剩余数量} 瓶药水。" }
+          "stock": { "id": "stock", "label": "补给员", "text": "箱里还有 {补给.药水.剩余数量} 瓶药水。" }
         },
         "lineOrder": ["stock"],
         "inputs": { "available:in": { "id": "available:in" } },
@@ -78,7 +78,7 @@
         "display": { "shape": "rectangle", "colorToken": "blue-muted", "widthUnits": 14, "heightUnits": 8 },
         "kind": "choice",
         "lines": {
-          "no-stock": { "id": "no-stock", "speaker": "补给员", "text": "药水已经发完了。你也可以放一瓶进去补货。" }
+          "no-stock": { "id": "no-stock", "label": "补给员", "text": "药水已经发完了。你也可以放一瓶进去补货。" }
         },
         "lineOrder": ["no-stock"],
         "inputs": { "empty:in": { "id": "empty:in" } },

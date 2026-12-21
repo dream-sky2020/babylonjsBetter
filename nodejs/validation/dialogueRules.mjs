@@ -4,6 +4,44 @@ function number(value) {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+function validDialoguePortrait(portrait) {
+  if (!isRecord(portrait) || typeof portrait.src !== 'string' || !portrait.src.trim()) return false
+  if (contains(portrait, 'side') && portrait.side !== 'left' && portrait.side !== 'right') return false
+  if (!contains(portrait, 'crop')) return true
+  const { crop } = portrait
+  return isRecord(crop) && Object.entries({ x: 0, y: 0, width: 1, height: 1 })
+    .every(([key, minimum]) => Number.isSafeInteger(crop[key]) && crop[key] >= minimum)
+}
+
+function validDialoguePresentation(value) {
+  if (!isRecord(value)) return false
+  if (['bottom', 'top', 'centered'].includes(value.kind)) return !contains(value, 'anchor')
+  const { anchor } = value
+  if (value.kind !== 'actor-bubble' || !isRecord(anchor)) return false
+  return anchor.kind === 'entity' ? typeof anchor.entityId === 'string' && anchor.entityId.length <= 256
+    : ['interaction-target', 'player'].includes(anchor.kind) && !contains(anchor, 'entityId')
+}
+
+function validDialogueVisuals(value) {
+  const only = (item, keys) => isRecord(item) && Object.keys(item).every(key => keys.includes(key))
+  const src = item => typeof item === 'string' && !!item.trim()
+  if (!only(value, ['characters', 'illustration', 'transition'])) return false
+  const { characters, illustration, transition } = value
+  const validCharacter = patch => patch === null || only(patch, ['src', 'crop', 'position', 'scale', 'zIndex'])
+    && (!contains(patch, 'src') || src(patch.src))
+    && (!contains(patch, 'position') || only(patch.position, ['x', 'y']) && number(patch.position.x) && number(patch.position.y))
+    && (!contains(patch, 'crop') || patch.crop === null || validDialoguePortrait({ src: 'crop', crop: patch.crop }))
+    && (!contains(patch, 'scale') || number(patch.scale) && patch.scale > 0)
+    && (!contains(patch, 'zIndex') || Number.isSafeInteger(patch.zIndex))
+  return (!contains(value, 'characters') || characters === null || isRecord(characters)
+    && Object.entries(characters).every(([id, patch]) => !!id.trim() && validCharacter(patch)))
+    && (!contains(value, 'illustration') || illustration === null || only(illustration, ['src', 'fit']) && src(illustration.src)
+      && (!contains(illustration, 'fit') || ['cover', 'contain'].includes(illustration.fit)))
+    && (!contains(value, 'transition') || only(transition, ['kind', 'durationMs'])
+      && ['fade', 'move'].includes(transition.kind) && number(transition.durationMs)
+      && transition.durationMs >= 0 && transition.durationMs <= 10000)
+}
+
 export function validateValue(value) {
   let item
   if (!isRecord(value)) {
@@ -75,6 +113,19 @@ export function validateWait(value) {
 }
 
 export function validateAction(value) {
+  if (isRecord(value) && value.type === 'toml-input-add') {
+    const validName = name => /^[\p{L}\p{N}_-]{1,64}$/u.test(name)
+    const { input, path, amount } = value
+    return typeof input === 'string' && (!input || validName(input)) && typeof path === 'string'
+      && (!path || path.split('.').every(validName)) && Number.isSafeInteger(amount) ? [] : ['TOML input action shape is invalid']
+  }
+  if (isRecord(value) && (value.type === 'actor-teleport' || value.type === 'actor-move-step')) {
+    const draftId = id => id === undefined || id === '' || typeof id === 'string' && id.length <= 256 && !!id.trim()
+    const directions = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
+    const validTarget = value.type === 'actor-teleport' ? draftId(value.tileId)
+      : value.direction === undefined || directions.includes(value.direction)
+    return draftId(value.targetEntityId) && validTarget ? [] : ['map actor action shape is invalid']
+  }
   if (!isRecord(value) || !['message', 'visual-state', 'shared-variable', 'shared-variable-input', 'service'].includes(get(value, 'type'))) {
     return ['map action shape is invalid']
   }
@@ -233,8 +284,17 @@ export function validateDocument(presetKey, preset) {
           errors.push(`${nodeId}: ${name} id is invalid`)
           continue
         }
-        if (name === 'lines' && !['speaker', 'text'].every((field) => typeof get(item, field) === 'string')) {
+        if (name === 'lines' && (typeof get(item, contains(item, 'label') ? 'label' : 'speaker') !== 'string' || typeof get(item, 'text') !== 'string')) {
           errors.push(`${nodeId}: line shape is invalid`)
+        }
+        if (name === 'lines' && contains(item, 'presentation') && !validDialoguePresentation(item.presentation)) {
+          errors.push(nodeId + ': dialogue presentation shape is invalid')
+        }
+        if (name === 'lines' && contains(item, 'portrait') && !validDialoguePortrait(item.portrait)) {
+          errors.push(nodeId + ': dialogue portrait shape is invalid')
+        }
+        if (name === 'lines' && contains(item, 'visuals') && !validDialogueVisuals(item.visuals)) {
+          errors.push(nodeId + ': dialogue visuals shape is invalid')
         }
         if (name === 'outputs' && !contains(branches, get(item, 'branch'))) {
           errors.push(`${nodeId}: branch shape is invalid`)

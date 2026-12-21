@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { JSDOM } from 'jsdom';
@@ -23,7 +24,15 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
   }
   const server = await createServer({ configFile: false, resolve: { alias: { '@': resolve('') } },
     cacheDir: `node_modules/.cache/vite-tests/dialogue-canvas-${process.pid}`,
-    plugins: [{ name: 'mock-dialogue-storage', enforce: 'pre', load(id) {
+    plugins: [{ name: 'mock-dialogue-storage', enforce: 'pre',
+      resolveId(id) { if (id === 'virtual:app-public-assets') return '\0' + id; },
+      load(id) {
+      if (id === '\0virtual:app-public-assets') return 'export default []';
+      if (id.replaceAll('\\', '/').endsWith('/dialoguePreviewPresetRepository.ts')) {
+        const fixture = readFileSync(new URL('../../../config/uiPreviewPresets/default_dialogue_ui.json', import.meta.url), 'utf8');
+        return `import { parseUiDocument } from '/core/ui-document/uiDocument.ts';
+          export const loadDialoguePreviewPresetLibrary = async () => ({ default_dialogue_ui: parseUiDocument(${fixture}) });`;
+      }
       if (id.replaceAll('\\\\', '/').endsWith('/dungeonMapPresetRepository.ts')) return 'export const loadDungeonMapDocumentLibraryV2 = async () => (' + JSON.stringify({
         demo: { identity: { name: '参考场景' }, grid: { width: 2, tileIds: ['tile:0,0', 'tile:1,0'] }, entities: [{ id: 'guard', entityType: 'dungeon-agent', name: '守卫' }] },
       }) + ')';
@@ -39,7 +48,8 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     const React = await import('react');
     const { createRoot } = await import('react-dom/client');
     const { DialogueMapCanvasLab } = await server.ssrLoadModule('/labs/standalone/dialogue-map-canvas-lab/DialogueMapCanvasLab.tsx');
-    const { createDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueMap.ts');
+    const { createDialogueEditorDocument, createDialogueEditorNode, connectDialogueNodes, cloneDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueMap.ts');
+    const { compilePreviewEntry, createDialogueFlowPreviewSession } = await server.ssrLoadModule('/labs/standalone/dialogue-map-canvas-lab/dialogueFlowPreviewSession.ts');
     root = createRoot(document.querySelector('#root'));
     await React.act(async () => root.render(React.createElement(DialogueMapCanvasLab)));
     assert.ok(document.querySelector('.dialogue-empty'));
@@ -166,7 +176,7 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     await React.act(async () => previewButton.click());
     const dialog = document.querySelector('[role="dialog"]');
     assert.ok(dialog); assert.ok(dialog.textContent.includes('1 + 2 >= 3'));
-    const pass = [...dialog.querySelectorAll('button')].find(button => button.textContent === '成立 →');
+    const pass = [...dialog.querySelectorAll('button')].find(button => button.textContent === '计算判断并继续');
     await React.act(async () => pass.click());
     assert.ok(dialog.textContent.includes('预览结束'));
     await React.act(async () => dialog.querySelector('[aria-label="关闭预览"]').click());
@@ -174,6 +184,53 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     await React.act(async () => previewButton.click());
     await React.act(async () => document.querySelector('[role="dialog"]').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     assert.equal(document.querySelector('[role="dialog"]'), null);
+
+    await React.act(async () => document.querySelector('.node-list > button').click());
+    const draftLine = group('对白').querySelector('textarea');
+    assert.ok(draftLine, 'the selected draft line has a text editor');
+    await React.act(async () => {
+      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(draftLine, '未保存的预览正文');
+      draftLine.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+    await React.act(async () => previewButton.click());
+    const realDialogue = document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-document="default_dialogue_ui"]');
+    assert.ok(realDialogue);
+    assert.match(realDialogue.querySelector('[data-ui-node="dialogue-box"]').textContent, /未保存的预览正文/);
+    await React.act(async () => realDialogue.querySelector('[data-dialogue-cancel]').click());
+    await React.act(async () => document.querySelector('[aria-label="关闭预览"]').click());
+    assert.equal(document.querySelector('[data-viewport-layer="ui:dialogue"]'), null);
+
+    const waitingDraft = cloneDialogueEditorDocument(initialDocument);
+    const wait = createDialogueEditorNode('wait', { x: 0, y: 0 }, 'event', 'wait');
+    wait.events[0].eventType = 'ready';
+    waitingDraft.graph.nodes.set(wait.id, wait);
+    const start = waitingDraft.graph.nodes.get('start');
+    const firstLine = start.lines.get(start.lineOrder[0]);
+    firstLine.text = '收到模拟事件';
+    connectDialogueNodes(waitingDraft, { nodeId: wait.id, portId: wait.outputOrder[0] }, { nodeId: start.id, portId: start.inputOrder[0] });
+    const unrelated = createDialogueEditorNode('unrelated', { x: 0, y: 0 }, 'condition');
+    unrelated.formula = '(';
+    waitingDraft.graph.nodes.set(unrelated.id, unrelated);
+    assert.ok(compilePreviewEntry(waitingDraft, 'wait').program);
+    assert.equal(compilePreviewEntry(waitingDraft, 'unrelated').program, undefined);
+    let previewPrompt, presentation;
+    const session = createDialogueFlowPreviewSession({ document: waitingDraft,
+      ui: { async open({ context }) {
+        presentation = context;
+        return { update() {}, show() {}, hide() {}, dispose() {} };
+      } },
+      readAnchor() {}, readMockMemory: () => ({}), onState() {}, onAction() {}, onLog() {},
+      onPrompt: value => { previewPrompt = value; },
+    });
+    try {
+      await session.start('wait', 'default_dialogue_ui', {});
+      assert.equal(previewPrompt.instruction.kind, 'event');
+      assert.equal(session.manager.inspect().waiting, true);
+      await React.act(async () => previewPrompt.answer('next'));
+      assert.equal(previewPrompt, undefined);
+      assert.equal(session.manager.inspect().playback.nodeId, 'start');
+      assert.equal(presentation?.['dialogue.text'], '收到模拟事件');
+    } finally { session.dispose(); }
 
 
 

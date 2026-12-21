@@ -1,4 +1,4 @@
-import { DIALOGUE_MAP_GRID_SIZE, DIALOGUE_NODE_WHITESPACE_DEFAULTS, type DialogueEditorNode } from './dialogueMap.types.ts';
+import { DIALOGUE_MAP_GRID_SIZE, DIALOGUE_NODE_WHITESPACE_DEFAULTS, type DialogueEditorLine, type DialogueEditorNode } from './dialogueMap.types.ts';
 import { layoutCanvasText, type CanvasTextLayout } from '../ui/canvas-text/canvasTextLayout.ts';
 import { summarizeDialogueCondition } from './dialogueRules.ts';
 import { formatDialogueDataText } from './dialogueDataText.ts';
@@ -6,10 +6,11 @@ import { visualStateOperationOptions } from '../entity/components/event.componen
 
 export type DialogueGridPoint = { x: number; y: number };
 export type DialogueGridRect = DialogueGridPoint & { width: number; height: number };
-export type DialogueNodeTextBlock = CanvasTextLayout & { role: 'speaker' | 'body' | 'label' | 'detail'; offsetY: number };
+export type DialogueNodeTextBlock = CanvasTextLayout & { role: 'line-label' | 'body' | 'label' | 'detail'; offsetY: number };
 export type DialogueNodeRowLayout = { id: string; rect: DialogueGridRect; centerY: number; textBlocks?: DialogueNodeTextBlock[]; dataColumns?: string[] };
 export type DialogueNodeTextMeasure = (text: string, font: string) => number;
 export type DialogueNodeLayoutDensity = 'full' | 'content' | 'compact';
+export const DIALOGUE_NODE_PORTRAIT_WIDTH = 34;
 export const DIALOGUE_NODE_TEXT_STYLE = Object.freeze({
   family: '"Segoe UI", "Microsoft YaHei", sans-serif', titleSize: 14, bodySize: 12,
   lineHeight: 18, padding: 8, blockGap: 4, dialogueMaxLines: 3, dataMaxLines: 12, detailMaxLines: 2,
@@ -58,24 +59,24 @@ const contentInsetForShape = (node: DialogueEditorNode): number => node.display.
 const row = (id: string, x: number, y: number, width: number, height: number): DialogueNodeRowLayout => ({ id, rect: { x, y, width, height }, centerY: y + height / 2 });
 
 /** Synthetic summaries are display-only and never saved as dialogue lines. */
-export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
+export const getDialogueNodeDisplayLines = (node: DialogueEditorNode): ReadonlyMap<string, DialogueEditorLine> => {
   if (node.kind === 'choice') return node.lines;
   if (node.kind === 'data') {
     const id = `data:${node.id}`;
-    return new Map([[id, { id, speaker: '', text: formatDialogueDataText(node.text, node.renderMode, node.displayTemplate).text }]]);
+    return new Map([[id, { id, label: '', text: formatDialogueDataText(node.text, node.renderMode, node.displayTemplate).text }]]);
   }
   if (node.kind === 'condition') {
     if (node.formula !== undefined) {
       const id = `summary:${node.id}`;
-      return new Map([[id, { id, speaker: '判断公式', text: node.formula || '未设置判断公式' }]]);
+      return new Map([[id, { id, label: '判断公式', text: node.formula || '未设置判断公式' }]]);
     }
     const condition = node.condition;
-    if (!condition) return new Map([[`summary:${node.id}`, { id: `summary:${node.id}`, speaker: '判断条件', text: '未设置判断条件' }]]);
+    if (!condition) return new Map([[`summary:${node.id}`, { id: `summary:${node.id}`, label: '判断条件', text: '未设置判断条件' }]]);
     const comparisons = condition.type === 'compare' ? [condition] : condition.conditions;
     const mode = condition.type === 'any' ? '任一满足' : '全部满足';
     return new Map([
-      [`summary:${node.id}`, { id: `summary:${node.id}`, speaker: '判断条件', text: mode }],
-      ...comparisons.map((item, index) => { const id = `condition:${node.id}:${index}`; return [id, { id, speaker: `条件 ${index + 1}`, text: summarizeDialogueCondition(item) }] as const; }),
+      [`summary:${node.id}`, { id: `summary:${node.id}`, label: '判断条件', text: mode }],
+      ...comparisons.map((item, index) => { const id = `condition:${node.id}:${index}`; return [id, { id, label: `条件 ${index + 1}`, text: summarizeDialogueCondition(item) }] as const; }),
     ]);
   }
   if (node.kind === 'action') {
@@ -103,14 +104,14 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode) => {
         case 'set': text = `${variable} = ${value}`; break;
       }
     }
-    return new Map([[`summary:${node.id}`, { id: `summary:${node.id}`, speaker: '地图动作', text }]]);
+    return new Map([[`summary:${node.id}`, { id: `summary:${node.id}`, label: '地图动作', text }]]);
   }
   return new Map([
-    [`summary:${node.id}`, { id: `summary:${node.id}`, speaker: '事件模式', text: node.mode === 'wait' ? `等待事件 · ${node.wait.filters.length} 条匹配条件` : `依次发布 ${node.events.length} 个事件` }],
+    [`summary:${node.id}`, { id: `summary:${node.id}`, label: '事件模式', text: node.mode === 'wait' ? `等待事件 · ${node.wait.filters.length} 条匹配条件` : `依次发布 ${node.events.length} 个事件` }],
     ...node.events.map((event, index) => {
       const id = `event:${node.id}:${index}`;
       const text = `${event.eventType || '未设置事件'} @${event.version}\n${Object.entries(event.payload ?? {}).map(([key, value]) => `${key}: ${value.type === 'memory' ? value.key + '.' + value.path.join('.') : JSON.stringify(value.value)}`).join(' · ')}`;
-      return [id, { id, speaker: `事件 ${index + 1}`, text }] as const;
+      return [id, { id, label: `事件 ${index + 1}`, text }] as const;
     }),
   ]);
 };
@@ -143,7 +144,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
   const lineRows = new Map<string, DialogueNodeRowLayout>(); const inputRows = new Map<string, DialogueNodeRowLayout>(); const outputRows = new Map<string, DialogueNodeRowLayout>();
   const inputAnchors = new Map<string, DialogueGridPoint>(); const outputAnchors = new Map<string, DialogueGridPoint>(); const separators: number[] = [metrics.headerUnits];
   let cursor = metrics.headerUnits + metrics.topPaddingUnits;
-  const measuredRow = (id: string, minimumUnits: number, specs: Array<{ role: DialogueNodeTextBlock['role']; text: string; maxLines: number; wrap?: boolean }>): DialogueNodeRowLayout => {
+  const measuredRow = (id: string, minimumUnits: number, specs: Array<{ role: DialogueNodeTextBlock['role']; text: string; maxLines: number; wrap?: boolean }>, portraitInset = 0): DialogueNodeRowLayout => {
     if (!measureText) return row(id, inset, cursor, rowWidth, minimumUnits);
     const spacious = specs.some(spec => spec.role === 'label') ? whitespace.outputs : whitespace.content;
     const textPadding = spacious ? DIALOGUE_NODE_TEXT_STYLE.padding : 3;
@@ -151,7 +152,7 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
     let offsetY = textPadding;
     const textBlocks = specs.map(spec => {
       const block = { ...layoutCanvasText(spec.text, {
-        maxWidth: Math.max(0, rowWidth * DIALOGUE_MAP_GRID_SIZE - DIALOGUE_NODE_TEXT_STYLE.glyphPadding * 2 - DIALOGUE_NODE_TEXT_STYLE.pixelAlignmentPadding), maxLines: spec.maxLines,
+        maxWidth: Math.max(0, rowWidth * DIALOGUE_MAP_GRID_SIZE - portraitInset - DIALOGUE_NODE_TEXT_STYLE.glyphPadding * 2 - DIALOGUE_NODE_TEXT_STYLE.pixelAlignmentPadding), maxLines: spec.maxLines,
         wrap: spec.wrap, preserveWhitespace: node.kind === 'data', measure: text => measureText(text, dialogueNodeTextFont()),
       }), role: spec.role, offsetY };
       offsetY += block.lines.length * DIALOGUE_NODE_TEXT_STYLE.lineHeight + blockGap;
@@ -181,11 +182,12 @@ export const computeDialogueNodeLayout = (node: DialogueEditorNode, metrics: Rea
         separators.push(cursor);
         return;
       }
+      const portraitInset = density === 'full' && line.portrait && rowWidth >= 3 ? DIALOGUE_NODE_PORTRAIT_WIDTH : 0;
       const value = measuredRow(id, metrics.lineUnits, [
-        ...(node.kind === 'data' || node.display.showSpeakerList === false ? [] : [{ role: 'speaker' as const, text: line?.speaker || '无说话者', maxLines: 1, wrap: false }]),
+        ...(node.kind === 'data' || node.display.showSpeakerList === false ? [] : [{ role: 'line-label' as const, text: line?.label || '无标签', maxLines: 1, wrap: false }]),
         ...(node.kind === 'data' ? [{ role: 'body' as const, text: line?.text ?? '', maxLines: getDialogueDataMaxLines(node) }]
           : node.display.showPreviewText === false ? [] : [{ role: 'body' as const, text: line?.text || '（空对白）', maxLines: DIALOGUE_NODE_TEXT_STYLE.dialogueMaxLines }]),
-      ]);
+      ], portraitInset);
       lineRows.set(id, value); cursor += value.rect.height; separators.push(cursor);
     });
     node.outputOrder.forEach((id) => {

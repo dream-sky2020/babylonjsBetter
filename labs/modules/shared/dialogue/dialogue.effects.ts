@@ -43,6 +43,19 @@ export function validateDialogueEffect(instruction: DialogueFlowInstruction, req
   }
 }
 
+export function resolveDialogueCondition(
+  instruction: Extract<DialogueFlowInstruction, { kind: 'condition' }>,
+  request: DialogueStartOptions,
+  readMemory = request.map?.readMemory,
+): string | undefined {
+  const result = 'formula' in instruction
+    ? evaluateDialogueFormula(instruction.formula, (binding, name) => readDialogueBinding(binding, name, request.inputs, readMemory))
+    : evaluateCondition(instruction.condition, request);
+  const branch = result ? 'true' : 'false';
+  const port = Object.keys(instruction.branches).find(id => instruction.branches[id] === branch);
+  return port ? instruction.routes[port] : undefined;
+}
+
 export async function runDialogueEffect(
   communication: LabCommunicationScope,
   instruction: DialogueFlowInstruction,
@@ -65,14 +78,7 @@ export async function runDialogueEffect(
     } else await request.map!.execute(action);
     return instruction.next;
   }
-  if (instruction.kind === 'condition') {
-    const result = 'formula' in instruction
-      ? evaluateDialogueFormula(instruction.formula, (binding, name) => readDialogueBinding(binding, name, request.inputs, readMemory))
-      : evaluateCondition(instruction.condition, request);
-    const branch = result ? 'true' : 'false';
-    const port = Object.keys(instruction.branches).find(id => instruction.branches[id] === branch);
-    return port ? instruction.routes[port] : undefined;
-  }
+  if (instruction.kind === 'condition') return resolveDialogueCondition(instruction, request, readMemory);
   if (instruction.mode === 'send') {
     for (const event of instruction.events) {
       signal.throwIfAborted();

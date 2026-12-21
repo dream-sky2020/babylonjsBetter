@@ -9,7 +9,9 @@
     "backgroundBottom": "#111820",
     "gridSize": 16
   },
-  "rootIds": ["bottom-panel"],
+  "rootIds": [
+    "bottom-panel"
+  ],
   "nodes": {
     "bottom-panel": {
       "id": "bottom-panel",
@@ -20,18 +22,36 @@
       "childIds": [],
       "layout": {
         "mode": "rect-transform",
-        "anchorMin": { "x": 0, "y": 1 },
-        "anchorMax": { "x": 1, "y": 1 },
-        "pivot": { "x": 0.5, "y": 1 },
-        "anchoredPosition": { "x": 0, "y": -24 },
-        "sizeDelta": { "x": -96, "y": 144 },
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": -24
+        },
+        "sizeDelta": {
+          "x": -96,
+          "y": 144
+        },
         "relativeTo": "parent",
         "zIndex": 0
       },
       "visible": true,
       "locked": false,
       "opacity": 1,
-      "props": { "frame": "assembly", "pixelScale": 1 }
+      "props": {
+        "frame": "assembly",
+        "pixelScale": 1
+      }
     }
   }
 }

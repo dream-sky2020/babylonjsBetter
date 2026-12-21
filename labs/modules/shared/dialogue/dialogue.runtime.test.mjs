@@ -11,7 +11,7 @@ test('dialogue service runs without its test panel, releases input on finish/err
   try {
     const { createDialogueManager } = await server.ssrLoadModule('/labs/modules/shared/dialogue/dialogue.runtime.ts');
     const story = { version: 1, presetKey: 'demo', entryNodeId: 'hello', instructions: {
-      hello: { id: 'hello', kind: 'choice', routes: {}, labels: {}, lines: [{ id: 'a', speaker: '向导', text: '你好' }], choices: [] },
+      hello: { id: 'hello', kind: 'choice', routes: {}, labels: {}, lines: [{ id: 'a', label: '向导', text: '你好' }], choices: [] },
     } };
     const config = { preset: 'demo', entry: 'hello', 'ui-preset': 'dialogue_ui' };
     let locks = 0, disposals = 0, updates = 0, fail = false, completeOpen, onAction;
@@ -19,6 +19,8 @@ test('dialogue service runs without its test panel, releases input on finish/err
     const manager = createDialogueManager({ config, load: async () => story,
       acquireInput: () => { locks++; return () => locks--; },
       open: async (_preset, values, action) => {
+        assert.equal(values['dialogue.label'], '向导');
+        assert.equal(values['dialogue.speaker'], '向导');
         assert.equal(values['dialogue.text'], '你好'); onAction = action;
         if (fail) throw new Error('UI 预设不存在');
         const result = { update() { updates++; }, dispose() { disposals++; }, show() {}, hide() {} };

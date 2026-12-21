@@ -8,6 +8,8 @@ export type DialoguePropertySnapshot = {
   scope: DialoguePropertyScope; title?: string; tags?: string[]; display?: DialogueNodeDisplay; whitespace?: Partial<DialogueNodeWhitespace>;
   lines?: Array<Omit<DialogueEditorLine, 'id'>>; labels?: string[]; condition?: DialogueCondition; formula?: string; event?: DialogueEffect; events?: DialogueEffect[]; mode?: 'send' | 'wait';
 };
+const lineProperties = ({ id: _id, ...properties }: DialogueEditorLine): Omit<DialogueEditorLine, 'id'> => properties;
+
 const comparisons = (node: DialogueEditorNode) => node.kind === 'condition' && node.condition ? node.condition.type === 'compare' ? [node.condition] : node.condition.conditions : [];
 export function captureDialogueProperties(document: DialogueEditorDocument, target: DialoguePropertyTarget): DialoguePropertySnapshot {
   const node = document.graph.nodes.get(target.nodeId);
@@ -17,8 +19,8 @@ export function captureDialogueProperties(document: DialogueEditorDocument, targ
     case 'node': result.title = node.title; result.tags = node.tags; break;
     case 'appearance': result.display = node.display; break;
     case 'spacing': result.whitespace = { ...DIALOGUE_NODE_WHITESPACE_DEFAULTS, ...node.display.whitespace }; break;
-    case 'lines': if (node.kind !== 'choice') throw new Error('仅选项节点支持对白。'); result.lines = node.lineOrder.map(id => { const line = node.lines.get(id)!; return { speaker: line.speaker, text: line.text }; }); break;
-    case 'line': { const line = node.lines.get(target.id ?? ''); if (!line) throw new Error('对白已不存在。'); result.lines = [{ speaker: line.speaker, text: line.text }]; break; }
+    case 'lines': if (node.kind !== 'choice') throw new Error('仅选项节点支持对白。'); result.lines = node.lineOrder.map(id => lineProperties(node.lines.get(id)!)); break;
+    case 'line': { const line = node.lines.get(target.id ?? ''); if (!line) throw new Error('对白已不存在。'); result.lines = [lineProperties(line)]; break; }
     case 'outputs': if (node.kind === 'condition') throw new Error('判断出口为固定只读属性。'); result.labels = node.outputOrder.map(id => node.outputs.get(id)?.label ?? ''); break;
     case 'output': if (node.kind === 'condition') throw new Error('判断出口为固定只读属性。'); if (!node.outputs.has(target.id ?? '')) throw new Error('出口已不存在。'); result.labels = [node.outputs.get(target.id!)?.label ?? '']; break;
     case 'input': if (!node.inputs.has(target.id ?? '')) throw new Error('入口已不存在。'); result.labels = [node.inputs.get(target.id!)?.label ?? '']; break;
@@ -63,7 +65,7 @@ export function applyDialogueProperties(document: DialogueEditorDocument, target
       if (append) { for (const label of data.labels!) { const id = freshDialogueId(dialogueOutputPortId(node.id, 'choice'), new Set(node.outputs.keys())); node.outputs.set(id, { id, label, branch: 'choice' }); node.outputOrder.push(id); } }
       else node.outputOrder.forEach((id, index) => { node.outputs.get(id)!.label = data.labels![index] || undefined; });
       break;
-    case 'line': Object.assign(node.lines.get(target.id!)!, data.lines![0]); break;
+    case 'line': node.lines.set(target.id!, { ...data.lines![0], id: target.id! }); break;
     case 'lines':
       if (!append) { node.lines.clear(); node.lineOrder = []; }
       for (const line of data.lines!) { const id = freshDialogueId(dialogueLineId(node.id, 'line'), new Set(node.lines.keys())); node.lines.set(id, { ...line, id }); node.lineOrder.push(id); }

@@ -345,3 +345,11 @@ input:focus, select:focus, textarea:focus { border-color: #7891a8; } textarea { 
 .preset-file-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 9px; }
 
 .preset-filename code { overflow-wrap: anywhere; color: #dfe1e5; }
+
+.dialogue-portrait-editor summary { cursor: pointer; margin-block: 6px; }
+.dialogue-portrait-actions, .dialogue-portrait-crop-fields { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.dialogue-portrait-crop-fields .field { flex: 1 1 50px; min-width: 0; }
+.dialogue-portrait-crop-fields input { min-width: 0; }
+.dialogue-portrait-crop-source { position: relative; overflow: hidden; cursor: crosshair; touch-action: none; }
+.dialogue-portrait-crop-source img { display: block; width: 100%; pointer-events: none; }
+.dialogue-portrait-crop-rect { position: absolute; border: 2px solid #5eead4; box-sizing: border-box; pointer-events: none; }

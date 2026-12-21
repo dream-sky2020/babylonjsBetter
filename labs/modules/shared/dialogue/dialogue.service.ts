@@ -1,7 +1,7 @@
 import { createServiceToken } from '@/core/system-runtime/ServiceToken';
 import type { DialoguePlayback } from '@/core/dialogue-runtime/DialogueSession';
 import type { DialogueInputs } from '@/core/dialogue-map/dialogueInputs';
-import type { ConcreteDialogueMapAction, DialogueScalar, DialogueTomlInputAddAction } from '@/core/dialogue-map/dialogueMap.types';
+import type { ConcreteDialogueMapAction, DialogueActorAnchor, DialogueScalar, DialogueTomlInputAddAction } from '@/core/dialogue-map/dialogueMap.types';
 
 export type DialogueManagerState = {
   status: 'idle' | 'loading' | 'playing' | 'ended' | 'cancelled' | 'error';
@@ -15,6 +15,7 @@ export type DialogueMapContext = {
   loadId: number;
   execute(action: ConcreteDialogueMapAction): void | Promise<void>;
   readMemory(key: string, path: readonly string[]): DialogueScalar | undefined;
+  readActorAnchor?(anchor: DialogueActorAnchor): { x: number; y: number } | undefined;
   addTomlInput?(action: DialogueTomlInputAddAction): string;
 };
 export type DialogueStartOptions = { presetKey?: string; entryNodeId?: string; uiPresetKey?: string; inputs?: DialogueInputs; map?: DialogueMapContext };

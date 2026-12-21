@@ -22,12 +22,12 @@
         "lines": {
           "about:line:0": {
             "id": "about:line:0",
-            "speaker": "向导",
+            "label": "向导",
             "text": "操作面板只负责发送开始请求，对话播放不读取面板输入框。"
           },
           "about:line:1": {
             "id": "about:line:1",
-            "speaker": "向导",
+            "label": "向导",
             "text": "以后可以让 NPC、道具或游戏按钮调用同一个对话服务。"
           }
         },
@@ -65,7 +65,7 @@
         "lines": {
           "direction-back:line": {
             "id": "direction-back:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你正站在我的背面，这是背面交谈。"
           }
         },
@@ -102,7 +102,7 @@
         "lines": {
           "direction-bump:line": {
             "id": "direction-bump:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你碰到了我，请先停下再交谈。"
           }
         },
@@ -139,7 +139,7 @@
         "lines": {
           "direction-east:line": {
             "id": "direction-east:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从机关东侧操作；东西两侧本次共用一次机会。"
           }
         },
@@ -176,7 +176,7 @@
         "lines": {
           "direction-enter-north:line": {
             "id": "direction-enter-north:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从北侧进入调查格，按实际来路判定。"
           }
         },
@@ -213,7 +213,7 @@
         "lines": {
           "direction-enter-other:line": {
             "id": "direction-enter-other:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从其他方向进入调查格，当前朝向不会改变来路判定。"
           }
         },
@@ -250,7 +250,7 @@
         "lines": {
           "direction-fallback:line": {
             "id": "direction-fallback:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "当前没有可匹配的方向规则，这是通用后备。"
           }
         },
@@ -287,7 +287,7 @@
         "lines": {
           "direction-front:line": {
             "id": "direction-front:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你正站在我的正面，这是正面交谈。"
           }
         },
@@ -324,7 +324,7 @@
         "lines": {
           "direction-north:line": {
             "id": "direction-north:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从机关北侧操作。"
           }
         },
@@ -361,7 +361,7 @@
         "lines": {
           "direction-side:line": {
             "id": "direction-side:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你正站在我的侧面，左右两侧共用这条对白。"
           }
         },
@@ -398,7 +398,7 @@
         "lines": {
           "direction-south:line": {
             "id": "direction-south:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从机关南侧操作。"
           }
         },
@@ -435,7 +435,7 @@
         "lines": {
           "direction-west:line": {
             "id": "direction-west:line",
-            "speaker": "方向交互测试",
+            "label": "方向交互测试",
             "text": "你从机关西侧操作；东西两侧本次共用一次机会。"
           }
         },
@@ -472,7 +472,7 @@
         "lines": {
           "goodbye:line:0": {
             "id": "goodbye:line:0",
-            "speaker": "向导",
+            "label": "向导",
             "text": "好的，下次再聊。对话结束后，会恢复场景输入。"
           }
         },
@@ -509,12 +509,12 @@
         "lines": {
           "greeting:line:0": {
             "id": "greeting:line:0",
-            "speaker": "向导",
+            "label": "向导",
             "text": "你好，欢迎来到对话测试场景。"
           },
           "greeting:line:1": {
             "id": "greeting:line:1",
-            "speaker": "向导",
+            "label": "向导",
             "text": "这段文字来自对话预设，界面布局来自 UI 预设。你想先看看什么？"
           }
         },
@@ -566,7 +566,7 @@
         "lines": {
           "once-notice:line:0": {
             "id": "once-notice:line:0",
-            "speaker": "调查",
+            "label": "调查",
             "text": "这是一次性调查的蓝格。本次进入地图只会显示一次；离开地图再回来后可以重新调查。"
           }
         },
@@ -603,7 +603,7 @@
         "lines": {
           "repeat-notice:line:0": {
             "id": "repeat-notice:line:0",
-            "speaker": "调查",
+            "label": "调查",
             "text": "这是可重复调查的蓝格。结束对话后，再按 E 还可以查看。"
           }
         },

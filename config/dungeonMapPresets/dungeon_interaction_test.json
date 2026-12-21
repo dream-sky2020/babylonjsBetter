@@ -1169,6 +1169,56 @@
     ],
     "event": [
       {
+        "id": "room-agent-patrol:presentation-dialogue",
+        "entityId": "room-agent-patrol",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "ruleName": "12 套对白布局测试",
+        "targetRule": "front",
+        "priority": 10,
+        "actorScope": "player",
+        "action": {
+          "type": "dialogue",
+          "presetKey": "dialogue_presentation_test",
+          "entryNodeId": "start",
+          "uiPresetKey": "default_dialogue_ui"
+        }
+      },
+      {
+        "id": "room-agent-obstacle-check:visuals-dialogue",
+        "entityId": "room-agent-obstacle-check",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "ruleName": "立绘与 CG 测试",
+        "targetRule": "front",
+        "priority": 10,
+        "actorScope": "player",
+        "action": {
+          "type": "dialogue",
+          "presetKey": "dialogue_visuals_test",
+          "entryNodeId": "start",
+          "uiPresetKey": "default_dialogue_ui"
+        }
+      },
+      {
+        "id": "test-push-agent:portrait-dialogue",
+        "entityId": "test-push-agent",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 10,
+        "actorScope": "player",
+        "action": {
+          "type": "dialogue",
+          "presetKey": "dialogue_portrait_test",
+          "entryNodeId": "start",
+          "uiPresetKey": "dialogue_test_ui"
+        }
+      },
+      {
         "id": "guide:event",
         "entityId": "guide",
         "type": "event",

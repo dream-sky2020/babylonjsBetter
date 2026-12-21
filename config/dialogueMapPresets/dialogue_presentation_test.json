@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 6,
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "12 套对白布局",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 14,
+          "heightUnits": 6,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:bubble:none": {
+            "id": "line:start:bubble:none",
+            "label": "气泡 · 无头像",
+            "text": "01/12 · 气泡 · 无头像\n你听，机关开始转动了。",
+            "presentation": {
+              "kind": "actor-bubble",
+              "anchor": {
+                "kind": "interaction-target"
+              }
+            }
+          },
+          "line:start:bubble:left": {
+            "id": "line:start:bubble:left",
+            "label": "气泡 · 左侧头像",
+            "text": "02/12 · 气泡 · 左侧头像\n你听，机关开始转动了。",
+            "presentation": {
+              "kind": "actor-bubble",
+              "anchor": {
+                "kind": "interaction-target"
+              }
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "left"
+            }
+          },
+          "line:start:bubble:right": {
+            "id": "line:start:bubble:right",
+            "label": "气泡 · 右侧头像",
+            "text": "03/12 · 气泡 · 右侧头像\n你听，机关开始转动了。",
+            "presentation": {
+              "kind": "actor-bubble",
+              "anchor": {
+                "kind": "interaction-target"
+              }
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "right"
+            }
+          },
+          "line:start:top:none": {
+            "id": "line:start:top:none",
+            "label": "顶部 · 无头像",
+            "text": "04/12 · 顶部 · 无头像\n机关底下漏出一道光。",
+            "presentation": {
+              "kind": "top"
+            }
+          },
+          "line:start:top:left": {
+            "id": "line:start:top:left",
+            "label": "顶部 · 左侧头像",
+            "text": "05/12 · 顶部 · 左侧头像\n机关底下漏出一道光。",
+            "presentation": {
+              "kind": "top"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "left"
+            }
+          },
+          "line:start:top:right": {
+            "id": "line:start:top:right",
+            "label": "顶部 · 右侧头像",
+            "text": "06/12 · 顶部 · 右侧头像\n机关底下漏出一道光。",
+            "presentation": {
+              "kind": "top"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "right"
+            }
+          },
+          "line:start:center:none": {
+            "id": "line:start:center:none",
+            "label": "居中 · 无头像",
+            "text": "07/12 · 居中 · 无头像\n钟响三次之后，请勿回头。",
+            "presentation": {
+              "kind": "centered"
+            }
+          },
+          "line:start:center:left": {
+            "id": "line:start:center:left",
+            "label": "居中 · 左侧头像",
+            "text": "08/12 · 居中 · 左侧头像\n钟响三次之后，请勿回头。",
+            "presentation": {
+              "kind": "centered"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "left"
+            }
+          },
+          "line:start:center:right": {
+            "id": "line:start:center:right",
+            "label": "居中 · 右侧头像",
+            "text": "09/12 · 居中 · 右侧头像\n钟响三次之后，请勿回头。",
+            "presentation": {
+              "kind": "centered"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "right"
+            }
+          },
+          "line:start:bottom:none": {
+            "id": "line:start:bottom:none",
+            "label": "底部 · 无头像",
+            "text": "10/12 · 底部 · 无头像\n灯塔的门就在前面。接下来怎么做？",
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:bottom:left": {
+            "id": "line:start:bottom:left",
+            "label": "底部 · 左侧头像",
+            "text": "11/12 · 底部 · 左侧头像\n灯塔的门就在前面。接下来怎么做？",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "left"
+            }
+          },
+          "line:start:bottom:right": {
+            "id": "line:start:bottom:right",
+            "label": "底部 · 右侧头像",
+            "text": "12/12 · 底部 · 右侧头像\n灯塔的门就在前面。接下来怎么做？",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "right"
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:bubble:none",
+          "line:start:bubble:left",
+          "line:start:bubble:right",
+          "line:start:top:none",
+          "line:start:top:left",
+          "line:start:top:right",
+          "line:start:center:none",
+          "line:start:center:left",
+          "line:start:center:right",
+          "line:start:bottom:none",
+          "line:start:bottom:left",
+          "line:start:bottom:right"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "port:start:repeat": {
+            "id": "port:start:repeat",
+            "label": "再演出一次",
+            "branch": "choice"
+          },
+          "port:start:finish": {
+            "id": "port:start:finish",
+            "label": "结束测试",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "port:start:repeat",
+          "port:start:finish"
+        ],
+        "kind": "choice"
+      },
+      "again": {
+        "id": "again",
+        "title": "重新演出",
+        "position": {
+          "x": 488,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 14,
+          "heightUnits": 6,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:again:notice": {
+            "id": "line:again:notice",
+            "label": "试验员",
+            "text": "好，我们再试一次。"
+          }
+        },
+        "lineOrder": [
+          "line:again:notice"
+        ],
+        "inputs": {
+          "port:again:in": {
+            "id": "port:again:in"
+          }
+        },
+        "inputOrder": [
+          "port:again:in"
+        ],
+        "outputs": {
+          "port:again:next": {
+            "id": "port:again:next",
+            "label": "开始",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "port:again:next"
+        ],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "edge:start:repeat": {
+        "id": "edge:start:repeat",
+        "from": {
+          "nodeId": "start",
+          "portId": "port:start:repeat"
+        },
+        "to": {
+          "nodeId": "again",
+          "portId": "port:again:in"
+        }
+      },
+      "edge:again:next": {
+        "id": "edge:again:next",
+        "from": {
+          "nodeId": "again",
+          "portId": "port:again:next"
+        },
+        "to": {
+          "nodeId": "start",
+          "portId": "port:start:in"
+        }
+      }
+    }
+  },
+  "presetKey": "dialogue_presentation_test",
+  "name": "对白演出测试 · 12 套布局"
+}

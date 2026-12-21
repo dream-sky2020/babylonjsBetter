@@ -1,118 +1,218 @@
-import { useEffect, useRef, useState } from 'react';
-import type { DialogueEditorDocument } from '../../../core/dialogue-map/dialogueMap.types';
-import { compileDialogueFormula, evaluateDialogueFormula } from '../../../core/dialogue-map/dialogueFormula';
-import { MAX_DIALOGUE_DATA_INPUT_LENGTH, type DialogueScalar } from '../../../core/dialogue-map/dialogueMap.types';
-import { readDialogueBinding } from '../../../core/dialogue-map/dialogueInputs';
-import { dialogueTextVariableNames, findDialogueTextBinding, renderDialogueText } from '../../../core/dialogue-map/dialogueText';
-import { chooseDialogueFlowPreview, nextDialogueFlowPreviewLine, previewNode, startDialogueFlowPreview } from './dialogueFlowPreviewState';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { dialogueEntryHasChoices } from '@/core/dialogue-map/dialogueMap';
+import { MAX_DIALOGUE_DATA_INPUT_LENGTH, type DialogueEditorDocument, type DialogueMapValidationIssue } from '@/core/dialogue-map/dialogueMap.types';
+import { loadDialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialoguePreviewPresetRepository';
+import type { DialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialoguePreview.types';
+import { getDialogueUiOptions } from '@/core/dialogue-preview/dialogueUiCompatibility';
+import { LabViewportManager } from '@/labs/kit/labViewportManager';
+import type { DialogueManagerState } from '@/labs/modules/shared/dialogue/dialogue.service';
+import { createDialogueVisualLayer } from '@/labs/modules/shared/dialogue/dialogueVisualLayer';
+import { createLabUiRuntime } from '@/labs/modules/shared/ui-runtime/uiRuntime.labModule';
+import { createDialogueFlowPreviewSession, previewMemoryFields, type PreviewPrompt } from './dialogueFlowPreviewSession';
 import './dialogue-flow-preview.css';
 
-function parseMockValue(raw: string | undefined): DialogueScalar | undefined {
-  if (!raw?.trim()) return undefined;
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (value === null || typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return value;
-  } catch { /* Unquoted text is a string. */ }
-  return raw;
-}
+const defaultPreset = 'dialogue_test_ui';
+const statusLabel: Record<DialogueManagerState['status'], string> = {
+  idle: '等待播放', loading: '正在加载', playing: '播放中', ended: '预览结束', cancelled: '已结束对话', error: '无法继续预览',
+};
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-export function DialogueFlowPreview({ document, startNodeId, onClose }: { document: DialogueEditorDocument; startNodeId: string; onClose(): void }) {
-  const [state, setState] = useState(() => startDialogueFlowPreview(document, startNodeId));
-  const [mockValues, setMockValues] = useState<Record<string, string>>({});
-  const modalRef = useRef<HTMLDivElement>(null);
+export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClose, onLocate }: {
+  document: DialogueEditorDocument; startNodeId: string; entryNodeId?: string; onClose(): void;
+  onLocate(issue: DialogueMapValidationIssue): void;
+}) {
+  const [library, setLibrary] = useState<DialoguePreviewPresetLibrary>();
+  const [preset, setPreset] = useState(defaultPreset);
+  const [playingFrom, setPlayingFrom] = useState(startNodeId);
+  const [state, setState] = useState<DialogueManagerState>();
+  const [prompt, setPrompt] = useState<PreviewPrompt>();
+  const [error, setError] = useState('');
+  const [issues, setIssues] = useState<DialogueMapValidationIssue[]>([]);
+  const [logs, setLogs] = useState<string[]>([]);
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [memory, setMemory] = useState<Record<string, string>>({});
+  const [anchor, setAnchor] = useState({ x: .5, y: .65, visible: true });
+  const memoryRef = useRef(memory);
+  const anchorRef = useRef(anchor);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const runtimeRef = useRef<ReturnType<typeof createDialogueFlowPreviewSession> | undefined>(undefined);
+  const memoryFields = useMemo(() => previewMemoryFields(document), [document]);
+  const uiOptions = useMemo(() => getDialogueUiOptions(library ?? {}, dialogueEntryHasChoices(document, playingFrom)),
+    [document, library, playingFrom]);
+
   useEffect(() => {
     const previous = window.document.activeElement as HTMLElement | null;
-    modalRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    viewportRef.current?.focus();
     return () => previous?.focus();
   }, []);
-  const node = previewNode(document, state);
-  const line = node?.kind === 'choice' ? node.lines.get(node.lineOrder[state.lineIndex]) : undefined;
-  const inputIssues = new Set<string>();
-  const lineText = line ? renderDialogueText(line.text, document.textVariables, (binding, name) =>
-    binding.source === 'input' && binding.format ? readDialogueBinding(binding, name, mockValues)
-      : Object.hasOwn(mockValues, name) ? mockValues[name] : binding.source === 'input' ? binding.defaultValue : undefined,
-  (name, binding, error) => {
-    if (binding?.source === 'input' && binding.format) {
-      inputIssues.add(error instanceof Error ? error.message : `入参字段「${name}」不可读。`);
-    }
-  }) : '';
-  const variables = line ? dialogueTextVariableNames(line.text).filter(name => findDialogueTextBinding(document.textVariables, name)) : [];
-  const moreLines = node?.kind === 'choice' && state.lineIndex + 1 < node.lineOrder.length;
-  let formulaVariables: string[] = [], result: boolean | undefined, formulaError = '';
-  if (node?.kind === 'condition') {
-    try {
-      const compiled = compileDialogueFormula(node.formula ?? '', document.textVariables);
-      formulaVariables = compiled.variables;
-      result = evaluateDialogueFormula(compiled, (binding, name) => {
-        if (binding.source === 'input' && binding.format) return readDialogueBinding(binding, name, mockValues);
-        if (!Object.hasOwn(mockValues, name)) return binding.source === 'input' ? binding.defaultValue : undefined;
-        return binding.source === 'input' && binding.valueType === 'string' ? mockValues[name] : parseMockValue(mockValues[name]);
-      });
-    } catch (error) { formulaError = error instanceof Error ? error.message : String(error); }
-  }
-  const mockInputs = (names: string[]) => [...new Set(names.map(name => name.split('.')[0]))].map(name => {
-    const binding = findDialogueTextBinding(document.textVariables, name);
-    const format = binding?.source === 'input' ? binding.format : undefined;
-    const value = Object.hasOwn(mockValues, name) ? mockValues[name] : '';
-    const change = (text: string) => setMockValues(current => {
-      if (text || !format) return { ...current, [name]: text };
-      const next = { ...current };
-      delete next[name];
-      return next;
+
+  useEffect(() => {
+    const root = viewportRef.current!, canvas = canvasRef.current!;
+    const viewport = new LabViewportManager(root, canvas, { setInputEnabled() {} }, () => {});
+    const pendingLibrary = loadDialoguePreviewPresetLibrary();
+    const ui = createLabUiRuntime({ viewport, ui: { setStatus: setError } }, () => pendingLibrary);
+    let active = true;
+    const runtime = createDialogueFlowPreviewSession({ document, ui: ui.service,
+      openVisuals: () => createDialogueVisualLayer(viewport),
+      readAnchor: () => anchorRef.current.visible ? anchorRef.current : undefined,
+      readMockMemory: () => memoryRef.current,
+      onState: next => { if (active) setState(next); },
+      onPrompt: next => { if (active) setPrompt(next); },
+      onLog: message => { if (active) setLogs(previous => [...previous.slice(-99), message]); },
+      onIssues: next => { if (active) setIssues(next); },
+      onAction: () => root.focus({ preventScroll: true }),
     });
-    return <label className="field" key={name}><span>{name}{format ? ` · ${format.toUpperCase()}` : ''}</span>
-      {format ? <textarea rows={4} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} value={value}
-        placeholder="粘贴模拟入参，留空使用默认值" onChange={event => change(event.target.value)} />
-        : <input value={value} onChange={event => change(event.target.value)} />}
-    </label>;
-  });
-  const choose = (portId?: string) => setState(current => chooseDialogueFlowPreview(document, current, portId));
+    runtimeRef.current = runtime;
+    void pendingLibrary.then(async presets => {
+      if (!active) return;
+      setLibrary(presets);
+      await runtime.start(startNodeId, defaultPreset, {});
+    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
+    return () => {
+      active = false;
+      runtimeRef.current = undefined;
+      // The UI Runtime owns its own React root.
+      queueMicrotask(() => { runtime.dispose(); ui.dispose(); viewport.dispose(); });
+    };
+  }, [document, startNodeId]);
+
+  const play = (nodeId: string, uiPreset = preset) => {
+    setPlayingFrom(nodeId);
+    setError('');
+    setIssues([]);
+    setLogs([]);
+    void runtimeRef.current?.start(nodeId, uiPreset, inputs).catch(reason => {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
+    viewportRef.current?.focus({ preventScroll: true });
+  };
+  const answer = (result: 'next' | 'timeout') => {
+    setError('');
+    try { prompt?.answer(result); viewportRef.current?.focus(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+  };
+  const moveAnchor = (x: number, y: number, visible = anchorRef.current.visible) => {
+    anchorRef.current = { x: clamp(x), y: clamp(y), visible };
+    setAnchor(anchorRef.current);
+  };
+  const playback = state?.playback;
+  const current = document.graph.nodes.get(playback?.nodeId || playingFrom);
+  const isBubble = playback?.presentation?.kind === 'actor-bubble';
+  const inputBindings = Object.entries(document.textVariables ?? {}).filter(([, binding]) => binding.source === 'input');
+  const pending = !library || state?.status === 'loading';
+  const status = state ? statusLabel[state.status] : error ? statusLabel.error : '正在加载';
+
   return <div className="dialogue-flow-backdrop">
-    <div className="dialogue-flow-modal" role="dialog" aria-modal="true" aria-labelledby="dialogue-flow-title" ref={modalRef} onKeyDown={event => {
-      event.stopPropagation();
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
-      if (event.key === 'Tab') {
-        const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('button, summary, input, textarea, [tabindex="0"]')].filter(item => !item.hasAttribute('disabled'));
-        const first = buttons[0], last = buttons.at(-1);
-        if (event.shiftKey && window.document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && window.document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
-    }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="dialogue-flow-title" className="dialogue-flow-modal"
+      onKeyDown={event => {
+        event.stopPropagation();
+        if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
+        if (event.key === 'Tab') {
+          const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('button, summary, select, input, textarea, [tabindex="0"]')]
+            .filter(item => !item.hasAttribute('disabled') && !item.closest('[hidden], details:not([open]) :not(summary)'));
+          const first = stops[0], last = stops.at(-1);
+          if (event.shiftKey && window.document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && window.document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          return;
+        }
+        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing
+          || (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
+        const manager = runtimeRef.current?.manager;
+        if (/^[1-9]$/.test(event.key)) {
+          const choice = manager?.inspect().playback?.choices[Number(event.key) - 1];
+          if (choice && manager?.choose(choice.id)) event.preventDefault();
+        } else if ((event.key === 'Enter' || event.key === ' ') && !(event.target as HTMLElement).closest('button, summary')) {
+          event.preventDefault();
+          manager?.next();
+        }
+      }}>
       <header className="dialogue-flow-header">
-        <div><small>流程预览</small><h2 id="dialogue-flow-title">{node?.title ?? document.name}</h2></div>
-        <button className="dialogue-flow-close" aria-label="关闭预览" onClick={onClose}>×</button>
+        <h2 id="dialogue-flow-title">{document.name} · 流程预览</h2>
+        <button type="button" aria-label="关闭预览" onClick={onClose}>×</button>
       </header>
-      <div className="dialogue-flow-scene"><span>从选中卡片出发，探索对话的每个分支</span></div>
-      <div className="dialogue-flow-content" aria-live="polite">
-        {state.ended ? <div className="dialogue-flow-ending"><h3>预览结束</h3><p>{state.ended}</p><button onClick={() => setState(startDialogueFlowPreview(document, startNodeId))}>重新预览</button></div> : null}
-        {node?.kind === 'choice' ? <>
-          <div className="dialogue-flow-speech"><strong>{line?.speaker || (line ? '旁白' : '请选择')}</strong><p>{lineText || (line ? '（空对白）' : '选择接下来的行动。')}</p></div>
-          {variables.length ? <fieldset><legend>文本变量模拟值</legend>
-            {mockInputs(variables)}
-          </fieldset> : null}
-          {inputIssues.size ? <p role="status">{[...inputIssues].join('；')}</p> : null}
-          <div className="dialogue-flow-options">
-            {moreLines ? <button onClick={() => setState(current => nextDialogueFlowPreviewLine(document, current))}>继续阅读 →</button> : node.outputOrder.length ? node.outputOrder.map((id, index) => <button key={id} onClick={() => choose(id)}><span>{String(index + 1).padStart(2, '0')}</span>{node.outputs.get(id)?.label || '继续'}<b>→</b></button>) : <button onClick={() => choose()}>结束对话</button>}
+      <div className="dialogue-flow-workspace">
+        <div className="dialogue-flow-viewport" ref={viewportRef} tabIndex={0} aria-label="游戏对话视口">
+          <canvas ref={canvasRef} hidden />
+          {isBubble && anchor.visible && <button className="dialogue-flow-anchor" type="button" aria-label="拖动模拟角色锚点"
+            style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}
+            onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)}
+            onPointerMove={event => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              const rect = viewportRef.current!.getBoundingClientRect();
+              if (rect.width && rect.height) moveAnchor((event.clientX - rect.x) / rect.width, (event.clientY - rect.y) / rect.height);
+            }}
+            onKeyDown={event => {
+              const dx = event.key === 'ArrowLeft' ? -.02 : event.key === 'ArrowRight' ? .02 : 0;
+              const dy = event.key === 'ArrowUp' ? -.02 : event.key === 'ArrowDown' ? .02 : 0;
+              if (dx || dy) { event.preventDefault(); moveAnchor(anchor.x + dx, anchor.y + dy); }
+            }} />}
+        </div>
+        <aside className="dialogue-flow-controls" aria-label="预览调试">
+          <div className="dialogue-flow-location" aria-live="polite" data-dialogue-flow-status={state?.status ?? 'loading'}>
+            <strong>{current?.title ?? playingFrom}</strong>
+            <span>{status}{playback?.status === 'playing' && current?.lineOrder.length ? ` · 第 ${playback.lineIndex + 1}/${current.lineOrder.length} 句` : ''}</span>
           </div>
-        </> : null}
-        {node?.kind === 'condition' ? <div className="dialogue-flow-judgment">
-          <h3><code>{node.formula || '未设置判断公式'}</code></h3>
-          {mockInputs(formulaVariables)}
-          {formulaError ? <p>{formulaError}</p> : null}
-          <div className="dialogue-flow-options"><button disabled={result === undefined} onClick={() =>
-            choose(node.outputOrder.find(id => node.outputs.get(id)?.branch === (result ? 'true' : 'false')))}>
-            {result === undefined ? '等待公式结果' : result ? '成立 →' : '不成立 →'}
-          </button></div>
-        </div> : null}
-        {node?.kind === 'event' && node.mode === 'wait' ? <div className="dialogue-flow-judgment">
-          <h3>等待 {node.events[0].eventType || '未配置事件'}</h3>
-          <div className="dialogue-flow-options">
-            <button onClick={() => choose(node.outputOrder.find(id => node.outputs.get(id)?.branch === 'next'))}>模拟收到事件</button>
-            {node.wait.timeoutMs === undefined ? null : <button onClick={() => choose(node.outputOrder.find(id => node.outputs.get(id)?.branch === 'timeout'))}>模拟超时</button>}
+          <label className="field"><span>默认 UI 预设</span>
+            <select value={preset} disabled={pending} onChange={event => {
+              setPreset(event.target.value);
+              play(playingFrom, event.target.value);
+            }}>
+              {!library && <option value={defaultPreset}>底部对话</option>}
+              {uiOptions.map(item => <option key={item.key} value={item.key} disabled={!!item.issues.length}>
+                {item.name}{item.issues.length ? `（${item.issues.join('；')}）` : ''}
+              </option>)}
+            </select>
+          </label>
+          <div className="dialogue-flow-buttons">
+            <button type="button" disabled={pending} onClick={() => play(startNodeId)}>从选中节点播放</button>
+            {entryNodeId && entryNodeId !== startNodeId && <button type="button" disabled={pending} onClick={() => play(entryNodeId)}>从检查入口播放</button>}
           </div>
-        </div> : null}
+          <p className="dialogue-flow-keys">Enter / 空格继续 · 1–9 选项 · Esc 关闭</p>
+          {issues.length ? <ul role="alert" className="dialogue-flow-issues">
+            {issues.map((issue, index) => {
+              const title = issue.nodeId && document.graph.nodes.get(issue.nodeId)?.title;
+              const message = [title || issue.nodeId, issue.message].filter(Boolean).join(' · ');
+              return <li key={index}>{issue.nodeId || issue.edgeId ? <button type="button" onClick={() => onLocate(issue)}>{message}</button> : message}</li>;
+            })}
+          </ul> : error || state?.error ? <p role="alert" className="dialogue-flow-error">{error || state?.error}</p> : null}
+          {isBubble && <label className="dialogue-flow-check"><input type="checkbox" checked={anchor.visible}
+            onChange={event => moveAnchor(anchor.x, anchor.y, event.target.checked)} />模拟角色在画面中</label>}
+          {prompt?.instruction.kind === 'condition' && <div className="dialogue-flow-prompt">
+            {current?.kind === 'condition' && current.formula && <code>{current.formula}</code>}
+            <button type="button" onClick={() => answer('next')}>计算判断并继续</button>
+          </div>}
+          {prompt?.instruction.kind === 'event' && <div className="dialogue-flow-prompt">
+            <span>等待 {prompt.instruction.events[0].eventType}</span>
+            <div className="dialogue-flow-buttons">
+              <button type="button" onClick={() => answer('next')}>模拟收到事件</button>
+              {prompt.instruction.wait.timeoutMs !== undefined && <button type="button" onClick={() => answer('timeout')}>模拟超时</button>}
+            </div>
+          </div>}
+          {inputBindings.length > 0 && <fieldset><legend>模拟入参</legend>
+            {inputBindings.map(([name, binding]) => {
+              if (binding.source !== 'input') return null;
+              const onChange = (value: string) => setInputs(previous => ({ ...previous, [name]: value }));
+              return <label className="field" key={name}><span>{name} · {binding.format?.toUpperCase() ?? binding.valueType}</span>
+                {binding.format ? <textarea value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} rows={3} />
+                  : <input value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} placeholder={String(binding.defaultValue ?? '')} />}
+              </label>;
+            })}
+          </fieldset>}
+          {memoryFields.length > 0 && <fieldset><legend>模拟共享内存</legend>
+            {memoryFields.map(([id, field]) => <label className="field" key={id} title={[field.key, ...field.path].join(' · ')}>
+              <span>{field.name}</span><input value={memory[id] ?? ''} onChange={event => {
+                memoryRef.current = { ...memoryRef.current, [id]: event.target.value };
+                runtimeRef.current?.clearMemoryOverride(id);
+                setMemory(memoryRef.current);
+              }} />
+            </label>)}
+          </fieldset>}
+          {logs.length > 0 && <details><summary>事件与动作记录（{logs.length}）</summary>
+            <ol>{logs.map((message, index) => <li key={index}>{message}</li>)}</ol>
+          </details>}
+        </aside>
       </div>
-      <footer className="dialogue-flow-footer"><span>模拟预览 · Esc 关闭</span>{state.events.length ? <details><summary>事件与动作记录（{state.events.length}）</summary><ul>{state.events.map((event, index) => <li key={index}>{event}</li>)}</ul></details> : null}</footer>
-    </div>
+    </section>
   </div>;
 }

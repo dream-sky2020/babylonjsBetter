@@ -22,7 +22,7 @@
         "lines": {
           "east:line": {
             "id": "east:line",
-            "speaker": "四面控制台",
+            "label": "四面控制台",
             "text": "东侧读数。当前显示的是通信状态。"
           }
         },
@@ -59,7 +59,7 @@
         "lines": {
           "north:line": {
             "id": "north:line",
-            "speaker": "四面控制台",
+            "label": "四面控制台",
             "text": "北侧读数。当前显示的是能源余量。"
           }
         },
@@ -96,7 +96,7 @@
         "lines": {
           "south:line": {
             "id": "south:line",
-            "speaker": "四面控制台",
+            "label": "四面控制台",
             "text": "南侧读数。当前显示的是冷却温度。"
           }
         },
@@ -133,7 +133,7 @@
         "lines": {
           "west:line": {
             "id": "west:line",
-            "speaker": "四面控制台",
+            "label": "四面控制台",
             "text": "西侧读数。当前显示的是通道状态。"
           }
         },

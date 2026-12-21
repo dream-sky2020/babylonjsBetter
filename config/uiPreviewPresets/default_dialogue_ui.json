@@ -1,80 +1,21 @@
 {
   "schemaVersion": 2,
   "presetKey": "default_dialogue_ui",
-  "name": "默认对话界面",
+  "name": "底部对话 · 无头像",
   "canvas": {
     "width": 1600,
     "height": 900,
-    "backgroundTop": "#101a35",
-    "backgroundBottom": "#24162e",
+    "backgroundTop": "#141b26",
+    "backgroundBottom": "#222937",
     "gridSize": 20
   },
   "rootIds": [
-    "portrait-left",
-    "portrait-right",
+    "dialogue-panel",
     "dialogue-box",
     "speaker-name",
-    "continue-icon"
+    "dialogue-actions"
   ],
   "nodes": {
-    "portrait-left": {
-      "id": "portrait-left",
-      "type": "portrait",
-      "definitionVersion": 1,
-      "name": "左侧头像",
-      "parentId": null,
-      "childIds": [],
-      "layout": {
-        "mode": "absolute",
-        "x": 84,
-        "y": 236,
-        "width": 390,
-        "height": 560,
-        "zIndex": 1
-      },
-      "visible": true,
-      "locked": false,
-      "opacity": 1,
-      "props": {
-        "content": "林",
-        "accent": "#68d5c3",
-        "cornerRadius": 28,
-        "fill": "#243a55",
-        "fontSize": 112,
-        "stroke": "#7dd3fc",
-        "strokeWidth": 3,
-        "textColor": "#f8fafc"
-      }
-    },
-    "portrait-right": {
-      "id": "portrait-right",
-      "type": "portrait",
-      "definitionVersion": 1,
-      "name": "右侧头像",
-      "parentId": null,
-      "childIds": [],
-      "layout": {
-        "mode": "absolute",
-        "x": 1126,
-        "y": 233,
-        "width": 390,
-        "height": 560,
-        "zIndex": 1
-      },
-      "visible": true,
-      "locked": false,
-      "opacity": 0.58,
-      "props": {
-        "content": "岚",
-        "accent": "#ef8fa9",
-        "cornerRadius": 28,
-        "fill": "#3b2947",
-        "fontSize": 112,
-        "stroke": "#7dd3fc",
-        "strokeWidth": 3,
-        "textColor": "#f8fafc"
-      }
-    },
     "dialogue-box": {
       "id": "dialogue-box",
       "type": "dialogue-box",
@@ -84,23 +25,23 @@
       "childIds": [],
       "layout": {
         "mode": "absolute",
-        "x": 170,
-        "y": 612,
-        "width": 1260,
-        "height": 226,
-        "zIndex": 10
+        "x": 132,
+        "y": 624,
+        "width": 1329,
+        "height": 209,
+        "zIndex": 11
       },
       "visible": true,
       "locked": false,
       "opacity": 1,
       "props": {
-        "content": "月光正好。沿着这条路走，我们会在钟声响起前抵达城门。",
-        "accent": "#f5c96a",
+        "content": "雨停之前，我们先在这里休息。沿着石墙走到尽头，就能看到通往旧钟楼的小门。门旁有一盏灯，等灯亮起来的时候再过去。要是外面还有脚步声，就留在原地，听清楚了再决定往哪边走。",
+        "accent": "transparent",
         "cornerRadius": 26,
-        "fill": "#101625",
-        "fontSize": 34,
+        "fill": "transparent",
+        "fontSize": 26,
         "stroke": "#7dd3fc",
-        "strokeWidth": 3,
+        "strokeWidth": 0,
         "textColor": "#f8fafc"
       },
       "bindings": {
@@ -113,65 +54,107 @@
       "id": "speaker-name",
       "type": "nameplate",
       "definitionVersion": 1,
-      "name": "姓名牌",
+      "name": "对白标签",
       "parentId": null,
       "childIds": [],
       "layout": {
         "mode": "absolute",
-        "x": 228,
-        "y": 570,
-        "width": 226,
-        "height": 68,
-        "zIndex": 11
-      },
-      "visible": true,
-      "locked": false,
-      "opacity": 1,
-      "props": {
-        "content": "林",
-        "accent": "#68d5c3",
-        "cornerRadius": 16,
-        "fill": "#1f3550",
-        "fontSize": 30,
-        "stroke": "#68d5c3",
-        "strokeWidth": 3,
-        "textColor": "#f8fafc"
-      },
-      "bindings": {
-        "text": {
-          "source": "dialogue.speaker"
-        }
-      }
-    },
-    "continue-icon": {
-      "id": "continue-icon",
-      "type": "icon",
-      "definitionVersion": 1,
-      "name": "继续图标",
-      "parentId": null,
-      "childIds": [],
-      "layout": {
-        "mode": "absolute",
-        "x": 1352,
-        "y": 766,
-        "width": 42,
-        "height": 42,
+        "x": 186,
+        "y": 603,
+        "width": 172,
+        "height": 39,
         "zIndex": 12
       },
       "visible": true,
       "locked": false,
       "opacity": 1,
       "props": {
-        "content": "",
-        "icon": "continue",
-        "accent": "#f5c96a",
-        "cornerRadius": 21,
-        "fill": "#15243a",
-        "fontSize": 22,
-        "stroke": "#f5c96a",
-        "strokeWidth": 3,
+        "content": "向导",
+        "accent": "#68d5c3",
+        "cornerRadius": 8,
+        "fill": "#263549",
+        "fontSize": 21,
+        "stroke": "#445a70",
+        "strokeWidth": 1,
         "textColor": "#f8fafc"
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.label"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作与选项",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 946,
+        "y": 808,
+        "width": 448,
+        "height": 45,
+        "zIndex": 20
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "#263549",
+        "stroke": "#445a70",
+        "textColor": "#f8fafc",
+        "accent": "#68d5c3",
+        "fontSize": 18,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "choicesAbove": 270,
+        "buttonPaddingY": 10
+      },
+      "bindings": {
+        "choices": {
+          "source": "dialogue.choices"
+        },
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    },
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "对话区底板",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 158,
+        "y": 586,
+        "width": 1284,
+        "height": 278,
+        "zIndex": 10
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
       }
     }
+  },
+  "previewContext": {
+    "dialogue.label": "向导",
+    "dialogue.text": "雨停之前，我们先在这里休息。沿着石墙走到尽头，就能看到通往旧钟楼的小门。门旁有一盏灯，等灯亮起来的时候再过去。要是外面还有脚步声，就留在原地，听清楚了再决定往哪边走。",
+    "dialogue.choices": "[]",
+    "dialogue.canAdvance": 1
   }
 }

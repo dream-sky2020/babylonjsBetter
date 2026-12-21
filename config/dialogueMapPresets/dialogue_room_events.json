@@ -70,7 +70,7 @@
         "lines": {
           "line:published:main": {
             "id": "line:published:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "任务事件已发布，可以在通信系统查看触发记录。"
           }
         },
@@ -105,7 +105,7 @@
         "lines": {
           "line:received:main": {
             "id": "line:received:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "收到踏板事件，对话已恢复。"
           }
         },
@@ -140,7 +140,7 @@
         "lines": {
           "line:start:main": {
             "id": "line:start:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "可以发布一条任务事件，或等玩家踩下东南方的橙色踏板。等待限时 15 秒，Esc 可取消。"
           }
         },
@@ -195,7 +195,7 @@
         "lines": {
           "line:timed-out:main": {
             "id": "line:timed-out:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "等待超时。回到事件台可以重试。"
           }
         },

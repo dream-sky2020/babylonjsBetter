@@ -9,7 +9,9 @@
     "backgroundBottom": "#10161d",
     "gridSize": 16
   },
-  "rootIds": ["minimap"],
+  "rootIds": [
+    "minimap"
+  ],
   "nodes": {
     "minimap": {
       "id": "minimap",
@@ -20,11 +22,26 @@
       "childIds": [],
       "layout": {
         "mode": "rect-transform",
-        "anchorMin": { "x": 1, "y": 0 },
-        "anchorMax": { "x": 1, "y": 0 },
-        "pivot": { "x": 1, "y": 0 },
-        "anchoredPosition": { "x": -16, "y": 16 },
-        "sizeDelta": { "x": 384, "y": 384 },
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -16,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 384,
+          "y": 384
+        },
         "relativeTo": "safe-area",
         "zIndex": 0
       },
@@ -36,12 +53,24 @@
         "stroke": "#5b6a70"
       },
       "bindings": {
-        "model": { "source": "minimap.model" },
-        "scalePercent": { "source": "minimap.scalePercent" },
-        "imageOnly": { "source": "minimap.imageOnly" },
-        "centered": { "source": "minimap.centered" },
-        "offsetX": { "source": "minimap.offsetX" },
-        "offsetY": { "source": "minimap.offsetY" }
+        "model": {
+          "source": "minimap.model"
+        },
+        "scalePercent": {
+          "source": "minimap.scalePercent"
+        },
+        "imageOnly": {
+          "source": "minimap.imageOnly"
+        },
+        "centered": {
+          "source": "minimap.centered"
+        },
+        "offsetX": {
+          "source": "minimap.offsetX"
+        },
+        "offsetY": {
+          "source": "minimap.offsetY"
+        }
       }
     }
   },

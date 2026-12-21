@@ -1,9 +1,12 @@
 import { parseDialogueInputBinding } from './dialogueInputs.ts';
 import { DIALOGUE_DATA_LAYOUTS, DIALOGUE_NODE_WHITESPACE_DEFAULTS, isDialogueDataRenderMode } from './dialogueMap.types.ts';
-import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
+import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorLine, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
 import { isDialogueDataFieldDisplay, migrateDialogueDataDisplay } from './dialogueDataText.ts';
 import { computeDialogueNodeLayout } from './dialogueNodeLayout.ts';
 import { parseDialogueCondition, parseDialogueEffect, parseDialogueEventWait, parseDialogueMapAction } from './dialogueRules.ts';
+import { DIALOGUE_PRESENTATION_ERROR, isDialoguePresentation } from './dialoguePresentation.ts';
+import { isDialoguePortrait } from './dialoguePortrait.ts';
+import { DIALOGUE_VISUALS_ERROR, isDialogueVisuals } from './dialogueVisuals.ts';
 import { isDialogueTextVariableName } from './dialogueText.ts';
 import { migrateDialogueConditions } from './dialogueRules.ts';
 
@@ -16,7 +19,7 @@ export const dialogueLineId = (id: string, suffix = 'main') => `line:${id}:${suf
 export const dialogueEdgeId = (id: string, suffix: string) => `edge:${id}:${suffix}`;
 export const createDialogueEditorNode = (id: string, position: { x: number; y: number }, kind: DialogueNodeKind = 'choice', eventMode: 'send' | 'wait' = 'send'): DialogueEditorNode => {
   const inputId = dialogueNodeInputPortId(id), lineId = dialogueLineId(id);
-  const base = { id, title: `新${DIALOGUE_NODE_KIND_LABEL[kind]}节点`, position, display: createDefaultDialogueNodeDisplay(), lines: new Map<string, { id: string; speaker: string; text: string }>(), lineOrder: [] as string[], inputs: new Map([[inputId, { id: inputId }]]), inputOrder: [inputId], outputs: new Map<string, DialogueOutputPort>(), outputOrder: [] as string[] };
+  const base = { id, title: `新${DIALOGUE_NODE_KIND_LABEL[kind]}节点`, position, display: createDefaultDialogueNodeDisplay(), lines: new Map<string, DialogueEditorLine>(), lineOrder: [] as string[], inputs: new Map([[inputId, { id: inputId }]]), inputOrder: [inputId], outputs: new Map<string, DialogueOutputPort>(), outputOrder: [] as string[] };
   if (kind === 'data') {
     return { ...base, kind, title: '文本数据', text: '', inputs: new Map(), inputOrder: [],
       display: { ...base.display, colorToken: 'gray-muted', showSpeakerList: false } };
@@ -32,7 +35,7 @@ export const createDialogueEditorNode = (id: string, position: { x: number; y: n
     return eventMode === 'wait' ? { ...base, title: '新等待事件节点', kind, mode: 'wait', events, wait: { filters: [] } } : { ...base, kind, mode: 'send', events };
   }
   if (kind === 'action') { add('next', '执行成功'); return { ...base, kind }; }
-  base.lines.set(lineId, { id: lineId, speaker: '', text: '' }); base.lineOrder.push(lineId); add('choice', '继续', 'next'); return { ...base, kind };
+  base.lines.set(lineId, { id: lineId, label: '', text: '' }); base.lineOrder.push(lineId); add('choice', '继续', 'next'); return { ...base, kind };
 };
 export const createDialogueEditorDocument = (presetKey: string, name: string): DialogueEditorDocument => {
   const node = createDialogueEditorNode('start', { x: 96, y: 96 }); node.title = '开场'; node.lines.get(node.lineOrder[0])!.text = '在这里写下第一句对话。';
@@ -72,7 +75,18 @@ const parseNode = (value: unknown, legacy: boolean): DialogueEditorNode => {
       lines: new Map(), lineOrder: [], inputs: new Map(), inputOrder: [], outputs: new Map(), outputOrder: [] };
   }
   const base = { ...shared,
-    lines: new Map(Object.entries(object(raw.lines, '对白')).map(([key, value]) => { const line = object(value, '对白'); return [key, { id: string(line.id), speaker: string(line.speaker), text: string(line.text) }]; })), lineOrder: list(raw.lineOrder),
+    lines: new Map(Object.entries(object(raw.lines, '对白')).map(([key, value]) => {
+      const line = object(value, '对白');
+      const label = Object.hasOwn(line, 'label') ? line.label : line.speaker;
+      const portrait = isDialoguePortrait(line.portrait) ? structuredClone(line.portrait) : undefined;
+      if (!portrait && Object.hasOwn(line, 'portrait')) throw new Error('对白头像的图片路径、取图范围或位置无效。');
+      const presentation = isDialoguePresentation(line.presentation) ? structuredClone(line.presentation) : undefined;
+      if (!presentation && Object.hasOwn(line, 'presentation')) throw new Error(DIALOGUE_PRESENTATION_ERROR);
+      const visuals = isDialogueVisuals(line.visuals) ? structuredClone(line.visuals) : undefined;
+      if (!visuals && Object.hasOwn(line, 'visuals')) throw new Error(DIALOGUE_VISUALS_ERROR);
+      return [key, { id: string(line.id), label: string(label), text: string(line.text),
+        ...(portrait ? { portrait } : {}), ...(presentation ? { presentation } : {}), ...(visuals ? { visuals } : {}) }];
+    })), lineOrder: list(raw.lineOrder),
     inputs: ports('inputs'), inputOrder: list(raw.inputOrder), outputs: ports('outputs') as Map<string, DialogueOutputPort>, outputOrder: list(raw.outputOrder) };
   if (raw.kind === 'choice') return { ...base, kind: raw.kind };
   if (raw.kind === 'condition') {
@@ -154,6 +168,17 @@ export const validateDialogueEditorDocument = (document: DialogueEditorDocument)
     for (const [items, order] of [[node.lines, node.lineOrder], [node.inputs, node.inputOrder], [node.outputs, node.outputOrder]] as const) {
       if (order.length !== items.size || new Set(order).size !== order.length || order.some(id => !items.has(id)) || [...items].some(([id, item]) => item.id !== id)) issues.push(issue('invalid-order', '节点内容顺序或 ID 无效。', 'error', { nodeId: key }));
     }
+    node.lines.forEach(line => {
+      if (Object.hasOwn(line, 'presentation') && !isDialoguePresentation(line.presentation)) {
+        issues.push(issue('invalid-presentation', DIALOGUE_PRESENTATION_ERROR, 'error', { nodeId: key, lineId: line.id }));
+      }
+      if (Object.hasOwn(line, 'portrait') && !isDialoguePortrait(line.portrait)) {
+        issues.push(issue('invalid-portrait', '对白头像的图片路径、取图范围或位置无效。', 'error', { nodeId: key, lineId: line.id }));
+      }
+      if (Object.hasOwn(line, 'visuals') && !isDialogueVisuals(line.visuals)) {
+        issues.push(issue('invalid-visuals', DIALOGUE_VISUALS_ERROR, 'error', { nodeId: key, lineId: line.id }));
+      }
+    });
     if (node.kind === 'data') {
       if (node.displayTemplate !== undefined && typeof node.displayTemplate !== 'string') issues.push(issue('invalid-data-template', '文本数据卡的显示模板必须是字符串。', 'error', { nodeId: key }));
       const layout = node.display.dataLayout;
@@ -187,7 +212,7 @@ export const diagnoseDialogueEditorDocument = (document: DialogueEditorDocument,
   const issues: DialogueMapValidationIssue[] = [];
   document.graph.nodes.forEach(node => { const layout = layoutForNode(node); if (layout.actualHeightUnits > layout.requestedHeightUnits) issues.push(issue('auto-expanded-node-height', `“${node.title}”已自动适应内容高度。`, 'info', { nodeId: node.id })); }); return issues;
 };
-const reachableDialogueNodes = (document: DialogueEditorDocument, entryNodeId: string): ReadonlySet<string> => {
+export const reachableDialogueNodes = (document: DialogueEditorDocument, entryNodeId: string): ReadonlySet<string> => {
   if (!document.graph.nodes.has(entryNodeId)) return new Set();
   const reached = new Set<string>(), queue = [entryNodeId];
   while (queue.length) { const id = queue.pop()!; if (reached.has(id)) continue; reached.add(id); document.graph.edges.forEach(edge => { if (edge.from.nodeId === id && document.graph.nodes.has(edge.to.nodeId)) queue.push(edge.to.nodeId); }); }

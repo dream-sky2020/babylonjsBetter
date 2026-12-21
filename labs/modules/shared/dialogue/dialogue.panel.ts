@@ -30,7 +30,7 @@ export function mountDialoguePanel(ui: LabUi, manager: DialogueManager, config: 
     start.disabled = !getUiOptions || !!uiIssue || state.busy; cancel.disabled = !state.busy;
     const labels = { idle: '等待开始', loading: '正在准备对话', playing: '对话进行中', ended: '对话已结束', cancelled: '对话已取消', error: '无法开始对话' };
     const selectionError = !state.busy && uiIssue;
-    status.textContent = selectionError || state.error || (state.waiting ? '等待事件' : `${labels[state.status]}${state.playback?.status === 'playing' ? ` · ${state.playback.speaker || '旁白'}` : ''}`);
+    status.textContent = selectionError || state.error || (state.waiting ? '等待事件' : `${labels[state.status]}${state.playback?.status === 'playing' ? ` · ${state.playback.label || '旁白'}` : ''}`);
     status.dataset.error = String(!!selectionError || state.status === 'error');
   };
   const fillUiPresets = () => {

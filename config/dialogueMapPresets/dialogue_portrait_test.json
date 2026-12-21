@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "dialogue_portrait_test",
+  "name": "对白头像 · 裁切与表情测试",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "14 种头像与隐藏测试",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 14,
+          "heightUnits": 6,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "头像图例 · 通常",
+            "text": "这是通常表情。继续后，头像会切换到同一张图里的担心表情。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "头像图例 · 担心",
+            "text": "担心表情显示在右侧。继续后，下一句将不显示头像。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 620,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "right"
+            }
+          },
+          "line:start:no-portrait": {
+            "id": "line:start:no-portrait",
+            "label": "提示",
+            "text": "这句没有头像。继续后，头像会重新出现。"
+          },
+          "line:start:3": {
+            "id": "line:start:3",
+            "label": "头像图例 · 失落",
+            "text": "失落表情回到左侧。继续查看其余表情。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 1181,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              },
+              "side": "left"
+            }
+          },
+          "line:start:4": {
+            "id": "line:start:4",
+            "label": "头像图例 · 害羞",
+            "text": "当前表情是「害羞」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 1745,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:5": {
+            "id": "line:start:5",
+            "label": "头像图例 · 微笑",
+            "text": "当前表情是「微笑」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 2310,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:6": {
+            "id": "line:start:6",
+            "label": "头像图例 · 大笑",
+            "text": "当前表情是「大笑」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 2882,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:7": {
+            "id": "line:start:7",
+            "label": "头像图例 · 尴尬",
+            "text": "当前表情是「尴尬」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 3459,
+                "y": 34,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:8": {
+            "id": "line:start:8",
+            "label": "头像图例 · 冷笑",
+            "text": "当前表情是「冷笑」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 36,
+                "y": 670,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:9": {
+            "id": "line:start:9",
+            "label": "头像图例 · 假哭",
+            "text": "当前表情是「假哭」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 616,
+                "y": 673,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:10": {
+            "id": "line:start:10",
+            "label": "头像图例 · 忍痛",
+            "text": "当前表情是「忍痛」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 1184,
+                "y": 673,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:11": {
+            "id": "line:start:11",
+            "label": "头像图例 · 愤怒",
+            "text": "当前表情是「愤怒」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 1750,
+                "y": 674,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:12": {
+            "id": "line:start:12",
+            "label": "头像图例 · 思考",
+            "text": "当前表情是「思考」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 2315,
+                "y": 678,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:13": {
+            "id": "line:start:13",
+            "label": "头像图例 · 恍然大悟",
+            "text": "当前表情是「恍然大悟」。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 2899,
+                "y": 679,
+                "width": 502,
+                "height": 490
+              }
+            }
+          },
+          "line:start:14": {
+            "id": "line:start:14",
+            "label": "头像图例 · 期待",
+            "text": "这是期待表情。14 种表情都已展示，按 Enter 结束。",
+            "portrait": {
+              "src": "resources/头像测试图例.png",
+              "crop": {
+                "x": 3458,
+                "y": 679,
+                "width": 502,
+                "height": 490
+              }
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2",
+          "line:start:no-portrait",
+          "line:start:3",
+          "line:start:4",
+          "line:start:5",
+          "line:start:6",
+          "line:start:7",
+          "line:start:8",
+          "line:start:9",
+          "line:start:10",
+          "line:start:11",
+          "line:start:12",
+          "line:start:13",
+          "line:start:14"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  }
+}

@@ -50,6 +50,48 @@ test('NPC queries follow live position, reject moving/disabled actors and reject
   assert.equal(control.find({ ...input('enter'), position: { tileX: 2, tileY: 2 } })[0].entityId, 'step-point');
 });
 
+test('the stationary Agent opens portrait dialogue only as a front interaction', () => {
+  const current = runtime();
+  current.traversal.registerActor({ id: 'test-push-agent', kind: 'agent', tileIndex: 3 * current.map.width + 4,
+    enabled: true, blocksMovement: true, movementProfileId: 'ground-four-way' });
+  const control = createDungeonInteractionControl(() => ({ loadId: 1, map: current.map, world: current.traversal, moving: () => false }));
+  const approach = { ...input(), position: { tileX: 3, tileY: 3 }, facing: 'east' as const };
+  const target = control.find(approach).find(item => item.entityId === 'test-push-agent');
+  assert.equal(target?.id, 'test-push-agent:portrait-dialogue');
+  assert.deepEqual(target?.action, { type: 'dialogue', presetKey: 'dialogue_portrait_test', entryNodeId: 'start', uiPresetKey: 'dialogue_test_ui' });
+  assert.equal(control.find({ ...approach, facing: 'west' }).some(item => item.entityId === 'test-push-agent'), false);
+  const fromEast = { ...input(), position: { tileX: 5, tileY: 3 }, facing: 'west' as const };
+  assert.equal(control.find(fromEast).find(item => item.entityId === 'test-push-agent')?.id, 'test-push-agent:portrait-dialogue');
+});
+
+test('the plate patrol Agent opens the twelve-layout dialogue at its north waypoint', () => {
+  const current = runtime();
+  current.traversal.registerActor({ id: 'room-agent-patrol', kind: 'agent', tileIndex: 6,
+    enabled: true, blocksMovement: true, movementProfileId: 'ground-four-way' });
+  const control = createDungeonInteractionControl(() => ({ loadId: 1, map: current.map, world: current.traversal, moving: () => false }));
+  const matches = control.find({ ...input(), position: { tileX: 5, tileY: 0 }, facing: 'east' });
+  const target = matches.find(item => item.entityId === 'room-agent-patrol');
+  assert.equal(matches[0], target);
+  assert.equal(target?.id, 'room-agent-patrol:presentation-dialogue');
+  assert.deepEqual(target?.action, { type: 'dialogue', presetKey: 'dialogue_presentation_test', entryNodeId: 'start', uiPresetKey: 'default_dialogue_ui' });
+});
+
+test('the path guard offers the visuals dialogue when faced at either waypoint', () => {
+  const current = runtime();
+  const id = 'room-agent-obstacle-check';
+  current.traversal.registerActor({ id, kind: 'agent', tileIndex: 5 * current.map.width + 7,
+    enabled: true, blocksMovement: true, movementProfileId: 'ground-four-way' });
+  const control = createDungeonInteractionControl(() => ({ loadId: 1, map: current.map, world: current.traversal, moving: () => false }));
+  for (const tileY of [5, 6]) {
+    if (tileY === 6) current.traversal.moveActor(id, tileY * current.map.width + 7);
+    const approach = { ...input(), position: { tileX: 6, tileY }, facing: 'east' as const };
+    const target = control.find(approach)[0];
+    assert.equal(target?.entityId, id);
+    assert.deepEqual(target.action, { type: 'dialogue', presetKey: 'dialogue_visuals_test', entryNodeId: 'start', uiPresetKey: 'default_dialogue_ui' });
+    assert.equal(control.find({ ...approach, facing: 'west' }).some(item => item.entityId === id), false);
+  }
+});
+
 test('authoring a new interaction point permits incremental fields and undo before execution', () => {
   const store = new DungeonMapDocumentStore(parseDungeonMapDocumentV3(stored()));
   store.addEntity({ id: 'draft-point', entityType: 'interaction-point' });
@@ -70,7 +112,7 @@ test('debug descriptions follow logical tiles even when the body is rendered els
   const control = createDungeonInteractionControl(() => ({ loadId: 1, map: current.map, world: current.traversal, moving: () => true }));
   assert.equal(control.describe(2).length, 0);
   const snapshot = control.describe(1);
-  assert.equal(snapshot.some(row => row.entityId === 'test-push-agent'), false);
+  assert.equal(snapshot.find(row => row.entityId === 'test-push-agent')?.kind, 'dialogue');
   assert.equal(snapshot.find(row => row.entityId === 'remove-barrier')?.kind, 'service');
   assert.equal(snapshot.find(row => row.entityId === 'once-notice')!.once, true);
   assert.equal(snapshot.find(row => row.entityId === 'exit')!.kind, 'transition');

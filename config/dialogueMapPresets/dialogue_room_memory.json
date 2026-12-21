@@ -152,7 +152,7 @@
         "lines": {
           "line:low:main": {
             "id": "line:low:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "当前计数：{石障计数} / 3。计数还不到 3，可以继续加。"
           }
         },
@@ -230,7 +230,7 @@
         "lines": {
           "line:opened:main": {
             "id": "line:opened:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "当前计数：{石障计数} / 3。石障已解除。"
           }
         },
@@ -305,7 +305,7 @@
         "lines": {
           "line:reset-done:main": {
             "id": "line:reset-done:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "当前计数：{石障计数} / 3。计数已归零，石障已恢复。"
           }
         },
@@ -340,7 +340,7 @@
         "lines": {
           "line:start:main": {
             "id": "line:start:main",
-            "speaker": "测试员",
+            "label": "测试员",
             "text": "对话可以读取和修改本图计数。计数达到 3 时可以解除石障。"
           }
         },

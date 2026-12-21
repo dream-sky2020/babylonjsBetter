@@ -9,7 +9,7 @@ const createDialogueEditorNode = (id: string, position: { x: number; y: number }
 
 test('node rows use one shared discrete grid', () => {
   const node = createDialogueEditorNode('node', { x: 48, y: 72 });
-  const secondLine = 'line:node:second'; node.lines.set(secondLine, { id: secondLine, speaker: '', text: '' }); node.lineOrder.push(secondLine);
+  const secondLine = 'line:node:second'; node.lines.set(secondLine, { id: secondLine, label: '', text: '' }); node.lineOrder.push(secondLine);
   const firstOutput = 'port:node:output:first'; const secondOutput = 'port:node:output:second';
   node.outputs.set(firstOutput, { id: firstOutput, branch: 'choice' }); node.outputs.set(secondOutput, { id: secondOutput, branch: 'next' }); node.outputOrder.push(firstOutput, secondOutput);
   const layout = computeDialogueNodeLayout(node);
@@ -59,7 +59,7 @@ test('measured dialogue rows grow on the grid and move the following output anch
   assert.equal(layout.actualHeightUnits, layout.minimumHeightUnits);
 });
 
-test('measured layout respects hidden speaker and preview text and grows narrower rows', () => {
+test('measured layout respects hidden line label and preview text and grows narrower rows', () => {
   const node = createDialogueEditorNode('node', { x: 0, y: 0 });
   node.lines.get(node.lineOrder[0])!.text = '这是一段根据节点实际宽度排版的对白。';
   node.display.widthUnits = 14;
@@ -68,8 +68,8 @@ test('measured layout respects hidden speaker and preview text and grows narrowe
   const narrow = computeDialogueNodeLayout(node, undefined, measure);
   assert.ok(narrow.minimumHeightUnits > wide.minimumHeightUnits);
   node.display.showSpeakerList = false;
-  const noSpeaker = computeDialogueNodeLayout(node, undefined, measure);
-  assert.ok(noSpeaker.lineRows.get(node.lineOrder[0])!.textBlocks!.every(block => block.role !== 'speaker'));
+  const noLineLabel = computeDialogueNodeLayout(node, undefined, measure);
+  assert.ok(noLineLabel.lineRows.get(node.lineOrder[0])!.textBlocks!.every(block => block.role !== 'line-label'));
   node.display.showPreviewText = false;
   assert.deepEqual(computeDialogueNodeLayout(node, undefined, measure).lineRows.get(node.lineOrder[0])!.textBlocks, []);
 });

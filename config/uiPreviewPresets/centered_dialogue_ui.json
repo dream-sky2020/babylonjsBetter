@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "centered_dialogue_ui",
+  "name": "居中叙事 · 无头像",
+  "canvas": {
+    "width": 1600,
+    "height": 900,
+    "backgroundTop": "#151b25",
+    "backgroundBottom": "#222a36",
+    "gridSize": 20
+  },
+  "rootIds": [
+    "dialogue-panel"
+  ],
+  "nodes": {
+    "dialogue-panel": {
+      "id": "dialogue-panel",
+      "type": "dialogue-panel",
+      "definitionVersion": 1,
+      "name": "居中文本底板",
+      "parentId": null,
+      "childIds": [
+        "dialogue-box",
+        "dialogue-actions"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.22,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 0.78,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 238
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "strokeWidth": 1.5,
+        "cornerRadius": 0,
+        "textColor": "#ffffff",
+        "padding": 0
+      }
+    },
+    "dialogue-box": {
+      "id": "dialogue-box",
+      "type": "text",
+      "definitionVersion": 1,
+      "name": "居中正文",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.5
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": -18
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 150
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "石碑上的字已经磨损。\n最后一行仍然清晰可见。\n「钟响三次之后，请勿回头。」",
+        "fill": "transparent",
+        "textColor": "#f0ebe2",
+        "fontSize": 29,
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      },
+      "bindings": {
+        "text": {
+          "source": "dialogue.text"
+        }
+      }
+    },
+    "dialogue-actions": {
+      "id": "dialogue-actions",
+      "type": "dialogue-actions",
+      "definitionVersion": 1,
+      "name": "对话操作",
+      "parentId": "dialogue-panel",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": -56,
+          "y": -18
+        },
+        "sizeDelta": {
+          "x": 224,
+          "y": 34
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "继续",
+        "fill": "transparent",
+        "textColor": "#c3b494",
+        "fontSize": 18,
+        "strokeWidth": 0,
+        "cornerRadius": 4,
+        "buttonPaddingY": 5
+      },
+      "bindings": {
+        "canAdvance": {
+          "source": "dialogue.canAdvance"
+        }
+      }
+    }
+  },
+  "previewContext": {
+    "dialogue.text": "石碑上的字已经磨损。\n最后一行仍然清晰可见。\n「钟响三次之后，请勿回头。」",
+    "dialogue.canAdvance": 1
+  }
+}

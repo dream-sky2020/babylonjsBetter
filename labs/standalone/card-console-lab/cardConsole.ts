@@ -47,7 +47,7 @@ function setCardData(node: DialogueEditorNode, changes: Partial<CardData>) {
     if (node.kind !== 'choice') throw new Error('text 用于文本数据卡或选项卡。')
     const lineId = node.lineOrder[0] ?? dialogueLineId(node.id)
     const line = node.lines.get(lineId)
-    node.lines.set(lineId, { id: lineId, speaker: line?.speaker ?? '', text: changes.text })
+    node.lines.set(lineId, { id: lineId, label: line?.label ?? '', text: changes.text })
     if (!node.lineOrder.length) node.lineOrder.push(lineId)
   }
 }

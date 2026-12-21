@@ -17,13 +17,23 @@ export function UiDialogueComponent({ node, runtime }: UiReactComponentProps) {
   </div>;
   if (node.type === 'dialogue-box') return <div style={{ ...style, display: 'block', padding: '30px 30px 30px 54px' }}>
     <div aria-hidden="true" style={{ position: 'absolute', left: 25, top: 30, bottom: 30, width: 5, background: String(p.accent) }} />
-    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5, height: '100%', overflow: 'hidden' }}>{content}</div>
+    <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5, height: '100%',
+      display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ minHeight: 0, overflow: 'hidden', marginTop: p.verticalAlign === 'bottom' ? 'auto' : 0 }}>{content}</div>
+    </div>
   </div>;
   if (node.type === 'icon') return <div style={style}>
     {p.icon === 'continue' ? <svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="继续"><path d="m18 14 14 10-14 10" fill="none" stroke={String(p.accent)} strokeWidth={Math.max(2, Number(p.strokeWidth))} /></svg>
       : p.icon === 'voice' ? <svg viewBox="0 0 48 48" width="100%" height="100%" aria-label="语音"><path d="M12 19h6l8-8v26l-8-8h-6Z" fill={String(p.accent)} /><path d="M31 15q10 9 0 18" fill="none" stroke={String(p.accent)} strokeWidth="2" /></svg>
         : <span style={{ color: String(p.accent), fontWeight: 700 }}>{content || String(p.icon ?? '').toUpperCase()}</span>}
   </div>;
+  if (node.type === 'nameplate') {
+    if (p.hideWhenEmpty === true && !content.trim()) return null;
+    if (p.singleLine === true) return <div style={{ ...style, fontWeight: 700 }}>
+      <span title={content || node.name} style={{ boxSizing: 'border-box', maxWidth: '100%',
+        paddingInline: 6, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{content || node.name}</span>
+    </div>;
+  }
   return <div style={{ ...style, fontWeight: node.type === 'nameplate' ? 700 : 500, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{content || node.name}</div>;
 }
 
