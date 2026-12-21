@@ -49,7 +49,7 @@ UI 编辑器把底部对话、顶部对白、居中叙事和地图角色气泡�
 - `illustration` 使用 `src` 和可选的 `fit`（默认 `cover`，也可用 `contain`），`illustration: null` 撤下 CG。
 - `transition` 使用 `kind: "fade"` 或 `"move"` 和 `durationMs`，分别用于图片淡入淡出和立绘位置／大小变化。省略时即时更新。
 
-在对话地图编辑器的单句属性面板展开「立绘与 CG」，编辑 JSON 后点击「应用演出更新」。在编辑器或组合式对话测试 Lab 选择「对白演出测试 · 立绘与 CG」，从「地牢场景 · 立绘与 CG」播放。第 2 句直接引用 resources/龙猫立绘.jpeg 和 resources/血仆少年立绘.jpeg，保留原图白底。第 5 句仅更新 dragon 的 crop，切换到同一张 JPEG 的右半部分。第 1 句和第 7 句使用同一张 CG `resources/测试用cg用例.png`，分别演示 `cover` 和 `contain`。演出层的图像和层级渲染由两个入口共用。
+在对话地图编辑器的单句属性面板展开「立绘与 CG」，编辑 JSON 后点击「应用演出更新」。在编辑器或组合式对话测试 Lab 选择「对白演出测试 · 立绘与 CG」，从「地牢场景 · 立绘与 CG」播放。第 2 句直接引用 resources/龙猫立绘.jpeg 和 resources/主角立绘.jpeg，保留原图白底。第 5 句仅更新 dragon 的 crop，切换到同一张 JPEG 的右半部分。第 1 句和第 7 句使用同一张 CG `resources/测试用cg用例.png`，分别演示 `cover` 和 `contain`。演出层的图像和层级渲染由两个入口共用。
 
 ### 逐句对白布局
 

@@ -159,7 +159,7 @@ test('visuals round-trip and apply per-line changes without losing existing inst
   const entrance = session.inspect().visuals!;
   assert.deepEqual(Object.keys(entrance.characters), ['dragon', 'boy']);
   assert.equal(entrance.characters.dragon.src, 'resources/龙猫立绘.jpeg');
-  assert.equal(entrance.characters.boy.src, 'resources/血仆少年立绘.jpeg');
+  assert.equal(entrance.characters.boy.src, 'resources/主角立绘.jpeg');
   assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.dragon.crop ?? undefined, 3000, 1546),
     { x: 0, y: 16, width: 1500, height: 1480 });
   assert.deepEqual(dialoguePortraitSourceRect(entrance.characters.boy.crop ?? undefined, 4380, 3000),
