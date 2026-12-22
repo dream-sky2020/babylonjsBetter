@@ -46,10 +46,11 @@ export const loadDialoguePreviewPresetLibrary = async (): Promise<DialoguePrevie
   return Object.fromEntries(entries);
 };
 
-export const saveDialoguePreviewPresetLibrary = async (library: DialoguePreviewPresetLibrary): Promise<void> => {
+export const saveDialoguePreviewPresetLibrary = async (library: DialoguePreviewPresetLibrary,baseline?:Record<string,unknown>): Promise<void> => {
   if (!import.meta.env.DEV) throw new Error(CONFIG_READ_ONLY_MESSAGE);
   const response = await fetch('/api/dialogue-preview-presets', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(encodeDialoguePreviewPresetLibrary(library)),
+    method:'PUT', headers:{'Content-Type':'application/json',...(baseline?{'X-UI-Baseline':'1'}:{})},
+    body:JSON.stringify(baseline?{library:encodeDialoguePreviewPresetLibrary(library),baseline}:encodeDialoguePreviewPresetLibrary(library)),
   });
   const payload = await response.json() as { success?: boolean; message?: string; errors?: string[] };
   if (!response.ok || payload.success === false) throw new Error(payload.errors?.join('\n') ?? payload.message ?? `HTTP ${response.status}`);

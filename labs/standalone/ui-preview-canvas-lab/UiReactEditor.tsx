@@ -3,6 +3,8 @@ import { getUiSafeAreaRect, listUiNodesInPaintOrder, resolveUiNode, setUiNodeWor
 import type { UiDefinitionRegistry } from '@/core/ui-document/uiDefinition.registry';
 import { UiDocumentView } from '@/core/ui-document/UiDocumentView';
 import { resolveUiPresentation, type UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
+import { managedByParent } from '@/core/ui-document/uiAutoLayout';
+import { intersects, resizeVisual, selectionStyle, visualMatrix } from '@/core/ui-document/uiVisualTransform';
 import './ui-react-editor.css';
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -44,7 +46,7 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
     if (current.mode === 'box' && !cancel) {
       const left = Math.min(current.start.x, current.current.x); const top = Math.min(current.start.y, current.current.y);
       const right = Math.max(current.start.x, current.current.x); const bottom = Math.max(current.start.y, current.current.y);
-      const ids = listUiNodesInPaintOrder(store.getDocument()).filter(node => node.visible && !node.locked && node.type !== 'group' && node.layout.x < right && node.layout.x + node.layout.width > left && node.layout.y < bottom && node.layout.y + node.layout.height > top).map(node => node.id);
+      const ids = listUiNodesInPaintOrder(store.getDocument()).filter(node => node.visible && !node.locked && node.type !== 'group' && intersects(document,node.id,node.layout,left,top,right,bottom)).map(node => node.id);
       onSelectionChange(ids, current.toggle ? 'toggle' : 'replace');
     }
     setBox(null);
@@ -52,6 +54,7 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement || (event.target instanceof HTMLElement && event.target.isContentEditable) || window.document.querySelector('dialog[open]')) return;
+      if (event.target instanceof HTMLElement && event.target.closest('[data-ui-control]')) return;
       if (event.code === 'Space') { space.current = true; if (root.current?.contains(window.document.activeElement)) event.preventDefault(); }
       if (event.key === 'Escape' && interaction.current) { interaction.current = null; if (store.inTransaction) store.rollbackTransaction(); setBox(null); }
     };
@@ -95,6 +98,7 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
     }}
     onWheel={event => {
       if (event.defaultPrevented || event.deltaY === 0) return;
+      if (!editMode && event.target instanceof Element && event.target.closest('[data-ui-viewport^="scroll"]')) return;
       handledWheel.current = event.nativeEvent;
       const zoom = clamp(viewport.zoom * (event.deltaY < 0 ? 1.1 : .9), .1, 3);
       const rect = plane.current!.getBoundingClientRect();
@@ -128,7 +132,7 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
       const ids = selectedIds.includes(node.id) ? selectedIds : [node.id]; if (!selectedIds.includes(node.id)) onSelectionChange(ids);
       const selected = new Set(ids);
       const movable = ids.map(id => resolveUiNode(document, id)).filter((item): item is UiResolvedNode => {
-        if (!item || item.locked) return false;
+        if (!item || item.locked || managedByParent(document,item)) return false;
         for (let parent = item.parentId; parent; parent = document.nodes[parent]?.parentId ?? null) if (selected.has(parent)) return false;
         return true;
       });
@@ -143,15 +147,18 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
       const snap = (value: number) => snapToGrid ? Math.round(value / document.canvas.gridSize) * document.canvas.gridSize : value;
       if (current.mode === 'resize') {
         const rect = current.rect; const west = current.handle.includes('w'); const north = current.handle.includes('n');
-        const dx = p.x - current.pointer.x; const dy = p.y - current.pointer.y;
+        const { x:dx, y:dy } = visualMatrix(document,current.id).inverse().transformPoint({x:p.x-current.pointer.x,y:p.y-current.pointer.y,w:0});
         const left = west ? Math.min(rect.x + rect.width - 8, snap(rect.x + dx)) : rect.x;
         const top = north ? Math.min(rect.y + rect.height - 8, snap(rect.y + dy)) : rect.y;
         const right = west ? rect.x + rect.width : Math.max(left + 8, snap(rect.x + rect.width + dx));
         const bottom = north ? rect.y + rect.height : Math.max(top + 8, snap(rect.y + rect.height + dy));
-        store.mutate('调整 React UI 尺寸', draft => { const node = draft.nodes[current.id]; if (node) setUiNodeWorldRect(draft, node, { x: left, y: top, width: right - left, height: bottom - top }); }); onChanged(); return;
+        store.mutate('调整 React UI 尺寸', draft => { const node = draft.nodes[current.id]; if (node) setUiNodeWorldRect(draft, node, resizeVisual(node, rect, right-left, bottom-top, west, north)); }); onChanged(); return;
       }
       const dx = snap(p.x - current.pointer.x); const dy = snap(p.y - current.pointer.y);
-      store.mutate('移动 React UI', draft => current.starts.forEach((start, id) => { const node = draft.nodes[id]; if (node) setUiNodeWorldRect(draft, node, { ...start, x: start.x + dx, y: start.y + dy }); })); onChanged();
+      store.mutate('移动 React UI', draft => current.starts.forEach((start, id) => { const node = draft.nodes[id]; if (node) {
+        const d = visualMatrix(draft,node.parentId).inverse().transformPoint({x:dx,y:dy,w:0});
+        setUiNodeWorldRect(draft, node, { ...start, x: start.x + d.x, y: start.y + d.y });
+      } })); onChanged();
     }}
     onPointerUpCapture={event => { if (!interaction.current) return; finish(); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
     onPointerCancelCapture={() => finish(true)}
@@ -167,8 +174,8 @@ export function UiReactEditor({ store, document, registry, selectedIds, editMode
     </div>}
     {editMode && <div className="ui-edit-overlay" aria-hidden="true">
       <div className="ui-edit-safe-area" style={{ left: safe.x, top: safe.y, width: safe.width, height: safe.height }} />
-      {selectedIds.map(id => resolveUiNode(document, id)).filter((node): node is UiResolvedNode => Boolean(node?.visible)).map(node => <div key={node.id} data-ui-selection={node.id} className={`ui-edit-selection${node.id === primaryId ? ' primary' : ''}`} style={{ left: node.layout.x, top: node.layout.y, width: node.layout.width, height: node.layout.height, borderWidth: 1 / viewport.zoom }}>
-        {selectedIds.length === 1 && !node.locked && (['nw', 'ne', 'sw', 'se'] as const).map(handle => <div key={handle} data-ui-resize={node.id} data-handle={handle} className={`ui-edit-handle ${handle}`} style={{ width: 8 / viewport.zoom, height: 8 / viewport.zoom }} />)}
+      {selectedIds.map(id => resolveUiNode(document, id)).filter((node): node is UiResolvedNode => Boolean(node?.visible)).map(node => <div key={node.id} data-ui-selection={node.id} className={`ui-edit-selection${node.id === primaryId ? ' primary' : ''}`} style={{ ...selectionStyle(document,node.id,node.layout), left: node.layout.x, top: node.layout.y, width: node.layout.width, height: node.layout.height, borderWidth: 1 / viewport.zoom }}>
+        {selectedIds.length === 1 && !node.locked && !managedByParent(document,node) && (['nw', 'ne', 'sw', 'se'] as const).map(handle => <div key={handle} data-ui-resize={node.id} data-handle={handle} className={`ui-edit-handle ${handle}`} style={{ width: 8 / viewport.zoom, height: 8 / viewport.zoom }} />)}
       </div>)}
       {box && <div className="ui-edit-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />}
     </div>}

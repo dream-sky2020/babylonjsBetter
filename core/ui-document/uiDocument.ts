@@ -66,7 +66,7 @@ const parseNode = (value: unknown, key: string): UiNode => {
     parentId: typeof value.parentId === 'string' ? value.parentId : null,
     childIds: Array.isArray(value.childIds) ? value.childIds.filter((item): item is string => typeof item === 'string') : [],
     layout: parsedLayout,
-    visible: value.visible !== false, locked: value.locked === true, opacity: Math.min(1, Math.max(0, numberValue(value.opacity, 1))), props: objectValue(value.props),
+    visible: value.visible !== false, locked: value.locked === true, opacity: Math.min(1, Math.max(0, numberValue(value.opacity, 1))), props: objectValue(value.props), ...(typeof value.note === 'string' && value.note ? {note:value.note}:{}),
     ...(isObject(value.bindings) ? { bindings: structuredClone(value.bindings) as UiNode['bindings'] } : {}),
   };
 };

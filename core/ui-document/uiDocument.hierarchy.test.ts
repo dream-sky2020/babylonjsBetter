@@ -81,3 +81,10 @@ test('完整复制子树：父级、绑定、锚点保留，ID 不冲突且数�
   assert.notEqual(duplicateUiSubtree(doc, 'button'), id);
   assert.deepEqual(parseUiDocument(JSON.parse(JSON.stringify(doc))), doc);
 });
+
+test('duplicate retains internal directional navigation within the new subtree', () => {
+  const doc = fixture();
+  doc.nodes.button.props.navDown = 'label';
+  const root = duplicateUiSubtree(doc,'button');
+  assert.equal(doc.nodes[root].props.navDown,doc.nodes[root].childIds[0]);
+});

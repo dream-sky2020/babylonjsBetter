@@ -34,7 +34,7 @@ export async function readUiPreviewPresets(directory: string) {
   const dir = await realpath(directory); const index = await catalog(dir);
   return Object.fromEntries(await Promise.all(Object.entries(index.presets).map(async ([key, entry]) => [key, parseUiDocument(JSON.parse(await readFile(await safeFile(dir, entry.file), 'utf8')), key)])));
 }
-export async function writeUiPreviewPresets(directory: string, raw: unknown) {
+export async function writeUiPreviewPresets(directory: string, raw: unknown, baseline?: Record<string,unknown>) {
   const dir = await realpath(directory);
   const previous = queues.get(dir) ?? Promise.resolve();
   const operation = previous.catch(() => {}).then(async () => {
@@ -48,7 +48,16 @@ export async function writeUiPreviewPresets(directory: string, raw: unknown) {
       const file = index.presets[key]?.file ?? `${key}.json`;
       if (!index.presets[key] && files.has(file.toLowerCase())) throw new Error('预设文件名重复');
       files.add(file.toLowerCase());
-      pending.push({ target: await safeFile(dir, file), document });
+      const target=await safeFile(dir,file);
+      if(baseline){
+        let previous:unknown=null;
+        try { previous=parseUiDocument(JSON.parse(await readFile(target,'utf8')),key); }
+        catch(err){ if((err as NodeJS.ErrnoException).code!=='ENOENT')throw err; }
+        const expected=baseline[key]===null?null:parseUiDocument(baseline[key],key);
+        if(JSON.stringify(previous)!==JSON.stringify(expected) || (!!expected !== !!index.presets[key]))
+          throw new Error('预设已在外部修改：'+key+'。本次未写入，请先导出你的修改，再重新加载。');
+      }
+      pending.push({ target, document });
       index.presets[key] = { presetKey: key, name: document.name, file };
     }
     for (const { target, document } of pending) await atomicJson(target, document);
@@ -63,9 +72,12 @@ export async function handleUiPreviewPresetRequest(req: IncomingMessage, res: Se
   try {
     if (req.method === 'GET') { const data = await readUiPreviewPresets(directory); send(200, { success: true, data, count: Object.keys(data).length }); return; }
     if (req.method !== 'PUT') { send(405, { success: false, message: 'method not allowed' }); return; }
+    const checked=req.headers['x-ui-baseline']==='1';
     const chunks: Buffer[] = []; let size = 0;
-    for await (const chunk of req) { const buffer = Buffer.from(chunk); size += buffer.length; if (size > 5 * 1024 * 1024) throw new Error('预设数据超过 5MB'); chunks.push(buffer); }
-    const count = await writeUiPreviewPresets(directory, JSON.parse(Buffer.concat(chunks).toString('utf8')));
+    for await (const chunk of req) { const buffer = Buffer.from(chunk); size += buffer.length; if (size > (checked?10:5) * 1024 * 1024) throw new Error('预设请求过大'); chunks.push(buffer); }
+    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if(checked && !body.baseline)throw new Error('缺少保存前版本');
+    const count = checked ? await writeUiPreviewPresets(directory,body.library,body.baseline) : await writeUiPreviewPresets(directory,body);
     send(200, { success: true, count, path: 'config/uiPreviewPresets/' });
   } catch (error) { send(400, { success: false, message: error instanceof Error ? error.message : String(error) }); }
 }

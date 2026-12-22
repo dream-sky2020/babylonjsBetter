@@ -77,7 +77,7 @@ export default function MessageList({ node, runtime }: UiReactComponentProps) {
   );
 }
 
-const base = basicUiMetadata('label');
+const base = basicUiMetadata('label', true);
 // eslint-disable-next-line react-refresh/only-export-components
 export const ui = {
   ...base,

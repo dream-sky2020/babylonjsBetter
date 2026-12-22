@@ -439,6 +439,16 @@ UiReactEditor 将接收输入的工作区与逻辑坐标平面拆开；整个视
 
 ## 2026-10-21：修正为纯 React 组件布局编辑器
 
+UI Preview 的 `SliceEditor.tsx` 使用原图像素编辑九宫格四边距，提交后写回既有 slice 字段。`core/ui/prefabs/interaction.ts` 定义交互字段，`core/ui-document/UiControls.tsx` 与 `uiNavigation.ts` 负责 React 控件、动作以及方向导航。复制节点时重映射子树内部的导航与滚动目标。
+
+UI Preview 的布局快捷入口复用 group 节点，图片模式快捷入口复用 image 节点。`core/ui-document/uiAutoLayout.ts` 通过 `uiDocument.layout.ts` 统一计算面板与容器的横排、竖排、网格、内容尺寸和子节点位置。`UiDocumentView.tsx` 负责裁剪及预览和运行时滚动，配置字段见 `core/ui/prefabs/layoutFields.ts`。
+
+UI Preview 第四阶段沿用独立 JSON 预设。实验室内 `editing.ts` 处理节点搜索与问题检查，`SharedFields.tsx`、`GeometryTools.tsx`、`Numeric.tsx` 处理多选编辑和属性复制。`Library.tsx` 管理预设、分组、归档及跨预设迁移，节点备注存入 `note`。资源面板 `Assets.tsx` 写入 `src`、`sourceRect`、`spriteName`，图片渲染和九宫格编辑共用 `core/ui-document/uiCrop.ts`。
+
+`core/dialogue-preview/dialoguePreviewPresetRepository.ts` 保存时向 `/api/dialogue-preview-presets` 发起 PUT，带 `X-UI-Baseline: 1` 时提交 `{library, baseline}`。`codex-tools/uiPreviewPresetStore.ts` 在写入前比对各目标的磁盘版本，新建预设的基线为 null。旧客户端仍可直接提交预设集合。
+
+UI Preview 手工搭建界面时可从空白画布或对话模板开始。图片与字体选择器由 `VisualControls.tsx` 读取 `virtual:app-public-assets`，文档保存资源路径。`core/ui/prefabs/visualFields.ts` 定义图片、面板和文本字段，`core/ui-document/UiVisuals.tsx` 负责 React 渲染。`uiVisualTransform.ts` 在布局计算后应用旋转、缩放和翻转，编辑器选框和拖动使用同一变换。额外属性随 V2 节点 props 保存。
+
 沿用 labs/standalone/ui-preview-canvas-lab/index.html 历史 URL，页面与首页显示名改为 React UI Layout Lab。移除 Lab 的 Canvas 绘制/拾取组件、Canvas 预览分支和渲染器切换；编辑与预览均挂载同一 UiDocumentView 组件树。UiReactEditor.tsx 使用 DOM 祖先拾取、HTML/CSS 网格/选框/尺寸手柄处理移动、缩放、框选、平移与撤销；编辑态捕获原生事件，预览态释放事件。没有 Canvas 节点、getContext 调用或图像回退。
 
 core/ui-document/react/uiReactDefinitions.ts 将 React component 与属性字段/默认值/规范化一并注册；所有现有对话及整备类型都有 React 实现。UiDefinition 的 Canvas render 改为可选，新组件不必提供绘制适配。UiDocumentView 未注册 React 类型时显示 DOM 占位，绝不调用旧绘制函数；共享 Canvas renderer 仅保留供历史调用方使用。V2 布局格式、原预设 API、父子关系与锚点保持兼容。验证包含禁用 HTMLCanvasElement.getContext、真实指针编辑、同一树切换模式、组件 hooks 状态、元数据、保存形状和缺失 React 实现不回退。

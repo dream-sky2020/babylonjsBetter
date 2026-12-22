@@ -1,3 +1,4 @@
+import { applyFlow } from './uiAutoLayout.ts';
 import type { UiAbsoluteLayout, UiDocument, UiNode, UiRectTransformLayout, UiResolvedNode } from './uiDocument.types.ts';
 
 export type UiRect = Pick<UiAbsoluteLayout, 'x' | 'y' | 'width' | 'height'>;
@@ -20,7 +21,7 @@ export const resolveUiNodeLayout = (document: UiDocument, nodeOrId: UiNode | str
   const nextVisited = new Set(visited).add(source.id);
   const parent = source.parentId ? resolveUiNodeLayout(document, source.parentId, nextVisited) : undefined;
   if (source.parentId && !parent) return undefined;
-  const parentRect = getUiLayoutParentRect(document, source, nextVisited); if (!parentRect) return undefined;
+  const parentRect = parent?.layout ?? getUiLayoutParentRect(document, source, nextVisited); if (!parentRect) return undefined;
   let layout: UiAbsoluteLayout;
   if (source.layout.mode === 'absolute') layout = { ...source.layout, x: parentRect.x + source.layout.x, y: parentRect.y + source.layout.y };
   else {
@@ -31,6 +32,7 @@ export const resolveUiNodeLayout = (document: UiDocument, nodeOrId: UiNode | str
     const anchorY = parentRect.y + parentRect.height * (anchorMin.y + (anchorMax.y - anchorMin.y) * pivot.y);
     layout = { mode: 'absolute', x: anchorX + anchoredPosition.x - width * pivot.x, y: anchorY + anchoredPosition.y - height * pivot.y, width, height, zIndex };
   }
+  layout = applyFlow(document,source,layout,parent?.layout);
   return { ...source, visible: source.visible && (parent?.visible ?? true), locked: source.locked || (parent?.locked ?? false), opacity: source.opacity * (parent?.opacity ?? 1), layout };
 };
 

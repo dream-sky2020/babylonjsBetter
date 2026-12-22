@@ -25,21 +25,34 @@ export const reparentUiNode = (document: UiDocument, nodeId: string, parentId: s
   if (world && keepWorldPosition) setUiNodeWorldRect(document, node, world);
 };
 
+export function retargetUiControls(document: UiDocument, ids: Map<string,string>) {
+  for (const id of ids.values()) {
+    const props = document.nodes[id].props;
+    for (const key of ['navUp','navDown','navLeft','navRight','scrollTarget']) {
+      const target = props[key];
+      if (typeof target === 'string' && ids.has(target)) props[key] = ids.get(target);
+    }
+  }
+}
+
 /** Duplicate the whole subtree beside its source, with fresh IDs and intact bindings. */
 export const duplicateUiSubtree = (document: UiDocument, nodeId: string): string => {
   const source = document.nodes[nodeId];
   if (!source) throw new Error('复制的节点不存在。');
+  const ids = new Map<string,string>();
   const copy = (id: string, parentId: string | null): string => {
     const original = document.nodes[id];
     let nextId = `${id}-copy`; let suffix = 1;
     while (document.nodes[nextId]) nextId = `${id}-copy-${++suffix}`;
     const node = structuredClone(original);
     node.id = nextId; node.parentId = parentId; node.name = `${original.name} 副本`; node.childIds = [];
+    ids.set(id,nextId);
     document.nodes[nextId] = node;
     node.childIds = original.childIds.map(childId => copy(childId, nextId));
     return nextId;
   };
   const id = copy(nodeId, source.parentId); const node = document.nodes[id];
+  retargetUiControls(document,ids);
   const siblings = source.parentId ? document.nodes[source.parentId].childIds : document.rootIds;
   siblings.splice(siblings.indexOf(nodeId) + 1, 0, id);
   if (node.layout.mode === 'absolute') { node.layout.x += 24; node.layout.y += 24; }

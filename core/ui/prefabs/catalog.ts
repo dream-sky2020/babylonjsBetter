@@ -7,9 +7,18 @@ type PrefabModule = { default: ComponentType<UiReactComponentProps>; ui: UiPrefa
 // Folder paths, not category metadata or a hand-written list, define the add-menu hierarchy.
 const modules = import.meta.glob<PrefabModule>('./**/*.ui.tsx', { eager: true });
 const types = new Set<string>();
-export const reactUiPrefabs: UiPrefab[] = Object.entries(modules).sort(([a], [b]) => a.localeCompare(b)).map(([source, module]) => {
-  if (!module.default || !module.ui?.type || !module.ui.label || !module.ui.fields || !module.ui.createDefaultProps || !module.ui.normalizeProps) throw new Error(`UI 预制件缺少默认 React 组件或 ui 元数据：${source}`);
-  if (types.has(module.ui.type)) throw new Error(`UI 预制件类型重复：${module.ui.type}`);
-  types.add(module.ui.type);
-  return { source: source.replace(/^\.\//, ''), definition: { ...module.ui, component: module.default } };
-});
+export const reactUiPrefabs: UiPrefab[] = [];
+for (const [source, module] of Object.entries(modules).sort(([a], [b]) => a.localeCompare(b))) {
+  const { ui, default: component } = module;
+  if (!component || typeof ui?.type !== 'string' || !ui.type.trim() || !ui.label ||
+      !Array.isArray(ui.fields) || typeof ui.createDefaultProps !== 'function' || typeof ui.normalizeProps !== 'function') {
+    console.warn(`已跳过 UI 预制件，缺少默认 React 组件或 ui 元数据无效：${source}`);
+    continue;
+  }
+  if (types.has(ui.type)) {
+    console.warn(`UI 预制件类型重复（${ui.type}），已跳过：${source}`);
+    continue;
+  }
+  types.add(ui.type);
+  reactUiPrefabs.push({ source: source.replace(/^\.\//, ''), definition: { ...ui, component } });
+}

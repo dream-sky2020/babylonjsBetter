@@ -1,0 +1,26 @@
+.ui-slice-entry button { width:100%; min-height:32px; }
+.ui-slice-dialog { color:#e2e8ef; background:#22252a; border:1px solid #50565e; border-radius:9px; padding:14px; width:min(940px,94vw); font-size:13px; }
+.ui-slice-dialog::backdrop {background:#000a}
+.ui-slice-dialog :is(header,footer,label) {display:flex;gap:10px;align-items:center;}
+.ui-slice-dialog header label,.ui-slice-dialog footer button:first-of-type {margin-left:auto}
+.ui-slice-dialog main {display:grid;grid-template-columns:minmax(0,1fr) 186px;gap:16px;margin:14px 0}
+.ui-slice-dialog aside {display:grid;align-content:start;gap:10px;min-width:0}
+.ui-slice-dialog aside label {justify-content:space-between}
+.ui-slice-dialog aside input {width:110px}
+.ui-slice-dialog button:not(.slice-line) {background:#383f49;border:1px solid #59616b;color:inherit;border-radius:4px;padding:6px 12px;cursor:pointer}
+.ui-slice-dialog footer button:last-child {background:#226bb1}
+.slice-stage {display:flex;padding:22px;overflow:auto;height:min(60vh,470px);background:repeating-conic-gradient(#343941 0 25%,#282d33 0 50%) 0 0/20px 20px}
+.slice-source {position:relative;flex:none;margin:auto;outline:1px solid #ffffff80;box-sizing:content-box}
+.slice-source img {display:block;width:100%;height:100%;image-rendering:pixelated;user-select:none}
+.slice-result {box-sizing:border-box;height:90px;width:100%;border-style:solid;border-color:transparent;image-rendering:pixelated}
+.ui-slice-dialog .slice-line {position:absolute;touch-action:none;background:transparent;border:0;margin:0;padding:0;min-width:0;min-height:0;border-radius:0}
+.slice-line:is(.Left,.Right) {top:-12px;bottom:-12px;width:14px;height:auto;cursor:ew-resize}
+.slice-line:is(.Top,.Bottom) {left:-12px;right:-12px;height:14px;width:auto;cursor:ns-resize}
+.slice-line.Left {transform:translateX(-50%)}
+.slice-line.Right {transform:translateX(50%)}
+.slice-line.Top {transform:translateY(-50%)}
+.slice-line.Bottom {transform:translateY(50%)}
+.slice-line::after {content:"";position:absolute;background:#4affe0;box-shadow:0 0 2px #001}
+.slice-line:is(.Left,.Right)::after {inset:0 6px}
+.slice-line:is(.Top,.Bottom)::after {inset:6px 0}
+.slice-line:is(:hover,:focus,:active)::after {background:#ffd366}

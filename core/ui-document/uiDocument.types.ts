@@ -34,6 +34,7 @@ export type UiNode = {
   id: string;
   type: string;
   definitionVersion: number;
+  note?: string;
   name: string;
   parentId: string | null;
   childIds: string[];
@@ -78,7 +79,8 @@ export type UiPropertyOption = { value: string; label: string };
 export type UiPropertyField = {
   path: string;
   label: string;
-  control: 'text' | 'textarea' | 'number' | 'color' | 'checkbox' | 'select';
+  when?: (props: Record<string, unknown>) => boolean;
+  control: 'image' | 'font' | 'text' | 'textarea' | 'number' | 'color' | 'checkbox' | 'select';
   group?: string;
   min?: number;
   max?: number;
@@ -87,6 +89,7 @@ export type UiPropertyField = {
 };
 
 export type UiRenderRuntime = {
+  scope?: string;
   mode: 'edit' | 'preview' | 'runtime';
   canvasSize?: { width: number; height: number };
   /** Physical pixels per layout unit when viewport pixel alignment is enabled. */
@@ -123,5 +126,5 @@ export type UiDefinition<TProps extends Record<string, unknown> = Record<string,
 export type UiReactComponentProps = {
   node: UiResolvedNode;
   runtime: UiRenderRuntime;
-  onAction?: (action: string) => void;
+  onAction?: (action: string, value?: string) => void;
 };

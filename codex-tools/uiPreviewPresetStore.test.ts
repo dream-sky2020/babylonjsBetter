@@ -53,3 +53,15 @@ test('UI preset HTTP PUT writes files that a restarted API reads; bad requests f
     assert.equal((await fetch(api.url, { method: 'PUT', body: '{' })).status, 400);
   } finally { await new Promise<void>(resolve => api.server.close(() => resolve())); }
 }));
+
+test('editor batch detects external edits and preserves the other pending preset',async()=>fixture(async dir=>{
+  await writeUiPreviewPresets(dir,{a:preset('a'),b:preset('b')},{a:null,b:null});
+  const baseline=await readUiPreviewPresets(dir);
+  await writeUiPreviewPresets(dir,{b:preset('b','external')});
+  await assert.rejects(writeUiPreviewPresets(dir,{a:preset('a','draft'),b:preset('b','draft')},baseline),/外部修改/);
+  const loaded=await readUiPreviewPresets(dir);
+  assert.equal(loaded.a.name,'a');
+  assert.equal(loaded.b.name,'external');
+  await writeUiPreviewPresets(dir,{a:preset('a','draft')},{a:loaded.a});
+  assert.equal((await readUiPreviewPresets(dir)).a.name,'draft');
+}));

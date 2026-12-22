@@ -91,8 +91,16 @@ export function combatPreviewContext(s: State) {
     ? command.name + (showTargets && !pending ? ' · '+parts[s.target] : '')
     : { main: '行动', skills: '技能', items: '物品' }[s.menu];
   const result = s.escaped ? '成功逃跑' : won(s) ? '战斗胜利' : '战斗失败';
+  // Each round has two player slots and one dragon slot in this preview.
+  const activeSlot = s.enemyTurn ? 2 : s.normal ? 0 : 1;
+  const slotState = (slot: number) => over || slot < activeSlot ? 'done' : slot === activeSlot ? 'active' : 'normal';
   const values = {
     round:s.round,current:Number(s.enemyTurn),normal:s.normal,extra:s.extra,loss:s.loss,grease:s.grease,
+    flesh: Math.max(0, 100 - s.loss),
+    playerActions: `普通 ${s.normal} · 额外 ${s.extra}`,
+    timelineCursor: over ? 3 : activeSlot + 0.5,
+    timelineNormal: slotState(0), timelineExtra: slotState(1), timelineEnemy: slotState(2),
+    timelineNext: over ? 'done' : 'next', timelineNextRound: over ? '' : `R${s.round + 1}`,
     status:s.loss>=100?'战斗不能':s.guarding?'防御中':'正常',target:s.target,head:s.hp[0],body:s.hp[1],tail:s.hp[2],
     last:s.last,message:s.message,menu:s.menu,selected:s.selected ?? '',potionCost:'剩余 '+s.potions,bottleCost:'剩余 '+s.bottles,
     fireReady:Number(available(s,'fire')),potionReady:Number(available(s,'potion')),bottleReady:Number(available(s,'bottle')),

@@ -1,3 +1,4 @@
+import { retargetUiControls } from './uiDocument.hierarchy.ts';
 import type { UiDocument, UiNode } from './uiDocument.types.ts';
 import { resolveUiNodeLayout, setUiNodeWorldRect } from './uiDocument.layout.ts';
 
@@ -49,20 +50,24 @@ export function pasteUiNodes(document: UiDocument, clipboard: UiNodeClipboard, p
   const dx = center.x - bounds.x - bounds.width / 2; const dy = center.y - bounds.y - bounds.height / 2;
   const siblings = parentId ? document.nodes[parentId].childIds : document.rootIds;
   const topZ = Math.max(-1, ...siblings.map(id => document.nodes[id].layout.zIndex));
+  const ids = new Map<string,string>();
   const copy = (sourceId: string, parentId: string | null): string => {
     let id = preserveIds && !document.nodes[sourceId] ? sourceId : `${sourceId}-copy`; let index = 1;
     while (document.nodes[id]) id = `${sourceId}-copy-${++index}`;
     const node = structuredClone(clipboard.nodes[sourceId]);
     node.id = id; node.parentId = parentId; if (!preserveIds) node.name += ' 副本'; node.childIds = [];
+    ids.set(sourceId,id);
     document.nodes[id] = node;
     node.childIds = clipboard.nodes[sourceId].childIds.map(child => copy(child, id));
     return id;
   };
-  return clipboard.roots.map((sourceId, index) => {
+  const roots = clipboard.roots.map((sourceId, index) => {
     const id = copy(sourceId, parentId); siblings.push(id);
     const rect = clipboard.rects[sourceId];
     setUiNodeWorldRect(document, document.nodes[id], { ...rect, x: rect.x + dx, y: rect.y + dy });
     document.nodes[id].layout.zIndex = topZ + index + 1;
     return id;
   });
+  retargetUiControls(document,ids);
+  return roots;
 }

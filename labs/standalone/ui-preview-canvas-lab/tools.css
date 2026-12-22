@@ -1,0 +1,52 @@
+.ui-tools-dialog { border:1px solid #505862; border-radius:9px; background:#202328; color:#e8ebef; padding:18px; font:13px/1.5 "Microsoft Yahei",sans-serif; box-shadow:0 14px 64px #0009; }
+.ui-tools-dialog::backdrop { background:#05080db3 }
+.ui-tools-dialog.large { width:min(1150px,94vw);max-height:91vh }
+.ui-tools-dialog header,.tools-bar,.prop-filter,.ui-preset-tabs,.ui-preset-tabs>div {display:flex;align-items:center;gap:6px}
+.ui-tools-dialog header { justify-content:space-between; font-size:16px;margin-bottom:12px }
+.ui-tools-dialog :is(input,select,button),.ui-document-switch button,.prop-filter button {
+  color:#e0e6ec; background:#31363d; border:1px solid #484e57; border-radius:4px; padding:5px 9px; min-height:28px; font-size:12px; width:auto; min-width:0;
+}
+.ui-tools-dialog button,.ui-document-switch button {cursor:pointer}
+.ui-tools-dialog button:hover,.ui-document-switch button:hover { background:#414953; }
+.ui-tools-dialog button:disabled {opacity:.45;cursor:default}
+.ui-tools-dialog button.primary,.ui-tools-dialog button[aria-pressed=true],.ui-preset-tabs button[aria-pressed=true] {background:#214f76;border-color:#6098c4}
+.tools-bar {flex-wrap:wrap;margin-bottom:10px}
+.tools-bar input[type=search] {flex:1;min-width:130px}
+.tools-bar select {max-width:250px}
+.ui-tools-dialog .tools-bar input[type=number] {width:66px}
+.ui-tools-dialog .tools-bar input[type=range] {max-width:108px;padding:0}
+.tools-body {display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px}
+.tools-body.assets {grid-template-columns:minmax(0,1fr) minmax(340px,45%)}
+.tools-body>aside,.tools-grid,.tools-form {overflow:auto;max-height:67vh;padding:6px}
+.tools-body>aside,.tools-form {display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere;background:#191c21;padding:14px;border-radius:6px}
+.tools-body>aside>label,.tools-form label {display:grid;gap:4px}
+.tools-body hr {width:100%;border:0;border-top:1px solid #454b54}
+.tools-grid {display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:10px}
+.tools-grid article {position:relative;min-width:0;display:grid}
+.ui-tools-dialog .tool-card {cursor:pointer;border:1px solid #494f56;border-radius:6px;display:flex;flex-direction:column;gap:6px;text-align:left;padding:10px;white-space:normal;overflow-wrap:anywhere;background:#292e35;overflow:hidden}
+.ui-tools-dialog article[data-current=true] .tool-card {border-color:#68bbff;background:#243c53}
+.tools-grid span,.tools-body aside>span {font-size:11px;color:#afbdca}
+.ui-tools-dialog .star-btn {position:absolute;right:5px;top:5px;color:#ffcf6e;background:#202328ce;font-size:16px;padding:1px 5px}
+.ui-thumbnail {height:104px;width:190px;max-width:100%;overflow:hidden;pointer-events:none}
+.tool-card img,.atlas-stage img {width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.atlas-stage,.ui-thumbnail,.tool-card img {background:repeating-conic-gradient(#252930 0 25%,#31363d 0 50%) 0 0/18px 18px}
+.atlas-stage {overflow:auto;flex:1 0 240px;max-height:350px}
+.atlas-lines,.atlas-rect {position:absolute;pointer-events:none}
+.atlas-lines {inset:0;background-image:linear-gradient(to right,#8cedffab 1px,transparent 1px),linear-gradient(to bottom,#8cedffab 1px,transparent 1px)}
+.atlas-rect {outline:2px solid #ffcc66;background:#ffcc6626}
+.ui-tools-dialog [role=alert] {color:#ffc585}
+.ui-document-switch>button,.ui-preset-tabs>div {flex:none;white-space:nowrap}
+.ui-preset-tabs {overflow:auto;flex:1;scrollbar-width:thin}
+.ui-preset-tabs>div {gap:0}
+.ui-preset-tabs button {max-width:160px;overflow:hidden;text-overflow:ellipsis;border-radius:0}
+.ui-document-switch .ui-current-preset {display:none}
+.ui-numeric>span {cursor:ew-resize;touch-action:none;user-select:none}
+.ui-numeric input[aria-invalid=true] {outline:1px solid #ff9a72}
+.ui-shared {border:none;padding:0;margin:0;min-width:0}
+.ui-shared>div {min-width:0}
+.prop-filter {margin:8px 0}
+.prop-filter input {flex:1;min-width:0}
+.prop-filter button {white-space:nowrap}
+.ui-mixed {color:#f8c477}
+.ui-workbench .editor-hierarchy-details b {font-size:13px}
+@media(max-width:780px){.tools-body,.tools-body.assets{grid-template-columns:1fr}.tools-grid{max-height:32vh}.ui-document-switch{flex-basis:100%}}

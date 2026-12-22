@@ -15,7 +15,7 @@ export class UiDocumentStore {
   #listeners = new Set<Listener>();
   #transaction?: { label: string; before: Snapshot; changed: boolean };
 
-  constructor(document: UiDocument) { this.#document = cloneUiDocument(document); }
+  constructor(document: UiDocument, saved = true) { if (!saved) this.#savedStateId = -1; this.#document = cloneUiDocument(document); }
   get dirty(): boolean { return this.#stateId !== this.#savedStateId; }
   get canUndo(): boolean { return this.#undo.length > 0; }
   get canRedo(): boolean { return this.#redo.length > 0; }

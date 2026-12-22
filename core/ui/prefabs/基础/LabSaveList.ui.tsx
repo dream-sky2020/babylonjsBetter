@@ -111,7 +111,7 @@ export default function LabSaveList({ node, runtime, onAction }: UiReactComponen
   </section>;
 }
 
-const base = basicUiMetadata('label');
+const base = basicUiMetadata('label', true);
 // eslint-disable-next-line react-refresh/only-export-components
 export const ui = {
   ...base, type: 'lab-save-list', label: 'Lab 存档列表', defaultSize: { width: 860, height: 540 },

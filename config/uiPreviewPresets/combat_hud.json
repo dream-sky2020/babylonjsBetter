@@ -11,6 +11,7 @@
   },
   "rootIds": [
     "turn",
+    "enemy-vitals",
     "log",
     "targets",
     "player",
@@ -19,11 +20,19 @@
   "nodes": {
     "turn": {
       "id": "turn",
-      "type": "combat-turn",
+      "type": "group",
       "definitionVersion": 1,
-      "name": "行动条",
+      "name": "行动轴",
       "parentId": null,
-      "childIds": [],
+      "childIds": [
+        "turn-track",
+        "turn-normal",
+        "turn-extra",
+        "turn-enemy",
+        "turn-next-normal",
+        "turn-next-extra",
+        "turn-next-enemy"
+      ],
       "layout": {
         "mode": "rect-transform",
         "anchorMin": {
@@ -31,8 +40,45 @@
           "y": 0.03333333333333333
         },
         "anchorMax": {
-          "x": 0.503125,
-          "y": 0.14166666666666666
+          "x": 0.98125,
+          "y": 0.2111111111111111
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "turn-track": {
+      "id": "turn-track",
+      "type": "combat-order-track",
+      "definitionVersion": 1,
+      "name": "行动轴轨道",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.78125
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
         },
         "pivot": {
           "x": 0,
@@ -53,19 +99,568 @@
       "locked": false,
       "opacity": 1,
       "props": {
-        "accent": "#435469",
-        "fill": "#20242a",
+        "accent": "#38bdf8",
+        "fill": "#171d26",
         "round": 1,
-        "ally": "我方",
-        "enemy": "敌方",
-        "current": 0
+        "current": 0.5,
+        "total": 6,
+        "nextRoundSplit": 50
       },
       "bindings": {
         "round": {
           "source": "combat.round"
         },
         "current": {
-          "source": "combat.current"
+          "source": "combat.timelineCursor"
+        }
+      }
+    },
+    "turn-normal": {
+      "id": "turn-normal",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "本回合 · 普通行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.11282467532467533,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.2069805194805195,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#38bdf8",
+        "fill": "#202a36",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "active",
+        "tag": "普通"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineNormal"
+        }
+      }
+    },
+    "turn-extra": {
+      "id": "turn-extra",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "本回合 · 额外行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.26461038961038963,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.3587662337662338,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#38bdf8",
+        "fill": "#202a36",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "normal",
+        "tag": "额外"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineExtra"
+        }
+      }
+    },
+    "turn-enemy": {
+      "id": "turn-enemy",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "本回合 · 巨龙行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.4163961038961039,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.510551948051948,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 4
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#f87171",
+        "fill": "#202a36",
+        "unitId": "dragon",
+        "name": "巨龙",
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_004.png",
+        "side": "enemy",
+        "state": "normal",
+        "tag": "反击"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineEnemy"
+        }
+      }
+    },
+    "turn-next-normal": {
+      "id": "turn-next-normal",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "下回合 · 普通行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.5681818181818182,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.6623376623376623,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 5
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#38bdf8",
+        "fill": "#202a36",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "next",
+        "tag": "R2"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineNext"
+        },
+        "tag": {
+          "source": "combat.timelineNextRound"
+        }
+      }
+    },
+    "turn-next-extra": {
+      "id": "turn-next-extra",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "下回合 · 额外行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.7199675324675324,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.8141233766233766,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 6
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#38bdf8",
+        "fill": "#202a36",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "next",
+        "tag": "R2"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineNext"
+        },
+        "tag": {
+          "source": "combat.timelineNextRound"
+        }
+      }
+    },
+    "turn-next-enemy": {
+      "id": "turn-next-enemy",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "下回合 · 巨龙行动",
+      "parentId": "turn",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.8717532467532467,
+          "y": 0.0625
+        },
+        "anchorMax": {
+          "x": 0.9659090909090909,
+          "y": 0.71875
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 7
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#f87171",
+        "fill": "#202a36",
+        "unitId": "dragon",
+        "name": "巨龙",
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_004.png",
+        "side": "enemy",
+        "state": "next",
+        "tag": "R2"
+      },
+      "bindings": {
+        "state": {
+          "source": "combat.timelineNext"
+        },
+        "tag": {
+          "source": "combat.timelineNextRound"
+        }
+      }
+    },
+    "enemy-vitals": {
+      "id": "enemy-vitals",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "巨龙 · 部位血肉",
+      "parentId": null,
+      "childIds": [
+        "enemy-title",
+        "enemy-head",
+        "enemy-body",
+        "enemy-tail"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.01875,
+          "y": 0.24166666666666667
+        },
+        "anchorMax": {
+          "x": 0.640625,
+          "y": 0.35555555555555557
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#171d26",
+        "stroke": "#435469",
+        "cornerRadius": 6
+      }
+    },
+    "enemy-title": {
+      "id": "enemy-title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "部位血肉标题",
+      "parentId": "enemy-vitals",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.01507537688442211,
+          "y": 0.0975609756097561
+        },
+        "anchorMax": {
+          "x": 0.9849246231155779,
+          "y": 0.3902439024390244
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "巨龙 · 部位血肉",
+        "fontSize": 16,
+        "textColor": "#e9f0f7"
+      }
+    },
+    "enemy-head": {
+      "id": "enemy-head",
+      "type": "combat-stat-bar",
+      "definitionVersion": 1,
+      "name": "龙首",
+      "parentId": "enemy-vitals",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.01507537688442211,
+          "y": 0.4878048780487805
+        },
+        "anchorMax": {
+          "x": 0.32663316582914576,
+          "y": 0.8536585365853658
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "label": "龙首",
+        "value": 60,
+        "max": 60,
+        "dangerPct": 25,
+        "accent": "#b76050",
+        "fill": "#101720"
+      },
+      "bindings": {
+        "value": {
+          "source": "combat.head"
+        }
+      }
+    },
+    "enemy-body": {
+      "id": "enemy-body",
+      "type": "combat-stat-bar",
+      "definitionVersion": 1,
+      "name": "躯体",
+      "parentId": "enemy-vitals",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.3442211055276382,
+          "y": 0.4878048780487805
+        },
+        "anchorMax": {
+          "x": 0.6557788944723618,
+          "y": 0.8536585365853658
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "label": "躯体",
+        "value": 100,
+        "max": 100,
+        "dangerPct": 25,
+        "accent": "#b76050",
+        "fill": "#101720"
+      },
+      "bindings": {
+        "value": {
+          "source": "combat.body"
+        }
+      }
+    },
+    "enemy-tail": {
+      "id": "enemy-tail",
+      "type": "combat-stat-bar",
+      "definitionVersion": 1,
+      "name": "龙尾",
+      "parentId": "enemy-vitals",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.6733668341708543,
+          "y": 0.4878048780487805
+        },
+        "anchorMax": {
+          "x": 0.9849246231155779,
+          "y": 0.8536585365853658
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 4
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "label": "龙尾",
+        "value": 50,
+        "max": 50,
+        "dangerPct": 25,
+        "accent": "#b76050",
+        "fill": "#101720"
+      },
+      "bindings": {
+        "value": {
+          "source": "combat.tail"
         }
       }
     },
@@ -80,11 +675,11 @@
         "mode": "rect-transform",
         "anchorMin": {
           "x": 0.6609375,
-          "y": 0.03333333333333333
+          "y": 0.24166666666666667
         },
         "anchorMax": {
           "x": 0.98125,
-          "y": 0.18055555555555555
+          "y": 0.3861111111111111
         },
         "pivot": {
           "x": 0,
@@ -194,11 +789,17 @@
     },
     "player": {
       "id": "player",
-      "type": "combat-player",
+      "type": "panel",
       "definitionVersion": 1,
-      "name": "玩家状态卡",
+      "name": "玩家 · 战斗状态",
       "parentId": null,
-      "childIds": [],
+      "childIds": [
+        "player-portrait",
+        "player-status",
+        "player-flesh",
+        "player-grease",
+        "player-actions"
+      ],
       "layout": {
         "mode": "rect-transform",
         "anchorMin": {
@@ -222,38 +823,250 @@
           "y": 0
         },
         "relativeTo": "parent",
+        "zIndex": 5
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#171d26",
+        "stroke": "#435469",
+        "cornerRadius": 6
+      }
+    },
+    "player-portrait": {
+      "id": "player-portrait",
+      "type": "combat-portrait",
+      "definitionVersion": 1,
+      "name": "玩家头像",
+      "parentId": "player",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.035897435897435895,
+          "y": 0.09574468085106383
+        },
+        "anchorMax": {
+          "x": 0.2717948717948718,
+          "y": 0.6808510638297872
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 1
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "accent": "#38bdf8",
+        "fill": "#202a36",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "normal",
+        "tag": ""
+      }
+    },
+    "player-status": {
+      "id": "player-status",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "玩家状态",
+      "parentId": "player",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.3076923076923077,
+          "y": 0.0851063829787234
+        },
+        "anchorMax": {
+          "x": 0.9641025641025641,
+          "y": 0.2127659574468085
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 2
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "正常",
+        "fontSize": 15,
+        "textColor": "#e9f0f7"
+      },
+      "bindings": {
+        "text": {
+          "source": "combat.status"
+        }
+      }
+    },
+    "player-flesh": {
+      "id": "player-flesh",
+      "type": "combat-stat-bar",
+      "definitionVersion": 1,
+      "name": "血肉",
+      "parentId": "player",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.3076923076923077,
+          "y": 0.26595744680851063
+        },
+        "anchorMax": {
+          "x": 0.9641025641025641,
+          "y": 0.44680851063829785
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 3
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "label": "血肉",
+        "value": 82,
+        "max": 100,
+        "dangerPct": 25,
+        "accent": "#438351",
+        "fill": "#101720"
+      },
+      "bindings": {
+        "value": {
+          "source": "combat.flesh"
+        }
+      }
+    },
+    "player-grease": {
+      "id": "player-grease",
+      "type": "combat-stat-bar",
+      "definitionVersion": 1,
+      "name": "油脂",
+      "parentId": "player",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.3076923076923077,
+          "y": 0.5
+        },
+        "anchorMax": {
+          "x": 0.9641025641025641,
+          "y": 0.6808510638297872
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
         "zIndex": 4
       },
       "visible": true,
       "locked": false,
       "opacity": 1,
       "props": {
-        "accent": "#435469",
-        "fill": "#20242a",
-        "name": "角色 A",
-        "status": "正常",
-        "flesh": 100,
-        "loss": 18,
-        "grease": 20,
-        "capacity": 20,
-        "normal": 1,
-        "extra": 1
+        "label": "油脂",
+        "value": 20,
+        "max": 20,
+        "dangerPct": 25,
+        "accent": "#416c9d",
+        "fill": "#101720"
       },
       "bindings": {
-        "loss": {
-          "source": "combat.loss"
-        },
-        "grease": {
+        "value": {
           "source": "combat.grease"
+        }
+      }
+    },
+    "player-actions": {
+      "id": "player-actions",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "剩余行动",
+      "parentId": "player",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.035897435897435895,
+          "y": 0.7553191489361702
         },
-        "normal": {
-          "source": "combat.normal"
+        "anchorMax": {
+          "x": 0.9641025641025641,
+          "y": 0.9042553191489362
         },
-        "extra": {
-          "source": "combat.extra"
+        "pivot": {
+          "x": 0,
+          "y": 0
         },
-        "status": {
-          "source": "combat.status"
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 5
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "普通 1 · 额外 1",
+        "fontSize": 14,
+        "textColor": "#e9f0f7"
+      },
+      "bindings": {
+        "text": {
+          "source": "combat.playerActions"
         }
       }
     },

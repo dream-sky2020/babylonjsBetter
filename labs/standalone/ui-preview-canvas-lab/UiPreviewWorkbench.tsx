@@ -59,7 +59,7 @@ export function UiPreviewWorkbench({ workspace, onWorkspaceChange, documentBar, 
       {(workspace.leftOpen || workspace.rightOpen) && <button className="ui-panel-backdrop" aria-label="关闭侧栏" onClick={() => onWorkspaceChange(current => ({ ...current, leftOpen: false, rightOpen: false }))} />}
     </div>
     {previewStatus && <div className="ui-preview-session">{previewStatus}</div>}
-    {issuesOpen && <section className="ui-workbench-issues" aria-label="组件定义检查"><header><strong>组件定义检查 · {issues.length} 项</strong><button onClick={() => setIssuesOpen(false)}>关闭</button></header>{issues.length ? issues.map((issue, index) => <button key={`${issue.nodeId}-${index}`} onClick={() => onIssueSelect(issue)}>{issue.nodeId} · {issue.message}</button>) : <p>当前节点均有已注册的 React 组件。此检查不包含未来的数据绑定与事件协议校验。</p>}</section>}
-    <footer className="ui-workbench-status"><span role="status">{status}</span><button aria-expanded={issuesOpen} onClick={() => setIssuesOpen(value => !value)}>组件定义检查 · {issues.length} 项</button></footer>
+    {issuesOpen && <section className="ui-workbench-issues" aria-label="节点检查"><header><strong>节点检查 · {issues.length} 项</strong><button onClick={() => setIssuesOpen(false)}>关闭</button></header>{issues.length ? issues.map((issue, index) => <button key={`${issue.nodeId}-${index}`} onClick={() => onIssueSelect(issue)}>{issue.nodeId} · {issue.message}</button>) : <p>未发现未注册组件、缺失本地资源或无效导航与滚动引用。</p>}</section>}
+    <footer className="ui-workbench-status"><span role="status">{status}</span><button aria-expanded={issuesOpen} onClick={() => setIssuesOpen(value => !value)}>节点检查 · {issues.length} 项</button></footer>
   </div>;
 }

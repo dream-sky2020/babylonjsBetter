@@ -10,7 +10,12 @@ test('战斗预设绑定完整，各预览尺寸下组件位于视口内', () =>
   const doc = parseUiDocument(JSON.parse(readFileSync(file, 'utf8')));
   const context = combatPreviewContext(createCombatPreview());
   assert.equal(doc.metadata.runtime, 'combat-preview');
-  assert.equal(doc.rootIds.length, 5);
+  const timeline = doc.nodes.turn.childIds.map(id => doc.nodes[id]);
+  assert.equal(timeline.filter(node => node.type === 'combat-order-track').length, 1);
+  assert.deepEqual(timeline.filter(node => node.type === 'combat-portrait').map(node => node.props.side),
+    ['ally', 'ally', 'enemy', 'ally', 'ally', 'enemy']);
+  assert.equal(doc.nodes.player.childIds.filter(id => doc.nodes[id].type === 'combat-stat-bar').length, 2);
+  assert.equal(doc.nodes['enemy-vitals'].childIds.filter(id => doc.nodes[id].type === 'combat-stat-bar').length, 3);
   for (const [width, height] of [[490,677],[960,720],[1280,720],[1600,900],[1920,1080],[2560,1080]]) {
     const preview = { ...doc, canvas: { ...doc.canvas, width, height } };
     for (const node of listUiNodesInPaintOrder(preview)) {
@@ -19,6 +24,24 @@ test('战斗预设绑定完整，各预览尺寸下组件位于视口内', () =>
       assert.ok(r.x >= 0 && r.y >= 0 && r.x+r.width <= width && r.y+r.height <= height,node.id);
     }
   }
+});
+test('横向行动轴依次高亮普通、额外和敌方行动，并滚动到下一回合', () => {
+  const timeline = (state) => {
+    const context = combatPreviewContext(state);
+    return ['timelineNormal', 'timelineExtra', 'timelineEnemy', 'timelineCursor', 'timelineNextRound']
+      .map(key => context['combat.' + key]);
+  };
+  assert.deepEqual(timeline(createCombatPreview()), ['active', 'normal', 'normal', 0.5, 'R2']);
+  const attack = ['select:attack', 'target:1', 'confirm'];
+  const afterAttack = run(...attack);
+  assert.deepEqual(timeline(afterAttack), ['done', 'active', 'normal', 1.5, 'R2']);
+  assert.equal(combatPreviewContext(afterAttack)['combat.body'], 80);
+  const afterExtra = run(...attack, ...attack);
+  assert.deepEqual(timeline(afterExtra), ['done', 'done', 'active', 2.5, 'R2']);
+  const next = runCombatPreview(afterExtra, 'combat:confirm');
+  assert.deepEqual(timeline(next), ['active', 'normal', 'normal', 0.5, 'R3']);
+  assert.equal(combatPreviewContext(next)['combat.flesh'], 66);
+  assert.deepEqual(timeline(run('select:escape', 'confirm')), ['done', 'done', 'done', 3, '']);
 });
 test('切换部位，消耗油脂，交接与重置行动',()=>{
   const s=run('menu:skills','select:fire','target:0','confirm','menu:skills','select:fire','target:0','confirm');

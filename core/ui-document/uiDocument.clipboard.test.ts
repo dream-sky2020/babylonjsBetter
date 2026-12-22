@@ -66,3 +66,12 @@ test('批量剪切和粘贴分别只占一个撤销步骤，剪切可保留原 I
   store.undo(); assert.deepEqual(store.getDocument(), doc); assert.equal(store.dirty, false);
   store.redo(); store.redo(); assert.equal(Object.keys(store.getDocument().nodes).length, 4);
 });
+
+test('pasted control references follow copied targets but preserve outside references', () => {
+  const doc = fixture();
+  doc.nodes.button.props = { navRight:'label', navLeft:'other', scrollTarget:'panel' };
+  const [root] = pasteUiNodes(doc,copyUiNodes(doc,['panel'])!);
+  const button = doc.nodes[doc.nodes[root].childIds[0]];
+  assert.deepEqual(button.props,{navRight:button.childIds[0],navLeft:'other',scrollTarget:root});
+  assert.equal(doc.nodes.button.props.scrollTarget,'panel');
+});
