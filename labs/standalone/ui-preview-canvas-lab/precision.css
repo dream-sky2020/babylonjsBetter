@@ -1,0 +1,131 @@
+.viewport-toolbar {
+  max-width: calc(100% - 14px);
+  flex-wrap: wrap;
+}
+.viewport-toolbar button {
+  font-size: 11px;
+}
+.precision-guide,
+.anchor-info,
+.anchor-dot {
+  position: absolute;
+}
+.precision-guide {
+  background: #fa7fc6;
+  pointer-events: none;
+  box-shadow: 0 0 2px #111;
+}
+.precision-guide span,
+.anchor-info {
+  white-space: nowrap;
+  background: #14202e;
+  color: #9dfae2;
+  padding: 2px 5px;
+}
+.precision-guide.measure {
+  background: #ffb459;
+}
+.precision-guide.measure button,
+.ui-edit-overlay .anchor-dot {
+  position: absolute;
+  pointer-events: auto;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  height: auto;
+  border-radius: 3px;
+  line-height: 16px;
+  border: 0;
+  padding: 0 4px;
+  font: 600 12px/17px monospace;
+  white-space: nowrap;
+  cursor: pointer;
+  color: #291906;
+  background: #ffc268;
+}
+.precision-guide.measure button {
+  left: 50%;
+  top: 50%;
+}
+.ui-edit-overlay .anchor-dot {
+  background: #003b37;
+  color: #6dffdc;
+  cursor: move;
+  padding: 0;
+  width: 16px;
+  height: 16px;
+}
+.ui-edit-overlay .anchor-dot[data-canvas-tool='pivot'] {
+  background: #ffcd6e;
+  color: #231e19;
+  border-radius: 50%;
+}
+.ui-edit-overlay button:hover {
+  background: white;
+  color: #162337;
+}
+.flow-settings {
+  min-width: 0;
+  margin: 0;
+}
+.flow-settings summary,
+.ui-tools-dialog summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.precision-grid,
+.compare-grid,
+.timeline {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.precision-grid {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+}
+.compare-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+}
+.compare-grid section {
+  min-width: 0;
+  background: #141920;
+  padding: 10px;
+  border-radius: 5px;
+}
+.compare-frame {
+  position: relative;
+  overflow: hidden;
+  margin: 8px auto;
+  background: #0b1019;
+}
+.compare-frame [data-ui-node] {
+  outline-offset: -2px;
+}
+.compare-grid small {
+  color: #eec089;
+}
+.timeline {
+  max-height: 60vh;
+  overflow: auto;
+}
+.timeline button {
+  display: grid;
+  grid-template-columns: minmax(142px, 1fr) 90px 2fr;
+  text-align: left;
+  align-items: center;
+}
+.timeline small {
+  overflow-wrap: anywhere;
+  color: #b9cce3;
+}
+.ui-tools-dialog .tools-bar {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.ui-tools-dialog .tools-bar select {
+  max-width: 100%;
+}
+.ui-tools-dialog textarea {
+  background: #141920;
+  color: #d8e7f4;
+}

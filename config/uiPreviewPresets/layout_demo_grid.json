@@ -1,0 +1,2477 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "layout_demo_grid",
+  "name": "布局示例 03 · 物资仓库 · 动态网格",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "inventory"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "03   /   05",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "物资仓库 · 动态网格",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "试一试   /   对比 960 和 1280 宽度，观察跨格物品。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "inventory": {
+      "id": "inventory",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "网格容器 · 按宽度决定列数",
+      "parentId": null,
+      "childIds": [
+        "item-01",
+        "item-02",
+        "item-03",
+        "item-04",
+        "item-05",
+        "item-06",
+        "item-07",
+        "item-08",
+        "item-09",
+        "item-10",
+        "item-11",
+        "item-12",
+        "item-13",
+        "item-14"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 130
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -166
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "grid",
+        "autoColumns": true,
+        "columns": 6,
+        "cellWidth": 176,
+        "cellHeight": 120,
+        "fitCells": true,
+        "gapX": 16,
+        "gapY": 16
+      },
+      "note": "自动列数以 176 为格宽基准，剩余空间由格子平分。选中第一件装备可修改跨行、跨列。关闭自动列数后试着改为 4 列。"
+    },
+    "item-01": {
+      "id": "item-01",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "远征行囊",
+      "parentId": "inventory",
+      "childIds": [
+        "item-01-index",
+        "item-01-count",
+        "item-01-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#332A4A",
+        "stroke": "#C7ABFF",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 2,
+        "rowSpan": 2
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-01-index": {
+      "id": "item-01-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-01",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "01",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-01-count": {
+      "id": "item-01-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "占格",
+      "parentId": "item-01",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "2 × 2",
+        "fontSize": 17,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-01-name": {
+      "id": "item-01-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-01",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "远征行囊",
+        "fontSize": 28,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-02": {
+      "id": "item-02",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "折叠长弓",
+      "parentId": "inventory",
+      "childIds": [
+        "item-02-index",
+        "item-02-count",
+        "item-02-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#203856",
+        "stroke": "#94BBFF",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 2,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-02-index": {
+      "id": "item-02-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-02",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "02",
+        "fontSize": 16,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-02-count": {
+      "id": "item-02-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "占格",
+      "parentId": "item-02",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "2 × 1",
+        "fontSize": 17,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-02-name": {
+      "id": "item-02-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-02",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "折叠长弓",
+        "fontSize": 28,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-03": {
+      "id": "item-03",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "绷带",
+      "parentId": "inventory",
+      "childIds": [
+        "item-03-index",
+        "item-03-count",
+        "item-03-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-03-index": {
+      "id": "item-03-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-03",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "03",
+        "fontSize": 16,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-03-count": {
+      "id": "item-03-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-03",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 08",
+        "fontSize": 17,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-03-name": {
+      "id": "item-03-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-03",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "绷带",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-04": {
+      "id": "item-04",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "火绒",
+      "parentId": "inventory",
+      "childIds": [
+        "item-04-index",
+        "item-04-count",
+        "item-04-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-04-index": {
+      "id": "item-04-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-04",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "04",
+        "fontSize": 16,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-04-count": {
+      "id": "item-04-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-04",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 12",
+        "fontSize": 17,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-04-name": {
+      "id": "item-04-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-04",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "火绒",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-05": {
+      "id": "item-05",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "箭矢",
+      "parentId": "inventory",
+      "childIds": [
+        "item-05-index",
+        "item-05-count",
+        "item-05-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-05-index": {
+      "id": "item-05-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-05",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "05",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-05-count": {
+      "id": "item-05-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-05",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 24",
+        "fontSize": 17,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-05-name": {
+      "id": "item-05-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-05",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "箭矢",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-06": {
+      "id": "item-06",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "精铁",
+      "parentId": "inventory",
+      "childIds": [
+        "item-06-index",
+        "item-06-count",
+        "item-06-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-06-index": {
+      "id": "item-06-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-06",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "06",
+        "fontSize": 16,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-06-count": {
+      "id": "item-06-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-06",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 03",
+        "fontSize": 17,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-06-name": {
+      "id": "item-06-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-06",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "精铁",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-07": {
+      "id": "item-07",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "绳索",
+      "parentId": "inventory",
+      "childIds": [
+        "item-07-index",
+        "item-07-count",
+        "item-07-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-07-index": {
+      "id": "item-07-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-07",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "07",
+        "fontSize": 16,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-07-count": {
+      "id": "item-07-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-07",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 02",
+        "fontSize": 17,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-07-name": {
+      "id": "item-07-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-07",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "绳索",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-08": {
+      "id": "item-08",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "药剂",
+      "parentId": "inventory",
+      "childIds": [
+        "item-08-index",
+        "item-08-count",
+        "item-08-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-08-index": {
+      "id": "item-08-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-08",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "08",
+        "fontSize": 16,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-08-count": {
+      "id": "item-08-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-08",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 05",
+        "fontSize": 17,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-08-name": {
+      "id": "item-08-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-08",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "药剂",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-09": {
+      "id": "item-09",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "月石",
+      "parentId": "inventory",
+      "childIds": [
+        "item-09-index",
+        "item-09-count",
+        "item-09-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-09-index": {
+      "id": "item-09-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-09",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "09",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-09-count": {
+      "id": "item-09-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-09",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 09",
+        "fontSize": 17,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-09-name": {
+      "id": "item-09-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-09",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "月石",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-10": {
+      "id": "item-10",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "干粮",
+      "parentId": "inventory",
+      "childIds": [
+        "item-10-index",
+        "item-10-count",
+        "item-10-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-10-index": {
+      "id": "item-10-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-10",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "10",
+        "fontSize": 16,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-10-count": {
+      "id": "item-10-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-10",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 18",
+        "fontSize": 17,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-10-name": {
+      "id": "item-10-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-10",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "干粮",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-11": {
+      "id": "item-11",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "兽皮",
+      "parentId": "inventory",
+      "childIds": [
+        "item-11-index",
+        "item-11-count",
+        "item-11-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-11-index": {
+      "id": "item-11-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-11",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "11",
+        "fontSize": 16,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-11-count": {
+      "id": "item-11-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-11",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 07",
+        "fontSize": 17,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-11-name": {
+      "id": "item-11-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-11",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "兽皮",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-12": {
+      "id": "item-12",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "灯油",
+      "parentId": "inventory",
+      "childIds": [
+        "item-12-index",
+        "item-12-count",
+        "item-12-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-12-index": {
+      "id": "item-12-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-12",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "12",
+        "fontSize": 16,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-12-count": {
+      "id": "item-12-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-12",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 04",
+        "fontSize": 17,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-12-name": {
+      "id": "item-12-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-12",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "灯油",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-13": {
+      "id": "item-13",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "水晶",
+      "parentId": "inventory",
+      "childIds": [
+        "item-13-index",
+        "item-13-count",
+        "item-13-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-13-index": {
+      "id": "item-13-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-13",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "13",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-13-count": {
+      "id": "item-13-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-13",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 06",
+        "fontSize": 17,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-13-name": {
+      "id": "item-13-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-13",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "水晶",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-14": {
+      "id": "item-14",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "钥匙",
+      "parentId": "inventory",
+      "childIds": [
+        "item-14-index",
+        "item-14-count",
+        "item-14-name"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 176,
+        "height": 120,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "colSpan": 1,
+        "rowSpan": 1
+      },
+      "note": "修改“尺寸约束与外边距”里的跨列、跨行，后续格子会自动让位。"
+    },
+    "item-14-index": {
+      "id": "item-14-index",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "仓位",
+      "parentId": "item-14",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 12,
+        "width": 48,
+        "height": 28,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "14",
+        "fontSize": 16,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-14-count": {
+      "id": "item-14-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "数量",
+      "parentId": "item-14",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -18,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": 74,
+          "y": 28
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "× 01",
+        "fontSize": 17,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "item-14-name": {
+      "id": "item-14-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "item-14",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 18,
+          "y": -16
+        },
+        "sizeDelta": {
+          "x": -36,
+          "y": 40
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "钥匙",
+        "fontSize": 22,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "布局示例"
+  }
+}

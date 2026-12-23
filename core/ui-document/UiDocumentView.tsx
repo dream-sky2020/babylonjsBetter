@@ -13,7 +13,8 @@ export type { UiReactComponentProps } from './uiDocument.types.ts';
 export type UiReactComponents = Record<string, ComponentType<UiReactComponentProps>>;
 
 /** The same React tree renders in edit, preview, and game hosts. Never falls back to bitmap drawing. */
-export const UiDocumentView = ({ document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime', pixelRatio }: {
+export const UiDocumentView = ({ hiddenVisuals, document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime', pixelRatio }: {
+  hiddenVisuals?:ReadonlySet<string>;
   document: UiDocument;
   registry: UiDefinitionRegistry;
   components?: UiReactComponents;
@@ -53,7 +54,7 @@ export const UiDocumentView = ({ document, registry, components = uiBasicReactCo
     const extent = scroll && isFlow(source) ? planFlow(document,source,node.layout).extent : undefined;
     const children = ordered(source.childIds).map(childId => renderNode(childId,x,y));
     return <div key={id} data-ui-node={id} style={{ position: 'absolute', left: x - parentX, top: y - parentY, width, height, zIndex, transform, transformOrigin, opacity: source.opacity, isolation: 'isolate', pointerEvents: 'none' }}>
-      <div data-ui-visual={id} style={{ position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
+      <div data-ui-visual={id} style={{ display:hiddenVisuals?.has(id)?"none":undefined, position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
         {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : onAction} /> : <div data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
       </div>
       {viewport === 'visible' ? children : <div data-ui-viewport={viewport} key={mode}

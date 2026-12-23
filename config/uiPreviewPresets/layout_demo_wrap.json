@@ -1,0 +1,1666 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "layout_demo_wrap",
+  "name": "布局示例 02 · 技能筛选 · 自动换行",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "tags",
+    "legend"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "02   /   05",
+        "fontSize": 16,
+        "textColor": "#FFCC73",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "技能筛选 · 自动换行",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "试一试   /   拖窄标签容器，再切换均匀分布和两端对齐。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "tags": {
+      "id": "tags",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "横排换行 · 高度适应内容",
+      "parentId": null,
+      "childIds": [
+        "tag-01",
+        "tag-02",
+        "tag-03",
+        "tag-04",
+        "tag-05",
+        "tag-06",
+        "tag-07",
+        "tag-08",
+        "tag-09",
+        "tag-10",
+        "tag-11",
+        "tag-12",
+        "tag-13",
+        "tag-14",
+        "tag-15",
+        "tag-16",
+        "tag-17"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 142
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 300
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "flow": "horizontal",
+        "wrap": true,
+        "fitHeight": true,
+        "gapX": 14,
+        "gapY": 18,
+        "alignY": "center",
+        "paddingLeft": 26,
+        "paddingRight": 26,
+        "paddingTop": 26,
+        "paddingBottom": 26
+      },
+      "note": "宽度随视口，高度由所有行决定。修改格子宽度或隐藏一个标签，观察下一行回流。可切换反向排列与剩余空间分配。"
+    },
+    "tag-01": {
+      "id": "tag-01",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "近战",
+      "parentId": "tags",
+      "childIds": [
+        "tag-01-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 122,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-01-label": {
+      "id": "tag-01-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-01",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "近战",
+        "fontSize": 22,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-02": {
+      "id": "tag-02",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "远程攻击",
+      "parentId": "tags",
+      "childIds": [
+        "tag-02-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 184,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183E40",
+        "stroke": "#183E40",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-02-label": {
+      "id": "tag-02-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-02",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "远程攻击",
+        "fontSize": 22,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-03": {
+      "id": "tag-03",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "范围伤害",
+      "parentId": "tags",
+      "childIds": [
+        "tag-03-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 178,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#1F3656",
+        "stroke": "#1F3656",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-03-label": {
+      "id": "tag-03-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-03",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "范围伤害",
+        "fontSize": 22,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-04": {
+      "id": "tag-04",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "护盾",
+      "parentId": "tags",
+      "childIds": [
+        "tag-04-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 126,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#342B4D",
+        "stroke": "#342B4D",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-04-label": {
+      "id": "tag-04-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-04",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "护盾",
+        "fontSize": 22,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-05": {
+      "id": "tag-05",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "生命回复",
+      "parentId": "tags",
+      "childIds": [
+        "tag-05-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 186,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-05-label": {
+      "id": "tag-05-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-05",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "生命回复",
+        "fontSize": 22,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-06": {
+      "id": "tag-06",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "突进",
+      "parentId": "tags",
+      "childIds": [
+        "tag-06-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 122,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183E40",
+        "stroke": "#183E40",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-06-label": {
+      "id": "tag-06-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-06",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "突进",
+        "fontSize": 22,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-07": {
+      "id": "tag-07",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "控制",
+      "parentId": "tags",
+      "childIds": [
+        "tag-07-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 132,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#1F3656",
+        "stroke": "#1F3656",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-07-label": {
+      "id": "tag-07-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-07",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "控制",
+        "fontSize": 22,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-08": {
+      "id": "tag-08",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "持续伤害",
+      "parentId": "tags",
+      "childIds": [
+        "tag-08-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 188,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#342B4D",
+        "stroke": "#342B4D",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-08-label": {
+      "id": "tag-08-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-08",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "持续伤害",
+        "fontSize": 22,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-09": {
+      "id": "tag-09",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "反击",
+      "parentId": "tags",
+      "childIds": [
+        "tag-09-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 122,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-09-label": {
+      "id": "tag-09-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-09",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "反击",
+        "fontSize": 22,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-10": {
+      "id": "tag-10",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "群体治疗",
+      "parentId": "tags",
+      "childIds": [
+        "tag-10-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 190,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183E40",
+        "stroke": "#183E40",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-10-label": {
+      "id": "tag-10-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-10",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "群体治疗",
+        "fontSize": 22,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-11": {
+      "id": "tag-11",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "召唤",
+      "parentId": "tags",
+      "childIds": [
+        "tag-11-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 126,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#1F3656",
+        "stroke": "#1F3656",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-11-label": {
+      "id": "tag-11-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-11",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "召唤",
+        "fontSize": 22,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-12": {
+      "id": "tag-12",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "元素附着",
+      "parentId": "tags",
+      "childIds": [
+        "tag-12-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 184,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#342B4D",
+        "stroke": "#342B4D",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-12-label": {
+      "id": "tag-12-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-12",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "元素附着",
+        "fontSize": 22,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-13": {
+      "id": "tag-13",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "解除异常",
+      "parentId": "tags",
+      "childIds": [
+        "tag-13-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-13-label": {
+      "id": "tag-13-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-13",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "解除异常",
+        "fontSize": 22,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-14": {
+      "id": "tag-14",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "位移",
+      "parentId": "tags",
+      "childIds": [
+        "tag-14-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 122,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183E40",
+        "stroke": "#183E40",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-14-label": {
+      "id": "tag-14-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-14",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "位移",
+        "fontSize": 22,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-15": {
+      "id": "tag-15",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "防御强化",
+      "parentId": "tags",
+      "childIds": [
+        "tag-15-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 188,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#1F3656",
+        "stroke": "#1F3656",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-15-label": {
+      "id": "tag-15-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-15",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "防御强化",
+        "fontSize": 22,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-16": {
+      "id": "tag-16",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "资源恢复",
+      "parentId": "tags",
+      "childIds": [
+        "tag-16-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#342B4D",
+        "stroke": "#342B4D",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-16-label": {
+      "id": "tag-16-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-16",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "资源恢复",
+        "fontSize": 22,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "tag-17": {
+      "id": "tag-17",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "连携技",
+      "parentId": "tags",
+      "childIds": [
+        "tag-17-label"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 154,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12
+      }
+    },
+    "tag-17-label": {
+      "id": "tag-17-label",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "标签文字",
+      "parentId": "tag-17",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "连携技",
+        "fontSize": 22,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "legend": {
+      "id": "legend",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "两端对齐 · 提示栏",
+      "parentId": null,
+      "childIds": [
+        "legend-left",
+        "legend-right"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": -38
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 48
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "horizontal",
+        "justify": "between",
+        "alignY": "center"
+      },
+      "note": "左右提示之间没有空白节点，剩余空间由两端对齐分配。"
+    },
+    "legend-left": {
+      "id": "legend-left",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "模式提示",
+      "parentId": "legend",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 270,
+        "height": 40,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "横向排列   /   自动换行",
+        "fontSize": 19,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "legend-right": {
+      "id": "legend-right",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "参数提示",
+      "parentId": "legend",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 440,
+        "height": 40,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "水平间距 14     ·     行间距 18     ·     内边距 26",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "布局示例"
+  }
+}

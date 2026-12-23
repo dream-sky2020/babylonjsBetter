@@ -105,6 +105,31 @@
       "presetKey": "input_hints_default",
       "name": "操作提示 · 默认样式",
       "file": "input_hints_default.json"
+    },
+    "layout_demo_flex": {
+      "presetKey": "layout_demo_flex",
+      "name": "布局示例 01 · 队伍编成 · 弹性布局",
+      "file": "layout_demo_flex.json"
+    },
+    "layout_demo_wrap": {
+      "presetKey": "layout_demo_wrap",
+      "name": "布局示例 02 · 技能筛选 · 自动换行",
+      "file": "layout_demo_wrap.json"
+    },
+    "layout_demo_grid": {
+      "presetKey": "layout_demo_grid",
+      "name": "布局示例 03 · 物资仓库 · 动态网格",
+      "file": "layout_demo_grid.json"
+    },
+    "layout_demo_scroll": {
+      "presetKey": "layout_demo_scroll",
+      "name": "布局示例 04 · 远征日志 · 滚动与裁剪",
+      "file": "layout_demo_scroll.json"
+    },
+    "layout_demo_anchors": {
+      "presetKey": "layout_demo_anchors",
+      "name": "布局示例 05 · 战术地图 · 锚点与隔离",
+      "file": "layout_demo_anchors.json"
     }
   }
 }

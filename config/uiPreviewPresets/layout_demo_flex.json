@@ -1,0 +1,1075 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "layout_demo_flex",
+  "name": "布局示例 01 · 队伍编成 · 弹性布局",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "squad"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "01   /   05",
+        "fontSize": 16,
+        "textColor": "#68E7CD",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "队伍编成 · 弹性布局",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "试一试   /   拖动队员换位，改变预览宽度观察中间列。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "squad": {
+      "id": "squad",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "纵向容器 · 队伍",
+      "parentId": null,
+      "childIds": [
+        "member-1",
+        "member-2",
+        "member-3"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 132
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 540
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "vertical",
+        "fitHeight": true,
+        "stretchCross": true,
+        "gapY": 14
+      },
+      "note": "子项按层级顺序纵向排列。拖动一整行到相邻行的上半部或下半部即可换位，反向排列会颠倒显示顺序。"
+    },
+    "member-1": {
+      "id": "member-1",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "横向容器 · 陆遥",
+      "parentId": "squad",
+      "childIds": [
+        "member-1-badge",
+        "member-1-info",
+        "member-1-level"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1208,
+        "height": 164,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "flow": "horizontal",
+        "gapX": 24,
+        "alignY": "center",
+        "paddingLeft": 24,
+        "paddingRight": 24,
+        "paddingTop": 24,
+        "paddingBottom": 24
+      },
+      "note": "左右两块固定，中间块弹性权重为 1。调整横向间距或关闭中间块的弹性，比较剩余空间。"
+    },
+    "member-1-badge": {
+      "id": "member-1-badge",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "固定宽 · 职业",
+      "parentId": "member-1",
+      "childIds": [
+        "member-1-no",
+        "member-1-role"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 116,
+        "height": 116,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183E40",
+        "stroke": "#183E40",
+        "strokeWidth": 0,
+        "cornerRadius": 12,
+        "flow": "vertical",
+        "gapY": 4,
+        "alignY": "center",
+        "alignX": "center"
+      }
+    },
+    "member-1-no": {
+      "id": "member-1-no",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "出场序号",
+      "parentId": "member-1-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 52,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "01",
+        "fontSize": 40,
+        "textColor": "#68E7CD",
+        "weight": 700,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-1-role": {
+      "id": "member-1-role",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "职业名称",
+      "parentId": "member-1-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 27,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "先锋",
+        "fontSize": 18,
+        "textColor": "#68E7CD",
+        "weight": 500,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-1-info": {
+      "id": "member-1-info",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "弹性列 · 姓名与生命值",
+      "parentId": "member-1",
+      "childIds": [
+        "member-1-name",
+        "member-1-hp"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 440,
+        "height": 110,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "vertical",
+        "gapY": 12,
+        "alignY": "center",
+        "stretchCross": true,
+        "minWidth": 160,
+        "preferredWidth": 440,
+        "growX": 1,
+        "shrinkX": 1
+      },
+      "note": "期望宽度 440，最小宽度 160。横向弹性和收缩各为 1，承担父级宽度变化。"
+    },
+    "member-1-name": {
+      "id": "member-1-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "姓名 · 支持模拟数据",
+      "parentId": "member-1-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 38,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "陆遥",
+        "fontSize": 28,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "note": "在多分辨率的模拟数据中把 party.1.name 设置为极长文本。",
+      "bindings": {
+        "text": {
+          "source": "party.1.name",
+          "fallback": "陆遥"
+        }
+      }
+    },
+    "member-1-hp": {
+      "id": "member-1-hp",
+      "type": "resource-bar",
+      "definitionVersion": 1,
+      "name": "生命值 · 支持模拟数据",
+      "parentId": "member-1-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "生命",
+        "value": 82,
+        "maximum": 100,
+        "fontSize": 17,
+        "accent": "#68E7CD",
+        "fill": "#101925",
+        "strokeWidth": 0,
+        "cornerRadius": 6
+      },
+      "bindings": {
+        "value": {
+          "source": "party.1.hp",
+          "fallback": 82
+        }
+      }
+    },
+    "member-1-level": {
+      "id": "member-1-level",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "固定宽 · 等级",
+      "parentId": "member-1",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 112,
+        "height": 48,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "Lv.  23",
+        "fontSize": 24,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-2": {
+      "id": "member-2",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "横向容器 · 林澈",
+      "parentId": "squad",
+      "childIds": [
+        "member-2-badge",
+        "member-2-info",
+        "member-2-level"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1208,
+        "height": 164,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "flow": "horizontal",
+        "gapX": 24,
+        "alignY": "center",
+        "paddingLeft": 24,
+        "paddingRight": 24,
+        "paddingTop": 24,
+        "paddingBottom": 24
+      },
+      "note": "左右两块固定，中间块弹性权重为 1。调整横向间距或关闭中间块的弹性，比较剩余空间。"
+    },
+    "member-2-badge": {
+      "id": "member-2-badge",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "固定宽 · 职业",
+      "parentId": "member-2",
+      "childIds": [
+        "member-2-no",
+        "member-2-role"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 116,
+        "height": 116,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#413428",
+        "stroke": "#413428",
+        "strokeWidth": 0,
+        "cornerRadius": 12,
+        "flow": "vertical",
+        "gapY": 4,
+        "alignY": "center",
+        "alignX": "center"
+      }
+    },
+    "member-2-no": {
+      "id": "member-2-no",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "出场序号",
+      "parentId": "member-2-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 52,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "02",
+        "fontSize": 40,
+        "textColor": "#FFCC73",
+        "weight": 700,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-2-role": {
+      "id": "member-2-role",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "职业名称",
+      "parentId": "member-2-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 27,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "侦察",
+        "fontSize": 18,
+        "textColor": "#FFCC73",
+        "weight": 500,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-2-info": {
+      "id": "member-2-info",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "弹性列 · 姓名与生命值",
+      "parentId": "member-2",
+      "childIds": [
+        "member-2-name",
+        "member-2-hp"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 440,
+        "height": 110,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "vertical",
+        "gapY": 12,
+        "alignY": "center",
+        "stretchCross": true,
+        "minWidth": 160,
+        "preferredWidth": 440,
+        "growX": 1,
+        "shrinkX": 1
+      },
+      "note": "期望宽度 440，最小宽度 160。横向弹性和收缩各为 1，承担父级宽度变化。"
+    },
+    "member-2-name": {
+      "id": "member-2-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "姓名 · 支持模拟数据",
+      "parentId": "member-2-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 38,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "林澈",
+        "fontSize": 28,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "note": "在多分辨率的模拟数据中把 party.2.name 设置为极长文本。",
+      "bindings": {
+        "text": {
+          "source": "party.2.name",
+          "fallback": "林澈"
+        }
+      }
+    },
+    "member-2-hp": {
+      "id": "member-2-hp",
+      "type": "resource-bar",
+      "definitionVersion": 1,
+      "name": "生命值 · 支持模拟数据",
+      "parentId": "member-2-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "生命",
+        "value": 54,
+        "maximum": 100,
+        "fontSize": 17,
+        "accent": "#FFCC73",
+        "fill": "#101925",
+        "strokeWidth": 0,
+        "cornerRadius": 6
+      },
+      "bindings": {
+        "value": {
+          "source": "party.2.hp",
+          "fallback": 54
+        }
+      }
+    },
+    "member-2-level": {
+      "id": "member-2-level",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "固定宽 · 等级",
+      "parentId": "member-2",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 112,
+        "height": 48,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "Lv.  22",
+        "fontSize": 24,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-3": {
+      "id": "member-3",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "横向容器 · 秦羽",
+      "parentId": "squad",
+      "childIds": [
+        "member-3-badge",
+        "member-3-info",
+        "member-3-level"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1208,
+        "height": 164,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14,
+        "flow": "horizontal",
+        "gapX": 24,
+        "alignY": "center",
+        "paddingLeft": 24,
+        "paddingRight": 24,
+        "paddingTop": 24,
+        "paddingBottom": 24
+      },
+      "note": "左右两块固定，中间块弹性权重为 1。调整横向间距或关闭中间块的弹性，比较剩余空间。"
+    },
+    "member-3-badge": {
+      "id": "member-3-badge",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "固定宽 · 职业",
+      "parentId": "member-3",
+      "childIds": [
+        "member-3-no",
+        "member-3-role"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 116,
+        "height": 116,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#1F3656",
+        "stroke": "#1F3656",
+        "strokeWidth": 0,
+        "cornerRadius": 12,
+        "flow": "vertical",
+        "gapY": 4,
+        "alignY": "center",
+        "alignX": "center"
+      }
+    },
+    "member-3-no": {
+      "id": "member-3-no",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "出场序号",
+      "parentId": "member-3-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 52,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "03",
+        "fontSize": 40,
+        "textColor": "#94BBFF",
+        "weight": 700,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-3-role": {
+      "id": "member-3-role",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "职业名称",
+      "parentId": "member-3-badge",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 96,
+        "height": 27,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "支援",
+        "fontSize": 18,
+        "textColor": "#94BBFF",
+        "weight": 500,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "member-3-info": {
+      "id": "member-3-info",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "弹性列 · 姓名与生命值",
+      "parentId": "member-3",
+      "childIds": [
+        "member-3-name",
+        "member-3-hp"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 440,
+        "height": 110,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "vertical",
+        "gapY": 12,
+        "alignY": "center",
+        "stretchCross": true,
+        "minWidth": 160,
+        "preferredWidth": 440,
+        "growX": 1,
+        "shrinkX": 1
+      },
+      "note": "期望宽度 440，最小宽度 160。横向弹性和收缩各为 1，承担父级宽度变化。"
+    },
+    "member-3-name": {
+      "id": "member-3-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "姓名 · 支持模拟数据",
+      "parentId": "member-3-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 38,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "秦羽",
+        "fontSize": 28,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "note": "在多分辨率的模拟数据中把 party.3.name 设置为极长文本。",
+      "bindings": {
+        "text": {
+          "source": "party.3.name",
+          "fallback": "秦羽"
+        }
+      }
+    },
+    "member-3-hp": {
+      "id": "member-3-hp",
+      "type": "resource-bar",
+      "definitionVersion": 1,
+      "name": "生命值 · 支持模拟数据",
+      "parentId": "member-3-info",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 420,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "生命",
+        "value": 96,
+        "maximum": 100,
+        "fontSize": 17,
+        "accent": "#94BBFF",
+        "fill": "#101925",
+        "strokeWidth": 0,
+        "cornerRadius": 6
+      },
+      "bindings": {
+        "value": {
+          "source": "party.3.hp",
+          "fallback": 96
+        }
+      }
+    },
+    "member-3-level": {
+      "id": "member-3-level",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "固定宽 · 等级",
+      "parentId": "member-3",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 112,
+        "height": 48,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "Lv.  21",
+        "fontSize": 24,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "布局示例"
+  },
+  "previewContext": {
+    "party.1.name": "陆遥",
+    "party.2.name": "林澈",
+    "party.3.name": "秦羽"
+  }
+}

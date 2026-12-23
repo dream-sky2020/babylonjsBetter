@@ -1,3 +1,11 @@
+import {pivotRect} from './CanvasTools';
+import {Arrangement} from './Arrangement';
+import {Compare,sizes} from './Compare';
+import {HistoryPanel} from './HistoryPanel';
+import {FlowInspector} from './FlowInspector';
+import {useIsolation} from './useIsolation';
+import {modes,type Flow} from './conversion';
+import './precision.css';
 import { createCombatPreview, combatPreviewContext, runCombatPreview } from './combatPreview.ts';
 import { createEquipmentPreview, equipmentPreviewContext, runEquipmentPreview } from './equipmentPreview.ts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +16,7 @@ import {
   type DialoguePreviewPreset,
 } from '@/core/dialogue-preview';
 import { getDialogueUiIssues } from '@/core/dialogue-preview/dialogueUiCompatibility';
-import { parseUiDocument,applyUiAnchorPreset, convertUiNodeToAbsolute, convertUiNodeToRectTransform, getUiLayoutParentRect, resolveUiNode, setUiNodeWorldRect, UiDocumentStore, type UiDefinition, type UiNode, type UiPropertyField, type UiResolvedNode } from '@/core/ui-document';
+import { parseUiDocument,applyUiAnchorPreset, convertUiNodeToAbsolute, convertUiNodeToRectTransform, getUiLayoutParentRect, resolveUiNode, setUiNodeWorldRect, UiDocumentStore, type UiDefinition, type UiNode, type UiPropertyField } from '@/core/ui-document';
 import { canReparentUiNode, reparentUiNode, duplicateUiSubtree } from '@/core/ui-document';
 import { createReactUiDefinitionRegistry } from '@/core/ui-document/react/uiReactDefinitions';
 import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
@@ -32,7 +40,8 @@ import { NumberField } from './Numeric';
 import { normalizedPath, validKey, diagnose, expandBranch, expression } from './editing';
 import { publicPaths } from './VisualControls';
 import { SliceEditor } from './SliceEditor';
-import { AssetControl, ColorControl } from './VisualControls';
+import {PropertyControl,setProp} from './PropertyControl';
+import {selectionCommands} from './selectionCommands';
 import './ui-preview-canvas-lab.css';
 
 function MissingPrefabWarning({ types }: { types: string[] }) {
@@ -68,10 +77,7 @@ shortcut('group','clip','矩形裁剪',{viewport:'clip'});
 shortcut('group','scroll','滚动容器',{flow:'vertical',viewport:'scrollY'});
 shortcut('group','fit','内容自适应容器',{flow:'vertical',fitWidth:true,fitHeight:true});
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const runtimePreviewSizes = [
-  { width: 490, height: 677 }, { width: 960, height: 720 }, { width: 1280, height: 720 },
-  { width: 1600, height: 900 }, { width: 1920, height: 1080 }, { width: 2560, height: 1080 },
-];
+const runtimePreviewSizes=sizes.map(v=>{const [width,height]=v.split('x').map(Number);return {width,height}});
 const previewSizeKey = (size: { width: number; height: number }) => `${size.width}x${size.height}`;
 const anchorPresets = [
   ['左上', 0, 0, 0, 0], ['上中', .5, 0, .5, 0], ['右上', 1, 0, 1, 0],
@@ -82,34 +88,6 @@ const anchorPresets = [
 
 const UiNodeIcon = ({ group }: { group: boolean }) => <svg viewBox="0 0 24 24" aria-hidden="true">{group ? <><path d="M4 6h6l2 2h8v10H4z" /><path d="M8 12h8M12 9v6" /></> : <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 8h8v8H8z" /></>}</svg>;
 
-const selectionBounds = (nodes: UiResolvedNode[]) => {
-  const left = Math.min(...nodes.map((node) => node.layout.x)); const top = Math.min(...nodes.map((node) => node.layout.y));
-  const right = Math.max(...nodes.map((node) => node.layout.x + node.layout.width)); const bottom = Math.max(...nodes.map((node) => node.layout.y + node.layout.height));
-  return { left, top, right, bottom, centerX: (left + right) / 2, centerY: (top + bottom) / 2 };
-};
-
-const getProp = (node: UiNode, path: string): unknown => path.split('.').reduce<unknown>((value, key) => value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined, node.props);
-const setProp = (node: UiNode, path: string, value: unknown) => {
-  if(path==='src'&&node.props.src!==value){delete node.props.sourceRect;delete node.props.spriteName;}
-  const parts = path.split('.'); let target = node.props;
-  parts.slice(0, -1).forEach((part) => { if (!target[part] || typeof target[part] !== 'object') target[part] = {}; target = target[part] as Record<string, unknown>; });
-  target[parts.at(-1) ?? path] = value;
-};
-
-const PropertyControl = ({ field, node, update, mixed, relative }: { mixed?:boolean; relative?(s:string):void; field: UiPropertyField; node: UiNode; update(value: unknown): void }) => {
-  const value = (field.path === 'viewport' && node.props.clipChildren && !node.props.viewport ? 'clip' : getProp(node, field.path)) ?? registry.get(node.type)?.createDefaultProps()[field.path];
-  if (field.control === 'image' || field.control === 'font') return <AssetControl label={field.label} kind={field.control} value={String(value ?? '')} update={update} />;
-  if (field.control === 'textarea') return <label className="text-field"><span>{field.label}</span><textarea rows={4} value={String(value ?? '')} onChange={(event) => update(event.target.value)} /></label>;
-  if (field.path === 'imageMode') return <div className="ui-image-modes" role="group" aria-label="图片显示模式">
-    {field.options?.map(option => <button type="button" key={option.value} aria-pressed={value === option.value}
-      onClick={() => update(option.value)}>{option.label}</button>)}
-  </div>;
-  if (field.control === 'select') return <label className="select-field"><span>{field.label}</span><select value={String(value ?? '')} onChange={(event) => update(event.target.value)}>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
-  if (field.control === 'color') return <ColorControl label={field.label} value={String(value ?? '#000000')} update={update} />;
-  if (field.control === 'checkbox') return <label className="select-field"><span>{field.label}</span><input type="checkbox" ref={input=>{if(input)input.indeterminate=!!mixed;}} checked={!mixed && Boolean(value)} onChange={(event) => update(event.target.checked)} /></label>;
-  if (field.control === 'number') return <NumberField label={field.label} relative={relative} value={mixed?'':Number(value ?? 0)} min={field.min} max={field.max} step={field.step} onChange={n => update(clamp(n, field.min ?? -Infinity, field.max ?? Infinity))} />;
-  return <label className="text-field"><span>{field.label}</span><input value={String(value ?? '')} onChange={(event) => update(event.target.value)} /></label>;
-};
 
 function Rename({name,save,close}:{name:string;save(v:string):void;close():void}){
   const ref=useRef<HTMLDialogElement>(null);
@@ -142,7 +120,10 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const [previewDisplayMode, setPreviewDisplayMode] = useState<UiDisplayMode>('viewport');
   const [expandedUiIds, setExpandedUiIds] = useState<Set<string>>(() => new Set());
   const [newKey, setNewKey] = useState('new_ui'); const [newName, setNewName] = useState('新界面');
-  const [tool,setTool]=useState<'library'|'assets'|'transfer'|''>('');
+  const [tool,setTool]=useState<'compare'|'history'|'arrange'|'library'|'assets'|'transfer'|''>('');
+  const [anchors,setAnchors]=useState(false);
+  const [smart,setSmart]=useState(['edge','center','equal','size']);
+  const [mock,setMock]=useState<Record<string,Record<string,unknown>>>({});
   const baseline=useRef(new Map<string,DialoguePreviewPreset>());
   const [transferIds,setTransfer]=useState<string[]>([]);
   const [tabs,setTabs]=useState<string[]>([]);
@@ -160,6 +141,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const preset = useMemo(() => { void revision; return store?.getDocument(); }, [store, revision]);
   const history = useMemo(() => { void revision; return { canUndo: store?.canUndo ?? false, canRedo: store?.canRedo ?? false }; }, [store, revision]);
   const selected = preset?.nodes[selectedId]; const definition = selected ? registry.get(selected.type) : undefined;
+  const {scope,hidden,muted,exitIsolation,resetVisibility,toggleHidden,enterIsolation}=useIsolation(preset,editMode,selectedIds,setSelectedIds,viewport,setViewport,autoFit,setAutoFit,canvasShellRef);
   const isCombat = preset?.metadata?.runtime === 'combat-preview';
   const runtimeContext = useMemo(() => isCombat && !editMode ? combatPreviewContext(combat) : useEquipmentDemo && preset?.metadata?.runtime === 'equipment-preview' ? equipmentPreviewContext(equipment) : undefined, [equipment, preset?.metadata?.runtime, useEquipmentDemo, isCombat, combat, editMode]);
   const selectedPreviewSize = !editMode && runtimePreviewSizes.find(size => previewSizeKey(size) === previewSize);
@@ -218,6 +200,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
       const redo = modified && (key === 'y' || (key === 'z' && event.shiftKey)); const undo = modified && key === 'z' && !event.shiftKey;
       let handled = false;
       if(modified&&key==='p'){setTool('library');handled=true;}
+      else if(key==='escape'&&scope){exitIsolation();handled=true;}
       else if (key==='f2' && editMode && selectedId && !resolveUiNode(activeStore.getDocument(),selectedId)?.locked) {setRenameId(selectedId);handled=true;}
       else if (modified && key==='f'){window.document.querySelector<HTMLInputElement>('.editor-hierarchy-search input')?.focus();handled=true;}
       else if (undo) handled = activeStore.undo();
@@ -229,7 +212,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
       if (handled) { event.preventDefault(); closeCommandMenu(); refresh(); }
     };
     window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeKey, refresh, stores, selectedIds,editMode,selectedId, copySelection, removeSelection, pasteSelection]);
+  }, [exitIsolation,scope,activeKey, refresh, stores, selectedIds,editMode,selectedId, copySelection, removeSelection, pasteSelection]);
   const updateNode = (label: string, mutation: (node: UiNode) => void) => { if (!store || !selected) return; store.updateNode(selected.id, label, mutation); refresh(); };
   const updateMargin = (side: 'left' | 'right' | 'top' | 'bottom', value: number) => {
     if (!store || !selected) return; store.mutate(`修改${side}边距`, (draft) => { const node = draft.nodes[selected.id]; if (!node) return; const resolved = resolveUiNode(draft, node); const parent = getUiLayoutParentRect(draft, node); if (!resolved || !parent) return; const rect = { ...resolved.layout };
@@ -242,34 +225,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const changeSelection = (ids: string[], mode: 'replace' | 'toggle' = 'replace') => setSelectedIds((current) => {
     if (mode === 'replace') return [...new Set(ids)]; const next = new Set(current); ids.forEach((id) => { if (next.has(id)) next.delete(id); else next.add(id); }); return [...next];
   });
-  const alignSelection = (mode: 'left' | 'center-x' | 'right' | 'top' | 'center-y' | 'bottom') => {
-    if (!store || selectedIds.length < 2) return; const document = store.getDocument(); const nodes = selectedIds.map((id) => resolveUiNode(document, id)).filter((node): node is UiResolvedNode => Boolean(node && !node.locked)); if (nodes.length < 2) return;
-    const bounds = selectionBounds(nodes); store.mutate('对齐 UI 节点', (draft) => nodes.forEach((source) => { const node = draft.nodes[source.id]; if (!node) return;
-      const rect = { ...source.layout }; if (mode === 'left') rect.x = bounds.left; else if (mode === 'center-x') rect.x = Math.round(bounds.centerX - rect.width / 2); else if (mode === 'right') rect.x = bounds.right - rect.width;
-      else if (mode === 'top') rect.y = bounds.top; else if (mode === 'center-y') rect.y = Math.round(bounds.centerY - rect.height / 2); else rect.y = bounds.bottom - rect.height; setUiNodeWorldRect(draft, node, rect);
-    })); refresh();
-  };
-  const groupSelection = () => {
-    if (!store || selectedIds.length < 2) return; const document = store.getDocument(); const selectedSet = new Set(selectedIds);
-    const topLevelIds = selectedIds.filter((id) => { let parentId = document.nodes[id]?.parentId; while (parentId) { if (selectedSet.has(parentId)) return false; parentId = document.nodes[parentId]?.parentId ?? null; } return Boolean(document.nodes[id]); });
-    const resolved = topLevelIds.map((id) => resolveUiNode(document, id)).filter((node): node is UiResolvedNode => Boolean(node)); if (resolved.length < 2 || resolved.some(node => node.locked)) return;
-    const commonParentId = document.nodes[topLevelIds[0]].parentId;
-    const parentId = topLevelIds.every(id => document.nodes[id].parentId === commonParentId) ? commonParentId : null;
-    const parentRect = parentId ? resolveUiNode(document, parentId)?.layout : undefined;
-    const bounds = selectionBounds(resolved); let index = 1; while (document.nodes[`group-${index}`]) index += 1; const id = `group-${index}`;
-    store.mutate('创建 Group', (draft) => {
-      topLevelIds.forEach((nodeId) => { const node = draft.nodes[nodeId]; if (!node) return; if (node.parentId) { const parent = draft.nodes[node.parentId]; if (parent) parent.childIds = parent.childIds.filter((childId) => childId !== nodeId); } else draft.rootIds = draft.rootIds.filter((rootId) => rootId !== nodeId); });
-      draft.nodes[id] = { id, type: 'group', definitionVersion: 1, name: `Group ${index}`, parentId, childIds: [...topLevelIds], layout: { mode: 'absolute', x: Math.round(bounds.left - (parentRect?.x ?? 0)), y: Math.round(bounds.top - (parentRect?.y ?? 0)), width: Math.max(8, Math.round(bounds.right - bounds.left)), height: Math.max(8, Math.round(bounds.bottom - bounds.top)), zIndex: Math.min(...resolved.map((node) => node.layout.zIndex)) }, visible: true, locked: false, opacity: 1, props: {} };
-      (parentId ? draft.nodes[parentId].childIds : draft.rootIds).push(id); topLevelIds.forEach((nodeId) => { const node = draft.nodes[nodeId]; const world = resolved.find((item) => item.id === nodeId); if (node && world) { node.parentId = id; setUiNodeWorldRect(draft, node, world.layout); } });
-    }); setSelectedIds([id]); refresh();
-  };
-  const ungroupSelected = () => {
-    if (!store || selected?.type !== 'group') return; const document = store.getDocument(); const group = document.nodes[selected.id]; const groupWorld = resolveUiNode(document, group); if (!group || !groupWorld) return; const childIds = [...group.childIds]; const worlds = new Map(childIds.map((id) => [id, resolveUiNode(document, id)?.layout]));
-    store.mutate('取消 Group', (draft) => {
-      const current = draft.nodes[group.id]; if (!current) return; if (current.parentId) { const parent = draft.nodes[current.parentId]; if (parent) parent.childIds = parent.childIds.flatMap((id) => id === current.id ? childIds : [id]); } else draft.rootIds = draft.rootIds.flatMap((id) => id === current.id ? childIds : [id]);
-      childIds.forEach((childId) => { const child = draft.nodes[childId]; const world = worlds.get(childId); if (child && world) { child.parentId = current.parentId; setUiNodeWorldRect(draft, child, world); } }); delete draft.nodes[current.id];
-    }); setSelectedIds(childIds); refresh();
-  };
+  const {alignSelection,groupSelection,ungroupSelected}=selectionCommands(store,selectedIds,selected,setSelectedIds,refresh);
   const moveHierarchyNodes = (intent: EditorHierarchyDropIntent) => {
     if (!store) return; const document = store.getDocument(); const selectedSet = new Set(intent.sourceIds);
     const movingIds = intent.sourceIds.filter((id) => {
@@ -320,6 +276,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   });
   const addNode = (entry: UiDefinition, parentId: string | null, point?: { x: number; y: number }) => {
     if (!store || !preset) return;
+    if(!parentId&&scope)parentId=scope;
     const document = store.getDocument();
     const parent = parentId ? resolveUiNode(document, parentId) : undefined;
     if (parentId && (!parent || parent.locked)) return;
@@ -364,6 +321,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   };
   const openAddMenu = (x: number, y: number, parentId: string | null = null, point?: { x: number; y: number }) => {
     if (!editMode || !store) return;
+    if(!parentId&&scope)parentId=scope;
     const parent = parentId ? resolveUiNode(store.getDocument(), parentId) : undefined;
     const targets = parentId && !selectedIds.includes(parentId) ? [parentId] : selectedIds;
     if (parentId && !selectedIds.includes(parentId)) setSelectedIds([parentId]);
@@ -386,6 +344,9 @@ export const UiPreviewCanvasLab: React.FC = () => {
             {id:'load-json',label:'导入子树文件',disabled:!!parent?.locked,action:()=>void pasteJson(parentId,true)},
           ]},
           { id:'transfer',label:'跨预设复制 / 移动…',disabled:!targets.length,action:()=>{setTransfer(targets);setTool('transfer');} },
+          {id:'isolate',label:'隔离编辑',disabled:!parent||parentId===scope,action:()=>{if(parentId&&parent){enterIsolation(parent);setExpandedUiIds(old=>new Set([...old,parent.id]));}}},
+          {id:'temp-hide',label:parentId&&muted.includes(parentId)?'恢复临时隐藏':'临时隐藏（仅编辑）',disabled:!targets.length,action:()=>toggleHidden(targets,parentId)},
+          {id:'layout-group',label:'转换为布局容器',disabled:targets.length<2||targets.some(id=>document.nodes[id]?.parentId!==document.nodes[targets[0]]?.parentId||managedByParent(document,document.nodes[id])),children:(Object.keys(modes) as Flow[]).filter(k=>k!=='free').map(k=>({id:'convert-'+k,label:modes[k],action:()=>groupSelection(k)}))},
           { id:'rename',label:'重命名',shortcut:'F2',disabled:!parent||parent.locked,action:()=>setRenameId(parentId!) },
           { id:'expand-branch',label:'展开全部子节点',disabled:!parent?.childIds.length,action:()=>setExpandedUiIds(old=>expandBranch(document.nodes,parentId!,old)) },
           { id: 'ui-copy', label: '复制', shortcut: 'Ctrl+C', disabled: !targets.some(id => document.nodes[id]), action: () => { copySelection(targets); } },
@@ -414,6 +375,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   };
   const switchPreset = (key:string,ids?:string[])=>{
     if(!key||key===activeKey)return;
+    resetVisibility();setAnchors(false);
     sessions.current.set(activeKey,{selected:selectedIds,expanded:expandedUiIds,auto:autoFit,view:viewport,sections:workspace.sections});
     const saved=sessions.current.get(key);
     setTabs(old=>old.includes(key)?old:[...old,key]);
@@ -485,7 +447,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const hierarchyItems = Object.fromEntries(Object.values(preset.nodes).map((node): [string, EditorHierarchyItem] => {
     const entry = registry.get(node.type); const badges: EditorHierarchyItem['badges'] = [];
     if (!node.visible) badges.push('hidden'); if (node.locked) badges.push('locked'); if (node.bindings && Object.keys(node.bindings).length) badges.push('bound'); if (problems.has(node.id)) badges.push('warning');
-    return [node.id, { id: node.id, label: node.name, typeLabel: node.type === 'group' ? 'Group' : entry?.label ?? '缺失', parentId: node.parentId, childIds: treeIds(node.childIds), icon: <UiNodeIcon group={node.type === 'group'} />, disabled: !resolveUiNode(preset, node)?.visible, locked: Boolean(resolveUiNode(preset, node)?.locked), draggable: !resolveUiNode(preset, node)?.locked, acceptsChildren: !resolveUiNode(preset, node)?.locked, badges, searchText: [node.id,node.type,node.note].join(' '), title: [node.name,node.id,node.type,node.note,...problems.get(node.id)??[]].filter(Boolean).join('\n') }];
+    return [node.id, { id: node.id, label: (muted.includes(node.id)?'〔暂隐〕':'')+node.name, typeLabel: node.type === 'group' ? 'Group' : entry?.label ?? '缺失', parentId: node.parentId, childIds: treeIds(node.childIds), icon: <UiNodeIcon group={node.type === 'group'} />, disabled: !resolveUiNode(preset, node)?.visible, locked: Boolean(resolveUiNode(preset, node)?.locked), draggable: !resolveUiNode(preset, node)?.locked, acceptsChildren: !resolveUiNode(preset, node)?.locked, badges, searchText: [node.id,node.type,node.note].join(' '), title: [node.name,node.id,node.type,node.note,...problems.get(node.id)??[]].filter(Boolean).join('\n') }];
   }));
   const sectionProps = (id: string, defaultOpen: boolean) => ({
     id: `ui-inspector-${id}`, open: workspace.sections[id] ?? defaultOpen,
@@ -511,11 +473,16 @@ export const UiPreviewCanvasLab: React.FC = () => {
     defaults={n=>registry.get(n.type)?.createDefaultProps()??{}} section={sectionProps}
     extra={<SliceEditor src={String(values.src??'')} values={values} apply={cuts=>patchSelection(n=>Object.assign(n.props,cuts))}/>}
     render={(field,mixed,update,relative)=><>
-      <PropertyControl field={field} node={selected} mixed={mixed} update={update} relative={relative}/>
+      <PropertyControl defaults={definition?.createDefaultProps()??{}} field={field} node={selected} mixed={mixed} update={update} relative={relative}/>
       {chosenNodes.some(n=>registry.get(n.type)?.bindableFields?.some(f=>f.propertyPath===field.path&&n.bindings?.[f.key]))&&<small className="ui-binding-hint">已绑定，预览优先显示绑定值</small>}
     </>}/>;
   return <UiPreviewWorkbench workspace={workspace} onWorkspaceChange={setWorkspace}
     documentBar={<>
+      <button onClick={()=>setTool('history')}>历史</button>
+      <button onClick={()=>setTool('compare')}>多分辨率{Object.keys(mock[activeKey]??{}).length?' · 模拟中':''}</button>
+      {tool==='history'&&<HistoryPanel store={store} close={()=>setTool('')}/>}
+      {tool==='arrange'&&<Arrangement ids={selectedIds} store={store} close={()=>setTool('')}/>}
+      {tool==='compare'&&<Compare doc={preset} registry={registry} mode={previewDisplayMode} selected={selectedId} select={id=>setSelectedIds([id])} context={runtimeContext} overrides={mock[activeKey]??{}} apply={v=>{setMock(old=>({...old,[activeKey]:v}));setEditMode(false)}} close={()=>setTool('')}/>}
       <button onClick={()=>setTool('library')}>预设管理</button><button onClick={()=>setTool('assets')}>资源</button>
       {tool==='library'&&<Library stores={stores} active={activeKey} open={switchPreset} create={registerPreset} close={()=>setTool('')} registry={registry} recent={recent}/>}
       {tool==='transfer'&&<Migrate stores={stores} active={activeKey} open={switchPreset} close={()=>setTool('')} ids={transferIds}/>}
@@ -526,7 +493,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
         {tabs.length>1&&<button aria-label={'关闭标签 '+k} onClick={()=>{if(k===activeKey)switchPreset(tabs.find(v=>v!==k)!);setTabs(old=>old.filter(v=>v!==k));}}>×</button>}</div>)}</div>
       {renameId && preset.nodes[renameId] && <Rename key={renameId} name={preset.nodes[renameId].name} close={()=>setRenameId('')} save={name=>store.updateNode(renameId,'重命名节点',n=>{n.name=name;})}/>}<strong className="ui-current-preset" title={activeKey}>{preset.name}</strong><span className={dirty ? 'ui-dirty' : 'ui-saved'}>{dirty ? '● 未保存' : '✓ 已保存'}</span></>}
     objects={<div className="ui-tree-menu-area" onContextMenu={event => { event.preventDefault(); openAddMenu(event.clientX, event.clientY); }}><div className="ui-tree-tools"><button disabled={!editMode} onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); openAddMenu(rect.left, rect.bottom, selectedId || null); }}>添加 UI</button><button onClick={locateSelected} disabled={!selectedIds.length}>定位所选</button><button onClick={() => setExpandedUiIds(new Set(Object.keys(preset.nodes)))}>展开全部</button><button onClick={() => setExpandedUiIds(new Set())}>折叠全部</button></div>      <ObjectHierarchy key={activeKey} className="dialogue-hierarchy" eyebrow="UI OBJECTS" title="对象层级" showTypeLabels={false} status={`${Object.keys(preset.nodes).length}`}
-        enableRangeSelection items={hierarchyItems} rootIds={treeIds(preset.rootIds)} selectedIds={selectedIds} expandedIds={expandedUiIds} onExpandedChange={setExpandedUiIds}
+        enableRangeSelection items={hierarchyItems} rootIds={scope?[scope]:treeIds(preset.rootIds)} selectedIds={selectedIds} expandedIds={expandedUiIds} onExpandedChange={setExpandedUiIds}
         onContextMenu={(event, id) => { event.preventDefault(); event.stopPropagation(); openAddMenu(event.clientX, event.clientY, id); }} onFocus={id=>{if(editMode&&!resolveUiNode(preset,id)?.locked)setRenameId(id);}} searchPlaceholder="搜索名称、ID、类型或备注" onSelectionChange={(ids, mode) => changeSelection(ids, mode === 'toggle' ? 'toggle' : 'replace')} onMove={moveHierarchyNodes} onClearSelection={() => setSelectedIds([])}
         renderRowMetadata={id => { const node = preset.nodes[id]; const resolved = resolveUiNode(preset, id); return <>{problems.has(id)&&<b style={{color:'#ffba68'}} title={problems.get(id)?.join('\n')}>⚠</b>}{node.note&&<span title={node.note}>✎</span>}<small title={node.type}>{registry.get(node.type)?.label ?? node.type}</small><button className="ui-row-action" title={node.visible ? '隐藏对象' : '显示对象'} aria-label={`${node.name}：${node.visible ? '隐藏' : '显示'}`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换可见性', item => { item.visible = !item.visible; }); }}>{node.visible ? '◉' : '○'}</button><button className="ui-row-action" title={resolved?.locked && !node.locked ? '继承父级锁定' : node.locked ? '解锁对象' : '锁定对象'} aria-label={`${node.name}：锁定`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换锁定', item => { item.locked = !item.locked; }); }}>{resolved?.locked ? '◆' : '◇'}</button></>; }}
         footer={<><span>{Object.keys(preset.nodes).length} 个对象</span><span>Shift＋↑↓ 连选 · Ctrl 多选</span></>}
@@ -534,9 +501,10 @@ export const UiPreviewCanvasLab: React.FC = () => {
     inspectorKey={selectedIds.join('|')} inspector={chosenNodes.length > 0 && <div style={{display:'contents'}} onContextMenu={e=>{
       const target=(e.target as Element).closest('.editor-inspector-section-heading')?.querySelector('strong')?.textContent;
       if(target==='布局'||target==='变换'||target==='数据绑定')geometryMenu(e,target,chosenNodes,patchSelection);
-    }}><InspectorPanel className="preview-inspector" eyebrow="INSPECTOR" title={selected ? definition?.label ?? selected.type : '对象属性'} action={<button aria-label="收起属性面板" onClick={() => setWorkspace(current => ({ ...current, rightOpen: false }))}>›</button>} status={selected ? (selectedResolved?.locked ? '已锁定' : '可编辑') : undefined} footer={<><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项` : '未选择对象'}</span><span>UI Document V2</span></>}>{chosenNodes.length > 1 ? <section className="ui-multi-inspector panel"><h2>已选择 {chosenNodes.length} 个对象</h2><p className="hint">共同操作仅影响未锁定对象。</p><div className="ui-wrap-actions">{([['left', '左对齐'], ['center-x', '水平居中'], ['right', '右对齐'], ['top', '顶对齐'], ['center-y', '垂直居中'], ['bottom', '底对齐']] as const).map(([mode, label]) => <button key={mode} onClick={() => alignSelection(mode)}>{label}</button>)}<button onClick={groupSelection}>成组</button></div><h3>共同属性</h3><MultiGeometry nodes={chosenNodes} store={store}/><div className="ui-wrap-actions"><button onClick={() => patchSelection(node => { node.visible = true; })}>显示选区</button><button onClick={() => patchSelection(node => { node.visible = false; })}>隐藏选区</button></div><NumberField label="透明度（多个值时留空）" value={commonOpacity} min={0} max={1} step={.05} onChange={value => patchSelection(node => { node.opacity = clamp(value, 0, 1); })} relative={s=>patchSelection(n=>{n.opacity=clamp(expression(s,n.opacity)??n.opacity,0,1);})}/>{properties}</section> : selected ? <>
+    }}><InspectorPanel className="preview-inspector" eyebrow="INSPECTOR" title={selected ? definition?.label ?? selected.type : '对象属性'} action={<button aria-label="收起属性面板" onClick={() => setWorkspace(current => ({ ...current, rightOpen: false }))}>›</button>} status={selected ? (selectedResolved?.locked ? '已锁定' : '可编辑') : undefined} footer={<><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项` : '未选择对象'}</span><span>UI Document V2</span></>}>{chosenNodes.length > 1 ? <section className="ui-multi-inspector panel"><h2>已选择 {chosenNodes.length} 个对象</h2><p className="hint">共同操作仅影响未锁定对象。</p><div className="ui-wrap-actions">{([['left', '左对齐'], ['center-x', '水平居中'], ['right', '右对齐'], ['top', '顶对齐'], ['center-y', '垂直居中'], ['bottom', '底对齐']] as const).map(([mode, label]) => <button key={mode} onClick={() => alignSelection(mode)}>{label}</button>)}<button onClick={()=>groupSelection()}>成组</button></div><h3>共同属性</h3><MultiGeometry nodes={chosenNodes} store={store}/><div className="ui-wrap-actions"><button onClick={() => patchSelection(node => { node.visible = true; })}>显示选区</button><button onClick={() => patchSelection(node => { node.visible = false; })}>隐藏选区</button></div><NumberField label="透明度（多个值时留空）" value={commonOpacity} min={0} max={1} step={.05} onChange={value => patchSelection(node => { node.opacity = clamp(value, 0, 1); })} relative={s=>patchSelection(n=>{n.opacity=clamp(expression(s,n.opacity)??n.opacity,0,1);})}/>{properties}</section> : selected ? <>
       <section className="panel inspector-title"><div><span>{definition?.label ?? '缺少 Definition'}</span><h2>{selected.name}</h2><p className="ui-parent-path">{selected.parentId ? preset.nodes[selected.parentId]?.name : preset.name} / {selected.name}</p></div><div className="tiny-actions"><button onClick={() => updateNode('切换可见性', (node) => { node.visible = !node.visible; })}>{selected.visible ? '隐藏' : '显示'}</button><button onClick={() => updateNode('切换锁定', (node) => { node.locked = !node.locked; })}>{selected.locked ? '解锁' : '锁定'}</button></div></section>
       {!definition ? <section className="panel"><h3>缺少组件定义</h3><p>类型 <code>{selected.type}</code> 当前未注册。原始参数会被保留，仍可移动或删除此节点。</p></section> : null}
+      <FlowInspector node={selected} store={store} grid={flowParent?.props.flow==='grid'} managed={!!flowParent} locked={!!selectedResolved?.locked}/>
       {selected.parentId && isFlow(preset.nodes[selected.parentId]) && <section className="panel">
         <label className="checkbox-field"><input type="checkbox" checked={!!selected.props.ignoreLayout}
           onChange={event => updateNode('切换自动排列', n => { n.props.ignoreLayout = event.target.checked; })}/>脱离父级自动布局</label>
@@ -552,12 +520,24 @@ export const UiPreviewCanvasLab: React.FC = () => {
           </>}
         </div> : <><div className="panel-heading"><span>相对位置与尺寸</span><button onClick={() => { store.mutate('切换布局模式', (draft) => { const node = draft.nodes[selected.id]; if (!node) return; if (node.layout.mode === 'absolute') convertUiNodeToRectTransform(draft, node); else convertUiNodeToAbsolute(draft, node); }); refresh(); }}>{selected.layout.mode === 'absolute' ? '启用锚点' : '转绝对布局'}</button></div>
         {selected.layout.mode === 'absolute' ? <div className="control-grid"><NumberField label="相对 X" value={selected.layout.x} onChange={(value) => updateNode('修改 X', (node) => { if (node.layout.mode === 'absolute') node.layout.x = value; })} /><NumberField label="相对 Y" value={selected.layout.y} onChange={(value) => updateNode('修改 Y', (node) => { if (node.layout.mode === 'absolute') node.layout.y = value; })} /><NumberField label="宽度" value={selected.layout.width} min={8} onChange={(value) => changeDimension('width',value)} /><NumberField label="高度" value={selected.layout.height} min={8} onChange={(value) => changeDimension('height',value)} /></div> : <>
+          <div className="ui-wrap-actions"><button aria-pressed={anchors} onClick={()=>setAnchors(!anchors)}>{anchors?'关闭锚点工具':'画布编辑锚点'}</button>
+          {(['位置','边缘'] as const).map(kind=><button key={kind} disabled={!!selectedResolved?.locked} onClick={()=>store.mutate('根据'+kind+'推导锚点',d=>{
+           const n=d.nodes[selected.id],r=resolveUiNode(d,n)!.layout,p=getUiLayoutParentRect(d,n)!;
+           const pivot=n.layout.mode==='rect-transform'?n.layout.pivot:{x:.5,y:.5};
+           const at=(x:number,y:number)=>({x:clamp((r.x-p.x+x*r.width)/p.width,0,1),y:clamp((r.y-p.y+y*r.height)/p.height,0,1)});
+           if(kind==='边缘')applyUiAnchorPreset(d,n,at(0,0),at(1,1));else applyUiAnchorPreset(d,n,at(pivot.x,pivot.y));
+          })}>{kind}转锚点</button>)}</div>
           <div className="anchor-presets">{anchorPresets.map(([label, minX, minY, maxX, maxY]) => <button key={label} title={label} onClick={() => { store.mutate(`锚点预设：${label}`, (draft) => { const node = draft.nodes[selected.id]; if (node) applyUiAnchorPreset(draft, node, { x: minX, y: minY }, { x: maxX, y: maxY }); }); refresh(); }}>{label}</button>)}</div>
           <InspectorSection title="自定义锚点" subtitle="0–1 比例" {...sectionProps('anchors', false)}>          <p className="hint">锚点使用父节点宽高的 0–1 比例。位置是自身轴心相对锚点的像素偏移；尺寸 Δ 是拉伸后的增减量。</p>
           <div className="control-grid">{(['anchorMin', 'anchorMax'] as const).flatMap(key => (['x', 'y'] as const).map(axis => <NumberField key={`${key}-${axis}`} label={`${key === 'anchorMin' ? '锚点起点' : '锚点终点'} ${axis.toUpperCase()}`} value={selected.layout.mode === 'rect-transform' ? selected.layout[key][axis] : 0} min={0} max={1} step={.05} onChange={value => { store.mutate('修改锚点范围', draft => { const node = draft.nodes[selected.id]; if (node.layout.mode !== 'rect-transform') return; const world = resolveUiNode(draft, node)?.layout; node.layout[key][axis] = clamp(value, 0, 1); if (key === 'anchorMin') node.layout.anchorMax[axis] = Math.max(node.layout.anchorMax[axis], node.layout.anchorMin[axis]); else node.layout.anchorMin[axis] = Math.min(node.layout.anchorMin[axis], node.layout.anchorMax[axis]); if (world) setUiNodeWorldRect(draft, node, world); }); refresh(); }} />))}</div>
           </InspectorSection>
           <label className="select-field"><span>根节点参考区域</span><select disabled={Boolean(selected.parentId)} value={selected.layout.relativeTo} onChange={(event) => { const relativeTo = event.target.value === 'safe-area' ? 'safe-area' : 'parent'; store.mutate('修改参考区域', draft => { const node = draft.nodes[selected.id]; if (node.layout.mode !== 'rect-transform') return; const world = resolveUiNode(draft, node)?.layout; node.layout.relativeTo = relativeTo; if (world) setUiNodeWorldRect(draft, node, world); }); refresh(); }}><option value="parent">画布 / 父节点</option><option value="safe-area">安全区域</option></select></label>
-          <div className="control-grid"><NumberField label="位置 X" value={selected.layout.anchoredPosition.x} onChange={(value) => updateNode('修改锚点位置 X', (node) => { if (node.layout.mode === 'rect-transform') node.layout.anchoredPosition.x = value; })} /><NumberField label="位置 Y" value={selected.layout.anchoredPosition.y} onChange={(value) => updateNode('修改锚点位置 Y', (node) => { if (node.layout.mode === 'rect-transform') node.layout.anchoredPosition.y = value; })} /><NumberField label="尺寸 ΔX" value={selected.layout.sizeDelta.x} onChange={(value) => changeDimension('width',value)} /><NumberField label="尺寸 ΔY" value={selected.layout.sizeDelta.y} onChange={(value) => changeDimension('height',value)} /><NumberField label="Pivot X" value={selected.layout.pivot.x} min={0} max={1} step={.05} onChange={(value) => updateNode('修改 Pivot X', (node) => { if (node.layout.mode === 'rect-transform') node.layout.pivot.x = clamp(value, 0, 1); })} /><NumberField label="Pivot Y" value={selected.layout.pivot.y} min={0} max={1} step={.05} onChange={(value) => updateNode('修改 Pivot Y', (node) => { if (node.layout.mode === 'rect-transform') node.layout.pivot.y = clamp(value, 0, 1); })} /></div>
+          <div className="control-grid"> {(['x','y'] as const).map(axis=>{
+ const l=selected.layout;
+ if(l.mode!=='rect-transform'||l.anchorMin[axis]!==l.anchorMax[axis])return null;
+ return <React.Fragment key={axis}><NumberField label={'位置 '+axis.toUpperCase()} value={l.anchoredPosition[axis]} onChange={v=>updateNode('修改位置',n=>{if(n.layout.mode==='rect-transform')n.layout.anchoredPosition[axis]=v})}/>
+ <NumberField label={axis==='x'?'宽度':'高度'} min={8} value={l.sizeDelta[axis]} onChange={v=>changeDimension(axis==='x'?'width':'height',v)}/></React.Fragment>
+ })}<NumberField label="Pivot X" value={selected.layout.pivot.x} min={0} max={1} step={.05} onChange={(value) => store.mutate('修改轴心',d=>{const n=d.nodes[selected.id],r=resolveUiNode(d,n)!.layout;if(n.layout.mode==='rect-transform'){n.layout.pivot.x=value;setUiNodeWorldRect(d,n,pivotRect(preset,selected,r,n.layout.pivot))}})} /><NumberField label="Pivot Y" value={selected.layout.pivot.y} min={0} max={1} step={.05} onChange={(value) => store.mutate('修改轴心',d=>{const n=d.nodes[selected.id],r=resolveUiNode(d,n)!.layout;if(n.layout.mode==='rect-transform'){n.layout.pivot.y=value;setUiNodeWorldRect(d,n,pivotRect(preset,selected,r,n.layout.pivot))}})} /></div>
           {margins && (selected.layout.anchorMin.x !== selected.layout.anchorMax.x || selected.layout.anchorMin.y !== selected.layout.anchorMax.y) ? <><h3 className="subheading">拉伸边距</h3><div className="control-grid">{selected.layout.anchorMin.x !== selected.layout.anchorMax.x ? <><NumberField label="左" value={Math.round(margins.left)} onChange={(value) => updateMargin('left', value)} /><NumberField label="右" value={Math.round(margins.right)} onChange={(value) => updateMargin('right', value)} /></> : null}{selected.layout.anchorMin.y !== selected.layout.anchorMax.y ? <><NumberField label="上" value={Math.round(margins.top)} onChange={(value) => updateMargin('top', value)} /><NumberField label="下" value={Math.round(margins.bottom)} onChange={(value) => updateMargin('bottom', value)} /></> : null}</div></> : null}
         </>}
         </>}
@@ -619,7 +599,10 @@ export const UiPreviewCanvasLab: React.FC = () => {
         onChange={event => setPreviewDisplayMode(event.target.value === 'fit' ? 'fit' : 'viewport')}>
         <option value="viewport">随视口布局</option><option value="fit">整体适应</option>
       </select></label>
-    </section><section className="panel"><h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section></>}
+    </section><section className="panel"><h2>智能吸附</h2>
+ {Object.entries({edge:'边缘、内边距和安全区',center:'中心',equal:'等间距',size:'相同尺寸'}).map(([k,v])=><label key={k} className="checkbox-field"><input type="checkbox" checked={smart.includes(k)} onChange={()=>setSmart(old=>old.includes(k)?old.filter(i=>i!==k):[...old,k])}/>{v}</label>)}
+ <p className="hint">拖动时按 Shift 暂停吸附。单选后按 Alt 测量，点击距离调整。</p>
+ <h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section></>}
     previewStatus={isCombat ? <button onClick={() => setCombat(createCombatPreview())}>重置战斗演示</button> : runtimeContext && <><span aria-label="整备演示状态">{String(runtimeContext['actor.name'])} · {String(runtimeContext['selection.name'])} · {equipment.message}</span><button onClick={() => setEquipment(createEquipmentPreview())}>重置演示</button></>}
     status={<span className={isError ? 'is-error' : ''}>{message} · {chosenNodes.length} 项选择 · {preset.canvas.width} × {preset.canvas.height}{dialogueStatus && ` · ${dialogueStatus}`}</span>}
     issues={issues} onIssueSelect={issue => { setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, advanced: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-advanced')?.scrollIntoView({ block: 'nearest' })); }}
@@ -642,10 +625,14 @@ export const UiPreviewCanvasLab: React.FC = () => {
             {x:(e.clientX-frame.left)/viewport.zoom,y:(e.clientY-frame.top)/viewport.zoom});
         }}>
         {missingTypes.length > 0 && <MissingPrefabWarning key={JSON.stringify([activeKey, missingTypes])} types={missingTypes} />}
-        <div className="viewport-toolbar"><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom / 1.2, .1, 3) })); }}>−</button><button onClick={() => { setAutoFit(false); setViewport({ zoom: 1, panX: 0, panY: 0 }); }}>{Math.round(viewport.zoom * 100)}%</button><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom * 1.2, .1, 3) })); }}>＋</button><button aria-pressed={autoFit} onClick={() => setAutoFit(true)}>适应参考框</button><button onClick={showActualResolution} title="按屏幕实际像素显示参考框，自动补偿系统和浏览器缩放；超出工作区时可拖动查看。">按实际分辨率</button>{selectedIds.length > 1 ? <><i /><button onClick={groupSelection}>成组</button><button onClick={() => alignSelection('left')}>左</button><button onClick={() => alignSelection('center-x')}>水平中</button><button onClick={() => alignSelection('right')}>右</button><button onClick={() => alignSelection('top')}>顶</button><button onClick={() => alignSelection('center-y')}>垂直中</button><button onClick={() => alignSelection('bottom')}>底</button></> : null}{selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor onAddMenu={openAddMenu} store={store} document={preset} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={runtimeContext} onAction={action => {
+        <div className="viewport-toolbar"><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom / 1.2, .1, 3) })); }}>−</button><button onClick={() => { setAutoFit(false); setViewport({ zoom: 1, panX: 0, panY: 0 }); }}>{Math.round(viewport.zoom * 100)}%</button><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom * 1.2, .1, 3) })); }}>＋</button><button aria-pressed={autoFit} onClick={() => setAutoFit(true)}>适应参考框</button><button onClick={showActualResolution} title="按屏幕实际像素显示参考框，自动补偿系统和浏览器缩放；超出工作区时可拖动查看。">按实际分辨率</button>{editMode&&selectedIds.length>0&&<button onClick={()=>setTool('arrange')}>对齐与分布</button>}
+ {editMode&&selectedIds.length>1&&<button onClick={()=>groupSelection()}>成组</button>}
+ {editMode&&muted.length>0&&<button onClick={()=>toggleHidden([],null)}>恢复暂隐 ({muted.length})</button>}
+ {scope&&<button title='Esc 返回上一级' onClick={exitIsolation}>退出隔离 · {preset.nodes[scope]?.name}</button>}
+ {selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor key={activeKey} hidden={hidden} smart={smart} anchors={anchors} onAddMenu={openAddMenu} store={store} document={preset} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={!editMode&&mock[activeKey]?{...runtimeContext,...mock[activeKey]}:runtimeContext} onAction={action => {
           if (action) { setMessage('预览动作 · '+action); setIsError(false); }
           if (isCombat) setCombat(previous => runCombatPreview(previous,action));
           else setEquipment(previous => runEquipmentPreview(previous,action));
-        }} /><div className="canvas-caption"><span>{editMode ? '右键添加 UI · 拖动空白框选 · Ctrl/Shift 多选' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
+        }} /><div className="canvas-caption"><span>{editMode ? 'Alt 测距 · Shift 暂停吸附 · 右键隔离 / 暂隐' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
     </main></UiPreviewWorkbench>;
 };

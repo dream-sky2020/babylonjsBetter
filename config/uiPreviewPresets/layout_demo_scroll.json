@@ -1,0 +1,2207 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "layout_demo_scroll",
+  "name": "布局示例 04 · 远征日志 · 滚动与裁剪",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "frame"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "04   /   05",
+        "fontSize": 16,
+        "textColor": "#94BBFF",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "远征日志 · 滚动与裁剪",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "试一试   /   切到预览，在日志内滚动或拖动右侧滑块。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "frame": {
+      "id": "frame",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "日志面板 · 固定表头",
+      "parentId": null,
+      "childIds": [
+        "caption",
+        "log-list",
+        "log-scroll"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 132
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -168
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#101925",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 16
+      },
+      "note": "滚动容器和滚动条是同级节点。标题单独放在容器外，所以不会随列表滚动。"
+    },
+    "caption": {
+      "id": "caption",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "表头",
+      "parentId": "frame",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 26,
+          "y": 12
+        },
+        "sizeDelta": {
+          "x": -52,
+          "y": 48
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "第七小队     /     北境调查记录",
+        "fontSize": 22,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "log-list": {
+      "id": "log-list",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "纵向容器 · 仅纵向滚动",
+      "parentId": "frame",
+      "childIds": [
+        "event-01",
+        "event-02",
+        "event-03",
+        "event-04",
+        "event-05",
+        "event-06",
+        "event-07",
+        "event-08",
+        "event-09",
+        "event-10",
+        "event-11",
+        "event-12",
+        "event-13",
+        "event-14"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 16,
+          "y": 72
+        },
+        "sizeDelta": {
+          "x": -70,
+          "y": -90
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "vertical",
+        "stretchCross": true,
+        "gapY": 10,
+        "viewport": "scrollY"
+      },
+      "note": "高度跟随外层面板，内容超过可视区时可以滚动。勾选“编辑时展开内容”可在画布上编辑视口外的行。"
+    },
+    "log-scroll": {
+      "id": "log-scroll",
+      "type": "scrollbar",
+      "definitionVersion": 1,
+      "name": "滚动条 · 绑定日志列表",
+      "parentId": "frame",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -14,
+          "y": 72
+        },
+        "sizeDelta": {
+          "x": 28,
+          "y": -90
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "scrollTarget": "log-list",
+        "vertical": true,
+        "value": 0,
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "accent": "#94BBFF"
+      },
+      "note": "滚动目标是 log-list，方向为纵向。切换到预览模式测试双向同步。"
+    },
+    "event-01": {
+      "id": "event-01",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 01 · 出发",
+      "parentId": "log-list",
+      "childIds": [
+        "event-01-time",
+        "event-01-type",
+        "event-01-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-01-time": {
+      "id": "event-01-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-01",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "08:00",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-01-type": {
+      "id": "event-01-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-01",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "出发",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-01-body": {
+      "id": "event-01-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-01",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "全队离开雪线营地",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-02": {
+      "id": "event-02",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 02 · 侦察",
+      "parentId": "log-list",
+      "childIds": [
+        "event-02-time",
+        "event-02-type",
+        "event-02-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-02-time": {
+      "id": "event-02-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-02",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "08:15",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-02-type": {
+      "id": "event-02-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-02",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "侦察",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-02-body": {
+      "id": "event-02-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-02",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "在旧路标旁发现新的足迹",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-03": {
+      "id": "event-03",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 03 · 采集",
+      "parentId": "log-list",
+      "childIds": [
+        "event-03-time",
+        "event-03-type",
+        "event-03-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-03-time": {
+      "id": "event-03-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-03",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "08:30",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-03-type": {
+      "id": "event-03-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-03",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "采集",
+        "fontSize": 20,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-03-body": {
+      "id": "event-03-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-03",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "获得月石 × 3",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-04": {
+      "id": "event-04",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 04 · 战斗",
+      "parentId": "log-list",
+      "childIds": [
+        "event-04-time",
+        "event-04-type",
+        "event-04-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-04-time": {
+      "id": "event-04-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-04",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "08:45",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-04-type": {
+      "id": "event-04-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-04",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "战斗",
+        "fontSize": 20,
+        "textColor": "#FFA5A0",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-04-body": {
+      "id": "event-04-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-04",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "击退峡谷入口的守卫",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-05": {
+      "id": "event-05",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 05 · 补给",
+      "parentId": "log-list",
+      "childIds": [
+        "event-05-time",
+        "event-05-type",
+        "event-05-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-05-time": {
+      "id": "event-05-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-05",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "09:00",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-05-type": {
+      "id": "event-05-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-05",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "补给",
+        "fontSize": 20,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-05-body": {
+      "id": "event-05-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-05",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "消耗干粮 × 2",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-06": {
+      "id": "event-06",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 06 · 侦察",
+      "parentId": "log-list",
+      "childIds": [
+        "event-06-time",
+        "event-06-type",
+        "event-06-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-06-time": {
+      "id": "event-06-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-06",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "09:15",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-06-type": {
+      "id": "event-06-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-06",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "侦察",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-06-body": {
+      "id": "event-06-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-06",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "发现通往山顶的吊桥",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-07": {
+      "id": "event-07",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 07 · 采集",
+      "parentId": "log-list",
+      "childIds": [
+        "event-07-time",
+        "event-07-type",
+        "event-07-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-07-time": {
+      "id": "event-07-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-07",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "09:30",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-07-type": {
+      "id": "event-07-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-07",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "采集",
+        "fontSize": 20,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-07-body": {
+      "id": "event-07-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-07",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "获得精铁 × 4",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-08": {
+      "id": "event-08",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 08 · 战斗",
+      "parentId": "log-list",
+      "childIds": [
+        "event-08-time",
+        "event-08-type",
+        "event-08-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-08-time": {
+      "id": "event-08-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-08",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "09:45",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-08-type": {
+      "id": "event-08-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-08",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "战斗",
+        "fontSize": 20,
+        "textColor": "#FFA5A0",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-08-body": {
+      "id": "event-08-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-08",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "清理桥头的伏兵",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-09": {
+      "id": "event-09",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 09 · 补给",
+      "parentId": "log-list",
+      "childIds": [
+        "event-09-time",
+        "event-09-type",
+        "event-09-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-09-time": {
+      "id": "event-09-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-09",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "10:00",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-09-type": {
+      "id": "event-09-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-09",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "补给",
+        "fontSize": 20,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-09-body": {
+      "id": "event-09-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-09",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "小队恢复 30 点生命",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-10": {
+      "id": "event-10",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 10 · 抵达",
+      "parentId": "log-list",
+      "childIds": [
+        "event-10-time",
+        "event-10-type",
+        "event-10-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-10-time": {
+      "id": "event-10-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-10",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "10:15",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-10-type": {
+      "id": "event-10-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-10",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "抵达",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-10-body": {
+      "id": "event-10-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-10",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "已到达北境哨塔",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-11": {
+      "id": "event-11",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 11 · 侦察",
+      "parentId": "log-list",
+      "childIds": [
+        "event-11-time",
+        "event-11-type",
+        "event-11-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-11-time": {
+      "id": "event-11-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-11",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "10:30",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-11-type": {
+      "id": "event-11-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-11",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "侦察",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-11-body": {
+      "id": "event-11-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-11",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "确认东侧小径没有追兵",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-12": {
+      "id": "event-12",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 12 · 补给",
+      "parentId": "log-list",
+      "childIds": [
+        "event-12-time",
+        "event-12-type",
+        "event-12-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-12-time": {
+      "id": "event-12-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-12",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "10:45",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-12-type": {
+      "id": "event-12-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-12",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "补给",
+        "fontSize": 20,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-12-body": {
+      "id": "event-12-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-12",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "带回哨塔储藏室的灯油",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-13": {
+      "id": "event-13",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 13 · 返回",
+      "parentId": "log-list",
+      "childIds": [
+        "event-13-time",
+        "event-13-type",
+        "event-13-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-13-time": {
+      "id": "event-13-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-13",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "11:00",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-13-type": {
+      "id": "event-13-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-13",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "返回",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-13-body": {
+      "id": "event-13-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-13",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "沿山路返回雪线营地",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    },
+    "event-14": {
+      "id": "event-14",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "记录 14 · 归档",
+      "parentId": "log-list",
+      "childIds": [
+        "event-14-time",
+        "event-14-type",
+        "event-14-body"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 1100,
+        "height": 72,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "flow": "horizontal",
+        "alignY": "center",
+        "paddingLeft": 22,
+        "paddingRight": 22,
+        "gapX": 18
+      }
+    },
+    "event-14-time": {
+      "id": "event-14-time",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "时间",
+      "parentId": "event-14",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "11:15",
+        "fontSize": 19,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-14-type": {
+      "id": "event-14-type",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "分类",
+      "parentId": "event-14",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "归档",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "event-14-body": {
+      "id": "event-14-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "记录文本",
+      "parentId": "event-14",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 244,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "调查记录已送回营地",
+        "fontSize": 21,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 100
+      }
+    }
+  },
+  "metadata": {
+    "folder": "布局示例"
+  }
+}

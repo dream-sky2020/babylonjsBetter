@@ -443,6 +443,8 @@ UI Preview 的 `SliceEditor.tsx` 使用原图像素编辑九宫格四边距，�
 
 UI Preview 的布局快捷入口复用 group 节点，图片模式快捷入口复用 image 节点。`core/ui-document/uiAutoLayout.ts` 通过 `uiDocument.layout.ts` 统一计算面板与容器的横排、竖排、网格、内容尺寸和子节点位置。`UiDocumentView.tsx` 负责裁剪及预览和运行时滚动，配置字段见 `core/ui/prefabs/layoutFields.ts`。
 
+UI Preview 第五阶段将属性控件、选区命令、画布叠层和隔离状态拆到实验室内的 `PropertyControl.tsx`、`selectionCommands.ts`、`CanvasOverlay.tsx` 与 `useIsolation.ts`。`precision.ts` 和 `conversion.ts` 处理几何与布局转换，`CanvasTools.tsx` 提供锚点和测距。编辑、预览和运行时通过 `core/ui-document/uiAutoLayout.ts` 调用 `flowSolver.ts`，约束保存在普通节点 props。`UiDocumentView.hiddenVisuals` 只影响编辑显示，`Compare.tsx` 使用预设副本与会话模拟数据。`uiDocument.store.ts` 管理历史、快照与跨预设移动的成对撤销，历史不进入 JSON。
+
 UI Preview 第四阶段沿用独立 JSON 预设。实验室内 `editing.ts` 处理节点搜索与问题检查，`SharedFields.tsx`、`GeometryTools.tsx`、`Numeric.tsx` 处理多选编辑和属性复制。`Library.tsx` 管理预设、分组、归档及跨预设迁移，节点备注存入 `note`。资源面板 `Assets.tsx` 写入 `src`、`sourceRect`、`spriteName`，图片渲染和九宫格编辑共用 `core/ui-document/uiCrop.ts`。
 
 `core/dialogue-preview/dialoguePreviewPresetRepository.ts` 保存时向 `/api/dialogue-preview-presets` 发起 PUT，带 `X-UI-Baseline: 1` 时提交 `{library, baseline}`。`codex-tools/uiPreviewPresetStore.ts` 在写入前比对各目标的磁盘版本，新建预设的基线为 null。旧客户端仍可直接提交预设集合。

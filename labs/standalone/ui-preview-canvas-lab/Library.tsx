@@ -115,7 +115,7 @@ export function Migrate({stores,active,close,open,ids}:Common&{ids:string[]}){
   }));
   function transfer(move:boolean){
     if(!target||!clip)return;
-    if(move&&!window.confirm('将从源预设移除选区。源与目标预设分别保留撤销记录。继续？'))return;
+    if(move&&!window.confirm('将从源预设移除选区。撤销或重做时将同时更新两个预设。继续？'))return;
     let roots:string[]=[];
     const center=position==='center'?(parent?undefined:{x:dest.canvas.width/2,y:dest.canvas.height/2}):{x:clip.bounds.x+clip.bounds.width/2,y:clip.bounds.y+clip.bounds.height/2};
     if(center&&position==='relative'){center.x*=dest.canvas.width/doc.canvas.width;center.y*=dest.canvas.height/doc.canvas.height;}
@@ -124,6 +124,7 @@ export function Migrate({stores,active,close,open,ids}:Common&{ids:string[]}){
 
     });
     if(move)source.mutate('移动到 '+key,d=>removeUiNodes(d,ids));
+    if(move)source.linkMove(target);
     open(key,roots);close();
   }
   return <WindowPanel title={'迁移子树 · '+Object.keys(clip.nodes).length+' 节点'} close={close}>

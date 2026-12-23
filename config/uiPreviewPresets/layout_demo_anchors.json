@@ -1,0 +1,1411 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "layout_demo_anchors",
+  "name": "布局示例 05 · 战术地图 · 锚点与隔离",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "map"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "05   /   05",
+        "fontSize": 16,
+        "textColor": "#FFA5A0",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "战术地图 · 锚点与隔离",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "试一试   /   右键暂隐地图说明，找到被遮住的据点。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "map": {
+      "id": "map",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "拉伸面板 · 战术地图",
+      "parentId": null,
+      "childIds": [
+        "grid-x1",
+        "grid-x2",
+        "grid-x3",
+        "grid-x4",
+        "grid-x5",
+        "grid-x6",
+        "grid-x7",
+        "grid-y1",
+        "grid-y2",
+        "grid-y3",
+        "grid-y4",
+        "region",
+        "north",
+        "route",
+        "cache",
+        "map-note",
+        "scale"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 132
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -168
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#101925",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 16
+      },
+      "note": "锚点覆盖整张画布，四边使用固定边距。进入隔离可单独编辑地图。"
+    },
+    "grid-x1": {
+      "id": "grid-x1",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 1",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.125,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.125,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x2": {
+      "id": "grid-x2",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 2",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.25,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.25,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x3": {
+      "id": "grid-x3",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 3",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.375,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.375,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x4": {
+      "id": "grid-x4",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 4",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.5,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x5": {
+      "id": "grid-x5",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 5",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.625,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.625,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x6": {
+      "id": "grid-x6",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 6",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.75,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.75,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-x7": {
+      "id": "grid-x7",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "经线 7",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.875,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0.875,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 16
+        },
+        "sizeDelta": {
+          "x": 8,
+          "y": -32
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-y1": {
+      "id": "grid-y1",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "纬线 1",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.2
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.2
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 16,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": -32,
+          "y": 8
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-y2": {
+      "id": "grid-y2",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "纬线 2",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.4
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.4
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 16,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": -32,
+          "y": 8
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-y3": {
+      "id": "grid-y3",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "纬线 3",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.6
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.6
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 16,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": -32,
+          "y": 8
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "grid-y4": {
+      "id": "grid-y4",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "纬线 4",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.8
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.8
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 16,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": -32,
+          "y": 8
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#172332",
+        "stroke": "#172332",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "region": {
+      "id": "region",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "左上 · 区域名",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 0,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 24,
+          "y": 18
+        },
+        "sizeDelta": {
+          "x": 190,
+          "y": 42
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "北境   /   07",
+        "fontSize": 24,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "north": {
+      "id": "north",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "右上 · 指北标记",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": -24,
+          "y": 18
+        },
+        "sizeDelta": {
+          "x": 100,
+          "y": 42
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "↑   北",
+        "fontSize": 22,
+        "textColor": "#A1B5CC",
+        "weight": 600,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "route": {
+      "id": "route",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "自由容器 · 据点标记",
+      "parentId": "map",
+      "childIds": [
+        "point-1",
+        "point-2",
+        "point-3"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {},
+      "note": "隔离此容器可隐藏说明和底图。多选三个据点，在对齐与分布中试试水平等距，再到历史面板回退。"
+    },
+    "point-1": {
+      "id": "point-1",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "据点 · 雪线营地",
+      "parentId": "route",
+      "childIds": [
+        "point-1-name"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.18,
+          "y": 0.64
+        },
+        "anchorMax": {
+          "x": 0.18,
+          "y": 0.64
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 148,
+          "y": 58
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#183D3D",
+        "stroke": "#68E7CD",
+        "strokeWidth": 1,
+        "cornerRadius": 28
+      },
+      "note": "此标记用百分比锚点定位，轴心在中心。开启画布编辑锚点，拖动整体手柄或四角，比较不同宽度下的位置。"
+    },
+    "point-1-name": {
+      "id": "point-1-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "地名",
+      "parentId": "point-1",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "雪线营地",
+        "fontSize": 20,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "point-2": {
+      "id": "point-2",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "据点 · 峡谷入口",
+      "parentId": "route",
+      "childIds": [
+        "point-2-name"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.46,
+          "y": 0.41
+        },
+        "anchorMax": {
+          "x": 0.46,
+          "y": 0.41
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 148,
+          "y": 58
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#423526",
+        "stroke": "#FFCC73",
+        "strokeWidth": 1,
+        "cornerRadius": 28
+      },
+      "note": "此标记用百分比锚点定位，轴心在中心。开启画布编辑锚点，拖动整体手柄或四角，比较不同宽度下的位置。"
+    },
+    "point-2-name": {
+      "id": "point-2-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "地名",
+      "parentId": "point-2",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "峡谷入口",
+        "fontSize": 20,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "point-3": {
+      "id": "point-3",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "据点 · 北境哨塔",
+      "parentId": "route",
+      "childIds": [
+        "point-3-name"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0.79,
+          "y": 0.31
+        },
+        "anchorMax": {
+          "x": 0.79,
+          "y": 0.31
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 148,
+          "y": 58
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#452933",
+        "stroke": "#FFA5A0",
+        "strokeWidth": 1,
+        "cornerRadius": 28
+      },
+      "note": "此标记用百分比锚点定位，轴心在中心。开启画布编辑锚点，拖动整体手柄或四角，比较不同宽度下的位置。"
+    },
+    "point-3-name": {
+      "id": "point-3-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "地名",
+      "parentId": "point-3",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "北境哨塔",
+        "fontSize": 20,
+        "textColor": "#FFA5A0",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "cache": {
+      "id": "cache",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "隐藏据点 · 补给站",
+      "parentId": "map",
+      "childIds": [
+        "cache-name"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": -104,
+          "y": -52
+        },
+        "sizeDelta": {
+          "x": 148,
+          "y": 58
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#203856",
+        "stroke": "#94BBFF",
+        "strokeWidth": 1,
+        "cornerRadius": 28
+      },
+      "note": "这个据点被地图说明盖住了。临时隐藏上方的说明即可编辑，恢复暂隐后会再次被遮挡。"
+    },
+    "cache-name": {
+      "id": "cache-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "补给站地名",
+      "parentId": "cache",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 0
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "补给站",
+        "fontSize": 20,
+        "textColor": "#94BBFF",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "map-note": {
+      "id": "map-note",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "地图说明 · 右键试试临时隐藏",
+      "parentId": "map",
+      "childIds": [
+        "note-title",
+        "note-body"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 1,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 1,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": -20,
+          "y": -20
+        },
+        "sizeDelta": {
+          "x": 320,
+          "y": 126
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#25344C",
+        "stroke": "#485E7B",
+        "strokeWidth": 1,
+        "cornerRadius": 12
+      },
+      "note": "这是右下角固定的覆盖层。右键临时隐藏后去预览，说明依然可见。用“恢复暂隐”找回。"
+    },
+    "note-title": {
+      "id": "note-title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "说明标题",
+      "parentId": "map-note",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 20,
+        "y": 14,
+        "width": 268,
+        "height": 36,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "行动路线",
+        "fontSize": 21,
+        "textColor": "#FFA5A0",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "note-body": {
+      "id": "note-body",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "说明正文",
+      "parentId": "map-note",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 20,
+        "y": 54,
+        "width": 284,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "暂隐此面板，找到下方补给站。",
+        "fontSize": 18,
+        "textColor": "#F3F6FC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "scale": {
+      "id": "scale",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "左下 · 比例尺",
+      "parentId": "map",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 0,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 24,
+          "y": -18
+        },
+        "sizeDelta": {
+          "x": 236,
+          "y": 36
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "0    ━━━━━    500 m",
+        "fontSize": 17,
+        "textColor": "#A1B5CC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "布局示例"
+  }
+}
