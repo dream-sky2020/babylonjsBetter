@@ -21,6 +21,7 @@
     <div class="tabs"><button data-kind="effect" class="active">特效</button><button data-kind="sound">音效</button></div>
     <input type="search" id="search" placeholder="搜索素材名称或作者">
     <select id="pack" aria-label="素材包"></select>
+    <div class="library-head"><span>素材名称</span><span>素材包</span></div>
     <div id="library"></div>
     <button id="import">＋ 导入本地素材文件夹</button>
     <input type="file" id="files" webkitdirectory multiple hidden>
@@ -28,20 +29,62 @@
     <div id="source"></div>
   </aside>
   <section>
-    <div class="bar"><b id="mode">时间轴预览</b><button id="back" hidden>返回时间轴</button><output id="notice" role="status">加载素材…</output></div>
-    <fieldset id="stageOptions" disabled aria-label="预览设置">
-      <label>背景<select id="background">
-        <option value="black">纯黑</option><option value="white">纯白</option>
-        <option value="gray">灰色</option><option value="checker" selected>棋盘格</option>
-        <option value="custom">自定义图片</option>
-      </select></label>
-      <button id="chooseBackground" title="保持比例，居中铺满画布">选择背景图</button>
-      <input hidden type="file" id="backgroundFile" accept="image/png,image/jpeg,image/webp">
-      <button id="chooseActor" title="加载居中的角色面片，建议使用透明 PNG">选择角色图</button>
-      <input hidden type="file" id="actorFile" accept="image/png,image/jpeg,image/webp">
-      <label><input id="showActor" type="checkbox" disabled>显示角色</label>
-    </fieldset>
-    <div id="viewport"><canvas width="816" height="624" aria-label="特效预览"></canvas></div>
+    <div class="bar stage-header">
+      <b id="mode">时间轴预览</b><button id="back" hidden>返回时间轴</button>
+      <fieldset id="stageOptions" disabled aria-label="预览设置">
+        <label>背景<select id="background">
+          <option value="black">纯黑</option><option value="white">纯白</option>
+          <option value="gray">灰色</option><option value="checker" selected>棋盘格</option>
+          <option value="custom">自定义图片</option>
+        </select></label>
+        <button id="chooseBackground" title="保持比例，居中铺满画布">选择背景图</button>
+        <input hidden type="file" id="backgroundFile" accept="image/png,image/jpeg,image/webp">
+        <button id="chooseActor" title="加载居中的角色面片，建议使用透明 PNG">选择角色图</button>
+        <input hidden type="file" id="actorFile" accept="image/png,image/jpeg,image/webp">
+        <label><input id="showActor" type="checkbox" disabled>显示角色</label>
+      </fieldset>
+      <output id="notice" role="status">加载素材…</output>
+    </div>
+    <div class="stage-bar" aria-label="画布工具">
+      <div id="stageTools">
+        <button data-tool="pan" title="观察 (Q) · 拖动画布">观察</button>
+        <button data-tool="move" title="移动 (W) · Shift 锁轴 · 方向键微调">移动</button>
+        <button data-tool="rotate" title="旋转 (E) · Shift 吸附 15° · 双击手柄归零">旋转</button>
+        <button data-tool="scale" title="缩放特效 (R) · 双击手柄恢复 100%">缩放</button>
+      </div>
+      <div class="stage-navigation">
+        <button id="fitStage" title="适应参考框 (Shift+F) · 双击中键">适应</button>
+        <button id="focusEffect" title="居中选中特效原点 (F)">聚焦</button>
+        <button id="actualStage" title="100% (1)">1:1</button>
+        <label><input type="number" id="stageZoom" min="5" max="1600" step="any" aria-label="画布缩放百分比">%</label>
+        <select id="stageMode" aria-label="查看范围">
+          <option value="edit">编辑模式</option>
+          <option value="dim">边界检查</option>
+          <option value="game">游戏预览</option>
+        </select>
+        <button popovertarget="stageSettings" id="stagePrefs" title="参考框与标记设置">参考框</button>
+      </div>
+    </div>
+    <div popover id="stageSettings">
+      <label><input id="showFrame" type="checkbox" checked>显示参考框 · 816 × 624</label>
+      <label>边框颜色<input id="stageColor" type="color" value="#8ab1ce"></label>
+      <label>线宽 (px)<input id="stageLine" type="number" min="1" max="6" value="1"></label>
+      <label>框外亮度<input id="stageLight" type="range" min="0" max="100" value="35"></label>
+      <label><input id="stageCenter" type="checkbox" checked>画面中心</label>
+      <label><input id="stageNames" type="checkbox" checked>特效原点与名称</label>
+      <label><input id="showGuide" type="checkbox">选中项参考范围</label>
+      <label>参考边长 (px)<input id="guideSize" type="number" min="1" max="4096" value="128"></label>
+      <small>参考范围随特效变换，仅供对照，不代表粒子边界。</small>
+      <small>框外亮度用于边界检查。游戏预览隐藏辅助标记。</small>
+    </div>
+    <div id="viewport" tabindex="0" aria-label="特效工作区">
+      <canvas width="816" height="624" aria-label="特效预览"></canvas>
+      <div id="gameFrame"><i></i></div>
+      <div id="effectGuide" hidden></div>
+      <div id="effectPins"></div>
+      <div id="gizmo" hidden></div>
+      <output id="stageReadout"></output>
+    </div>
     <div class="bar transport">
       <button id="start" title="回到开头">|◀</button><button id="prev" title="上一帧">−1</button>
       <button id="play" class="primary">▶ 播放</button><button id="next" title="下一帧">+1</button>
@@ -60,16 +103,20 @@
     </div>
   </section>
   <article>
-    <h2>片段属性</h2>
+    <h2>片段属性 <small id="trackInfo"></small></h2>
     <div id="inspector"></div>
     <button id="natural" hidden>恢复素材完整时长</button>
     <div id="actions"><button id="duplicate">复制片段</button> <button id="remove">删除片段</button></div>
-    <div id="credit"></div>
+    <details id="assetInfo" open hidden>
+      <summary>素材信息</summary>
+      <div id="assetPath"></div>
+      <div id="credit"></div>
+    </details>
   </article>
   <footer>
     <div id="resize" title="拖动调整时间轴高度"></div>
     <div class="tools">
-      <h2>时间轴</h2>
+      <h2>时间轴 <small id="clipCount"></small></h2>
       <select id="unit" aria-label="时间单位"><option value="clock">时码</option><option value="frames">帧</option></select>
       <label>位置<input id="position" aria-label="播放头位置"></label>
       <label>总长<input id="length" aria-label="总时长"></label>

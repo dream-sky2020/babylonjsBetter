@@ -23,7 +23,7 @@ function wave(container,c,buffer){
   canvas.style.width=duration/c.duration*100+'%'
   container.prepend(canvas)
   const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#d7c6ff'
+  ctx.fillStyle='#c4dbd1'
   const step=samples*duration/canvas.width
   for(let i=0;i<canvas.width;i++){
     let peak=0
@@ -263,6 +263,7 @@ export function createTracks(api){
   function render(){
     if(drag)return
     const {doc,selected}=api
+    $('clipCount').textContent=doc.clips.length+' 片段'
     const top=box.scrollTop, left=box.scrollLeft
     if(autoFit)scale=Math.min(64,width()/doc.length)
     $('zoom').min=Math.log2(Math.min(width()/doc.length,1/64))

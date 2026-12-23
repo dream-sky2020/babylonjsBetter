@@ -46,6 +46,7 @@ export function diagnose(doc:UiDocument,definition:Definition,assets:Set<string>
       if(typeof src==='string'&&src && !/^(?:[a-z]+:|\/\/)/i.test(src)&&!assets.has(normalizedPath(src)))
         problems.push(f.label+'不存在：'+src);
     }
+    if(n.props.listSource&&!n.childIds.includes(String(n.props.listTemplate)))problems.push('列表条目必须是直接子节点');
     for(const key of refs){
       const id=n.props[key];
       if(typeof id!=='string'||!id)continue;

@@ -4,6 +4,8 @@
 
 ## 技能特效编辑器 Lab
 
+`labs/standalone/skill-effect-editor-lab/camera.js` 统一换算工作区、游戏坐标与 Effekseer 投影，`viewport.js` 负责观察和选中，`stageTools.js` 处理手柄变换。816 × 624 是游戏参考框，渲染缓冲区随工作区变化。相机与辅助显示只在当前页面生效，手柄修改仍写入原有片段的 x、y、rotation、scale。操作见[特效编辑器说明](labs/standalone/skill-effect-editor-lab/README.md)。
+
 独立特效预览的「记住预览倍速」默认开启。浏览器 localStorage 中的 `skill-effect-editor.previewRate` 记录百分数或关闭标记 `off`。关闭后从下一次预览起恢复 1×。该偏好独立于项目 TOML，不同开发端口分别保存。
 
 TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态，片段的 `track` 从 1 开始编号。同轨片段可首尾相接，不可重叠。旧配置加载时按类型、启用状态及空位分配轨道。拖入或移动时，目标位置被占用会顺延至下一个足够长的空位。特效的 `speed` 仍以百分数保存，界面以倍数输入；调整后按原素材范围换算入点和时长，发生冲突时保留开始时间并选择空闲轨道。音效不提供调速入口，旧配置保留已有音高。
@@ -442,6 +444,8 @@ UiReactEditor 将接收输入的工作区与逻辑坐标平面拆开；整个视
 UI Preview 的 `SliceEditor.tsx` 使用原图像素编辑九宫格四边距，提交后写回既有 slice 字段。`core/ui/prefabs/interaction.ts` 定义交互字段，`core/ui-document/UiControls.tsx` 与 `uiNavigation.ts` 负责 React 控件、动作以及方向导航。复制节点时重映射子树内部的导航与滚动目标。
 
 UI Preview 的布局快捷入口复用 group 节点，图片模式快捷入口复用 image 节点。`core/ui-document/uiAutoLayout.ts` 通过 `uiDocument.layout.ts` 统一计算面板与容器的横排、竖排、网格、内容尺寸和子节点位置。`UiDocumentView.tsx` 负责裁剪及预览和运行时滚动，配置字段见 `core/ui/prefabs/layoutFields.ts`。
+
+UI Preview 第六阶段的 `core/ui-document/uiRuntimeTree.ts` 提供每个覆盖层独立的节点操作、同步批处理和清理回调，`uiRuntimeView.ts` 负责条件绑定、基于唯一键的动态列表和条目上下文。游戏入口 `labs/modules/shared/ui-runtime/uiRuntime.labModule.tsx` 通过 `LabUiOverlay.nodes` 暴露实例，`update` 仍替换数据上下文。编辑器通过 `RuntimeFields.tsx` 配置列表和条件，`RuntimePanel.tsx` 管理临时预览树，`runtimeExamples.ts` 处理三个 `config/uiPreviewPresets/runtime_demo_*.json` 的实验室动作。原稿和运行时数据分离，正式游戏不使用编辑器模拟数量。
 
 UI Preview 第五阶段将属性控件、选区命令、画布叠层和隔离状态拆到实验室内的 `PropertyControl.tsx`、`selectionCommands.ts`、`CanvasOverlay.tsx` 与 `useIsolation.ts`。`precision.ts` 和 `conversion.ts` 处理几何与布局转换，`CanvasTools.tsx` 提供锚点和测距。编辑、预览和运行时通过 `core/ui-document/uiAutoLayout.ts` 调用 `flowSolver.ts`，约束保存在普通节点 props。`UiDocumentView.hiddenVisuals` 只影响编辑显示，`Compare.tsx` 使用预设副本与会话模拟数据。`uiDocument.store.ts` 管理历史、快照与跨预设移动的成对撤销，历史不进入 JSON。
 

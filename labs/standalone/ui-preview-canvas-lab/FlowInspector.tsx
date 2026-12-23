@@ -2,6 +2,8 @@ import { type UiNode, type UiDocumentStore } from '@/core/ui-document';
 import { isFlow } from '@/core/ui-document/uiAutoLayout';
 import { NumberField } from './Numeric';
 import { convertFlow, modes, type Flow } from './conversion';
+export const canConvertFlow = (node: UiNode) => ['group', 'panel'].includes(node.type) && node.childIds.length > 0;
+
 export function FlowInspector({
   node,
   store,
@@ -15,7 +17,7 @@ export function FlowInspector({
   managed: boolean;
   locked: boolean;
 }) {
-  const container = ['group', 'panel'].includes(node.type) && node.childIds.length > 0;
+  const container = canConvertFlow(node);
   if (!container && !managed) return null;
   const fields = {
     minWidth: '最小宽',
@@ -37,7 +39,7 @@ export function FlowInspector({
       n.props[key] = v;
     });
   return (
-    <fieldset disabled={locked} className="panel flow-settings">
+    <fieldset disabled={locked} className="flow-settings">
       {container && (
         <label className="select-field">
           布局转换

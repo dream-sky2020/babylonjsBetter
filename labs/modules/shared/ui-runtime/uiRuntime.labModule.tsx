@@ -1,3 +1,5 @@
+import {UiRuntimeTree} from '@/core/ui-document/uiRuntimeTree';
+import {runtimeView,type UiItemScope} from '@/core/ui-document/uiRuntimeView';
 import { createRoot } from 'react-dom/client';
 import { UiDocumentView } from '@/core/ui-document/UiDocumentView';
 import { resolveUiPresentation } from '@/core/ui-document/uiDocument.presentation';
@@ -28,6 +30,7 @@ export function createLabUiRuntime(context: {
         options.validatePreset?.(document);
         if (followAnchor && !fallback) throw new Error('气泡的备用 UI 预设不存在。');
         if (fallback) options.validatePreset?.(fallback);
+        const nodes=new UiRuntimeTree(document,options.context);
         const passthrough = options.inputMode !== 'modal';
         const layer = context.viewport.openHtmlLayer({ id: `ui:${id}`, title: document.name, mode: 'overlay', inputMode: passthrough ? 'passthrough' : 'modal', chrome: false, initiallyVisible: true });
         const surface = followAnchor ? window.document.createElement('div') : layer.content;
@@ -35,7 +38,7 @@ export function createLabUiRuntime(context: {
           Object.assign(surface.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
           layer.content.append(surface);
         }
-        const root = createRoot(surface); let values = options.context ?? {}; let closed = false;
+        const root = createRoot(surface); let closed = false;
         let point = followAnchor?.read(), frame = 0, bubbleWidth = 0, bubbleHeight = 0;
         const placeBubble = () => {
           if (!followAnchor) return;
@@ -53,12 +56,18 @@ export function createLabUiRuntime(context: {
         layer.content.style.padding = '0'; layer.content.style.overflow = 'hidden';
         const displayMode = options.displayMode ?? 'fit';
         layer.content.dataset.uiDisplayMode = displayMode;
+        let lastWarning='';
         const render = () => {
           if (closed) return;
           const viewport = displayMode === 'viewport' ? layer.content.getBoundingClientRect()
             : { width: layer.content.clientWidth, height: layer.content.clientHeight };
           if (displayMode === 'viewport' && (!viewport.width || !viewport.height)) return;
-          const layoutDocument = followAnchor && !point ? fallback! : document;
+          const current=nodes.getSnapshot();
+          const view=followAnchor&&!point?runtimeView(fallback!,current.values):current;
+          const layoutDocument=view.document;
+          const notices=view.warnings.join('；');
+          if(notices&&notices!==lastWarning)context.ui.setStatus(notices,true);
+          lastWarning=notices;
           const drawingMode = point ? 'fit' : displayMode;
           const presentation = resolveUiPresentation(layoutDocument, viewport, {
             displayMode: drawingMode, anchor: point ? 'top-left' : options.anchor, devicePixelRatio: window.devicePixelRatio,
@@ -66,8 +75,8 @@ export function createLabUiRuntime(context: {
           bubbleWidth = document.canvas.width * presentation.scale;
           bubbleHeight = document.canvas.height * presentation.scale;
           placeBubble();
-          const onAction = (action: string) => { try { Promise.resolve(options.onAction?.(action)).catch(error => context.ui.setStatus(String(error), true)); } catch (error) { context.ui.setStatus(String(error), true); } };
-          root.render(<UiDocumentView document={presentation.document} registry={registry} runtimeContext={values}
+          const onAction = (action: string,value?:string,item?:UiItemScope) => { try { Promise.resolve(options.onAction?.(action,value,item)).catch(error => context.ui.setStatus(String(error), true)); } catch (error) { context.ui.setStatus(String(error), true); } };
+          root.render(<UiDocumentView document={presentation.document} registry={registry} itemScopes={view.items} runtimeContext={view.values}
             onAction={onAction} passthrough={passthrough} pixelRatio={presentation.pixelRatio} style={{
               position: 'absolute', left: presentation.left, top: presentation.top, transformOrigin: 'top left',
               transform: drawingMode === 'fit' ? `scale(${presentation.scale})` : undefined,
@@ -91,8 +100,10 @@ export function createLabUiRuntime(context: {
           resolution.addEventListener('change', observePixelRatio);
           render();
         };
+        nodes.subscribe(render);
         const handle: LabUiOverlay = {
-          update(next) { if (!closed) { values = next; render(); } },
+          nodes,
+          update(next) { if (!closed) nodes.update(next); },
           show() { if (!closed) { layer.show(); render(); } },
           hide() { if (!closed) layer.hide(); },
           dispose() {
@@ -102,6 +113,7 @@ export function createLabUiRuntime(context: {
             observer.disconnect();
             resolution?.removeEventListener('change', observePixelRatio);
             root.unmount();
+            nodes.dispose();
             layer.dispose();
             active.delete(handle);
             activeIds.delete(id);

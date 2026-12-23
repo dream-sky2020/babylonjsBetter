@@ -2,6 +2,68 @@
 
 沿用 ui-preview-canvas-lab 历史 URL；页面已经是纯 React 组件布局编辑器。
 
+## [UI 制作手册](UI%20制作手册.md)
+
+从创建预设到运行时接入的十章教程和全部组件属性表都在同一份手册里。可直接跳到[组件索引](UI%20制作手册.md#chapter-02)、[动态列表教程](UI%20制作手册.md#chapter-06)或[五个实战案例](UI%20制作手册.md#chapter-09)。
+
+## 画布背景
+
+在画布工具栏点击「选择背景图」加载本机 PNG、JPEG 或 WebP。图片保持比例居中铺满，超出画布的部分会裁切。编辑、预览及多分辨率对比共用当前背景。切换渐变、纯色或棋盘格后，仍可选「自定义图片」切回。点击 × 清除图片。背景只在当前页面生效，刷新后恢复预设渐变，不会写入预设或导出内容。
+
+## 运行时节点与动态列表
+
+按 Ctrl+P，筛选“运行时示例”，打开后切换到“预览”。左侧对象树此时显示实际运行节点。可新增、删除、复制子树、修改显隐、禁用交互或移到首位。运行时操作不进入设计稿和编辑历史，切回编辑、切换预设或重置预览均会释放该实例。
+
+| 示例 | 可尝试的操作 |
+| --- | --- |
+| `runtime_demo_nodes` | 添加、复制首条通知，点击通知移除，清空队列 |
+| `runtime_demo_inventory` | 消耗物品直到自动移除，清空后再添加，检查禁用的钥匙 |
+| `runtime_demo_roster` | 选择队员后反转顺序，观察选中标记跟随 ID，再锁定整队 |
+
+### 手工制作一个列表
+
+1. 在面板或容器下设计一份普通子树作为条目。父级选横排、竖排或网格。自由布局不会自动错开副本。
+2. 在父级的“动态列表”填写数组来源，如 `player.inventory`。选择一个直接子节点，唯一字段默认 `id`。其他子节点保持单份。清空数组来源关闭列表。
+3. 在子树里给文字绑定 `$item.name`，给图片绑定 `$item.icon`。支持 `$key`、从 0 开始的 `$index` 和嵌套字段。条目中的按钮动作可写 `use:{$key}`。用“条件与属性绑定”设置显示、交互条件（如 `$item.enabled`）及颜色等属性。父级禁用会传给子级基础控件。
+4. 切到预览，在左侧“模拟数据”填入下方 JSON 并应用。也可以追加、移除或清空列表。没有数据来源值时才使用预览模拟数量，显式空数组会保持为空。多分辨率窗口也会展开列表。
+5. 预览的临时修改不会保存。要让示例下次打开就有数据，在预设 JSON 的 `previewContext` 中提供同样的对象。正式游戏由模块传入 context。示例中的 `demo:*` 动作由实验室的 `runtimeExamples.ts` 处理，游戏业务逻辑由宿主接收事件。
+
+```json
+{
+  "player.inventory": [
+    {"id": "sword", "name": "铁剑", "enabled": true},
+    {"id": "key", "name": "钥匙", "enabled": false}
+  ]
+}
+```
+
+### 游戏模块接入
+
+```ts
+const overlay = await ui.open({
+  id: 'backpack', presetKey: 'runtime_demo_inventory',
+  context: { items, empty: !items.length },
+  onAction(action, value, row) {
+    if (action.startsWith('demo:use:') && row) consumeItem(row.key);
+  },
+});
+overlay.update({ items: nextItems, empty: !nextItems.length });
+const tree = overlay.nodes;
+tree.batch(t => {
+  t.createNode({ id: 'status', type: 'label', props: { content: '已同步' } });
+  t.setLayout('status', { mode: 'absolute', x: 40, y: 12, width: 180, height: 32, zIndex: 10 });
+});
+tree.onRemove('status', releaseStatusResources);
+tree.removeNode('status');
+overlay.dispose();
+```
+
+- `update(context)` 替换整个绑定上下文。优先读取完整键，再按点号逐层查找。条目动作的第三个参数有 `item/key/index/listId/sourceId`。每行需要稳定且唯一的字符串或数字键，重复、缺键的行会跳过并警告。
+- `getNode/hasNode/getChildren/findNodes` 查询节点。动态生成的行由源数组管理，使用数据键操作，避免保存内部生成 ID。编辑原稿可使用其原始 ID。
+- `createNode/removeNode/clearChildren/cloneNode/cloneSubtree` 修改普通节点树。复制返回 `{id, ids}`，其中 ids 为源 ID 到新 ID 的 Map。内部导航、滚动目标和列表条目引用跟随复制。
+- `setProps/setLayout/setVisible/setEnabled/setParent/setSiblingIndex` 修改节点。绑定值优先于静态值。同步 `batch` 合并刷新，异常退出整批回滚。用 `onRemove` 注册清理逻辑，关闭覆盖层时统一释放。快照仅供读取。
+- 列表更新会遍历数据，依靠稳定键保持已有条目的 React 状态。当前没有虚拟滚动或节点池。
+
 ## 精准操作与布局
 
 - 在视图设置中分别开关边缘、中心、间距和同尺寸吸附。移动与缩放时显示辅助线，阈值为 6 个屏幕像素。Shift 暂停吸附。旋转、翻转、缩放变换下保留手动拖动，避免布局框与视觉边缘不一致时误吸附。

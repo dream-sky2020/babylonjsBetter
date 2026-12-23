@@ -28,7 +28,7 @@ export const reparentUiNode = (document: UiDocument, nodeId: string, parentId: s
 export function retargetUiControls(document: UiDocument, ids: Map<string,string>) {
   for (const id of ids.values()) {
     const props = document.nodes[id].props;
-    for (const key of ['navUp','navDown','navLeft','navRight','scrollTarget']) {
+    for (const key of ['navUp','navDown','navLeft','navRight','scrollTarget','listTemplate']) {
       const target = props[key];
       if (typeof target === 'string' && ids.has(target)) props[key] = ids.get(target);
     }

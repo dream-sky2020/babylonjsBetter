@@ -1,3 +1,4 @@
+import {itemAction,type UiItemScope} from './uiRuntimeView';
 import { UiButton } from './UiControls';
 import { useUiNavigation } from './uiNavigation';
 import { isFlow, planFlow } from './uiAutoLayout';
@@ -13,12 +14,13 @@ export type { UiReactComponentProps } from './uiDocument.types.ts';
 export type UiReactComponents = Record<string, ComponentType<UiReactComponentProps>>;
 
 /** The same React tree renders in edit, preview, and game hosts. Never falls back to bitmap drawing. */
-export const UiDocumentView = ({ hiddenVisuals, document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime', pixelRatio }: {
+export const UiDocumentView = ({ itemScopes,hiddenVisuals, document, registry, components = uiBasicReactComponents, onAction, style, runtimeContext, passthrough = false, mode = 'runtime', pixelRatio }: {
+  itemScopes?:ReadonlyMap<string,UiItemScope>;
   hiddenVisuals?:ReadonlySet<string>;
   document: UiDocument;
   registry: UiDefinitionRegistry;
   components?: UiReactComponents;
-  onAction?: (action: string, value?: string) => void;
+  onAction?: (action: string, value?: string, item?:UiItemScope) => void;
   style?: CSSProperties;
   runtimeContext?: Record<string, unknown>;
   passthrough?: boolean;
@@ -44,6 +46,8 @@ export const UiDocumentView = ({ hiddenVisuals, document, registry, components =
     const source = document.nodes[id]; const { x, y, width, height, zIndex } = node.layout;
     const definition = registry.get(node.type);
     const componentNode = definition ? { ...node, props: definition.normalizeProps(node.props) } : node;
+    const item=itemScopes?.get(id);
+    const dispatch:UiReactComponentProps['onAction']=item?(action,value)=>onAction?.(itemAction(action,item),value,item):onAction;
     const Component = definition?.component ?? components[node.type];
     const { transform, transformOrigin } = visualTransform(source);
     const isControl = definition?.fields.some(field => field.path === 'interactable');
@@ -55,7 +59,7 @@ export const UiDocumentView = ({ hiddenVisuals, document, registry, components =
     const children = ordered(source.childIds).map(childId => renderNode(childId,x,y));
     return <div key={id} data-ui-node={id} style={{ position: 'absolute', left: x - parentX, top: y - parentY, width, height, zIndex, transform, transformOrigin, opacity: source.opacity, isolation: 'isolate', pointerEvents: 'none' }}>
       <div data-ui-visual={id} style={{ display:hiddenVisuals?.has(id)?"none":undefined, position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
-        {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : onAction} /> : <div data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
+        {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : dispatch} /> : <div data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
       </div>
       {viewport === 'visible' ? children : <div data-ui-viewport={viewport} key={mode}
         style={{ position:'absolute', inset:0, pointerEvents:scroll ? 'auto':'none', overscrollBehavior:'contain',

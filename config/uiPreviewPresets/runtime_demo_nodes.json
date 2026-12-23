@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "runtime_demo_nodes",
+  "name": "运行时示例 01 · 通知队列 · 节点增删",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "controls",
+    "stack",
+    "tip"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "01   /   03",
+        "fontSize": 16,
+        "textColor": "#68E7CD",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "通知队列 · 节点增删",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "点击「预览」后添加通知，点击通知本身即可移除。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "controls": {
+      "id": "controls",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "预览操作栏",
+      "parentId": null,
+      "childIds": [
+        "do-spawn",
+        "do-copy",
+        "do-clear"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 136
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 54
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "horizontal",
+        "gapX": 14
+      }
+    },
+    "do-spawn": {
+      "id": "do-spawn",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "＋ 新建通知",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "＋ 新建通知",
+        "action": "demo:spawn",
+        "fill": "#1D5154",
+        "textColor": "#68E7CD",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-copy": {
+      "id": "do-copy",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "复制首条",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "复制首条",
+        "action": "demo:copy",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-clear": {
+      "id": "do-clear",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "清空队列",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "清空队列",
+        "action": "demo:clear",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "stack": {
+      "id": "stack",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "通知容器 · 运行时增删",
+      "parentId": null,
+      "childIds": [
+        "notice-initial-0",
+        "notice-initial-1",
+        "notice-initial-2"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 222
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -310
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#101925",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 16,
+        "flow": "vertical",
+        "gapY": 12,
+        "stretchCross": true,
+        "viewport": "scrollY",
+        "paddingLeft": 18,
+        "paddingRight": 18,
+        "paddingTop": 18,
+        "paddingBottom": 18
+      },
+      "note": "预览中的按钮调用 createNode、cloneSubtree、removeNode 和 clearChildren。可在左侧运行时树观察真实增删。"
+    },
+    "notice-initial-0": {
+      "id": "notice-initial-0",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "远征队已出发     ·     点击移除",
+      "parentId": "stack",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 460,
+        "height": 64,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "远征队已出发     ·     点击移除",
+        "action": "demo:remove:notice-initial-0",
+        "fill": "#20444b",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "notice-initial-1": {
+      "id": "notice-initial-1",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "发现雪地足迹     ·     点击移除",
+      "parentId": "stack",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 460,
+        "height": 64,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "发现雪地足迹     ·     点击移除",
+        "action": "demo:remove:notice-initial-1",
+        "fill": "#243955",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "notice-initial-2": {
+      "id": "notice-initial-2",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "已抵达峡谷入口     ·     点击移除",
+      "parentId": "stack",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 460,
+        "height": 64,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "已抵达峡谷入口     ·     点击移除",
+        "action": "demo:remove:notice-initial-2",
+        "fill": "#3A3354",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "tip": {
+      "id": "tip",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "操作提示",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": -24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 42
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "运行时树会同步变化。点击「重置预览」恢复初始队列，设计稿保持不变。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "运行时示例",
+    "runtime": "dynamic-demo"
+  }
+}

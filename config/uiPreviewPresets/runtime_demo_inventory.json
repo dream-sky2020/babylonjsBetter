@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "runtime_demo_inventory",
+  "name": "运行时示例 02 · 随身背包 · 动态网格",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "controls",
+    "bag",
+    "empty",
+    "tip"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "02   /   03",
+        "fontSize": 16,
+        "textColor": "#FFCC73",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "随身背包 · 动态网格",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "点击「预览」后使用物品，数量归零时格子自动移除。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "controls": {
+      "id": "controls",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "预览操作栏",
+      "parentId": null,
+      "childIds": [
+        "do-add",
+        "do-reverse",
+        "do-empty"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 136
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 54
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "horizontal",
+        "gapX": 14
+      }
+    },
+    "do-add": {
+      "id": "do-add",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "＋ 获得物品",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "＋ 获得物品",
+        "action": "demo:add",
+        "fill": "#1D5154",
+        "textColor": "#68E7CD",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-reverse": {
+      "id": "do-reverse",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "反转顺序",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "反转顺序",
+        "action": "demo:reverse",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-empty": {
+      "id": "do-empty",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "清空背包",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "清空背包",
+        "action": "demo:empty",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "bag": {
+      "id": "bag",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "背包网格 · items",
+      "parentId": null,
+      "childIds": [
+        "cell"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 220
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -308
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "grid",
+        "cellWidth": 240,
+        "cellHeight": 168,
+        "autoColumns": true,
+        "gapX": 16,
+        "gapY": 16,
+        "listSource": "items",
+        "listTemplate": "cell",
+        "listKey": "id",
+        "listHideEmpty": true,
+        "viewport": "scrollY"
+      },
+      "note": "只需设计一份物品格子。预览会按 items 中的 id 生成副本，改数量或重排仍保留原有条目标识。"
+    },
+    "cell": {
+      "id": "cell",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "物品格 · 条目原稿",
+      "parentId": "bag",
+      "childIds": [
+        "item-name",
+        "item-count",
+        "unit",
+        "use"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "height": 168,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#214648",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 14
+      },
+      "bindings": {
+        "fill": {
+          "source": "$item.color"
+        }
+      }
+    },
+    "item-name": {
+      "id": "item-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "物品名",
+      "parentId": "cell",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 18,
+        "width": 204,
+        "height": 34,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "治疗药剂",
+        "fontSize": 24,
+        "textColor": "#F3F6FC",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "text": {
+          "source": "$item.name"
+        }
+      }
+    },
+    "item-count": {
+      "id": "item-count",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "剩余数量",
+      "parentId": "cell",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 18,
+        "y": 56,
+        "width": 74,
+        "height": 34,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "2",
+        "fontSize": 24,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "text": {
+          "source": "$item.count"
+        }
+      }
+    },
+    "unit": {
+      "id": "unit",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "单位",
+      "parentId": "cell",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 86,
+        "y": 56,
+        "width": 130,
+        "height": 34,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "件剩余",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "use": {
+      "id": "use",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "使用",
+      "parentId": "cell",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 16,
+        "y": 106,
+        "width": 208,
+        "height": 46,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "使用",
+        "action": "demo:use:{$key}",
+        "fill": "#101D2A",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      },
+      "note": "交互条件为 $item.enabled，钥匙默认禁用。动作中的 {$key} 会替换为物品 ID。",
+      "bindings": {
+        "enabled": {
+          "source": "$item.enabled"
+        }
+      }
+    },
+    "empty": {
+      "id": "empty",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "空背包提示",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0.55
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0.55
+        },
+        "pivot": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 0
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 52
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": false,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "背包已空    /    点击「获得物品」继续",
+        "fontSize": 26,
+        "textColor": "#FFCC73",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "visible": {
+          "source": "empty"
+        }
+      }
+    },
+    "tip": {
+      "id": "tip",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "操作提示",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": -24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 42
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "灰色按钮代表不可使用。展开左侧「模拟数据」可修改 items 数组，或把某项的 enabled 改为 true。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    }
+  },
+  "metadata": {
+    "folder": "运行时示例",
+    "runtime": "dynamic-demo"
+  },
+  "previewContext": {
+    "items": [
+      {
+        "id": "potion",
+        "name": "治疗药剂",
+        "count": 2,
+        "enabled": true,
+        "color": "#214648"
+      },
+      {
+        "id": "torch",
+        "name": "松木火把",
+        "count": 1,
+        "enabled": true,
+        "color": "#47362A"
+      },
+      {
+        "id": "key",
+        "name": "封印钥匙",
+        "count": 1,
+        "enabled": false,
+        "color": "#2C3246"
+      },
+      {
+        "id": "crystal",
+        "name": "记忆水晶",
+        "count": 3,
+        "enabled": true,
+        "color": "#383659"
+      },
+      {
+        "id": "rope",
+        "name": "登山绳索",
+        "count": 2,
+        "enabled": true,
+        "color": "#223C59"
+      }
+    ],
+    "empty": false
+  }
+}

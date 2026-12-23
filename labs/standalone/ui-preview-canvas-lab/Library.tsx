@@ -24,8 +24,16 @@ export function WindowPanel({title,close,children}:{title:string;close():void;ch
     onDragStart={event=>{if(event.dataTransfer.types.includes('application/x-ui-image')){
       dragging.current=true;requestAnimationFrame(()=>{if(dragging.current)ref.current?.close();});
     }}}>
-    <header><strong>{title}</strong><button onClick={close}>关闭</button></header>
-    {children}</dialog>,document.body);
+    <header>
+      <strong>{title}</strong>
+      <button className="ui-tools-close" type="button" aria-label="关闭" title="关闭 (Esc)" onClick={close}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path d="M3 3 15 15 M15 3 3 15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      </button>
+    </header>
+    <div className="ui-tools-content">{children}</div>
+  </dialog>,document.body);
 }
 export function useList(key:string){
   const [items,set]=useState<string[]>(()=>{try{const a=JSON.parse(localStorage.getItem(key)??'[]');return Array.isArray(a)?a:[];}catch{return [];}});

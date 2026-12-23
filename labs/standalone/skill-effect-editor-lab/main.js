@@ -1,3 +1,4 @@
+import {createViewport} from './viewport.js'
 import {createTracks} from './tracks.js'
 import {createPlayer,root} from './player.js'
 import {decode,encode,limits,makeClip,MAX,extent,end,readTime,timecode,cut,place,nextGap,retime} from './timeline.js'
@@ -59,7 +60,7 @@ function pause(){
   $('play').textContent='▶ 播放'
 }
 
-let view, scrubRAF
+let view, scrubRAF, workspace
 const fmt=n=>$('unit').value==='frames'?String(n):timecode(n)
 const timeHelp='可输入帧数、秒数（2.5s）或 分:秒:帧（00:02:30）'
 function timeField(input,frames){
@@ -79,6 +80,7 @@ function showTime(){
   const c=doc.clips[selected]
   $('split').disabled=!c||position<=c.frame||position>=end(c)
   view?.moveHead(playing&&!solo)
+  workspace?.overlay()
 }
 function editTime(input,value,min,max,commit){
   try{
@@ -103,6 +105,7 @@ async function preview(play=false) {
   const id=token
   $('mode').textContent=solo?'素材预览':'时间轴预览'
   $('back').hidden=!solo
+  workspace?.overlay()
   if(!player) return
   if(play && !current().open && cursor()>=current().length-1) setTime(0)
   if(solo?.rate && cursor()===0){
@@ -315,9 +318,11 @@ function library(){
     const row=el('div',null,'entry')
     row.dataset.path=asset.path
     row.classList.toggle('selected',asset===active)
-    const button=el('button',asset.name), plus=el('button','＋')
-    button.title=asset.name
-    button.append(el('small',asset.pack+(asset.sounds?' · 含音效':'')))
+    const button=el('button'), plus=el('button','＋')
+    const hasSound=!!asset.sounds?.length
+    row.classList.toggle('has-sound',hasSound)
+    button.title=asset.name+' · '+asset.pack+(hasSound?' · 含音效':'')
+    button.append(el('span',asset.name),el('small',asset.pack))
     view.bindAsset(button,asset,()=>browse(asset))
     plus.title='添加到时间轴播放头位置'
     plus.setAttribute('aria-label','添加 '+asset.name)
@@ -350,13 +355,34 @@ $('files').onchange=e=>{
   if(count){$('pack').value='本地导入';$('search').value='';library();refresh()}
   notice('新增 '+count+' 项 · 同路径更新请刷新后重新导入')
 }
+const collapsedGroups=new Set()
+function propertyGroup(box,title){
+  const group=el('details')
+  group.open=!collapsedGroups.has(title)
+  const fields=el('div',null,'fields')
+  group.append(el('summary',title),fields)
+  group.ontoggle=()=>{
+    if(!group.isConnected)return
+    if(group.open)collapsedGroups.delete(title)
+    else collapsedGroups.add(title)
+  }
+  box.append(group)
+  return fields
+}
 function inspect(){
   const c=doc.clips[selected],box=$('inspector')
   box.replaceChildren()
   $('actions').hidden=$('natural').hidden=!c
-  credit($('credit'),assets.get(c?.path))
+  const asset=assets.get(c?.path)
+  $('trackInfo').textContent=c?(c.type==='effect'?'特效':'音效')+'轨 '+c.track:''
+  $('assetInfo').hidden=!c
+  $('assetPath').textContent=c?.path??''
+  credit($('credit'),asset)
   if(!c){box.append(el('small','点击素材右侧的 ＋ 添加片段，选择时间轴上的片段可编辑参数。'));return}
-  box.append(el('b',assets.get(c.path)?.name||c.path))
+  box.append(el('b',asset?.name||c.path))
+  const timing=propertyGroup(box,'时间与播放')
+  const params=propertyGroup(box,c.type==='effect'?'空间变换':'音频参数')
+  if(c.type==='effect')params.classList.add('spatial')
   for(const [k,[label,min,max]] of Object.entries(limits)){
     if(!(k in c)||k==='pitch'||k==='speed')continue
     const line=el('label',label),input=el('input')
@@ -386,7 +412,8 @@ function inspect(){
       input.onchange=()=>apply(clamp(Math.round(Number(input.value)),min,max))
     }
     line.append(input)
-    box.append(line)
+    const group=isTime?timing:params
+    group.append(line)
   }
   if(c.type==='effect'){
     const speed=el('input'),rate=el('label','播放倍速 ×')
@@ -408,13 +435,13 @@ function inspect(){
       }catch(e){speed.value=c.speed/100;notice(e.message,true)}
     }
     rate.append(speed)
-    box.insertBefore(rate,box.children[1])
+    timing.append(rate)
     const check=el('input'),label=el('label','水平镜像')
     check.type='checkbox'
     check.checked=c.mirror
     check.onchange=()=>{mark();c.mirror=check.checked;refresh()}
     label.append(check)
-    box.append(label)
+    params.append(label)
   }
 }
 $('duplicate').onclick=()=>{
@@ -559,7 +586,8 @@ $('toml').onchange=async e=>{
 }
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,select')||!view)return
-  const keys={Space:'play',ArrowLeft:'prev',ArrowRight:'next',Delete:'remove',Home:'start',End:'end',KeyS:'split',Equal:'plus',Minus:'minus'}
+  if(workspace?.key(e)){e.preventDefault();return}
+  const keys={ArrowLeft:'prev',ArrowRight:'next',Delete:'remove',Home:'start',End:'end',KeyS:'split',Equal:'plus',Minus:'minus'}
   const action=e.ctrlKey||e.metaKey?({KeyZ:e.shiftKey?'redo':'undo',KeyY:'redo',KeyS:'save'}[e.code]):keys[e.code]
   if(action){e.preventDefault();$(action).click()}
 })
@@ -603,6 +631,44 @@ function bindBackdrop(stage){
   }
   $('stageOptions').disabled=false
 }
+function setupViewport(){
+  workspace=createViewport({
+    camera:player.setView,
+    solo:()=>!!solo,
+    effects(){
+      const result=[]
+      current().clips.forEach((clip,index)=>{
+        if(clip.type!=='effect'||clip.muted||(!solo&&!doc.tracks.effect[clip.track-1]))return
+        const chosen=solo?index===0:index===selected
+        if(!chosen&&(cursor()<clip.frame||cursor()>=end(clip)))return
+        result.push({index,clip,selected:chosen,name:(assets.get(clip.path)?.name||clip.path)+' · '+clip.track})
+      })
+      return result
+    },
+    select(index){
+      pause()
+      if(selected===index)return
+      selected=index
+      view.render()
+      inspect()
+      showTime()
+      $('tracks').querySelector('.clip.selected')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    },
+    preview(clip,value){
+      player.transform(clip,value)
+      for(const k of ['x','y','rotation','scale']){
+        const input=$('param-'+k)
+        if(input)input.value=(value??clip)[k]
+      }
+    },
+    commit(clip,patch){
+      if(solo||doc.clips[selected]!==clip)return
+      mark()
+      Object.assign(clip,patch)
+      refresh()
+    }
+  })
+}
 async function init(){
   const response=await fetch(root+'catalog.json')
   if(!response.ok||!response.headers.get('content-type')?.includes('json'))
@@ -612,6 +678,7 @@ async function init(){
   player=await createPlayer(document.querySelector('canvas'),assets)
   bindBackdrop(player.backdrop)
   setupTracks()
+  setupViewport()
   packs()
   const sample=data.find(a=>a.type==='effect' && a.name==='EE01_05_Rejuvenate')
   doc.name='Rejuvenate'

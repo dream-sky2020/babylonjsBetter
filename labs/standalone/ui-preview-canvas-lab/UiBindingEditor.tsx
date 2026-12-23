@@ -4,14 +4,14 @@ type Props = { store: UiDocumentStore; document: UiDocument; node: UiNode; defin
 /** Bindings describe UI inputs; preview values never access live Lab shared memory. */
 export function UiBindingEditor({ store, document, node, definition, runtimeContext, onChanged }: Props) {
   const known = definition?.bindableFields ?? [];
-  const fields: UiBindableField[] = [...known, ...Object.keys(node.bindings ?? {}).filter(key => !known.some(field => field.key === key)).map(key => ({ key, label: `${key}（未声明）`, propertyPath: '', valueType: 'string' as const }))];
+  const fields: UiBindableField[] = [...known, ...Object.keys(node.bindings ?? {}).filter(key => !['visible','enabled'].includes(key)&&!key.startsWith('prop:')&&!known.some(field => field.key === key)).map(key => ({ key, label: `${key}（未声明）`, propertyPath: '', valueType: 'string' as const }))];
   const changeNode = (label: string, update: (item: UiNode) => void) => { store.updateNode(node.id, label, update); onChanged(); };
   const writeValue = (field: UiBindableField, source: string, value: string) => {
     if (!source || (field.valueType === 'number' && (value.trim() === '' || !Number.isFinite(Number(value))))) return;
     store.mutate('修改绑定模拟值', draft => { draft.previewContext ??= {}; draft.previewContext[source] = field.valueType === 'number' ? Number(value) : value; }); onChanged();
   };
   return <div className="ui-binding-editor">
-    <p className="hint">绑定名是 UI 数据接口，由模块提供实际值；模拟值仅用于编辑器，保存到预设，不修改共享内存。</p>
+    <p className="hint">普通字段使用数据名称。列表条目可用 $item.name、$key、$index。模拟值会保存至预设。</p>
     {!fields.length && <p className="hint">此组件没有声明可绑定属性。</p>}
     {fields.map(field => {
       const binding = node.bindings?.[field.key];
@@ -24,10 +24,12 @@ export function UiBindingEditor({ store, document, node, definition, runtimeCont
         })} />使用绑定</label></div>
         {binding && <>
           <label className="text-field"><span>数据名称</span><input aria-label={`${field.label}：数据名称`} value={binding.source} onChange={event => changeNode('修改绑定名称', item => { item.bindings![field.key].source = event.target.value; })} /></label>
+          {binding.source.startsWith('$')?<small>条目数据由所属列表的数组提供，可在预览左侧修改。</small>:<>
           <label className="text-field"><span>模拟值（同名绑定共用）</span><input aria-label={`${field.label}：模拟值`} type={field.valueType === 'number' ? 'number' : 'text'} value={simulated == null ? '' : String(simulated)} disabled={!binding.source} onChange={event => writeValue(field, binding.source, event.target.value)} /></label>
           <div className="ui-binding-actions"><button type="button" disabled={!binding.source || simulated === undefined} onClick={() => { store.mutate('清除绑定模拟值', draft => { if (draft.previewContext) delete draft.previewContext[binding.source]; }); onChanged(); }}>清除模拟值</button>
           {binding.fallback !== undefined && <button type="button" onClick={() => changeNode('清除绑定备用值', item => { delete item.bindings![field.key].fallback; })}>使用静态属性作为备用值</button>}</div>
           <small>{demoOverrides ? '当前演示会话覆盖模拟值；关闭演示数据后可查看模拟值。' : `当前显示：${String(simulated ?? binding.fallback ?? (field.propertyPath ? node.props[field.propertyPath] : '') ?? '')}`}</small>
+          </>}
           {binding.fallback !== undefined && <small>原有绑定备用值：{String(binding.fallback)}</small>}
         </>}
       </div>;

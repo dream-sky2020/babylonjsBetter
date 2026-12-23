@@ -1,0 +1,676 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "runtime_demo_roster",
+  "name": "运行时示例 03 · 出战阵容 · 条件绑定",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#0B121D",
+    "backgroundBottom": "#111D2D",
+    "gridSize": 8
+  },
+  "rootIds": [
+    "heading",
+    "controls",
+    "roster",
+    "current"
+  ],
+  "nodes": {
+    "heading": {
+      "id": "heading",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "标题与练习提示",
+      "parentId": null,
+      "childIds": [
+        "number",
+        "title",
+        "hint",
+        "rule"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 72
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {}
+    },
+    "number": {
+      "id": "number",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例编号",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 110,
+        "height": 22,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "03   /   03",
+        "fontSize": 16,
+        "textColor": "#C7ABFF",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "title": {
+      "id": "title",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "示例名称",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -112,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "出战阵容 · 条件绑定",
+        "fontSize": 32,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      }
+    },
+    "hint": {
+      "id": "hint",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "试一试",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 1,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 26
+        },
+        "sizeDelta": {
+          "x": -380,
+          "y": 44
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "点击「预览」后选择队员，再切换整队的交互状态。",
+        "fontSize": 18,
+        "textColor": "#A1B5CC",
+        "weight": 500,
+        "align": "right",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "autoSize": true,
+        "minFontSize": 12
+      }
+    },
+    "rule": {
+      "id": "rule",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "分隔线",
+      "parentId": "heading",
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 0,
+          "y": 80
+        },
+        "sizeDelta": {
+          "x": 0,
+          "y": 1
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#304259",
+        "stroke": "#304259",
+        "strokeWidth": 0,
+        "cornerRadius": 0
+      }
+    },
+    "controls": {
+      "id": "controls",
+      "type": "group",
+      "definitionVersion": 1,
+      "name": "预览操作栏",
+      "parentId": null,
+      "childIds": [
+        "do-add",
+        "do-reverse",
+        "do-toggle"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 0
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 136
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 54
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "flow": "horizontal",
+        "gapX": 14
+      }
+    },
+    "do-add": {
+      "id": "do-add",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "＋ 招募队员",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "＋ 招募队员",
+        "action": "demo:add",
+        "fill": "#1D5154",
+        "textColor": "#68E7CD",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-reverse": {
+      "id": "do-reverse",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "反转顺序",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "反转顺序",
+        "action": "demo:reverse",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "do-toggle": {
+      "id": "do-toggle",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "切换整队锁定",
+      "parentId": "controls",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 174,
+        "height": 54,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "切换整队锁定",
+        "action": "demo:toggle",
+        "fill": "#293B54",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      }
+    },
+    "roster": {
+      "id": "roster",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "纵向队伍 · items",
+      "parentId": null,
+      "childIds": [
+        "member"
+      ],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 0
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 0
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": 220
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": -308
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#101925",
+        "stroke": "#304259",
+        "strokeWidth": 1,
+        "cornerRadius": 16,
+        "flow": "vertical",
+        "viewport": "scrollY",
+        "gapY": 12,
+        "stretchCross": true,
+        "listSource": "items",
+        "listTemplate": "member",
+        "listKey": "id",
+        "paddingLeft": 18,
+        "paddingRight": 18,
+        "paddingTop": 18,
+        "paddingBottom": 18
+      },
+      "note": "固定高度的滚动列表。增加到五名成员后，可在容器中滚动。每一行由下方原稿生成。"
+    },
+    "member": {
+      "id": "member",
+      "type": "panel",
+      "definitionVersion": 1,
+      "name": "队员行 · 条目原稿",
+      "parentId": "roster",
+      "childIds": [
+        "slot",
+        "member-name",
+        "chosen",
+        "choose"
+      ],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 760,
+        "height": 88,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "fill": "#192739",
+        "stroke": "#192739",
+        "strokeWidth": 0,
+        "cornerRadius": 12,
+        "flow": "horizontal",
+        "gapX": 18,
+        "alignY": "center",
+        "paddingLeft": 18,
+        "paddingRight": 18
+      }
+    },
+    "slot": {
+      "id": "slot",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "条目索引",
+      "parentId": "member",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "0",
+        "fontSize": 24,
+        "textColor": "#A1B5CC",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "text": {
+          "source": "$index"
+        }
+      }
+    },
+    "member-name": {
+      "id": "member-name",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "队员名称",
+      "parentId": "member",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 50,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "林澈",
+        "fontSize": 24,
+        "textColor": "#F3F6FC",
+        "weight": 700,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis",
+        "growX": 1,
+        "shrinkX": 1,
+        "minWidth": 110
+      },
+      "bindings": {
+        "text": {
+          "source": "$item.name"
+        }
+      }
+    },
+    "chosen": {
+      "id": "chosen",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "选中标记",
+      "parentId": "member",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 116,
+        "height": 42,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "已选中",
+        "fontSize": 20,
+        "textColor": "#68E7CD",
+        "weight": 600,
+        "align": "center",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "visible": {
+          "source": "$item.selected"
+        }
+      }
+    },
+    "choose": {
+      "id": "choose",
+      "type": "button",
+      "definitionVersion": 1,
+      "name": "选择队员",
+      "parentId": "member",
+      "childIds": [],
+      "layout": {
+        "mode": "absolute",
+        "x": 0,
+        "y": 0,
+        "width": 156,
+        "height": 50,
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "选择队员",
+        "action": "demo:pick:{$item.id}",
+        "fill": "#473B70",
+        "textColor": "#F3F6FC",
+        "fontSize": 20,
+        "strokeWidth": 0,
+        "cornerRadius": 10,
+        "hoverColor": "#40678B",
+        "disabledColor": "#333E4B"
+      },
+      "note": "ready 来自整个界面的数据，$item.id 来自当前行。点击后改变选中标记及底部说明。",
+      "bindings": {
+        "enabled": {
+          "source": "ready"
+        }
+      }
+    },
+    "current": {
+      "id": "current",
+      "type": "label",
+      "definitionVersion": 1,
+      "name": "当前选择",
+      "parentId": null,
+      "childIds": [],
+      "layout": {
+        "mode": "rect-transform",
+        "anchorMin": {
+          "x": 0,
+          "y": 1
+        },
+        "anchorMax": {
+          "x": 1,
+          "y": 1
+        },
+        "pivot": {
+          "x": 0,
+          "y": 1
+        },
+        "anchoredPosition": {
+          "x": 36,
+          "y": -24
+        },
+        "sizeDelta": {
+          "x": -72,
+          "y": 42
+        },
+        "relativeTo": "parent",
+        "zIndex": 0
+      },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "content": "当前选择 · 林澈",
+        "fontSize": 20,
+        "textColor": "#C7ABFF",
+        "weight": 600,
+        "align": "left",
+        "padLeft": 0,
+        "padRight": 0,
+        "wrap": false,
+        "overflow": "ellipsis"
+      },
+      "bindings": {
+        "text": {
+          "source": "choice"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "folder": "运行时示例",
+    "runtime": "dynamic-demo"
+  },
+  "previewContext": {
+    "items": [
+      {
+        "id": "lin",
+        "name": "林澈",
+        "selected": true
+      },
+      {
+        "id": "qin",
+        "name": "秦羽",
+        "selected": false
+      },
+      {
+        "id": "ji",
+        "name": "季青",
+        "selected": false
+      }
+    ],
+    "ready": true,
+    "choice": "当前选择 · 林澈"
+  }
+}

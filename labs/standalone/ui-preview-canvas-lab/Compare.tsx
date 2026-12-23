@@ -1,3 +1,5 @@
+import {backgroundStyle,type CanvasBackground} from './CanvasBackground';
+import {runtimeView} from '@/core/ui-document/uiRuntimeView';
 import { useState, useRef, useEffect } from 'react';
 import { UiDocumentView } from '@/core/ui-document/UiDocumentView';
 import { resolveUiPresentation, type UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
@@ -18,18 +20,20 @@ export const sizes = [
 ];
 type Data = Record<string, unknown>;
 type FrameProps = {
+  background:CanvasBackground;
   doc: UiDocument;
   registry: UiDefinitionRegistry;
   mode: UiDisplayMode;
   selected: string;
   select(id: string): void;
 };
-function Frame({ size, doc, registry, mode, selected, select }: FrameProps & { size: string }) {
+function Frame({ background,size, doc, registry, mode, selected, select }: FrameProps & { size: string }) {
   const [width, height] = size.split('x').map(Number);
   const ref = useRef<HTMLDivElement>(null),
     [scale, resize] = useState(0.2),
     [warnings, warn] = useState<string[]>([]);
-  const p = resolveUiPresentation(doc, { width, height }, { displayMode: mode });
+  const projected=runtimeView(doc,doc.previewContext??{},true);
+  const p = resolveUiPresentation(projected.document, { width, height }, { displayMode: mode });
   useEffect(() => {
     const el = ref.current!;
     const observer = new ResizeObserver(() => resize(Math.min(el.clientWidth / width, 350 / height)));
@@ -44,7 +48,7 @@ function Frame({ size, doc, registry, mode, selected, select }: FrameProps & { s
       el.querySelectorAll<HTMLElement>('[data-ui-node]').forEach((n) => {
         const r = n.getBoundingClientRect(),
           id = n.dataset.uiNode!;
-        n.style.outline = id === selected ? 2 / scale + 'px solid #ffcc62' : '';
+        n.style.outline = (projected.items.get(id)?.sourceId??id) === selected ? 2 / scale + 'px solid #ffcc62' : '';
         const clip = n.parentElement?.closest('[data-ui-viewport]')?.getBoundingClientRect() ?? area;
         const visual = n.firstElementChild as HTMLElement | null;
         if (
@@ -58,7 +62,7 @@ function Frame({ size, doc, registry, mode, selected, select }: FrameProps & { s
           r.right > area.right + 1 ||
           r.bottom > area.bottom + 1
         )
-          issues.push(doc.nodes[id]?.name);
+          issues.push(projected.document.nodes[id]?.name);
       });
       warn(issues);
     }
@@ -71,10 +75,10 @@ function Frame({ size, doc, registry, mode, selected, select }: FrameProps & { s
       </strong>
       <div
         className="compare-frame"
-        style={{ width: width * scale, height: height * scale }}
+        style={{ ...backgroundStyle(background,scale),width: width * scale, height: height * scale }}
         onPointerDownCapture={(e) => {
           const id = (e.target as Element).closest<HTMLElement>('[data-ui-node]')?.dataset.uiNode;
-          if (id) select(id);
+          if (id) select(projected.items.get(id)?.sourceId??id);
         }}
         onClickCapture={(e) => {
           e.stopPropagation();
@@ -87,6 +91,7 @@ function Frame({ size, doc, registry, mode, selected, select }: FrameProps & { s
           mode="preview"
           pixelRatio={p.pixelRatio}
           style={{
+            ...(background.mode==='default'?{}:{background:'transparent'}),
             position: 'absolute',
             left: p.left * scale,
             top: p.top * scale,
@@ -109,10 +114,11 @@ const examples: Record<string, unknown> = {
   零值: 0,
   大数值: 999999999,
   空列表: [],
-  大量列表: Array.from({ length: 80 }, (_, i) => '测试项 ' + (i + 1)),
+  大量列表: Array.from({ length: 80 }, (_, i) => ({id:'test-'+i,name:'测试项 '+(i+1),count:i+1,enabled:true})),
   缺图: '',
 };
 export function Compare({
+  background,
   doc,
   registry,
   close,
@@ -134,9 +140,10 @@ export function Compare({
   const sources = [
     ...new Set([
       ...Object.values(doc.nodes).flatMap((n) => Object.values(n.bindings ?? {}).map((b) => b.source)),
+      ...Object.values(doc.nodes).map(n=>String(n.props.listSource??'')),
       ...Object.keys(merged),
     ]),
-  ].filter(Boolean);
+  ].filter(k=>k&&!k.startsWith('$'));
   const [path, pick] = useState(sources[0] ?? '');
   const [sample, setSample] = useState('');
   const preview = structuredClone(doc);
@@ -279,7 +286,7 @@ export function Compare({
           <Frame
             key={size}
             size={size === 'custom' ? Math.min(8192, Math.max(100, w)) + 'x' + Math.min(8192, Math.max(100, h)) : size}
-            {...{ registry, selected, select }}
+            {...{ background,registry, selected, select }}
             doc={preview}
             mode={fit}
           />

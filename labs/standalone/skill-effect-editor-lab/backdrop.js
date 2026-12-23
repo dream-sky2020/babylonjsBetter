@@ -1,3 +1,4 @@
+import {stage} from './camera.js'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Camera } from '@babylonjs/core/Cameras/camera'
@@ -18,8 +19,9 @@ const vertexSource = `
   }`
 const checkerSource = `
   precision highp float;
+  varying vec2 texCoord;
   void main(){
-    vec2 cell=floor(gl_FragCoord.xy/24.);
+    vec2 cell=floor(vec2(texCoord.x,1.-texCoord.y)*vec2(816.,624.)/24.);
     float shade=mix(0.19,0.27,mod(cell.x+cell.y,2.));
     gl_FragColor=vec4(vec3(shade),1.);
   }`
@@ -31,6 +33,8 @@ const imageSource = `
 
 export async function createBackdrop(engine, redraw) {
   const scene=new Scene(engine)
+  const workspaceColor=new Color4(29/255,30/255,33/255,1)
+  scene.clearColor=workspaceColor
   const camera=new FreeCamera('preview',new Vector3(0,0,-10),scene)
   camera.mode=Camera.ORTHOGRAPHIC_CAMERA
   camera.orthoLeft=-408
@@ -52,7 +56,7 @@ export async function createBackdrop(engine, redraw) {
     return mesh
   }
   const checker=plane('checker',0,true)
-  checker.scaling.set(816,624,1)
+  checker.scaling.set(stage.width,stage.height,1)
   const layers={background:plane('background',1),actor:plane('actor',2)}
   const textures={}, revisions={background:0,actor:0}
   let mode='checker'
@@ -61,7 +65,7 @@ export async function createBackdrop(engine, redraw) {
   function background(value){
     mode=value
     const gray=value==='white'?1:value==='gray'?128/255:0
-    scene.clearColor=new Color4(gray,gray,gray,1)
+    scene.clearColor=value==='checker'?workspaceColor:new Color4(gray,gray,gray,1)
     checker.setEnabled(value==='checker')
     layers.background.setEnabled(value==='custom' && !!textures.background)
     redraw()
@@ -97,6 +101,13 @@ export async function createBackdrop(engine, redraw) {
   return {
     background,loadImage,
     showActor(visible){layers.actor.setEnabled(visible && !!textures.actor);redraw()},
-    render(){scene.render()}
+    render(view){
+      const halfW=view.width/(2*view.zoom), halfH=view.height/(2*view.zoom)
+      camera.orthoLeft=view.x-halfW
+      camera.orthoRight=view.x+halfW
+      camera.orthoTop=-view.y+halfH
+      camera.orthoBottom=-view.y-halfH
+      scene.render()
+    }
   }
 }

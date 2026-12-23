@@ -1,6 +1,33 @@
 .ui-tools-dialog { border:1px solid #505862; border-radius:9px; background:#202328; color:#e8ebef; padding:18px; font:13px/1.5 "Microsoft Yahei",sans-serif; box-shadow:0 14px 64px #0009; }
 .ui-tools-dialog::backdrop { background:#05080db3 }
-.ui-tools-dialog.large { width:min(1150px,94vw);max-height:91vh }
+.ui-tools-dialog.large {
+  width:min(1150px,94vw,100vw - 48px);
+  max-height:min(91dvh,100dvh - 48px);
+  overflow:visible;
+  padding:0;
+}
+.ui-tools-dialog.large[open] { display:flex; flex-direction:column }
+.ui-tools-dialog.large > header { flex:none; margin:0; padding:16px 28px 12px 18px }
+.ui-tools-content { overflow:auto; overscroll-behavior:contain; padding:0 18px 18px; border-radius:0 0 9px 9px }
+.ui-tools-dialog .ui-tools-close {
+  position:absolute;
+  top:-14px;
+  right:-14px;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:2px solid #202328;
+  border-radius:50%;
+  background:#d72f40;
+  color:white;
+  box-shadow:0 2px 8px #0007;
+}
+.ui-tools-dialog .ui-tools-close:hover { background:#f03a4a }
+.ui-tools-dialog .ui-tools-close:active { background:#ad1f30 }
+.ui-tools-dialog .ui-tools-close:focus-visible { outline:2px solid white; outline-offset:2px }
 .ui-tools-dialog header,.tools-bar,.prop-filter,.ui-preset-tabs,.ui-preset-tabs>div {display:flex;align-items:center;gap:6px}
 .ui-tools-dialog header { justify-content:space-between; font-size:16px;margin-bottom:12px }
 .ui-tools-dialog :is(input,select,button),.ui-document-switch button,.prop-filter button {

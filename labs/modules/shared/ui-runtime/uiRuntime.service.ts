@@ -1,8 +1,11 @@
+import type {UiRuntimeTree} from '@/core/ui-document/uiRuntimeTree';
+import type {UiItemScope} from '@/core/ui-document/uiRuntimeView';
 import { createServiceToken } from '@/core/system-runtime/ServiceToken';
 import type { UiDocument } from '@/core/ui-document/uiDocument.types';
 import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
 
 export type LabUiOverlay = {
+  readonly nodes: UiRuntimeTree;
   update(context: Record<string, unknown>): void;
   show(): void;
   hide(): void;
@@ -21,7 +24,7 @@ export type LabUiOverlayOptions = {
   presetDocument?: UiDocument;
   context?: Record<string, unknown>;
   followAnchor?: LabUiFollowAnchor;
-  onAction?(action: string): void | Promise<void>;
+  onAction?(action: string,value?:string,item?:UiItemScope): void | Promise<void>;
   /** Modal captures the viewport and pauses scene input; HUD passes empty space through. */
   inputMode?: 'passthrough' | 'modal';
   /** Defaults to fit. Viewport mode resolves anchors against the available space. */

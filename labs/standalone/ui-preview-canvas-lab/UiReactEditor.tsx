@@ -1,3 +1,5 @@
+import {backgroundStyle,type CanvasBackground} from './CanvasBackground';
+import type {UiItemScope} from '@/core/ui-document';
 import { Anchors, Measure, Guides } from './CanvasTools';
 import { bounds, magnet, reorder, center, type Guide } from './precision';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
@@ -32,6 +34,8 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 
 /** One mounted React document, with a DOM editing layer. Preview only releases event interception. */
 export function UiReactEditor({
+  background,
+  itemScopes,
   hidden,
   smart,
   anchors,
@@ -52,6 +56,8 @@ export function UiReactEditor({
   onAction,
   onAddMenu,
 }: {
+  background:CanvasBackground;
+  itemScopes?:ReadonlyMap<string,UiItemScope>;
   hidden: Set<string>;
   smart: string[];
   anchors: boolean;
@@ -69,7 +75,7 @@ export function UiReactEditor({
   onViewportChange(viewport: Viewport): void;
   onSelectionChange(ids: string[], mode?: 'replace' | 'toggle'): void;
   onChanged(): void;
-  onAction(action: string): void;
+  onAction(action: string,value?:string,item?:UiItemScope): void;
   onAddMenu?(clientX: number, clientY: number, parentId: string | null, point: { x: number; y: number }): void;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -506,13 +512,16 @@ export function UiReactEditor({
         data-ui-editor-mode={editMode ? 'edit' : 'preview'}
         data-ui-runtime-preview={runtimePreview?.displayMode}
         style={{
+          ...backgroundStyle(background),
           width: frame.width,
           height: frame.height,
           overflow: presentation ? 'hidden' : undefined,
           transform: `translate(${viewport.panX}px, ${viewport.panY}px) scale(${viewport.zoom})`,
         }}
       >
-        <UiDocumentView
+        {editMode && showGrid && background.mode !== 'default' && <div className="canvas-background-grid"
+          style={{backgroundSize: `${document.canvas.gridSize}px ${document.canvas.gridSize}px`}}/>}
+        <UiDocumentView itemScopes={itemScopes}
           hiddenVisuals={editMode ? hidden : undefined}
           document={presentation?.document ?? effectiveDocument}
           registry={registry}

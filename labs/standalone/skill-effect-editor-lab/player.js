@@ -2,7 +2,7 @@ import { Engine } from '@babylonjs/core/Engines/engine'
 import { createBackdrop } from './backdrop.js'
 
 export const root = '/resources/SkillEffects/'
-const viewport = 4096
+import {projection,stage} from './camera.js'
 
 export async function createPlayer(canvas, assetMap) {
   const runtime = window.effekseer
@@ -13,7 +13,8 @@ export async function createPlayer(canvas, assetMap) {
   const gl=canvas.getContext('webgl2',options) || canvas.getContext('webgl',options)
   if (!gl) throw Error('无法创建 WebGL 画布')
   const engine=new Engine(gl,false)
-  engine.setSize(816,624)
+  let view={...stage,x:0,y:0,zoom:1}, draft
+  engine.setSize(stage.width,stage.height)
   const fx=runtime.createContext()
   fx.init(gl)
   const audio=new AudioContext()
@@ -89,18 +90,33 @@ export async function createPlayer(canvas, assetMap) {
   }
   function draw() {
     engine.wipeCaches(true)
-    backdrop.render()
+    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+    backdrop.render(view)
     fx.setCameraMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-10,1])
     for(const [clip,h] of handles) {
       if(!h.exists || clip.frame>frame) continue
-      const y=clip.path.startsWith('DreamsCircle/') ? -1 : 1
-      fx.setProjectionMatrix([clip.mirror?-1:1,0,0,0, 0,y,0,0, 0,0,1,-viewport/624, 0,0,0,1])
-      gl.viewport(408+clip.x-viewport/2,312-clip.y-viewport/2,viewport,viewport)
+      fx.setProjectionMatrix(projection(view, draft?.clip===clip ? draft.value : clip))
       fx.beginDraw()
       try { fx.drawHandle(h) } finally { fx.endDraw() }
     }
-    gl.viewport(0,0,816,624)
+    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
     engine.wipeCaches(true)
+  }
+  function setView(next) {
+    view=next
+    const ratio=Math.min(window.devicePixelRatio||1,4096/Math.max(view.width,view.height))
+    engine.setSize(Math.max(1,Math.round(view.width*ratio)),Math.max(1,Math.round(view.height*ratio)))
+    draw()
+  }
+  function transform(clip,value) {
+    draft=value ? {clip,value} : undefined
+    const h=handles.get(clip)
+    if(h?.exists){
+      const c=value??clip
+      h.setScale(...Array(3).fill(c.scale/100))
+      h.setRotation(0,0,c.rotation*Math.PI/180)
+    }
+    draw()
   }
   function seek(to) {
     // Rebuild only overlapping emitters when seeking. Empty space on the
@@ -182,5 +198,5 @@ export async function createPlayer(canvas, assetMap) {
     return !handles.size && clips.every(({clip:c})=>frame>=
       (c.type==='sound'?c.frame+c.duration:c.frame))
   }
-  return {prepare,seek,schedule,silence,audio,load,gl,backdrop,measure,finished}
+  return {setView,transform,prepare,seek,schedule,silence,audio,load,gl,backdrop,measure,finished}
 }

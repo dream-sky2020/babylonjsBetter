@@ -13,3 +13,12 @@
 .ui-edit-handle.sw { left: 0; bottom: 0; transform: translate(-50%, 50%); cursor: nesw-resize; }
 .ui-edit-handle.se { right: 0; bottom: 0; transform: translate(50%, 50%); cursor: nwse-resize; }
 .ui-edit-box { position: absolute; background: #67d7f022; border: 1px solid #67d7f0; }
+
+.canvas-background-picker, .canvas-background-picker label { display:flex; align-items:center; gap:4px; }
+.canvas-background-picker { margin-left:4px; padding-left:6px; border-left:1px solid #50545b; color:#c8ced7; font-size:11px; }
+.canvas-background-picker select { width:auto; height:25px; padding:0 4px; font-size:11px; }
+.canvas-background-picker input[hidden] { display:none; }
+.canvas-background-grid {
+  position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(to right,#7dd3fc24 1px,transparent 1px),linear-gradient(to bottom,#7dd3fc24 1px,transparent 1px);
+}
