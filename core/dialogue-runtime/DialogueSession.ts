@@ -25,6 +25,7 @@ export class DialogueSession {
   private node?: DialogueInstruction;
   private lineIndex = 0;
   private text = '';
+  private choices: DialoguePlayback['choices'] = [];
   private visuals?: DialogueVisualFrame;
   private renderLine?: (text: string) => string;
   private status: DialoguePlayback['status'] = 'idle';
@@ -66,6 +67,8 @@ export class DialogueSession {
   private captureLine(): void {
     const line = this.node?.kind === 'choice' ? this.node.lines[this.lineIndex] : undefined;
     this.text = line ? this.renderLine!(line.text) : '';
+    this.choices = this.node?.kind === 'choice' && this.lineIndex >= this.node.lines.length - 1
+      ? this.node.choices.map(choice => ({ ...choice, text: this.renderLine!(choice.text) })) : [];
     if (line?.visuals) this.visuals = applyDialogueVisuals(this.visuals, line.visuals);
   }
   get effect(): DialogueFlowInstruction | undefined {
@@ -86,7 +89,7 @@ export class DialogueSession {
       ...(this.status === 'playing' && line?.portrait ? { portrait: structuredClone(line.portrait) } : {}),
       ...(this.status === 'playing' && line?.presentation ? { presentation: structuredClone(line.presentation) } : {}),
       ...(this.status === 'playing' && this.visuals ? { visuals: structuredClone(this.visuals) } : {}),
-      choices: this.status === 'playing' && atLast ? structuredClone(speech?.choices ?? []) : [],
+      choices: this.status === 'playing' && atLast ? structuredClone(this.choices) : [],
       canAdvance: this.status === 'playing' && !!speech && (!atLast || !speech.choices.length),
     };
   }

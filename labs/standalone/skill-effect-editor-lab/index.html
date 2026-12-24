@@ -10,17 +10,31 @@
   <a href="../../../index.html">‹ 普通 Lab</a><h1>技能特效编辑器</h1>
   <input id="name" aria-label="配置名称" value="未命名" maxlength="64">
   <button id="blank">新建</button>
-  <select id="saved" aria-label="打开项目配置"><option value="">打开配置</option></select>
+  <button id="metadata">配置属性</button>
+  <button id="saveAs" title="Ctrl+Shift+S">另存为</button>
   <button id="save" class="primary">保存到项目</button>
   <button id="open">导入 TOML</button><input hidden type="file" id="toml" accept=".toml">
   <button id="export">导出 TOML</button>
 </header>
 <main>
   <aside>
-    <h2>素材库 <small id="total"></small></h2>
-    <div class="tabs"><button data-kind="effect" class="active">特效</button><button data-kind="sound">音效</button></div>
+    <h2><span id="libraryTitle">素材库</span> <small id="total"></small></h2>
+    <div class="tabs"><button data-kind="effect" class="active">特效</button><button data-kind="sound">音效</button><button data-kind="preset">配置</button></div>
     <input type="search" id="search" placeholder="搜索素材名称或作者">
     <select id="pack" aria-label="素材包"></select>
+    <div id="presetTools" hidden>
+      <input id="presetSearch" type="search" placeholder="搜索名称、ID、分类、标签">
+      <select id="category" aria-label="筛选分类"></select>
+      <div><select id="presetFilter" aria-label="筛选配置"><option value="">全部配置</option><option value="star">收藏</option><option value="recent">最近使用</option><option value="error">存在问题</option></select><select id="tagFilter" aria-label="筛选标签"></select></div>
+      <div id="presetActions">
+        <button id="newPreset" title="新建配置" aria-label="新建配置">+配置</button>
+        <button id="newFolder" title="新建分类" aria-label="新建分类">+分类</button>
+        <button id="reloadPresets">刷新</button>
+        <button id="presetClickMode"></button>
+      </div>
+    </div>
+    <div id="presetTree" hidden></div>
+    <div id="presetInfo" hidden></div>
     <div class="library-head"><span>素材名称</span><span>素材包</span></div>
     <div id="library"></div>
     <button id="import">＋ 导入本地素材文件夹</button>
@@ -31,6 +45,9 @@
   <section>
     <div class="bar stage-header">
       <b id="mode">时间轴预览</b><button id="back" hidden>返回时间轴</button>
+      <button id="simulate" title="用 TOML 覆盖输入值，仅本次编辑有效">模拟输入</button>
+      <button id="instanceCount" hidden popovertarget="instanceList" title="查看当前帧的生成结果"></button>
+      <pre id="instanceList" popover></pre>
       <fieldset id="stageOptions" disabled aria-label="预览设置">
         <label>背景<select id="background">
           <option value="black">纯黑</option><option value="white">纯白</option>
@@ -90,6 +107,11 @@
       <button id="play" class="primary">▶ 播放</button><button id="next" title="下一帧">+1</button>
       <button id="end" title="跳到末帧">▶|</button>
       <label><input type="checkbox" id="loop"> 循环</label>
+      <div id="seedTools">
+        <label>种子<input id="effectSeed" type="number" min="0" max="4294967295" value="1" step="1"></label>
+        <button id="reroll" title="换一个种子并从头播放，锁定时也可用">重新随机</button>
+        <label title="取消锁定后，从头播放或循环时更换种子"><input id="seedLocked" type="checkbox" checked>锁定</label>
+      </div>
       <div id="soloRate" hidden>
         <label title="仅调整当前特效预览，音效保持原速">播放倍速 ×
           <input id="soloSpeed" type="number" value="1">
@@ -103,8 +125,17 @@
     </div>
   </section>
   <article>
-    <h2>片段属性 <small id="trackInfo"></small></h2>
+    <h2><span id="inspectorTitle">片段属性</span> <small id="trackInfo"></small></h2>
+    <div id="configPanel" hidden>
+      <label>名称<input id="configName" maxlength="64"></label>
+      <label>所属分类<select id="configFolder"></select></label>
+      <label>配置 ID<input id="configId" readonly placeholder="首次保存自动分配" spellcheck="false"></label>
+      <label>标签<input id="configTags" placeholder="逗号分隔"></label>
+      <label>描述<textarea id="configDescription" rows="5"></textarea></label>
+      <button id="configAction">保存到项目</button>
+    </div>
     <div id="inspector"></div>
+    <div id="scriptStatus" role="alert" hidden></div>
     <button id="natural" hidden>恢复素材完整时长</button>
     <div id="actions"><button id="duplicate">复制片段</button> <button id="remove">删除片段</button></div>
     <details id="assetInfo" open hidden>
@@ -135,6 +166,26 @@
     <div class="tips"><span id="hint">60 FPS · 分:秒:帧</span><span>拖动两端裁切 · Alt 暂停吸附 · Ctrl + 滚轮缩放 · Shift + 滚轮平移</span></div>
   </footer>
 </main>
+<dialog id="scriptDialog">
+  <h2 id="scriptTitle"></h2>
+  <small id="scriptHelp"></small>
+  <textarea id="scriptSource" aria-label="脚本或模拟数据" spellcheck="false"></textarea>
+  <div id="scriptError" role="alert"></div>
+  <div><button id="scriptReset">恢复默认</button> <button id="scriptClose">取消</button> <button id="scriptApply" class="primary">应用</button></div>
+</dialog>
+<dialog id="presetDialog">
+  <form id="presetForm">
+    <h2 id="dialogTitle"></h2>
+    <label>名称<input id="presetName" maxlength="64" required></label>
+    <label>所属分类<select id="parentFolder"></select></label>
+    <label>配置 ID<input id="presetId" maxlength="80" spellcheck="false"></label>
+    <label>标签<input id="presetTags" placeholder="逗号分隔，例如 火焰，近战"></label>
+    <label>描述<textarea id="presetDescription" rows="3"></textarea></label>
+    <small id="presetError" role="alert"></small>
+    <div><button type="button" id="dismissPreset">取消</button><button class="primary" id="confirmPreset">确定</button></div>
+  </form>
+</dialog>
+<div popover id="presetMenu"></div>
 <script src="/resources/SkillEffects/runtime/effekseer.min.js"></script>
 <script type="module" src="./main.js"></script>
 </body></html>

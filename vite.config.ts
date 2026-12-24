@@ -1,6 +1,6 @@
 import { writeSceneEnvironmentPreset, readSceneEnvironmentPresets } from './codex-tools/sceneEnvironmentPresetStore.ts'
 import { handleUiPreviewPresetRequest } from './codex-tools/uiPreviewPresetStore.ts'
-import { skillPresetRequest } from './codex-tools/skillPresetStore.mjs'
+import { skillPresetRequest, skillManifest } from './codex-tools/skillPresetStore.mjs'
 import { defineConfig, type Plugin } from 'vite'
 import { labNavigationPlugin } from './codex-tools/labNavigation.ts'
 import { createBackendHandler } from './nodejs/server.mjs'
@@ -254,6 +254,8 @@ const sharedConfigPlugin = (): Plugin => ({
     if (fs.existsSync(CONFIG_DIR)) {
       const outDataDir = path.join(outDir, 'config')
       await copyDir(CONFIG_DIR, outDataDir)
+      const skills=await skillManifest(SKILL_PRESETS)
+      await fsp.writeFile(path.join(outDataDir,'skillEffects.json'),JSON.stringify(skills,null,2),'utf8')
     }
     await fsp.writeFile(
       path.join(outDir, 'model-assets.json'),

@@ -1,0 +1,39 @@
+version = 1
+id = "demo_cross_slash"
+name = "交叉双斩"
+description = "第一刀起势，12 帧后镜像回斩。切换第二轨观察交叉方向。"
+tags = [ "演示", "剑术", "镜像", "连击" ]
+fps = 60
+length = 32
+
+[tracks]
+effect = [ true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/Sword1.efkefc"
+frame = 0
+duration = 20
+offset = 0
+x = -42
+y = 0
+scale = 175
+speed = 115
+rotation = -15
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/Sword1.efkefc"
+frame = 12
+duration = 20
+offset = 0
+x = 42
+y = 0
+scale = 175
+speed = 115
+rotation = 15
+mirror = true
+track = 2

@@ -1,0 +1,46 @@
+version = 2
+id = "demo_random_combo"
+name = "04 随机目标连击"
+description = "从输入坐标中有放回地抽取攻击目标，暴击时整轮斩击放大。"
+tags = ["演示", "随机", "种子"]
+fps = 60
+length = 111
+initScript = '''
+const power = input.critical ? 1.6 : 1
+'''
+
+[inputs.positions]
+format = "json"
+default = '[[-230,55],[0,-60],[230,55]]'
+
+[inputs.critical]
+type = "boolean"
+random = "randomBool(0.35)"
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+id = "layer_0"
+type = "effect"
+track = 1
+path = "CC0/NextSoft01/Sword1.efkefc"
+frame = 0
+duration = 23
+offset = 0
+x = 0
+y = 0
+scale = 150
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+if (input.positions.length > 0) {
+  for (let i = 0; i < 9; i++) {
+    const p = randomPick(input.positions)
+    spawn({x:p[0], y:p[1], scale:base.scale * power, delay:i*11,
+      mirror:randomBool(0.5), rotation:random(-55,55)})
+  }
+}
+'''

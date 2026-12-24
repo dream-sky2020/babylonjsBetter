@@ -94,7 +94,7 @@ app.whenReady().then(async () => {
       return Math.abs(canvas.left - layer.left) < 1 && Math.abs(canvas.top - layer.top) < 1;
     })()`), true, 'the default UI preset is anchored to the top left of the viewport');
     checks.push('message-bar loads the configured UI preset, uses its message-list node and anchors it to the viewport');
-    await wait(`document.querySelector('[data-interaction-debug-summary]')?.dataset.count === '31'`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]')?.dataset.count === '34'`);
     assert.equal(await page(`document.querySelector(${JSON.stringify(controllers)}).checked`), true);
     assert.equal(await page(`document.querySelector('[aria-label="选择 Agent"]').options.length`), 9);
     await trackAgentMessages();
@@ -212,7 +212,7 @@ app.whenReady().then(async () => {
     await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes('欢迎来到对话测试场景')`);
     await cancel();
     await click('[data-interaction-debug-toggle]');
-    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '32'`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '34'`);
     checks.push('debug toggles independently; interaction still works with debug hidden');
     // Isolated session only: hide other diagnostic overlays to inspect the new markers clearly.
     await page(`['[data-lab-panel="dungeon-grid-debug"] [data-lab-setting="all-tiles"]', '[data-lab-panel="dungeon-transition"] [data-lab-setting="debug-boxes"]'].forEach(selector => { const input = document.querySelector(selector); if (input?.checked) input.click(); }); document.querySelector('[data-lab-panel="dungeon-interaction"]').scrollIntoView({ block: 'nearest' });`);
@@ -293,7 +293,7 @@ app.whenReady().then(async () => {
     await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '30'`);
     await wait(`!document.querySelector('[data-viewport-layer="ui:dialogue"]')`);
     await key('KeyE'); await wait(mapIs('dungeon_interaction_test'));
-    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '31' && !document.querySelector('[data-interaction-debug-summary]').textContent.includes('本次已触发')`);
+    await wait(`document.querySelector('[data-interaction-debug-summary]').dataset.count === '34' && !document.querySelector('[data-interaction-debug-summary]').textContent.includes('本次已触发')`);
     checks.push('explicit E teleport and return without spawning an enter dialogue');
     await key('KeyE'); await wait(`!!document.querySelector('[data-dialogue-cancel]')`);
     checks.push('self tile interaction remains available after returning to a new map session');
@@ -351,6 +351,24 @@ app.whenReady().then(async () => {
       await teleport(x, y); await face(direction); await key('KeyE');
       await wait(`document.querySelector('[data-ui-node="dialogue-box"]')?.textContent.includes(${JSON.stringify(text)})`); await cancel();
     };
+    await teleport(3, 2); await face('north');
+    await click('[data-move="north"]');
+    await page('new Promise(resolve => setTimeout(resolve, 500))');
+    assert.equal(await page(`${playerState}.playerPosition.tileY`), 2);
+    await key('KeyE');
+    const chestBox = `document.querySelector('[data-ui-node="dialogue-box"]')?.textContent`;
+    await wait(`${chestBox}?.includes('箱盖上')`);
+    await click('[data-dialogue-choice="start:open"]');
+    await wait(`${chestBox}?.includes('箱中有')`);
+    assert.match(await page(chestBox), /箱中有 [^{}]+ × [0-9]+/);
+    await click('[data-dialogue-choice$=":again"]');
+    await wait(`${chestBox}?.includes('箱中有')`);
+    await cancel();
+    await talkFrom(2, 1, 'east', '箱盖上');
+    await talkFrom(4, 1, 'west', '箱盖上');
+    await talkFrom(3, 0, 'south', '箱盖上');
+    checks.push('solid chest opens with E, draws and rerolls in dialogue');
+
     await teleport(12, 9);
     await move('north', 12, 8);
     await readCounter(1);

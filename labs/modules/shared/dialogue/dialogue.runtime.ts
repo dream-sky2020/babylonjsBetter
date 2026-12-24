@@ -1,3 +1,5 @@
+import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
+import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
 import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialoguePortrait';
 import { bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
@@ -35,7 +37,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
   const inspect = (): DialogueManagerState => {
     const effect = session.effect;
     const wait = effect?.kind === 'event' && effect.mode === 'wait' ? effect.wait : undefined;
-    return { status, busy: pending || opening || status === 'playing', error, waiting: !!wait, allowsMovement: wait?.allowMovement === true,
+    return { status, ...(run?.request.calculation ? { calculation:structuredClone(run.request.calculation) } : {}), busy: pending || opening || status === 'playing', error, waiting: !!wait, allowsMovement: wait?.allowMovement === true,
       playback: status === 'idle' || status === 'loading' ? null : session.inspect() };
   };
   const notify = () => listeners.forEach(listener => listener());
@@ -65,6 +67,12 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
     while (active(current) && session.effect) {
       if (++steps > 100) throw new Error('对话连续执行超过 100 个非对白节点。');
       const instruction = session.effect;
+      if (instruction.kind === 'calculate') {
+        const req = current.request;
+        calculationContext(req.calculation!,instruction.id,req.inputs,req.map?.readMemory ?? options.readMemory,req.onCalculation).execute(instruction.assignments);
+        session.advanceEffect(instruction.next);
+        continue;
+      }
       if (instruction.kind === 'event' && instruction.mode === 'wait') {
         if (instruction.wait.allowMovement) {
           if (overlay && !hidden) { overlay.hide(); hidden = true; }
@@ -134,13 +142,20 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
   const resume = (current: Run) => { void sync(current).catch(failure => fail(current, failure)); };
   const manager: DialogueManager & { dispose(): void } = {
     inspect,
+    checkpoint() {
+      if (status !== 'playing' || session.effect || !run?.request.calculation || opening) return;
+      const { presetKey,nodeId,lineIndex } = session.inspect();
+      return {presetKey,nodeId,lineIndex,calculation:structuredClone(run.request.calculation)};
+    },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     async start(request: DialogueStartOptions = {}) {
       if (disposed) throw new Error('对话管理模块已释放。');
       if (inspect().busy) throw new Error('已有对话正在启动或播放，请先结束当前对话。');
       const token = ++generation;
       // Capture this request; editing configuration affects only the next conversation.
-      const preset = request.presetKey ?? options.config.preset, entry = request.entryNodeId ?? options.config.entry;
+      const saved = request.resume;
+      const preset = request.presetKey ?? saved?.presetKey ?? options.config.preset, entry = saved?.nodeId ?? request.entryNodeId ?? options.config.entry;
+      if (saved && saved.presetKey !== preset) throw Error('存档与对话预设不一致。');
       const uiPreset = request.uiPresetKey ?? options.config['ui-preset'];
       const current: Run = { token, request: { ...request, inputs: request.inputs && Object.fromEntries(Object.entries(request.inputs).map(([name, value]) =>
         [name, typeof value === 'object' && value !== null ? { ...value } : value])) }, uiPreset,
@@ -150,14 +165,29 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       try {
         const program = await options.load(preset, entry);
         if (disposed || token !== generation) return;
+        if (saved && (program.instructions[entry]?.kind !== 'choice' || !Number.isSafeInteger(saved.lineIndex) || saved.lineIndex < 0
+          || !Number.isSafeInteger(saved.calculation.cursor) || saved.calculation.cursor < 0)) throw Error('对话存档无效。');
+        const calc = current.request.calculation = saved ? structuredClone(saved.calculation) : createCalculationState(request.seed,request.worldSeed);
         current.request.inputs = bindDialogueInputs(program.textVariables, current.request.inputs);
         const readMemory = current.request.map?.readMemory ?? options.readMemory;
-        const playback = session.start(program, options.runEffect ? instruction => options.validateEffect?.(instruction, current.request) : undefined,
-          (binding, name) => readDialogueBinding(binding, name, current.request.inputs, readMemory),
+        const locals = calculationContext(calc,'',current.request.inputs,readMemory);
+        const playback = session.start(program, instruction => {
+          if (instruction.kind === 'calculate') return;
+          if (!options.runEffect) throw Error('该对话需要条件判断或剧情事件接入。');
+          options.validateEffect?.(instruction,current.request);
+        },
+          (binding, name) => binding.source === 'input' && binding.local
+            ? locals.read(binding,name) as import('@/core/dialogue-map/dialogueMap.types').DialogueScalar
+            : readDialogueBinding(binding, name, current.request.inputs, readMemory),
           (name, binding, error) => {
             const reference = binding?.source === 'input' ? '对话入参' : binding ? [binding.key, ...binding.path].join('.') : '未绑定';
             console.warn(`对话预设「${preset}」的文本变量「${name}」不可读（${reference}）。`, ...(error === undefined ? [] : [error]));
           });
+        if (saved) {
+          const node = program.instructions[entry];
+          if (node.kind !== 'choice' || saved.lineIndex >= Math.max(1,node.lines.length)) throw Error('存档对白已不存在。');
+          for (let i=0;i<saved.lineIndex;i++) session.next();
+        }
         if (playback.status === 'ended') { status = 'ended'; return; }
         status = 'playing';
         if (session.effect) resume(current);

@@ -1,3 +1,8 @@
+## 对话计算与地牢试炼宝箱
+
+- `core/random/random.js` 供特效和对话共用。对话公式、计算脚本和会话抽样分别在 `core/dialogue-map/dialogueFormula.ts`、`dialogueCalculation.ts`、`dialogueRandom.ts`。运行时由 `labs/modules/shared/dialogue/dialogue.runtime.ts` 驱动，操作说明见 [对话画布](labs/standalone/dialogue-map-canvas-lab/README.md)。
+- `config/dialogueMapPresets/random_{chest,dice,sampler}_demo.json` 入口均为 `start`。`dungeon_interaction_test` 的试炼宝箱位于 (3,1)，面向按 E 打开。奖池在障碍实体的 `entity-data.toml` 字段。回归用 `npm run test:dialogue-runtime`、`npm run test:dialogue-map` 和 `npm run test:dungeon-interaction`。
+
 ## Vite 开发依赖缓存
 
 `vite.config.ts` 中的 `isolateDevCache` 根据合并后的启动参数选择缓存。固定监听 127.0.0.1 且启用 strictPort 的开发服务按端口使用 `node_modules/.cache/vite-dev-<端口>`，默认 1184。自动选端口或其他监听地址的辅助进程使用 `vite-dev-auto-<进程 ID>`。显式指定的测试 cacheDir 保持不变。验证优先复用 1184，同一进程启动多个自动选端口的服务时应为每个实例指定不同的 cacheDir。
@@ -5,6 +10,8 @@
 ## 技能特效编辑器 Lab
 
 `labs/standalone/skill-effect-editor-lab/camera.js` 统一换算工作区、游戏坐标与 Effekseer 投影，`viewport.js` 负责观察和选中，`stageTools.js` 处理手柄变换。816 × 624 是游戏参考框，渲染缓冲区随工作区变化。相机与辅助显示只在当前页面生效，手柄修改仍写入原有片段的 x、y、rotation、scale。操作见[特效编辑器说明](labs/standalone/skill-effect-editor-lab/README.md)。
+
+技能特效 V2 由同目录的 `effectPlan.js` 按具名输入绑定 TOML、JSON 和标量，`effectScript.js` 使用 Acorn 解析并解释受限脚本。编辑器和 `player.prepareEffect` 共用实例生成计划，`scriptEditor.js` 管理文本草稿和临时试播输入。仅源片段、默认输入和脚本写入 TOML，V1 配置兼容。`effectRandom.js` 按播放种子派生输入、片段、实例和帧的随机序列，连续噪声按坐标采样。预览种子与锁定开关存于本地，游戏可向播放计划传入 seed。示例在 `config/skillEffects/演示示例/参数化/` 与 `config/skillEffects/演示示例/随机与噪声/`。
 
 独立特效预览的「记住预览倍速」默认开启。浏览器 localStorage 中的 `skill-effect-editor.previewRate` 记录百分数或关闭标记 `off`。关闭后从下一次预览起恢复 1×。该偏好独立于项目 TOML，不同开发端口分别保存。
 
@@ -20,7 +27,7 @@ TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态
 
 开发首页「普通 Lab」下的 `labs/standalone/skill-effect-editor-lab/` 紧接两个动画对照页。编辑器使用独立 Effekseer WebGL、Babylon.js 和 Web Audio，按 60 FPS 编辑多层特效和音效。素材、原工程、许可、索引及运行库位于 `public/resources/SkillEffects/`，与 `public/resources/Model/` 一样通过 Drive 手动同步，Git 忽略整个目录。浏览器从 `/resources/SkillEffects/` 加载。素材来源及还原方式见 `codex-tools/README.md`。
 
-`vite.config.ts` 挂载 `codex-tools/skillPresetStore.mjs`。开发接口 `GET /api/skill-effects` 列出配置，带 `?name=配置名` 的 GET 和 PUT 读写 `config/skillEffects/<配置名>.toml`。编辑器及服务端共用 `timeline.js` 校验配置。TOML 引用素材相对路径，本地文件夹导入只对当前页面有效，重开页面需重新选择同名目录。项目配置随现有 config 构建流程复制，素材另行管理。
+`vite.config.ts` 挂载 `codex-tools/skillPresetStore.mjs`。开发接口 `GET /api/skill-effects` 列出配置，`?library=1` 递归返回真实分类和 TOML 元数据，`?name=分类/配置名` 读写 `config/skillEffects/分类/配置名.toml`，`?id=稳定ID` 按唯一 ID 读取。修改已有配置使用 If-Match 校验磁盘版本，分类通过 folder 参数管理。构建时生成 `config/skillEffects.json`，byId 将有效且唯一的配置 ID 映射到相对 config 的资源路径。编辑器及服务端共用 `timeline.js` 校验配置。TOML 引用素材相对路径，本地文件夹导入只对当前页面有效，重开页面需重新选择同名目录。项目配置随现有 config 构建流程复制，素材另行管理。
 
 ## 二维技能动画与音效 Lab（Babylon.js）
 

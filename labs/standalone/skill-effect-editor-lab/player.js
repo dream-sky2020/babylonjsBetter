@@ -1,3 +1,5 @@
+import {derive} from './effectRandom.js'
+import {createEffectPlan} from './effectPlan.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { createBackdrop } from './backdrop.js'
 
@@ -95,7 +97,13 @@ export async function createPlayer(canvas, assetMap) {
     fx.setCameraMatrix([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-10,1])
     for(const [clip,h] of handles) {
       if(!h.exists || clip.frame>frame) continue
-      fx.setProjectionMatrix(projection(view, draft?.clip===clip ? draft.value : clip))
+      let value=draft?.clip===clip?draft.value:clip
+      if(clip.sample){
+        value={...clip,...clip.sample(frame)}
+        h.setScale(...Array(3).fill(value.scale/100))
+        h.setRotation(0,0,value.rotation*Math.PI/180)
+      }
+      fx.setProjectionMatrix(projection(view,value))
       fx.beginDraw()
       try { fx.drawHandle(h) } finally { fx.endDraw() }
     }
@@ -141,11 +149,11 @@ export async function createPlayer(canvas, assetMap) {
           handles.delete(clip)
         }
       }
-      for(const {clip,resource} of effects) {
+      for(const {clip,resource,particleSeed} of effects) {
         if(clip.frame-(clip.offset||0)!==frame) continue
         const h=fx.play(resource,0,0,0)
         if(!h) throw Error('特效实例不足')
-        h.setRandomSeed(1)
+        h.setRandomSeed(particleSeed)
         h.setScale(...Array(3).fill(clip.scale/100))
         h.setRotation(0,0,clip.rotation*Math.PI/180)
         h.setSpeed(clip.speed/100)
@@ -154,12 +162,16 @@ export async function createPlayer(canvas, assetMap) {
     }
     draw()
   }
-  async function prepare(list,to) {
+  async function prepare(list,to,seed) {
     const id=++ticket
     const ready=await Promise.all(list.filter(c=>!c.muted).map(async clip=>{
       const asset=assetMap.get(clip.path)
       if(!asset || asset.type!==clip.type) throw Error('请先导入素材 '+clip.path)
-      return {clip,resource:await load(asset)}
+      // Both halves of a split share the same source origin, even after seeking.
+      const origin=clip.frame-(clip.offset??0)
+      const key=clip.id??[clip.path,clip.track,origin].join(':')
+      const particleSeed=clip.particleSeed??(seed===undefined?1:derive(seed,'static:'+key)>>>1)
+      return {clip,particleSeed,resource:await load(asset)}
     }))
     if(id!==ticket) return false
     reset()
@@ -198,5 +210,9 @@ export async function createPlayer(canvas, assetMap) {
     return !handles.size && clips.every(({clip:c})=>frame>=
       (c.type==='sound'?c.frame+c.duration:c.frame))
   }
-  return {setView,transform,prepare,seek,schedule,silence,audio,load,gl,backdrop,measure,finished}
+  async function prepareEffect(doc,inputs={},to=0,options={}){
+    const plan=createEffectPlan(doc,inputs,options)
+    return await prepare(plan.clips,to,plan.seed)?plan:null
+  }
+  return {setView,transform,prepareEffect,prepare,seek,schedule,silence,audio,load,gl,backdrop,measure,finished}
 }

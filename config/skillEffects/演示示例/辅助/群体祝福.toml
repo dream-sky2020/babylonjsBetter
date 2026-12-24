@@ -1,0 +1,67 @@
+version = 1
+id = "demo_party_blessing"
+name = "群体祝福"
+description = "三个目标同时获得治疗，中间目标追加强化光效。对比三条治疗轨的倍率与位置。"
+tags = [ "演示", "治疗", "多目标", "同步" ]
+fps = 60
+length = 231
+
+[tracks]
+effect = [ true, true, true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicHeal2.efkefc"
+frame = 0
+duration = 231
+offset = 0
+x = -200
+y = 40
+scale = 67
+speed = 105
+rotation = 0
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicHeal2.efkefc"
+frame = 0
+duration = 231
+offset = 0
+x = 0
+y = 40
+scale = 87
+speed = 105
+rotation = 0
+mirror = false
+track = 2
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicHeal2.efkefc"
+frame = 0
+duration = 231
+offset = 0
+x = 200
+y = 40
+scale = 67
+speed = 105
+rotation = 0
+mirror = false
+track = 3
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/PowerUp.efkefc"
+frame = 18
+duration = 132
+offset = 0
+x = 0
+y = 40
+scale = 65
+speed = 105
+rotation = 0
+mirror = false
+track = 4

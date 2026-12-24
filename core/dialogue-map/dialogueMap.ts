@@ -10,7 +10,7 @@ import { DIALOGUE_VISUALS_ERROR, isDialogueVisuals } from './dialogueVisuals.ts'
 import { isDialogueTextVariableName } from './dialogueText.ts';
 import { migrateDialogueConditions } from './dialogueRules.ts';
 
-export const DIALOGUE_NODE_KIND_LABEL: Record<DialogueNodeKind, string> = { condition: '判断', choice: '选项', event: '发布事件', action: '执行动作', data: '文本数据' };
+export const DIALOGUE_NODE_KIND_LABEL: Record<DialogueNodeKind, string> = { condition: '判断', choice: '选项', event: '发布事件', action: '执行动作', calculate: '计算', data: '文本数据' };
 export const dialogueNodeKindLabel = (node: DialogueEditorNode) => node.kind === 'event' && node.mode === 'wait' ? '等待事件' : DIALOGUE_NODE_KIND_LABEL[node.kind];
 export const createDefaultDialogueNodeDisplay = (): DialogueNodeDisplay => ({ whitespace: { ...DIALOGUE_NODE_WHITESPACE_DEFAULTS }, shape: 'rectangle', colorToken: 'blue-muted', widthUnits: 10, heightUnits: 6, showSpeakerList: true, showPreviewText: true });
 export const dialogueNodeInputPortId = (id: string) => `port:${id}:in`;
@@ -24,7 +24,7 @@ export const createDialogueEditorNode = (id: string, position: { x: number; y: n
     return { ...base, kind, title: '文本数据', text: '', inputs: new Map(), inputOrder: [],
       display: { ...base.display, colorToken: 'gray-muted', showSpeakerList: false } };
   }
-  base.display.colorToken = { condition: 'violet-muted', choice: 'green-muted', event: 'red-muted', action: 'blue-muted' }[kind];
+  base.display.colorToken = { condition: 'violet-muted', choice: 'green-muted', event: 'red-muted', action: 'blue-muted', calculate: 'violet-muted' }[kind];
   const add = (branch: DialogueOutputPort['branch'], label: string, suffix: string = branch) => {
     const portId = dialogueOutputPortId(id, suffix); base.outputs.set(portId, { id: portId, label, branch }); base.outputOrder.push(portId);
   };
@@ -34,6 +34,7 @@ export const createDialogueEditorNode = (id: string, position: { x: number; y: n
     add('next', eventMode === 'wait' ? '收到事件' : '发布后继续');
     return eventMode === 'wait' ? { ...base, title: '新等待事件节点', kind, mode: 'wait', events, wait: { filters: [] } } : { ...base, kind, mode: 'send', events };
   }
+  if (kind === 'calculate') { add('next', '继续'); return { ...base, kind, script: '' }; }
   if (kind === 'action') { add('next', '执行成功'); return { ...base, kind }; }
   base.lines.set(lineId, { id: lineId, label: '', text: '' }); base.lineOrder.push(lineId); add('choice', '继续', 'next'); return { ...base, kind };
 };
@@ -94,6 +95,7 @@ const parseNode = (value: unknown, legacy: boolean): DialogueEditorNode => {
     return { ...base, kind: raw.kind, ...(raw.formula === undefined ? {} : { formula: string(raw.formula) }),
       ...(raw.condition === undefined ? {} : { condition: parseDialogueCondition(raw.condition) }) };
   }
+  if (!legacy && raw.kind === 'calculate') return { ...base, kind: raw.kind, script: string(raw.script) };
   if (!legacy && raw.kind === 'action') return { ...base, kind: raw.kind, ...(raw.action === undefined ? {} : { action: parseDialogueMapAction(raw.action) }) };
   if (raw.kind === 'event' && (raw.mode === 'send' || raw.mode === 'wait')) {
     if (!Array.isArray(raw.events)) throw new Error('事件列表必须是数组。');

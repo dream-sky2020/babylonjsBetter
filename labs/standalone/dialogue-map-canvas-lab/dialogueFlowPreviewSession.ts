@@ -99,6 +99,7 @@ export function createDialogueFlowPreviewSession(options: {
     acquireInput: () => () => {},
     runEffect(instruction, request, signal) {
       signal.throwIfAborted();
+      if (instruction.kind === 'calculate') return Promise.resolve(instruction.next);
       if (instruction.kind === 'action') {
         const action = instruction.action;
         if (action.type === 'shared-variable-input') {
@@ -134,7 +135,7 @@ export function createDialogueFlowPreviewSession(options: {
   const unsubscribe = manager.subscribe(() => options.onState(manager.inspect()));
   return {
     manager,
-    async start(entryNodeId: string, uiPresetKey: string, fields: Record<string, string>) {
+    async start(entryNodeId: string, uiPresetKey: string, fields: Record<string, string>, seed = 1, worldSeed = 1) {
       manager.cancel();
       initialValues.clear();
       localValues.clear();
@@ -160,7 +161,8 @@ export function createDialogueFlowPreviewSession(options: {
         const value = scalar(memory[id]);
         if (value !== undefined) initialValues.set(id, value);
       }
-      await manager.start({ entryNodeId, uiPresetKey, inputs, map: {
+      await manager.start({ entryNodeId, uiPresetKey, inputs, seed, worldSeed,
+        onCalculation: ({node,name,result}) => onLog(node+' · '+name+' → '+result), map: {
         loadId: 0, readMemory, readActorAnchor: options.readAnchor,
         execute(action) {
           if (action.type !== 'shared-variable') return;

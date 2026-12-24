@@ -1,0 +1,43 @@
+version = 2
+id = "demo_random_burst"
+name = "03 环形爆散"
+description = "角度轻微随机偏转，速度、方向和旋转独立。修改 count 比较散射密度。"
+tags = ["演示", "随机", "种子"]
+fps = 60
+length = 68
+
+[inputs.count]
+type = "number"
+default = 16
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+id = "layer_0"
+type = "effect"
+track = 1
+path = "CC0/Pierre02/FireBall.efkefc"
+frame = 0
+duration = 68
+offset = 0
+x = 0
+y = 0
+scale = 16
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < input.count; i++) {
+  const a = 2 * PI * (i + random(-0.3,0.3)) / input.count
+  spawn({scale: random(12,22), data:{dx:cos(a),dy:sin(a),r:random(135,260), spin:randomSign()}})
+}
+'''
+updateScript = '''
+const r = data.r * (1 - pow(1 - progress, 3))
+scale = max(1, scale * (1 - progress * progress))
+rotation = data.spin * 180 * progress
+x = data.dx * r
+y = data.dy * r + scale * 1.35
+'''

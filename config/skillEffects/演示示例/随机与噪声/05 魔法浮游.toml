@@ -1,0 +1,47 @@
+version = 2
+id = "demo_random_drift"
+name = "05 魔法浮游"
+description = "五枚火球用连续噪声缓慢漂浮。将 jitter 调为 true 对比逐帧随机抖动。"
+tags = ["演示", "随机", "连续噪声"]
+fps = 60
+length = 180
+
+[inputs.jitter]
+type = "boolean"
+default = false
+
+[inputs.frequency]
+type = "number"
+default = 1.2
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+id = "layer_0"
+type = "effect"
+track = 1
+path = "CC0/Pierre02/FireBall.efkefc"
+frame = 0
+duration = 180
+offset = 0
+x = 0
+y = 0
+scale = 27
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < 5; i++) {
+  spawn({x:(i-2)*135, y:random(-60,60), data:random(0,100)})
+}
+'''
+updateScript = '''
+const t = time * input.frequency + data
+const dx = input.jitter ? random(-1,1) : noise(t)
+const dy = input.jitter ? random(-1,1) : noise(t, 7.5)
+scale = scale + noise(t * 2, 17) * 6
+x = x + dx * 55
+y = y + dy * 90 + scale * 1.35
+'''

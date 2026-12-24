@@ -28,6 +28,9 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const [prompt, setPrompt] = useState<PreviewPrompt>();
   const [error, setError] = useState('');
   const [issues, setIssues] = useState<DialogueMapValidationIssue[]>([]);
+  const [seed,setSeed] = useState(1);
+  const [worldSeed, setWorldSeed] = useState(1);
+  const [locked,setLocked] = useState(true);
   const [logs, setLogs] = useState<string[]>([]);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [memory, setMemory] = useState<Record<string, string>>({});
@@ -77,12 +80,14 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     };
   }, [document, startNodeId]);
 
-  const play = (nodeId: string, uiPreset = preset) => {
+  const play = (nodeId: string, uiPreset = preset, reroll = false) => {
+    const nextSeed = reroll || !locked ? crypto.getRandomValues(new Uint32Array(1))[0] : seed;
+    setSeed(nextSeed);
     setPlayingFrom(nodeId);
     setError('');
     setIssues([]);
     setLogs([]);
-    void runtimeRef.current?.start(nodeId, uiPreset, inputs).catch(reason => {
+    void runtimeRef.current?.start(nodeId, uiPreset, inputs, nextSeed, worldSeed).catch(reason => {
       setError(reason instanceof Error ? reason.message : String(reason));
     });
     viewportRef.current?.focus({ preventScroll: true });
@@ -153,6 +158,15 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
             <strong>{current?.title ?? playingFrom}</strong>
             <span>{status}{playback?.status === 'playing' && current?.lineOrder.length ? ` · 第 ${playback.lineIndex + 1}/${current.lineOrder.length} 句` : ''}</span>
           </div>
+          <fieldset><legend>随机与计算</legend>
+            <label className="field"><span>抽取种子</span><input type="number" min="0" max="4294967295" value={seed} onChange={e=>setSeed(Number(e.target.value))}/></label>
+            <label className="field"><span>噪声种子</span><input type="number" min="0" max="4294967295" value={worldSeed} onChange={e => setWorldSeed(Number(e.target.value))}/></label>
+            <label><input type="checkbox" checked={locked} onChange={e=>setLocked(e.target.checked)}/>锁定抽取种子</label>
+            <button disabled={pending} onClick={()=>play(playingFrom,preset,true)}>重新随机</button>
+            <details><summary>局部变量 · 种子 {state?.calculation?.seed}</summary>
+              <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(state?.calculation?.locals,null,2)}</pre>
+            </details>
+          </fieldset>
           <label className="field"><span>默认 UI 预设</span>
             <select value={preset} disabled={pending} onChange={event => {
               setPreset(event.target.value);
@@ -208,7 +222,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
               }} />
             </label>)}
           </fieldset>}
-          {logs.length > 0 && <details><summary>事件与动作记录（{logs.length}）</summary>
+          {logs.length > 0 && <details><summary>随机、事件与动作记录（{logs.length}）</summary>
             <ol>{logs.map((message, index) => <li key={index}>{message}</li>)}</ol>
           </details>}
         </aside>

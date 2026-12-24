@@ -1,0 +1,53 @@
+version = 1
+id = "demo_storm_trio"
+name = "落雷三连"
+description = "从左到右依次落雷，最后一击放大。每轨相隔 14 帧，可单独改变目标位置。"
+tags = [ "演示", "雷电", "连击", "多目标" ]
+fps = 60
+length = 88
+
+[tracks]
+effect = [ true, true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicThunder.efkefc"
+frame = 0
+duration = 58
+offset = 0
+x = -185
+y = 65
+scale = 120
+speed = 110
+rotation = 0
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicThunder.efkefc"
+frame = 14
+duration = 58
+offset = 0
+x = 0
+y = 65
+scale = 144
+speed = 110
+rotation = 0
+mirror = false
+track = 2
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicThunder.efkefc"
+frame = 28
+duration = 60
+offset = 0
+x = 185
+y = 65
+scale = 176
+speed = 100
+rotation = 0
+mirror = false
+track = 3

@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "random_dice_demo",
+  "name": "遗迹石门 · 掷骰与条件随机",
+  "textVariables": {
+    "幸运": {
+      "source": "input",
+      "kind": "value",
+      "valueType": "integer",
+      "defaultValue": 2
+    }
+  },
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "掷骰",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "port:start:output:next": {
+            "id": "port:start:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:start:output:next"
+        ],
+        "kind": "calculate",
+        "script": "点数 = randomInt(1, 20)\n总分 = 点数 + {幸运}"
+      },
+      "check": {
+        "id": "check",
+        "title": "达到难度或幸运通过",
+        "position": {
+          "x": 468,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:check:in": {
+            "id": "port:check:in"
+          }
+        },
+        "inputOrder": [
+          "port:check:in"
+        ],
+        "outputs": {
+          "port:check:output:true": {
+            "id": "port:check:output:true",
+            "label": "成立",
+            "branch": "true"
+          },
+          "port:check:output:false": {
+            "id": "port:check:output:false",
+            "label": "不成立",
+            "branch": "false"
+          }
+        },
+        "outputOrder": [
+          "port:check:output:true",
+          "port:check:output:false"
+        ],
+        "kind": "condition",
+        "formula": "{总分} >= 14 || randomBool(0.1)"
+      },
+      "yes": {
+        "id": "yes",
+        "title": "石门开启",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:yes:main": {
+            "id": "line:yes:main",
+            "label": "石门开启",
+            "text": "骰点 {点数}，加上幸运后共 {总分} 分。石门缓缓开启。"
+          }
+        },
+        "lineOrder": [
+          "line:yes:main"
+        ],
+        "inputs": {
+          "port:yes:in": {
+            "id": "port:yes:in"
+          }
+        },
+        "inputOrder": [
+          "port:yes:in"
+        ],
+        "outputs": {
+          "yes:again": {
+            "id": "yes:again",
+            "label": "再掷一次",
+            "branch": "choice"
+          },
+          "yes:close": {
+            "id": "yes:close",
+            "label": "结束",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "yes:again",
+          "yes:close"
+        ],
+        "kind": "choice"
+      },
+      "no": {
+        "id": "no",
+        "title": "石门紧闭",
+        "position": {
+          "x": 888,
+          "y": 338
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:no:main": {
+            "id": "line:no:main",
+            "label": "石门紧闭",
+            "text": "骰点 {点数}，总分 {总分}，门上的符文暗了下来。"
+          }
+        },
+        "lineOrder": [
+          "line:no:main"
+        ],
+        "inputs": {
+          "port:no:in": {
+            "id": "port:no:in"
+          }
+        },
+        "inputOrder": [
+          "port:no:in"
+        ],
+        "outputs": {
+          "no:again": {
+            "id": "no:again",
+            "label": "再掷一次",
+            "branch": "choice"
+          },
+          "no:close": {
+            "id": "no:close",
+            "label": "结束",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "no:again",
+          "no:close"
+        ],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "start-0": {
+        "id": "start-0",
+        "from": {
+          "nodeId": "start",
+          "portId": "port:start:output:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "port:check:in"
+        }
+      },
+      "check-0": {
+        "id": "check-0",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:true"
+        },
+        "to": {
+          "nodeId": "yes",
+          "portId": "port:yes:in"
+        }
+      },
+      "check-1": {
+        "id": "check-1",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:false"
+        },
+        "to": {
+          "nodeId": "no",
+          "portId": "port:no:in"
+        }
+      },
+      "yes-0": {
+        "id": "yes-0",
+        "from": {
+          "nodeId": "yes",
+          "portId": "yes:again"
+        },
+        "to": {
+          "nodeId": "start",
+          "portId": "port:start:in"
+        }
+      },
+      "no-0": {
+        "id": "no-0",
+        "from": {
+          "nodeId": "no",
+          "portId": "no:again"
+        },
+        "to": {
+          "nodeId": "start",
+          "portId": "port:start:in"
+        }
+      }
+    }
+  }
+}

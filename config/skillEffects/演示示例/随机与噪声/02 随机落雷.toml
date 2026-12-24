@@ -1,0 +1,39 @@
+version = 2
+id = "demo_random_storm"
+name = "02 随机落雷"
+description = "在圆形范围内均匀抽取落点。每道雷有独立的大小和逐帧横向抖动。"
+tags = ["演示", "随机", "种子"]
+fps = 60
+length = 132
+
+[inputs.radius]
+type = "number"
+default = 175
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+id = "layer_0"
+type = "effect"
+track = 1
+path = "CC0/NextSoft01/MagicThunder.efkefc"
+frame = 0
+duration = 62
+offset = 0
+x = 0
+y = 0
+scale = 90
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < 6; i++) {
+  const p = randomPoint(input.radius)
+  spawn({x: p.x, y: p.y + 70, delay: i * 14, scale: random(65,110)})
+}
+'''
+updateScript = '''
+x = x + random(-4,4)
+'''

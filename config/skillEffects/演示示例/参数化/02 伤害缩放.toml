@@ -1,0 +1,40 @@
+version = 2
+id = "demo_fire_power"
+name = "02 伤害缩放"
+description = "修改 damage 或 critical 后试播。伤害越高爆炸越大，倍率有上限。"
+tags = ["演示", "参数化", "火焰"]
+fps = 60
+length = 120
+initScript = '''
+const bonus = input.critical ? 1.35 : 1
+const power = clamp((0.6 + sqrt(max(0, input.damage)) / 50) * bonus, 0.6, 3)
+'''
+
+[inputs.damage]
+type = "number"
+default = 2500
+
+[inputs.critical]
+type = "boolean"
+default = false
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+type = "effect"
+track = 1
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 0
+duration = 120
+offset = 0
+x = 0
+y = 120
+scale = 78
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+spawn({scale: base.scale * power})
+'''

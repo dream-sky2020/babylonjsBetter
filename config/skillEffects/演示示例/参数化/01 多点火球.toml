@@ -1,0 +1,60 @@
+version = 2
+id = "demo_fire_positions"
+name = "01 多点火球"
+description = "在模拟输入中增删 positions 坐标。每个坐标生成一枚火球，依次飞向落点。"
+tags = ["演示", "参数化", "火焰"]
+fps = 60
+length = 189
+
+[inputs.positions]
+format = "json"
+default = '[[-220,-110],[0,-160],[220,-110],[-140,50],[140,50]]'
+
+[tracks]
+effect = [true, true]
+sound = [true]
+
+[[clips]]
+type = "effect"
+track = 1
+path = "CC0/Pierre02/FireBall.efkefc"
+frame = 0
+duration = 42
+offset = 0
+x = 0
+y = 0
+scale = 24
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+const points = input.positions
+for (let i = 0; i < points.length; i++) {
+  spawn({delay: i * 7, data: points[i]})
+}
+'''
+updateScript = '''
+x = lerp(0, data[0], progress)
+// FireBall 素材的亮心位于原点上方，按倍率补偿。
+y = lerp(220, data[1], progress) + scale * 1.35
+'''
+
+[[clips]]
+type = "effect"
+track = 2
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 41
+duration = 120
+offset = 0
+x = 0
+y = 0
+scale = 76
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < input.positions.length; i++) {
+  const p = input.positions[i]
+  spawn({x: p[0], y: p[1], delay: i * 7})
+}
+'''

@@ -1,0 +1,53 @@
+version = 1
+id = "demo_ember_strike"
+name = "焰刃重击"
+description = "先挥出火刃，再在落刃处补一层冲击火花。调整第二轨的开始帧对齐命中时刻。"
+tags = [ "演示", "剑术", "火焰", "冲击" ]
+fps = 60
+length = 130
+
+[tracks]
+effect = [ true, true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/Sword2.efkefc"
+frame = 0
+duration = 66
+offset = 0
+x = -35
+y = 0
+scale = 170
+speed = 100
+rotation = 0
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Attack_Impact.efkefc"
+frame = 14
+duration = 33
+offset = 0
+x = 48
+y = 10
+scale = 75
+speed = 115
+rotation = 0
+mirror = false
+track = 2
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 10
+duration = 120
+offset = 0
+x = 48
+y = 10
+scale = 130
+speed = 120
+rotation = 0
+mirror = false
+track = 3

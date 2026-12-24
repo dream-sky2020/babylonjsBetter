@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "random_chest_demo",
+  "name": "随机宝箱 · 权重与局部变量",
+  "textVariables": {
+    "宝箱": {
+      "source": "input",
+      "kind": "value",
+      "valueType": "string",
+      "format": "toml",
+      "defaultValue": "[[items]]\nname = \"金币\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nweight = 3\nmin = 1\nmax = 1\n"
+    }
+  },
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "试炼宝箱",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:main": {
+            "id": "line:start:main",
+            "label": "试炼宝箱",
+            "text": "箱盖上刻着一枚骰子。可以反复试抽，结果不会写入背包。"
+          }
+        },
+        "lineOrder": [
+          "line:start:main"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "start:open": {
+            "id": "start:open",
+            "label": "打开宝箱",
+            "branch": "choice"
+          },
+          "start:close": {
+            "id": "start:close",
+            "label": "离开",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "start:open",
+          "start:close"
+        ],
+        "kind": "choice"
+      },
+      "draw": {
+        "id": "draw",
+        "title": "按权重抽取",
+        "position": {
+          "x": 468,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:draw:in": {
+            "id": "port:draw:in"
+          }
+        },
+        "inputOrder": [
+          "port:draw:in"
+        ],
+        "outputs": {
+          "port:draw:output:next": {
+            "id": "port:draw:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:draw:output:next"
+        ],
+        "kind": "calculate",
+        "script": "奖励 = weightedPick({宝箱.items}, \"weight\")\n数量 = randomInt(奖励.min, 奖励.max)\n骰点 = randomInt(1, 20)"
+      },
+      "check": {
+        "id": "check",
+        "title": "幸运加成",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:check:in": {
+            "id": "port:check:in"
+          }
+        },
+        "inputOrder": [
+          "port:check:in"
+        ],
+        "outputs": {
+          "port:check:output:true": {
+            "id": "port:check:output:true",
+            "label": "成立",
+            "branch": "true"
+          },
+          "port:check:output:false": {
+            "id": "port:check:output:false",
+            "label": "不成立",
+            "branch": "false"
+          }
+        },
+        "outputOrder": [
+          "port:check:output:true",
+          "port:check:output:false"
+        ],
+        "kind": "condition",
+        "formula": "{骰点} >= 18"
+      },
+      "plain": {
+        "id": "plain",
+        "title": "试抽结果",
+        "position": {
+          "x": 1308,
+          "y": 338
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:plain:main": {
+            "id": "line:plain:main",
+            "label": "试抽结果",
+            "text": "箱中有 {奖励.name} × {数量}。\n幸运骰点 {骰点} / 20。"
+          }
+        },
+        "lineOrder": [
+          "line:plain:main"
+        ],
+        "inputs": {
+          "port:plain:in": {
+            "id": "port:plain:in"
+          }
+        },
+        "inputOrder": [
+          "port:plain:in"
+        ],
+        "outputs": {
+          "plain:again": {
+            "id": "plain:again",
+            "label": "再试一次",
+            "branch": "choice"
+          },
+          "plain:close": {
+            "id": "plain:close",
+            "label": "离开",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "plain:again",
+          "plain:close"
+        ],
+        "kind": "choice"
+      },
+      "lucky": {
+        "id": "lucky",
+        "title": "幸运试抽结果",
+        "position": {
+          "x": 1308,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:lucky:main": {
+            "id": "line:lucky:main",
+            "label": "幸运试抽结果",
+            "text": "箱中有 {奖励.name} × {数量}。\n幸运骰点 {骰点} / 20，额外发现一枚银币！"
+          }
+        },
+        "lineOrder": [
+          "line:lucky:main"
+        ],
+        "inputs": {
+          "port:lucky:in": {
+            "id": "port:lucky:in"
+          }
+        },
+        "inputOrder": [
+          "port:lucky:in"
+        ],
+        "outputs": {
+          "lucky:again": {
+            "id": "lucky:again",
+            "label": "再试一次",
+            "branch": "choice"
+          },
+          "lucky:close": {
+            "id": "lucky:close",
+            "label": "离开",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "lucky:again",
+          "lucky:close"
+        ],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "start-0": {
+        "id": "start-0",
+        "from": {
+          "nodeId": "start",
+          "portId": "start:open"
+        },
+        "to": {
+          "nodeId": "draw",
+          "portId": "port:draw:in"
+        }
+      },
+      "draw-0": {
+        "id": "draw-0",
+        "from": {
+          "nodeId": "draw",
+          "portId": "port:draw:output:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "port:check:in"
+        }
+      },
+      "check-0": {
+        "id": "check-0",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:true"
+        },
+        "to": {
+          "nodeId": "lucky",
+          "portId": "port:lucky:in"
+        }
+      },
+      "check-1": {
+        "id": "check-1",
+        "from": {
+          "nodeId": "check",
+          "portId": "port:check:output:false"
+        },
+        "to": {
+          "nodeId": "plain",
+          "portId": "port:plain:in"
+        }
+      },
+      "plain-0": {
+        "id": "plain-0",
+        "from": {
+          "nodeId": "plain",
+          "portId": "plain:again"
+        },
+        "to": {
+          "nodeId": "draw",
+          "portId": "port:draw:in"
+        }
+      },
+      "lucky-0": {
+        "id": "lucky-0",
+        "from": {
+          "nodeId": "lucky",
+          "portId": "lucky:again"
+        },
+        "to": {
+          "nodeId": "draw",
+          "portId": "port:draw:in"
+        }
+      }
+    }
+  }
+}

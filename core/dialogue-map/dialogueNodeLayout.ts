@@ -65,6 +65,10 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode): ReadonlyM
     const id = `data:${node.id}`;
     return new Map([[id, { id, label: '', text: formatDialogueDataText(node.text, node.renderMode, node.displayTemplate).text }]]);
   }
+  if (node.kind === 'calculate') {
+    const id = 'summary:' + node.id;
+    return new Map([[id,{id,label:'计算',text:node.script || '请输入计算公式'}]]);
+  }
   if (node.kind === 'condition') {
     if (node.formula !== undefined) {
       const id = `summary:${node.id}`;

@@ -65,7 +65,14 @@ export function retime(c,speed){
   return {offset,duration,speed}
 }
 export function validate(doc) {
-  if(doc.version!==1 || doc.fps!==60 || typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>64 ||
+  if(doc.id!==undefined&&!/^[a-zA-Z0-9_-]{1,80}$/.test(typeof doc.id==='string'?doc.id:''))
+    throw Error('配置 ID 仅限 1–80 个英文字母、数字、下划线或横线')
+  if(doc.description!==undefined&&typeof doc.description!=='string')throw Error('配置描述必须是文字')
+  if(doc.tags!==undefined&&(!Array.isArray(doc.tags)||doc.tags.some(t=>typeof t!=='string'||!t.trim())))
+    throw Error('标签必须是非空文字数组')
+  if(doc.inputs!==undefined&&(!doc.inputs||typeof doc.inputs!=='object'||Array.isArray(doc.inputs)))throw Error('inputs 必须为表')
+  if(doc.initScript!==undefined&&typeof doc.initScript!=='string')throw Error('初始化脚本需要文本')
+  if(![1,2].includes(doc.version) || doc.fps!==60 || typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>64 ||
     !Number.isInteger(doc.length)||doc.length<1||doc.length>MAX||!Array.isArray(doc.clips)||doc.clips.length>128)
     throw Error('配置格式不正确，支持 60 FPS、最长 1 小时、最多 128 个片段')
   if(doc.tracks===undefined)doc.tracks={effect:[true],sound:[true]}
@@ -78,6 +85,9 @@ export function validate(doc) {
     if(!['effect','sound'].includes(c.type)||typeof c.path!=='string'||!c.path||c.path.includes('..')||
       (c.type==='effect' && typeof c.mirror!=='boolean') ||
       (c.muted!==undefined && typeof c.muted!=='boolean')) throw Error('片段类型或路径无效')
+    for(const key of ['spawnScript','updateScript']){
+      if(c[key]!==undefined&&(typeof c[key]!=='string'||c.type!=='effect'))throw Error('脚本仅适用于特效片段')
+    }
     if(c.offset===undefined)c.offset=0
     for(const k of Object.keys(makeClip({type:c.type},0,1))) {
       if(!Object.hasOwn(limits,k)) continue

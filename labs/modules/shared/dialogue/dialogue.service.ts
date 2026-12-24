@@ -3,7 +3,10 @@ import type { DialoguePlayback } from '@/core/dialogue-runtime/DialogueSession';
 import type { DialogueInputs } from '@/core/dialogue-map/dialogueInputs';
 import type { ConcreteDialogueMapAction, DialogueActorAnchor, DialogueScalar, DialogueTomlInputAddAction } from '@/core/dialogue-map/dialogueMap.types';
 
+import type { CalculationState, CalculationTrace } from '@/core/dialogue-map/dialogueRandom';
+export type DialogueCheckpoint = { presetKey:string; nodeId:string; lineIndex:number; calculation:CalculationState };
 export type DialogueManagerState = {
+  calculation?: CalculationState;
   status: 'idle' | 'loading' | 'playing' | 'ended' | 'cancelled' | 'error';
   busy: boolean;
   error: string;
@@ -18,8 +21,12 @@ export type DialogueMapContext = {
   readActorAnchor?(anchor: DialogueActorAnchor): { x: number; y: number } | undefined;
   addTomlInput?(action: DialogueTomlInputAddAction): string;
 };
-export type DialogueStartOptions = { presetKey?: string; entryNodeId?: string; uiPresetKey?: string; inputs?: DialogueInputs; map?: DialogueMapContext };
+export type DialogueStartOptions = {
+  seed?: number; worldSeed?: number; resume?: DialogueCheckpoint;
+  calculation?: CalculationState; onCalculation?: (record:CalculationTrace)=>void;
+  presetKey?: string; entryNodeId?: string; uiPresetKey?: string; inputs?: DialogueInputs; map?: DialogueMapContext };
 export type DialogueManager = {
+  checkpoint?(): DialogueCheckpoint | undefined;
   start(options?: DialogueStartOptions): Promise<void>;
   next(): boolean;
   choose(id: string): boolean;

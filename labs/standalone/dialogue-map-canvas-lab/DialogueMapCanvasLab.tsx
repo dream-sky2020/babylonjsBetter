@@ -1,3 +1,4 @@
+import { calculationBindings } from '@/core/dialogue-map/dialogueCalculation';
 import React, {
   useCallback,
   useEffect,
@@ -331,7 +332,7 @@ const DialogueCanvas: React.FC<CanvasProps> = ({
       if (dialogueGridRectContains(layout.header, local)) return title;
       const lineHit = (id: string): DialogueEditorSelection => {
         if (node.kind === 'choice') return { kind: 'line', nodeId: node.id, lineId: id };
-        if (node.kind === 'data') return title;
+        if (node.kind === 'data' || node.kind === 'calculate') return title;
         if (node.kind === 'condition') return id.startsWith('condition:')
           ? { kind: 'condition', nodeId: node.id, conditionIndex: Number(id.split(':').at(-1)) }
           : { kind: 'condition-mode', nodeId: node.id };
@@ -1439,6 +1440,16 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
                 }
                 draft.graph.nodes.set(next.id, next);
               })} /> : null}
+              {selectedNode.kind === 'calculate' && <InspectorGroup title="计算 · 会话局部变量">
+                <label className="field"><span>每行一个赋值，按顺序执行</span>
+                  <textarea rows={9} spellCheck={false} placeholder={'roll = randomInt(1, 100)\nrare = roll <= 5'}
+                    value={selectedNode.script} onChange={event => {
+                      const script = event.target.value;
+                      updateNode(selectedNode.id, node => { if (node.kind === 'calculate') node.script = script; });
+                    }} />
+                </label>
+                <small>支持 randomBool、weightedPick、sample、noise。对白可写 {'{roll}'}，判断可写 {'{roll} <= 5'}。</small>
+              </InspectorGroup>}
               {selectedNode.kind === 'action' ? <DialogueActionEditor key={selectedNode.id} action={selectedNode.action} selection={selection} bindings={document.textVariables} onChange={action => updateNode(selectedNode.id, node => {
                 if (node.kind === 'action') node.action = action;
               })} /> : null}
@@ -1611,7 +1622,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
                   }
                 />
               </label>
-              <DialogueLineTextEditor text={target.line.text} bindings={document.textVariables}
+              <DialogueLineTextEditor text={target.line.text} bindings={calculationBindings(document)}
                 manage={() => { if (textBindingsPanel.current) { textBindingsPanel.current.open = true; textBindingsPanel.current.scrollIntoView({ block: 'nearest' }); } }}
                 onChange={text => updateNode(target.node.id, node => {
                   const line = node.lines.get(target.line.id);
@@ -1710,7 +1721,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
           })}
           {selectedNode?.kind === 'condition' ? <InspectorGroup property={{ nodeId: selectedNode.id, scope: 'conditions' }} title="判断公式"
             focused={selection.kind === 'condition-mode'} focusToken={selection}>
-            <DialogueFormulaEditor formula={selectedNode.formula ?? ''} bindings={document.textVariables}
+            <DialogueFormulaEditor formula={selectedNode.formula ?? ''} bindings={calculationBindings(document)}
               manage={() => { if (textBindingsPanel.current) { textBindingsPanel.current.open = true; textBindingsPanel.current.scrollIntoView({ block: 'nearest' }); } }}
               onChange={formula => updateNode(selectedNode.id, node => {
                 if (node.kind === 'condition') { node.formula = formula; delete node.condition; }

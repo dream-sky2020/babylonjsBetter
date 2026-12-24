@@ -53,7 +53,7 @@ export function createTracks(api){
     sheet.style.setProperty('--major',px(step*scale))
     sheet.style.setProperty('--minor',px(minor*scale))
     const first=Math.floor(box.scrollLeft/(step*scale))*step
-    const last=Math.min(api.doc.length,(box.scrollLeft+box.clientWidth)/scale)
+    const last=Math.min(api.length,(box.scrollLeft+box.clientWidth)/scale)
     ruler.replaceChildren()
     for(let frame=first;frame<=last;frame+=step){
       const label=node(ruler,'tick',format(frame))
@@ -80,7 +80,7 @@ export function createTracks(api){
     const center=anchor??clamp(api.position*scale-box.scrollLeft,0,width())
     const frame=(box.scrollLeft+center)/scale
     autoFit=false
-    scale=clamp(value,Math.min(width()/api.doc.length,1/64),64)
+    scale=clamp(value,Math.min(width()/api.length,1/64),64)
     render()
     box.scrollLeft=frame*scale-center
     ticks()
@@ -265,13 +265,13 @@ export function createTracks(api){
     const {doc,selected}=api
     $('clipCount').textContent=doc.clips.length+' 片段'
     const top=box.scrollTop, left=box.scrollLeft
-    if(autoFit)scale=Math.min(64,width()/doc.length)
-    $('zoom').min=Math.log2(Math.min(width()/doc.length,1/64))
+    if(autoFit)scale=Math.min(64,width()/api.length)
+    $('zoom').min=Math.log2(Math.min(width()/api.length,1/64))
     $('zoom').value=Math.log2(scale)
     $('zoom').title=Math.round(60*scale*100)/100+' px / 秒'
     $('fit').classList.toggle('active',autoFit)
     sheet.replaceChildren()
-    size(doc.length)
+    size(api.length)
     const row=node(sheet,'row ruler')
     node(row,'trackLabel',$('unit').value==='frames'?'帧 · 60 FPS':'分:秒:帧')
     ruler=node(row,'lane')
@@ -323,7 +323,7 @@ export function createTracks(api){
     box.scrollLeft=autoFit?0:left
     ticks()
     moveHead()
-    if(autoFit && Math.abs(width()-doc.length*scale)>1 && scale<64){
+    if(autoFit && Math.abs(width()-api.length*scale)>1 && scale<64){
       cancelAnimationFrame(resizeFrame)
       resizeFrame=requestAnimationFrame(render)
     }
@@ -331,10 +331,14 @@ export function createTracks(api){
   box.onpointerdown=e=>{
     if(e.button!==0||!e.target.closest('.lane')||drag)return
     e.preventDefault()
+    if(e.target.closest('.lane[data-track]')){
+      api.select(-1)
+      sheet.querySelector('.clip.selected')?.classList.remove('selected')
+    }
     box.setPointerCapture(e.pointerId)
     function scrub(ev){
       const x=ev.clientX-box.getBoundingClientRect().left-side+box.scrollLeft
-      api.scrub(clamp(Math.round(x/scale),0,api.doc.length-1))
+      api.scrub(clamp(Math.round(x/scale),0,api.length-1))
     }
     box.onpointermove=scrub
     box.onpointerup=box.onpointercancel=box.onlostpointercapture=()=>{box.onpointermove=null}

@@ -1,7 +1,7 @@
 import type { SharedVariableAction, SharedVariableType, SharedVariableValue } from '../entity/components/shared-variable.component.ts';
 export const DIALOGUE_MAP_GRID_SIZE = 24;
 export type DialogueNodeShape = 'rectangle' | 'rounded' | 'diamond' | 'hexagon' | 'pill' | 'document';
-export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action' | 'data';
+export type DialogueNodeKind = 'condition' | 'choice' | 'event' | 'action' | 'calculate' | 'data';
 export const DIALOGUE_DATA_RENDER_MODES = { text: '纯文本', json: 'JSON 数据', toml: 'TOML 数据' } as const;
 export type DialogueDataRenderMode = keyof typeof DIALOGUE_DATA_RENDER_MODES;
 export type DialogueDataField = { path: string; label?: string } & (
@@ -64,7 +64,7 @@ export type DialogueInputPort = { id: string; label?: string };
 export type DialogueScalar = string | number | boolean | null;
 export const MAX_DIALOGUE_DATA_INPUT_LENGTH = 32768;
 export type DialogueInputBinding = {
-  source: 'input'; kind: 'value' | 'shared-variable'; valueType: SharedVariableType; defaultValue?: SharedVariableValue;
+  local?: true; source: 'input'; kind: 'value' | 'shared-variable'; valueType: SharedVariableType; defaultValue?: SharedVariableValue;
   format?: 'json' | 'toml';
 };
 export type DialogueTextBinding = { source?: undefined; key: string; path: string[] } | DialogueInputBinding;
@@ -123,6 +123,7 @@ export type DialogueEditorNode = DialogueNodeBase & (
   | { kind: 'choice' }
   | { kind: 'event'; mode: 'send'; events: DialogueEffect[] }
   | { kind: 'event'; mode: 'wait'; events: DialogueEffect[]; wait: DialogueEventWait }
+  | { kind: 'calculate'; script: string }
   | { kind: 'action'; action?: DialogueMapAction }
   | { kind: 'data'; text: string; renderMode?: DialogueDataRenderMode; displayTemplate?: string }
 );

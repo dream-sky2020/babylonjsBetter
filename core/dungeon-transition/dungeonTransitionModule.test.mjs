@@ -158,7 +158,7 @@ test('map modules preserve step precedence, input locks, and loaded visual state
       register(prepare) { prepareVisuals = prepare; return () => { prepareVisuals = undefined; }; },
     });
     const disposeVisualLoader = dungeonEntityVisualLoaderLabModule.setup({ ...baseContext, memory: memory.scope('dungeon-entity-visual-loader') });
-    const disposeVisualControl = dungeonVisualObjectControlLabModule.setup(baseContext);
+    const disposeVisualControl = dungeonVisualObjectControlLabModule.setup({ ...baseContext, memory: memory.scope('dungeon-visual-object-control') });
     try {
       const visualMap = structuredClone(doc);
       visualMap.entities.push({ id: 'lamp', entityType: 'visual-object' });

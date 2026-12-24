@@ -6,12 +6,15 @@ import { dialogueTextVariableNames, findDialogueTextBinding } from './dialogueTe
 import type { DialogueTextBindings } from './dialogueMap.types.ts';
 import { compileDialogueFormula, type DialogueFormula } from './dialogueFormula.ts';
 
+import { calculationBindings, compileCalculation, type Assignment } from './dialogueCalculation.ts';
+
 type InstructionBase = { id: string; routes: Record<string, string>; labels: Record<string, string> };
 export type DialogueInstruction = InstructionBase & (
   | ({ kind: 'condition'; branches: Record<string, 'true' | 'false'> } & ({ formula: DialogueFormula } | { condition: DialogueCondition }))
   | { kind: 'choice'; lines: DialogueEditorLine[]; choices: Array<{ id: string; text: string }> }
   | { kind: 'event'; mode: 'send'; events: DialogueEffect[]; next?: string }
   | { kind: 'event'; mode: 'wait'; events: DialogueEffect[]; wait: DialogueEventWait; next?: string; timeout?: string }
+  | { kind: 'calculate'; assignments: Assignment[]; next?: string }
   | { kind: 'action'; action: DialogueMapAction; next?: string }
 );
 export type CompiledDialogue = { version: 1; presetKey: string; entryNodeId: string; textVariables?: DialogueTextBindings; instructions: Record<string, DialogueInstruction> };
@@ -22,6 +25,8 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   const issues = [...validateDialogueEditorDocument(document), ...diagnoseDialogueEntry(document, entryNodeId)];
   const report = (code: string, message: string, severity: 'error' | 'warning', nodeId?: string, portId?: string, edgeId?: string) => issues.push({ code, message, severity, nodeId, portId, edgeId });
   const outgoing = new Map<string, Map<string, string>>();
+  const bindings = calculationBindings(document);
+  const calculations = new Map<string,Assignment[]>();
   const formulas = new Map<string, DialogueFormula>();
   const flowNodes = [...document.graph.nodes.values()].filter(node => node.kind !== 'data');
   document.graph.edges.forEach(edge => {
@@ -38,23 +43,31 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
         && !line.presentation.anchor.entityId.trim()) {
         issues.push({ code: 'missing-dialogue-anchor', message: '地图角色气泡需要填写实体 ID。', severity: 'error', nodeId: node.id, lineId: line.id });
       }
-      for (const name of dialogueTextVariableNames(line.text)) {
-        const binding = findDialogueTextBinding(document.textVariables, name);
+    });
+    if (node.kind === 'choice') {
+      const texts = [...node.lines.values()].map(line => ({ text: line.text, lineId: line.id }));
+      const choices = [...node.outputs.values()].map(port => ({ text: port.label ?? '', portId: port.id }));
+      for (const { text, ...target } of [...texts, ...choices]) for (const name of dialogueTextVariableNames(text)) {
+        const binding = findDialogueTextBinding(bindings, name);
         const message = !binding ? `对白变量「${name}」未绑定。` :
           binding.source !== 'input' && (!binding.key.trim() || binding.path.some(field => !field.trim())) ? `对白变量「${name}」的 Key 或字段路径不完整。` : undefined;
-        if (message) issues.push({ code: 'text-variable', message, severity: 'warning', nodeId: node.id, lineId: line.id });
+        if (message) issues.push({ code: 'text-variable', message, severity: 'warning', nodeId: node.id, ...target });
       }
-    });
+    }
     validateDialogueNodeRules(node, catalog, document.textVariables).forEach(item => issues.push({ ...item, code: 'node-rule', nodeId: node.id }));
     if (node.kind !== 'choice' && node.lines.size) report('unexpected-lines', '此类型节点不能包含对白，请使用对话卡片。', 'error', node.id);
-    if (node.kind === 'event' || node.kind === 'action') {
+    if (node.kind === 'calculate') {
+      try { calculations.set(node.id,compileCalculation(node.script,bindings)); }
+      catch(error) { report('calculation',error instanceof Error ? error.message : String(error),'error',node.id); }
+    }
+    if (node.kind === 'event' || node.kind === 'action' || node.kind === 'calculate') {
       const ports = [...node.outputs.values()];
       if (ports.filter(port => port.branch === 'next').length > 1 || ports.filter(port => port.branch === 'timeout').length > 1) report('ambiguous-continuation', '同一种结果只能有一个出口。', 'error', node.id);
     }
     if (node.kind === 'condition') {
       if (node.formula !== undefined) {
         try {
-          formulas.set(node.id, compileDialogueFormula(node.formula, document.textVariables, binding => binding.source === 'input' ? undefined : catalog?.memories.find(item => item.key === binding.key)
+          formulas.set(node.id, compileDialogueFormula(node.formula, bindings, binding => binding.source === 'input' ? undefined : catalog?.memories.find(item => item.key === binding.key)
             ?.fields.find(field => JSON.stringify(field.path) === JSON.stringify(binding.path))?.valueType));
         } catch (error) {
           report('condition-formula', error instanceof Error ? error.message : String(error), 'error', node.id);
@@ -91,12 +104,13 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
     if (node.kind === 'choice') return { ...base, kind: node.kind, lines: node.lineOrder.map(id => structuredClone(node.lines.get(id)!)), choices: node.outputOrder.map(id => ({ id, text: node.outputs.get(id)!.label! })) };
     const target = (branch: 'next' | 'timeout') => base.routes[[...node.outputs.values()].find(port => port.branch === branch)?.id ?? ''];
     const next = target('next');
+    if (node.kind === 'calculate') return { ...base, kind:node.kind, assignments:calculations.get(node.id)!, next };
     if (node.kind === 'action') return { ...base, kind: node.kind, action: structuredClone(node.action!), next };
     const events = structuredClone(node.events);
     if (node.mode === 'wait') return { ...base, kind: node.kind, mode: node.mode, events, wait: structuredClone(node.wait), next, timeout: target('timeout') };
     return { ...base, kind: node.kind, mode: node.mode, events, next };
   };
   return { issues, program: { version: 1, presetKey: document.presetKey, entryNodeId,
-    ...(document.textVariables === undefined ? {} : { textVariables: structuredClone(document.textVariables) }),
+    ...(document.textVariables === undefined && !calculations.size ? {} : { textVariables: structuredClone(bindings) }),
     instructions: Object.fromEntries(flowNodes.map(node => [node.id, instruction(node)])) } };
 };

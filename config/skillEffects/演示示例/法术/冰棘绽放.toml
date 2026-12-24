@@ -1,0 +1,81 @@
+version = 1
+id = "demo_ice_fan"
+name = "冰棘绽放"
+description = "冰棘由中心向两侧展开。左右成对，位置和旋转角相反。"
+tags = [ "演示", "冰霜", "多目标", "旋转" ]
+fps = 60
+length = 54
+
+[tracks]
+effect = [ true, true, true, true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Icicle1.efkefc"
+frame = 0
+duration = 54
+offset = 0
+x = 0
+y = 60
+scale = 360
+speed = 70
+rotation = 0
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Icicle1.efkefc"
+frame = 8
+duration = 46
+offset = 0
+x = -95
+y = 70
+scale = 300
+speed = 70
+rotation = 18
+mirror = false
+track = 2
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Icicle1.efkefc"
+frame = 8
+duration = 46
+offset = 0
+x = 95
+y = 70
+scale = 300
+speed = 70
+rotation = -18
+mirror = false
+track = 3
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Icicle1.efkefc"
+frame = 16
+duration = 38
+offset = 0
+x = -180
+y = 95
+scale = 240
+speed = 70
+rotation = 35
+mirror = false
+track = 4
+
+[[clips]]
+type = "effect"
+path = "CC0/MAGICALxSPIRAL/Icicle1.efkefc"
+frame = 16
+duration = 38
+offset = 0
+x = 180
+y = 95
+scale = 240
+speed = 70
+rotation = -35
+mirror = false
+track = 5

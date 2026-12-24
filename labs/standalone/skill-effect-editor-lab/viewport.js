@@ -154,7 +154,7 @@ export function createViewport(api) {
       }
       drag={id:e.pointerId,part,start,clip:c,origin:screen(view,c)}
     }else{
-      drag={id:e.pointerId,start,view}
+      drag={id:e.pointerId,start,view,deselect:!pan}
       box.classList.add('dragging')
     }
     box.setPointerCapture(e.pointerId)
@@ -182,6 +182,7 @@ export function createViewport(api) {
     drag=null
     box.classList.remove('dragging')
     if(box.hasPointerCapture(d.id))box.releasePointerCapture(d.id)
+    if(!cancel&&d.deselect&&!d.moved)api.select(-1)
     if(d.value){
       api.preview(d.clip,null)
       if(!cancel)commit(d.clip,d.patch)
@@ -202,7 +203,9 @@ export function createViewport(api) {
     }
     if(e.ctrlKey||e.metaKey||e.altKey)return false
     const tools={KeyQ:'pan',KeyW:'move',KeyE:'rotate',KeyR:'scale'}
-    if(e.code==='Space'){
+    if(e.code==='Escape'&&!api.solo()&&!document.querySelector(':popover-open')){
+      api.select(-1)
+    }else if(e.code==='Space'){
       if(!space){space=true;panned=false;overlay()}
     }else if(tools[e.code]){
       box.focus({preventScroll:true})

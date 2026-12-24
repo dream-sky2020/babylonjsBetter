@@ -75,6 +75,21 @@
       "presetKey": "village_gate",
       "name": "村口守卫 · 事件与动作示例",
       "file": "village_gate.json"
+    },
+    "random_chest_demo": {
+      "presetKey": "random_chest_demo",
+      "name": "随机宝箱 · 权重与局部变量",
+      "file": "random_chest_demo.json"
+    },
+    "random_sampler_demo": {
+      "presetKey": "random_sampler_demo",
+      "name": "旅行商人 · 不重复抽取与噪声",
+      "file": "random_sampler_demo.json"
+    },
+    "random_dice_demo": {
+      "presetKey": "random_dice_demo",
+      "name": "遗迹石门 · 掷骰与条件随机",
+      "file": "random_dice_demo.json"
     }
   }
 }

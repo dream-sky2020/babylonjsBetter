@@ -1,3 +1,7 @@
+import {freshSeed,validSeed} from './effectRandom.js'
+import {createEffectPlan} from './effectPlan.js'
+import {createScriptEditor} from './scriptEditor.js'
+import {createLibrary} from './presetLibrary.js'
 import {createViewport} from './viewport.js'
 import {createTracks} from './tracks.js'
 import {createPlayer,root} from './player.js'
@@ -13,9 +17,47 @@ const el=(tag,text,cls)=>{
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max))
 const empty=()=>({version:1,fps:60,name:'未命名',length:480,tracks:{effect:[true],sound:[true]},clips:[]})
 let doc=empty(), selected=-1, position=0, solo=null, soloPos=0, kind='effect', active, player
-let playing=false, raf, token=0, opened='', savedText=encode(doc)
+let playing=false, raf, token=0, savedText=encode(doc)
 const assets=new Map(), past=[], future=[]
-const current=()=>solo||doc
+let generated, timelineSeed=1, pausedAtStart=false
+const seedField=$('effectSeed'), seedLock=$('seedLocked')
+try{
+  seedLock.checked=localStorage.getItem('skill.seed.lock')!=='off'
+  timelineSeed=validSeed(Number(localStorage.getItem('skill.seed')??1))
+}catch{}
+function rememberSeed(){
+  try{
+    localStorage.setItem('skill.seed.lock',seedLock.checked?'on':'off')
+    localStorage.setItem('skill.seed',String(current().seed??timelineSeed))
+  }catch{}
+}
+seedLock.onchange=rememberSeed
+function replaySeed(seed){
+  if(solo?.preset){
+    const data=solo.source
+    solo={...data,source:data,...planFor(data,{},seed)}
+    setTime(0)
+    preview(true)
+  }else if(!solo){
+    timelineSeed=seed
+    position=0
+    refresh(true)
+  }
+}
+seedField.onchange=()=>{
+  try{
+    const seed=validSeed(seedField.valueAsNumber)
+    replaySeed(seed)
+    rememberSeed()
+  }catch(e){seedField.value=current().seed;notice(e.message,true)}
+}
+seedField.onkeydown=e=>{if(e.key==='Enter')seedField.blur()}
+$('reroll').onclick=()=>{replaySeed(freshSeed(current().seed));rememberSeed()}
+function restart(){
+  if(!seedLock.checked&&(!solo||solo.preset))replaySeed(freshSeed(current().seed))
+  else {setTime(0);preview(true)}
+}
+const current=()=>solo||generated||doc
 const cursor=()=>solo?soloPos:position
 // Sample the original simulation at the preview rate. Web Audio keeps its own clock.
 const sourceFrame=()=>solo?.rate?Math.floor(soloPos*solo.rate/100):cursor()
@@ -100,11 +142,27 @@ function setTime(n){
   else position=t
   showTime()
 }
+$('instanceList').ontoggle=()=>{
+  if(!$('instanceList').matches(':popover-open'))return
+  const rows=current().clips.map((c,i)=>{
+    const v=c.sample?.(clamp(cursor(),c.frame,end(c)-1))??c
+    return [i+1,c.track,c.frame,c.duration,v.x,v.y,v.scale].map(n=>String(n==null?'–':+n.toFixed(1)).padStart(7)).join(' ')
+  })
+  $('instanceList').textContent=['   序号     轨道     开始     时长       X       Y    缩放%',...rows].join('\n')
+}
 async function preview(play=false) {
+  // A seek/rebuild ends the pause session, including an explicit jump to frame zero.
+  pausedAtStart=false
   pause()
   const id=token
-  $('mode').textContent=solo?'素材预览':'时间轴预览'
+  if(inspectedPreview!==solo?.preset)inspect()
+  $('mode').textContent=solo?.preset?'配置预览':solo?'素材预览':'时间轴预览'
   $('back').hidden=!solo
+  $('simulate').disabled=!!solo
+  $('seedTools').hidden=!!solo&&!solo.preset
+  seedField.value=current().seed??timelineSeed
+  $('instanceCount').hidden=!(solo?.preset||(!solo&&doc.version===2))
+  $('instanceCount').textContent=current().clips.length+' 实例'
   workspace?.overlay()
   if(!player) return
   if(play && !current().open && cursor()>=current().length-1) setTime(0)
@@ -116,9 +174,9 @@ async function preview(play=false) {
   notice('准备中…')
   try {
     if(play) await player.audio.resume()
-    const visible=solo?solo.clips:doc.clips.filter(c=>doc.tracks[c.type][c.track-1])
-    if(id!==token || !await player.prepare(visible,sourceFrame()) || id!==token) return
-    notice(solo?active.name:'就绪')
+    const visible=current().clips
+    if(id!==token || !await player.prepare(visible,sourceFrame(),current().seed) || id!==token) return
+    notice(solo?.preset?solo.name:solo?active.name:'就绪')
     if(!play || !current().clips.length) return
     const first=cursor(), start=player.schedule(solo?.audioPos??first)
     if(solo?.rate)solo.clock={first,start,audioStart:solo.audioPos}
@@ -134,7 +192,7 @@ async function preview(play=false) {
         if(solo?.open && frame>=solo.length-1)solo.length=frame+60
         if(frame>=current().length){
           pause()
-          if($('loop').checked){setTime(0);preview(true)}
+          if($('loop').checked)restart()
           else {setTime(current().length-1);player.seek(sourceFrame());notice('播放完成')}
           return
         }
@@ -158,7 +216,7 @@ async function preview(play=false) {
     tick()
   } catch(e){if(id===token) fail(e)}
 }
-$('position').onchange=e=>editTime(e.target,position,0,doc.length-1,n=>{solo=null;jump(n);view.moveHead(true)})
+$('position').onchange=e=>editTime(e.target,position,0,(generated?.length??doc.length)-1,n=>{solo=null;jump(n);view.moveHead(true)})
 $('unit').onchange=()=>{showTime();showDuration();inspect();view.render()}
 $('end').onclick=()=>{jump(current().length-1);view.moveHead(true)}
 $('soloRange').oninput=e=>jump(+e.target.value)
@@ -186,7 +244,12 @@ function jump(frame){
   if(solo?.rate)solo.audioPos=soloPos
   preview()
 }
-$('play').onclick=()=>playing?pause():preview(true)
+$('play').onclick=()=>{
+  if(playing){pausedAtStart=cursor()===0;pause();return}
+  if(!pausedAtStart&&(cursor()===0||cursor()>=current().length-1)&&(!solo||solo.preset))restart()
+  else preview(true)
+  pausedAtStart=false
+}
 $('start').onclick=()=>jump(0)
 $('prev').onclick=()=>jump(cursor()-1)
 $('next').onclick=()=>jump(cursor()+1)
@@ -199,28 +262,53 @@ function mark(){
 }
 function restore(stack,other){
   if(!stack.length) return
+  if(scripts.dirty()&&!confirm("放弃尚未应用的脚本草稿？"))return
   other.push(doc)
-  doc=stack.pop()
+  // Saving metadata or switching to a copy must not be undone by a timeline edit.
+  const state=stack.pop()
+  const {clips,tracks,length,version}=state
+  doc={...doc,clips,tracks,length,version}
+  for(const k of ['inputs','initScript']){
+    if(k in state)doc[k]=state[k]
+    else delete doc[k]
+  }
+  scripts.reset()
   selected=-1
   refresh()
 }
 $('undo').onclick=()=>restore(past,future)
 $('redo').onclick=()=>restore(future,past)
-function refresh(){
+function planFor(data,inputs,seed=timelineSeed){
+  const status=$('scriptStatus')
+  status.hidden=true
+  status.textContent=''
+  return createEffectPlan(data,inputs,{seed,onError:message=>{
+    status.hidden=false
+    if(!status.textContent.includes(message))status.textContent+=message+'\n'
+  }})
+}
+const scripts=createScriptEditor({
+  seed:()=>timelineSeed,
+  doc:()=>doc,mark,refresh,warn:message=>notice(message,true),
+  replay(){position=0;refresh(true)}
+})
+function refresh(play=false){
   solo=null
-  position=clamp(position,0,doc.length-1)
+  generated=planFor(doc,scripts.inputs())
+  position=clamp(position,0,generated.length-1)
   $('name').value=doc.name
+  presets.render()
   showDuration()
   $('undo').disabled=!past.length
   $('redo').disabled=!future.length
   view.render()
   showTime()
   inspect()
-  preview()
+  preview(play)
 }
 $('name').onchange=e=>{
   const name=e.target.value.trim()||'未命名'
-  if(name!==doc.name){mark();doc.name=name;refresh()}
+  if(name!==doc.name){doc.name=name;refresh()}
 }
 $('length').onchange=e=>editTime(e.target,doc.length,1,MAX,length=>{
   if(length<extent(doc))throw Error('请先裁短片段，当前最短为 '+extent(doc)+' 帧')
@@ -293,7 +381,8 @@ async function add(asset,start=position,track){
     }
     mark()
     selected=doc.clips.length
-    doc=next
+    doc.tracks=next.tracks
+    doc.clips.push(...result.clips)
     position=first.frame
     doc.length=Math.max(doc.length,extent(doc))
     refresh()
@@ -310,6 +399,11 @@ function packs(){
   library()
 }
 function library(){
+  const preset=kind==='preset'
+  $('libraryTitle').textContent=preset?'配置库':'素材库'
+  for(const node of document.querySelectorAll('aside > :is(#search,#pack,.library-head,#library,#import,small,#source)'))node.hidden=preset
+  for(const id of ['presetTools','presetTree','presetInfo'])$(id).hidden=!preset
+  if(preset){presets.render();return}
   const query=$('search').value.trim().toLowerCase()
   const list=[...assets.values()].filter(a=>a.type===kind && (!$('pack').value||a.pack===$('pack').value) &&
     (a.name+' '+a.credit).toLowerCase().includes(query))
@@ -335,6 +429,7 @@ function library(){
 $('search').oninput=$('pack').onchange=library
 for(const button of document.querySelectorAll('[data-kind]'))button.onclick=()=>{
   kind=button.dataset.kind
+  if(kind==='preset')presets.reload().catch(e=>notice(e.message,true))
   for(const b of document.querySelectorAll('[data-kind]')) b.classList.toggle('active',button===b)
   $('pack').value=''
   $('search').value=''
@@ -369,16 +464,26 @@ function propertyGroup(box,title){
   box.append(group)
   return fields
 }
+let inspectedPreview
 function inspect(){
-  const c=doc.clips[selected],box=$('inspector')
+  inspectedPreview=solo?.preset
+  const configPreview=solo?.preset?solo:null
+  const c=configPreview?null:doc.clips[selected],box=$('inspector')
   box.replaceChildren()
+  $('inspectorTitle').textContent=c?'片段属性':'配置属性'
+  $('configPanel').hidden=!!c
   $('actions').hidden=$('natural').hidden=!c
   const asset=assets.get(c?.path)
   $('trackInfo').textContent=c?(c.type==='effect'?'特效':'音效')+'轨 '+c.track:''
   $('assetInfo').hidden=!c
   $('assetPath').textContent=c?.path??''
   credit($('credit'),asset)
-  if(!c){box.append(el('small','点击素材右侧的 ＋ 添加片段，选择时间轴上的片段可编辑参数。'));return}
+  if(!c){
+    $('trackInfo').textContent=configPreview?'仅预览':'当前时间轴'
+    presets.inspect(configPreview)
+    if(!configPreview)scripts.render(box)
+    return
+  }
   box.append(el('b',asset?.name||c.path))
   const timing=propertyGroup(box,'时间与播放')
   const params=propertyGroup(box,c.type==='effect'?'空间变换':'音频参数')
@@ -442,11 +547,13 @@ function inspect(){
     check.onchange=()=>{mark();c.mirror=check.checked;refresh()}
     label.append(check)
     params.append(label)
+    scripts.render(box,c)
   }
 }
 $('duplicate').onclick=()=>{
   if(doc.clips.length>=128)return
   const c={...doc.clips[selected]}
+  if(c.id)c.id=crypto.randomUUID()
   c.frame=nextGap(doc,c,c.track,end(c))
   if(end(c)>MAX)return notice('复制后超出一小时',true)
   mark()
@@ -456,7 +563,7 @@ $('duplicate').onclick=()=>{
   refresh()
 }
 $('remove').onclick=()=>{
-  if(selected<0)return
+  if(selected<0||solo?.preset)return
   mark();doc.clips.splice(selected,1);selected=-1;refresh()
 }
 $('natural').onclick=async()=>{
@@ -491,7 +598,7 @@ $('split').onclick=()=>{
 }
 function setupTracks(){
   view=createTracks({
-    get doc(){return doc}, get selected(){return selected}, get position(){return position},
+    get length(){return generated?.length??doc.length}, get doc(){return doc}, get selected(){return selected}, get position(){return position},
     mark, asset:path=>assets.get(path),load:a=>player.load(a),
     add,notice,
     toggle(type,i){mark();doc.tracks[type][i]=!doc.tracks[type][i];refresh()},
@@ -529,47 +636,43 @@ function setupTracks(){
   })
 }
 
-const api='/api/skill-effects'
-async function request(name,options){
-  const response=await fetch(name?api+'?name='+encodeURIComponent(name):api,options)
-  if(!response.headers.get('content-type')?.includes('application/json')) throw Error('项目服务不可用，可导出 TOML')
-  const data=await response.json()
-  if(!response.ok)throw Error(data)
-  return data
-}
-async function listPresets(){
-  const names=await request()
-  $('saved').replaceChildren(new Option('打开配置',''),...names.map(n=>new Option(n,n)))
-}
-function replace(next,name=''){
-  if(encode(doc)!==savedText && !confirm('当前配置有未保存的改动，仍要替换吗？')) return
+const dirty=()=>scripts.dirty()||presets.folderDirty()||encode(doc)!==savedText
+const presets=createLibrary({
+  previewItem:()=>solo?.preset,
+  empty,assets,notice,warn:message=>notice(message,true),
+  current:()=>doc,doc:()=>{scripts.applyDrafts();return doc},dirty,
+  saved(data,raw){
+    Object.assign(doc,{id:data.id,name:data.name,tags:data.tags,description:data.description})
+    $('name').value=doc.name
+    savedText=raw
+    inspect()
+  },
+  detach(){savedText=''},
+  preview(data){
+    const seed=seedLock.checked?current().seed??timelineSeed:freshSeed(current().seed)
+    solo={...data,source:data,...planFor(data,{},seed)}
+    setTime(0)
+    preview(true)
+  },
+  replace
+})
+function replace(next,force=false){
+  if(!force&&dirty()&&!confirm('当前配置有未保存的改动，仍要替换吗？'))return false
   pause()
+  presets.detach()
+  if(solo?.preset&&seedLock.checked)timelineSeed=solo.seed
+  scripts.reset()
   doc=next
   savedText=encode(next)
-  opened=name
-  selected=doc.clips.length-1
+  selected=-1
   past.length=future.length=position=0
   refresh()
   view.fit()
+  return true
 }
 $('blank').onclick=()=>replace(empty())
-$('save').onclick=async()=>{
-  try {
-    const raw=encode(doc),name=doc.name
-    await request(name,{method:'PUT',headers:{'Content-Type':'application/toml',...(name===opened?{}:{'If-None-Match':'*'})},body:raw})
-    savedText=raw
-    opened=name
-    await listPresets()
-    notice('已保存 config/skillEffects/'+name+'.toml')
-  }catch(e){fail(e)}
-}
-$('saved').onchange=async e=>{
-  const name=e.target.value
-  if(!name)return
-  e.target.value=''
-  try{replace(decode(await request(name)),name)}catch(error){fail(error)}
-}
 $('export').onclick=()=>{
+  try{scripts.applyDrafts()}catch(e){return notice(e.message,true)}
   const raw=encode(doc)
   const link=el('a')
   link.href=URL.createObjectURL(new Blob([raw],{type:'application/toml'}))
@@ -585,7 +688,14 @@ $('toml').onchange=async e=>{
   try{replace(decode(await file.text()))}catch(error){fail(error)}
 }
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select')||!view)return
+  if($('presetDialog').open||$('scriptDialog').open||!view)return
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){
+    e.preventDefault()
+    e.target.blur()
+    $(e.shiftKey?'saveAs':'save').click()
+    return
+  }
+  if(e.target.matches('input,select,textarea'))return
   if(workspace?.key(e)){e.preventDefault();return}
   const keys={ArrowLeft:'prev',ArrowRight:'next',Delete:'remove',Home:'start',End:'end',KeyS:'split',Equal:'plus',Minus:'minus'}
   const action=e.ctrlKey||e.metaKey?({KeyZ:e.shiftKey?'redo':'undo',KeyY:'redo',KeyS:'save'}[e.code]):keys[e.code]
@@ -637,7 +747,9 @@ function setupViewport(){
     solo:()=>!!solo,
     effects(){
       const result=[]
-      current().clips.forEach((clip,index)=>{
+      const source=solo??doc
+      source.clips.forEach((clip,index)=>{
+        if(!solo&&clip.spawnScript&&index!==selected)return
         if(clip.type!=='effect'||clip.muted||(!solo&&!doc.tracks.effect[clip.track-1]))return
         const chosen=solo?index===0:index===selected
         if(!chosen&&(cursor()<clip.frame||cursor()>=end(clip)))return
@@ -646,8 +758,8 @@ function setupViewport(){
       return result
     },
     select(index){
-      pause()
       if(selected===index)return
+      if(index>=0)pause()
       selected=index
       view.render()
       inspect()
@@ -691,7 +803,7 @@ async function init(){
   refresh()
   active=sample
   credit($('source'),sample)
-  listPresets().catch(fail)
+  presets.reload().catch(e=>notice(e.message,true))
 }
 init().catch(fail)
 

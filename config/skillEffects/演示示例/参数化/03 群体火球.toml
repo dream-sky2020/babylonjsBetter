@@ -1,0 +1,89 @@
+version = 2
+id = "demo_fire_volley"
+name = "03 群体火球"
+description = "修改 result.targets 中的坐标和伤害。三枚火球沿弧线飞行，命中时分别计算爆炸大小。"
+tags = ["演示", "参数化", "火焰"]
+fps = 60
+length = 185
+initScript = '''
+const targets = input.result.targets
+const gap = 12
+function size(damage) {
+  return clamp(0.6 + sqrt(max(0, damage)) / 50, 0.6, 2.5)
+}
+'''
+
+[inputs.caster]
+format = "toml"
+default = '''
+x = -270
+y = 150
+'''
+
+[inputs.result]
+format = "toml"
+default = '''
+[[targets]]
+x = -180
+y = -60
+damage = 100
+
+[[targets]]
+x = 20
+y = -60
+damage = 1600
+
+[[targets]]
+x = 225
+y = -60
+damage = 6400
+'''
+
+[tracks]
+effect = [true, true]
+sound = [true]
+
+[[clips]]
+type = "effect"
+track = 1
+path = "CC0/Pierre02/FireBall.efkefc"
+frame = 0
+duration = 42
+offset = 0
+x = 0
+y = 0
+scale = 22
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < targets.length; i++) {
+  const t = targets[i]
+  spawn({data: t, delay: i * gap, scale: base.scale * size(t.damage)})
+}
+'''
+updateScript = '''
+const t = progress
+x = lerp(input.caster.x, data.x, t)
+y = lerp(input.caster.y, data.y, t) - 360 * t * (1 - t) + scale * 1.35
+'''
+
+[[clips]]
+type = "effect"
+track = 2
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 41
+duration = 120
+offset = 0
+x = 0
+y = 0
+scale = 82
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < targets.length; i++) {
+  const t = targets[i]
+  spawn({x: t.x, y: t.y, delay: i * gap, scale: base.scale * size(t.damage)})
+}
+'''

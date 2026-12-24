@@ -1,4 +1,6 @@
-import { isDialogueSharedVariableReference, readDialogueBinding, refreshDialogueTomlInput } from '@/core/dialogue-map/dialogueInputs';
+import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
+import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
+import { isDialogueSharedVariableReference, refreshDialogueTomlInput } from '@/core/dialogue-map/dialogueInputs';
 import type { DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { DialogueComparison, DialogueCondition, DialogueValue } from '@/core/dialogue-map/dialogueMap.types';
 import type { LabCommunicationScope } from '@/labs/kit/labCommunication';
@@ -48,8 +50,10 @@ export function resolveDialogueCondition(
   request: DialogueStartOptions,
   readMemory = request.map?.readMemory,
 ): string | undefined {
+  const context = calculationContext(request.calculation ??= createCalculationState(request.seed,request.worldSeed),
+    instruction.id,request.inputs,readMemory,request.onCalculation);
   const result = 'formula' in instruction
-    ? evaluateDialogueFormula(instruction.formula, (binding, name) => readDialogueBinding(binding, name, request.inputs, readMemory))
+    ? evaluateDialogueFormula(instruction.formula,context.read,context.call)
     : evaluateCondition(instruction.condition, request);
   const branch = result ? 'true' : 'false';
   const port = Object.keys(instruction.branches).find(id => instruction.branches[id] === branch);
@@ -63,6 +67,7 @@ export async function runDialogueEffect(
   signal: AbortSignal,
   readMemory = request.map?.readMemory,
 ): Promise<string | undefined> {
+  if (instruction.kind === 'calculate') throw Error('计算节点由对话会话执行。');
   if (instruction.kind === 'action') {
     const action = instruction.action;
     if (action.type === 'toml-input-add') {

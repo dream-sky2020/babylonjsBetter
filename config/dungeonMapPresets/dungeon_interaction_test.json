@@ -201,6 +201,16 @@
       "entityType": "interaction-point",
       "name": "玩家传送机关",
       "enabled": true
+    },
+    {
+      "id": "test-random-chest-interact",
+      "entityType": "obstacle",
+      "name": "试炼宝箱"
+    },
+    {
+      "id": "test-random-chest",
+      "entityType": "visual-object",
+      "name": "试炼宝箱"
     }
   ],
   "components": {
@@ -576,6 +586,30 @@
             "tileId": "tile:2,5"
           }
         ]
+      },
+      {
+        "id": "test-random-chest-interact:spatial-attachment",
+        "entityId": "test-random-chest-interact",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,1"
+          }
+        ]
+      },
+      {
+        "id": "test-random-chest:spatial-attachment",
+        "entityId": "test-random-chest",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,1"
+          }
+        ]
       }
     ],
     "scene-environment": [
@@ -747,6 +781,17 @@
         "pushable": true,
         "type": "spatial-body",
         "version": 1
+      },
+      {
+        "id": "test-random-chest-interact:spatial-body",
+        "entityId": "test-random-chest-interact",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "north",
+        "movementProfileId": "ground-four-way"
       }
     ],
     "spatial-collider": [
@@ -890,6 +935,20 @@
         "shape": "disc",
         "type": "spatial-collider",
         "version": 1
+      },
+      {
+        "id": "test-random-chest-interact:spatial-collider",
+        "entityId": "test-random-chest-interact",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
       }
     ],
     "spatial-interaction": [
@@ -1679,6 +1738,39 @@
           "targetEntityId": "$dungeon-player",
           "tileId": "tile:12,5"
         }
+      },
+      {
+        "id": "test-random-chest-interact:interact",
+        "entityId": "test-random-chest-interact",
+        "type": "event",
+        "version": 2,
+        "ruleName": "试炼宝箱 · 面向按 E 试抽",
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 0,
+        "actorScope": "player",
+        "directionSpace": "world",
+        "worldSides": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ],
+        "action": {
+          "type": "dialogue",
+          "presetKey": "random_chest_demo",
+          "entryNodeId": "start",
+          "inputs": {
+            "宝箱": {
+              "kind": "entity-component-field",
+              "entity": "interaction-owner",
+              "component": "entity-data",
+              "path": [
+                "toml"
+              ]
+            }
+          }
+        }
       }
     ],
     "dungeon-exit": [
@@ -1767,6 +1859,25 @@
             "range": 3
           }
         ]
+      },
+      {
+        "id": "test-random-chest:visual-objects",
+        "entityId": "test-random-chest",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [
+          {
+            "name": "supply-box",
+            "kind": "model",
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
+            "scale": 5,
+            "offset": [
+              0,
+              -0.49,
+              0
+            ]
+          }
+        ]
       }
     ],
     "visual-state": [
@@ -1835,6 +1946,16 @@
         "id": "test-push-agent:faction",
         "type": "faction",
         "version": 1
+      }
+    ],
+    "entity-data": [
+      {
+        "id": "test-random-chest-interact:entity-data",
+        "entityId": "test-random-chest-interact",
+        "type": "entity-data",
+        "version": 1,
+        "text": "",
+        "toml": "[[items]]\nname = \"金币\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nweight = 3\nmin = 1\nmax = 1\n"
       }
     ]
   }

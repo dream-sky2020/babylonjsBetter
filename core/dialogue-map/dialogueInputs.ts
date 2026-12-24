@@ -53,7 +53,7 @@ export function bindDialogueInputs(bindings: DialogueTextBindings | undefined, s
   const inputs: Record<string, DialogueInputs[string]> = Object.create(null);
   const parsed = new Map<string, { text: string; value: unknown }>();
   for (const [name, binding] of Object.entries(bindings ?? {})) {
-    if (binding.source !== 'input') continue;
+    if (binding.source !== 'input' || binding.local) continue;
     const value = supplied && Object.hasOwn(supplied, name) ? supplied[name] : binding.defaultValue;
     const valid = binding.kind === 'shared-variable'
       ? isDialogueSharedVariableReference(value) && value.valueType === binding.valueType
@@ -64,6 +64,12 @@ export function bindDialogueInputs(bindings: DialogueTextBindings | undefined, s
   }
   parsedInputs.set(inputs, parsed);
   return Object.freeze(inputs);
+}
+
+export function readDialogueData(inputs: DialogueInputs | undefined, name: string): unknown {
+  const [root,...path] = name.split('.');
+  const value = inputs && parsedInputs.get(inputs)?.get(root)?.value;
+  return path.length ? readDataPointer(value,'/'+path.join('/')) : value;
 }
 
 export function readDialogueBinding(

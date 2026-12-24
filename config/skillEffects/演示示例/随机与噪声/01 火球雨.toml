@@ -1,0 +1,69 @@
+version = 2
+id = "demo_random_rain"
+name = "01 火球雨"
+description = "随机决定火球数量、落点和大小。两条轨道共用初始化时生成的落点，换种子后仍能一一对齐。"
+tags = ["演示", "随机", "种子"]
+fps = 60
+length = 195
+initScript = '''
+const points = shuffle([-290,-220,-150,-80,0,80,150,220,290])
+const heights = shuffle([-45,100,55,150,0,130,35,80,165])
+const sizes = shuffle([16,24,18,28,21,32,22,25,19])
+const total = clamp(input.count, 0, points.length)
+'''
+
+[inputs.count]
+type = "number"
+random = "randomInt(5, 9)"
+
+[inputs.wind]
+type = "number"
+random = "randomSign() * random(45, 110)"
+
+[tracks]
+effect = [true, true]
+sound = [true]
+
+[[clips]]
+id = "layer_0"
+type = "effect"
+track = 1
+path = "CC0/Pierre02/FireBall.efkefc"
+frame = 0
+duration = 32
+offset = 0
+x = 0
+y = 0
+scale = 20
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < total; i++) {
+  spawn({delay: i * 8, scale: sizes[i], data: {x: points[i], y: heights[i]}})
+}
+'''
+updateScript = '''
+x = data.x - input.wind * (1 - progress)
+y = lerp(-250, data.y, progress) + scale * 1.35
+'''
+
+[[clips]]
+id = "layer_1"
+type = "effect"
+track = 2
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 31
+duration = 100
+offset = 0
+x = 0
+y = 0
+scale = 60
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+for (let i = 0; i < total; i++) {
+  spawn({delay: i * 8, x: points[i], y: heights[i], scale: sizes[i] * 3})
+}
+'''

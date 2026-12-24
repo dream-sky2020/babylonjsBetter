@@ -1,0 +1,39 @@
+version = 1
+id = "demo_renew_guard"
+name = "复苏护盾"
+description = "治疗光效起势后展开护盾。把播放头移到第二轨起点，检查两层效果的重叠。"
+tags = [ "演示", "治疗", "护盾", "叠加" ]
+fps = 60
+length = 108
+
+[tracks]
+effect = [ true, true ]
+sound = [ true ]
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicHeal1.efkefc"
+frame = 0
+duration = 108
+offset = 0
+x = 0
+y = 48
+scale = 230
+speed = 100
+rotation = 0
+mirror = false
+track = 1
+
+[[clips]]
+type = "effect"
+path = "CC0/NextSoft01/MagicShield.efkefc"
+frame = 24
+duration = 40
+offset = 0
+x = 0
+y = 12
+scale = 210
+speed = 90
+rotation = 0
+mirror = false
+track = 2
