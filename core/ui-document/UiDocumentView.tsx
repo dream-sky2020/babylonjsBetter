@@ -57,7 +57,7 @@ export const UiDocumentView = ({ itemScopes,hiddenVisuals, document, registry, c
     const scroll = mode !== 'edit' && viewport.startsWith('scroll');
     const extent = scroll && isFlow(source) ? planFlow(document,source,node.layout).extent : undefined;
     const children = ordered(source.childIds).map(childId => renderNode(childId,x,y));
-    return <div key={id} data-ui-node={id} style={{ position: 'absolute', left: x - parentX, top: y - parentY, width, height, zIndex, transform, transformOrigin, opacity: source.opacity, isolation: 'isolate', pointerEvents: 'none' }}>
+    return <div key={id} data-ui-node={id} data-dialogue-layout-box={node.type==='dialogue-box'?'':undefined} style={{ position: 'absolute', left: x - parentX, top: y - parentY, width, height, zIndex, transform, transformOrigin, opacity: source.opacity, isolation: 'isolate', pointerEvents: 'none' }}>
       <div data-ui-visual={id} style={{ display:hiddenVisuals?.has(id)?"none":undefined, position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
         {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : dispatch} /> : <div data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
       </div>

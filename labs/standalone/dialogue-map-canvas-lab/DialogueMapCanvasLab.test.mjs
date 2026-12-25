@@ -196,6 +196,14 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     const realDialogue = document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-document="default_dialogue_ui"]');
     assert.ok(realDialogue);
     assert.match(realDialogue.querySelector('[data-ui-node="dialogue-box"]').textContent, /未保存的预览正文/);
+    const compareButton = [...document.querySelectorAll('.dp-tools button')].find(button=>button.textContent==='多屏对比');
+    await React.act(async () => compareButton.click());
+    const mirrors=[...document.querySelectorAll('.dp-cell')];
+    assert.equal(mirrors.length,4);
+    for(const cell of mirrors)assert.match(cell.querySelector('[data-ui-document]').textContent,/未保存的预览正文/);
+    await React.act(async () => mirrors[1].querySelector('header button').click());
+    assert.equal(document.querySelectorAll('.dp-cell').length,0);
+    assert.equal(document.querySelector('.dp-stage .dp-screen').style.width,'2560px');
     await React.act(async () => realDialogue.querySelector('[data-dialogue-cancel]').click());
     await React.act(async () => document.querySelector('[aria-label="关闭预览"]').click());
     assert.equal(document.querySelector('[data-viewport-layer="ui:dialogue"]'), null);
@@ -242,16 +250,41 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
       ['parameter_quest_demo', {}, /已发布任务/, /questId/],
     ]) {
       const logs = [];
+      const doc=parseDialogueEditorDocument(JSON.parse(readFileSync('config/dialogueMapPresets/' + key + '.json','utf8')));
+      const before=createDialogueEditorNode('before',{x:0,y:0});
+      before.lines.get(before.lineOrder[0]).text='领取前';
+      before.outputs.set('other-route',{id:'other-route',branch:'choice',label:'另一条路'});
+      before.outputOrder.push('other-route');
+      doc.graph.nodes.set(before.id,before);
+      for(const portId of before.outputOrder) connectDialogueNodes(doc,{nodeId:'before',portId},{nodeId:'start',portId:doc.graph.nodes.get('start').inputOrder[0]});
+      let snapshots;
       const sample = createDialogueFlowPreviewSession({
-        document: parseDialogueEditorDocument(JSON.parse(readFileSync('config/dialogueMapPresets/' + key + '.json','utf8'))),
+        document:doc,onTimeline:value=>{snapshots=value;},
         ui: { async open() { return { update() {}, show() {}, hide() {}, dispose() {} }; } },
         readAnchor() {}, readMockMemory: () => ({}), onState() {}, onAction() {}, onPrompt() {}, onLog: message => logs.push(message),
       });
       try {
-        await sample.start('start','default_dialogue_ui',inputs);
+        await sample.start('before','default_dialogue_ui',inputs,42);
+        const initial=sample.manager.inspect();
+        assert.ok(sample.manager.choose(before.outputOrder[0]));
         await new Promise(resolve => setImmediate(resolve));
         assert.match(sample.manager.inspect().playback.text,expected);
         assert.match(logs.join(' '),log);
+        const result=sample.manager.inspect();
+        const count=logs.length;
+        assert.equal(snapshots.labels.length,2);
+        await sample.seek(0);
+        assert.deepEqual(sample.manager.inspect().calculation,initial.calculation);
+        assert.equal(sample.manager.inspect().playback.text,'领取前');
+        await sample.seek(1);
+        assert.deepEqual(sample.manager.inspect().playback,result.playback);
+        assert.equal(logs.length,count,'history navigation never publishes or executes again');
+        await sample.seek(0);
+        assert.ok(sample.manager.choose('other-route'));
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(sample.manager.inspect().playback.text,result.playback.text,'reference and TOML writes must roll back');
+        assert.deepEqual(sample.manager.inspect().calculation,result.calculation);
+        assert.equal(snapshots.labels.length,2,'new branch replaces old future');
       } finally { sample.dispose(); }
     }
 

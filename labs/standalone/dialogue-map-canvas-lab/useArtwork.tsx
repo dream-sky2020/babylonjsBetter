@@ -1,3 +1,6 @@
+import {category,editLayout,resolveArt,repivot,round,merge,type View,type ImageSize,type Placement,type Stage,type Layout} from '@/core/dialogue-visuals/layout';
+import type {DialogueCharacterArt} from '@/core/dialogue-map/dialogueMap.types';
+import {ArtField,VisualLayoutPanel,bands} from './VisualLayoutPanel';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { DialogueEditorDocument } from '@/core/dialogue-map/dialogueMap.types';
 import { isDialogueVisuals } from '@/core/dialogue-map/dialogueVisuals';
@@ -6,30 +9,21 @@ import { artworkPatch, lineAt, mergeArt, type Art, type Scene, type previewArtwo
 
 export type ArtController = ReturnType<typeof previewArtwork>;
 type Box = {left:number;top:number;width:number;height:number};
-const round=(v:number)=>Math.round(v*10000)/10000;
-function box(art:Art,w:number,h:number,ratio:number):Box {
-  if (!('zIndex' in art)) {
-    const scale=art.scale??1;
-    return {left:((art.position?.x??.5)-scale/2)*w,top:((art.position?.y??.5)-scale/2)*h,width:w*scale,height:h*scale};
-  }
-  const height=art.scale*Math.min(h*.78,w*.43875);
-  const width=height*(art.crop ? art.crop.width/art.crop.height : ratio);
-  return {left:art.position.x*w-width/2,top:art.position.y*h-height,width,height};
-}
-function ArtField({name,value,change,step=.01}:{name:string;value:number;change:(v:number)=>void;step?:number}) {
-  const [text,type]=useState<string>();
-  return <label>{name}<input type="number" step={step} value={text??round(value)}
-    onChange={e=>{type(e.target.value);if(Number.isFinite(e.target.valueAsNumber)) change(e.target.valueAsNumber);}}
-    onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} onBlur={()=>type(undefined)} /></label>;
+function illustrationBox(a:Art,w:number,h:number):Box {
+  const scale=a.scale??1;
+  return {left:((a.position?.x??.5)-scale/2)*w,top:((a.position?.y??.5)-scale/2)*h,width:w*scale,height:h*scale};
 }
 export function useArtwork(scene:Scene|undefined, controller:React.RefObject<ArtController|undefined>,
-  doc:DialogueEditorDocument, write:WriteArt,width:number,height:number,zoom:number,editing:boolean) {
+  doc:DialogueEditorDocument, write:WriteArt,view:View,editing:boolean) {
+  const {width,height}=view;
+  const stage=scene?.frame.stage;
+  const [variant,setVariant]=useState(false);
   const [selection,select]=useState<string>();
   const [draft,setDraft]=useState<{scene:Scene;id:string;art:Art}>();
   const [source,setSource]=useState<string>();
   const [message,notify]=useState('');
-  const [ratios,setRatios]=useState<Record<string,number>>({});
-  const drag=useRef<{x:number;y:number;art:Art;id:string;resize:boolean;distance:number;cx:number;cy:number;pointer:number;scene?:Scene;latest?:Art}|undefined>(undefined);
+  const [sizes,setSizes]=useState<Record<string,ImageSize>>({});
+  const drag=useRef<{x:number;y:number;art:Art;id:string;kind:string;placement?:Placement;view:View;zoom:number;distance:number;cx:number;cy:number;pointer:number;scene?:Scene;latest?:Art}|undefined>(undefined);
   const [menu,showMenu]=useState<{x:number;y:number}>();
   const layers=new Map<string,Art>();
   if (scene?.frame.illustration) layers.set('',scene.frame.illustration);
@@ -47,7 +41,7 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     if (!editing || typeof Image==='undefined') return;
     let active=true;
     for(const src of JSON.parse(images) as string[]) void loadDialoguePortraitImage(src).then(image=>{
-      if(active && image) setRatios(old=>({...old,[src]:image.naturalWidth/image.naturalHeight}));
+      if(active && image) setSizes(old=>({...old,[src]:{width:image.naturalWidth,height:image.naturalHeight}}));
     });
     return ()=>{active=false;};
   },[images,editing]);
@@ -80,27 +74,57 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     controller.current?.refresh();
     setDraft(undefined);notify('已写入草稿 · '+target.nodeId+' / '+target.lineId);
   }
-  const rect=(a:Art)=>box(a,width,height,ratios[a.src]??.7);
+  const resolve=(a:DialogueCharacterArt,v:View,base=false)=>resolveArt(base?{...a,variants:undefined}:a,v,
+    a.crop??sizes[a.src]??{width:700,height:1000},stage);
+  const rect=(a:Art,v:View)=>'zIndex' in a?resolve(a,v):illustrationBox(a,v.width,v.height);
   const position=(a:Art)=>a.position??{x:.5,y:.5};
-  const move=(a:Art,x:number,y:number,key=id)=>change({...a,position:{x:round(position(a).x+x/width),y:round(position(a).y+y/height)}},key);
-  function start(e:PointerEvent<HTMLDivElement>,key:string,item:Art) {
+  const modify=(a:DialogueCharacterArt,p:Placement,patch:Layout,key=id)=>
+    change(editLayout(a,variant?p.band:undefined,patch),key);
+  function move(a:Art,x:number,y:number,key=id,v=view) {
+    if('zIndex' in a){
+      const p=resolve(a,v,!variant);
+      modify(a,p,{anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)]},key);
+    } else change({...a,position:{x:round(position(a).x+x/v.width),y:round(position(a).y+y/v.height)}},key);
+  }
+  function start(e:PointerEvent<HTMLDivElement>,key:string,item:Art,v:View) {
     if(e.button!==0 || drag.current)return;
     e.preventDefault();e.stopPropagation();showMenu(undefined);
     if (e.altKey && art) {key=id;item=art;}
     choose(key);
-    e.currentTarget.focus({preventScroll:true}); e.currentTarget.setPointerCapture(e.pointerId);
-    const r=e.currentTarget.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+('zIndex' in item?r.height:r.height/2);
-    drag.current={pointer:e.pointerId,scene,x:e.clientX,y:e.clientY,art:item,id:key,resize:(e.target as HTMLElement).tagName==='I',cx,cy,distance:Math.max(1,Math.hypot(e.clientX-cx,e.clientY-cy))};
+    const handle=e.target as HTMLElement;
+    e.currentTarget.querySelector<HTMLElement>('.dp-box')?.focus({preventScroll:true});e.currentTarget.setPointerCapture(e.pointerId);
+    const r=e.currentTarget.closest('.dp-art')!.getBoundingClientRect();
+    const zoom=r.width/v.width;
+    const placement='zIndex' in item?resolve(item,v,!variant):undefined;
+    const cx=r.left+(placement?.px??position(item).x*v.width)*zoom;
+    const cy=r.top+(placement?.py??position(item).y*v.height)*zoom;
+    drag.current={pointer:e.pointerId,scene,x:e.clientX,y:e.clientY,art:item,id:key,view:v,zoom,placement,
+      kind:handle.dataset.handle??'move',cx,cy,distance:Math.max(1,Math.hypot(e.clientX-cx,e.clientY-cy))};
   }
   function update(e:PointerEvent) {
     const d=drag.current;
     if(!d || e.pointerId!==d.pointer)return;
-    if(d.resize) change({...d.art,scale:Math.max(.01,round((d.art.scale??1)*Math.hypot(e.clientX-d.cx,e.clientY-d.cy)/d.distance))},d.id);
-    else {
-      let x=e.clientX-d.x,y=e.clientY-d.y;
-      if(e.shiftKey){if(Math.abs(x)>Math.abs(y)) y=0;else x=0;}
-      move(d.art,x/zoom,y/zoom,d.id);
-    }
+    let x=(e.clientX-d.x)/d.zoom,y=(e.clientY-d.y)/d.zoom;
+    if(e.shiftKey){if(Math.abs(x)>Math.abs(y))y=0;else x=0;}
+    const p=d.placement;
+    if(d.kind==='resize'){
+      const factor=Math.hypot(e.clientX-d.cx,e.clientY-d.cy)/d.distance;
+      if(p && 'zIndex' in d.art)modify(d.art,p,{size:{value:Math.max(.0001,round(p.height/p.basis*factor))}},d.id);
+      else change({...d.art,scale:Math.max(.01,round((d.art.scale??1)*factor))},d.id);
+    } else if(p && d.kind==='pivot' && 'zIndex' in d.art){
+      modify(d.art,p,repivot(p,[round(p.pivot[0]+x/p.width),round(p.pivot[1]+y/p.height)]),d.id);
+    } else if(p && d.kind==='anchor' && 'zIndex' in d.art){
+      modify(d.art,p,{anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)],
+        offset:[round(p.offset[0]-x/p.unit),round(p.offset[1]-y/p.unit)]},d.id);
+    } else move(d.art,x,y,d.id,d.view);
+  }
+  function updateStage(patch:Stage){
+    if(!scene)return;
+    const line=lineAt(doc,scene.current);
+    if(!line)return;
+    const visuals={...line.visuals,stage:merge(line.visuals?.stage??{},patch)};
+    if(!isDialogueVisuals(visuals))return;
+    write(scene.current,visuals);line.visuals=visuals;controller.current?.refresh();
   }
   function finish(e:PointerEvent,cancel=false){
     const d=drag.current;
@@ -118,22 +142,35 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     move(art,key==='ArrowLeft'?-step:key==='ArrowRight'?step:0,key==='ArrowUp'?-step:key==='ArrowDown'?step:0);
     return true;
   }
-  const bounds=art && rect(art);
+  const bounds=art && rect(art,view);
+  const placement=art && 'zIndex' in art?resolve(art,view,!variant):undefined;
   const overflow=bounds && [['左',-bounds.left],['上',-bounds.top],['右',bounds.left+bounds.width-width],['下',bounds.top+bounds.height-height]]
     .filter(([,n])=>Number(n)>.5).map(([side,n])=>side+' '+Math.round(Number(n))+' px').join(' · ');
   const replace=()=>{
     const src=window.prompt('项目图片资源路径',art?.src);
     if(art && src?.trim()) change('zIndex' in art?{...art,src:src.trim(),crop:null}:{...art,src:src.trim()});
   };
-  const overlay=editing && <div className="dp-art" onPointerDown={()=>showMenu(undefined)}>
-    {[...layers].map(([key,item])=><div className="dp-box" key={key} tabIndex={0} aria-label={key||'CG'}
-      data-selected={key===id} style={rect(item)}
-      onPointerDown={e=>start(e,key,item)}
-      onLostPointerCapture={e=>finish(e,true)}
-      onContextMenu={e=>{e.preventDefault();choose(key);showMenu({x:e.clientX,y:e.clientY});}}>
-      <span>{key||'CG'}</span><b style={{top:key?'100%':'50%'}}/>
-      {id===key && ['0','100%'].map(left=><i key={left} style={{left}}/>)}
-    </div>)}
+  const overlay=(v:View)=>editing && <div className="dp-art" onPointerDown={()=>showMenu(undefined)}>
+    {[...layers].map(([key,item])=>{
+      const p='zIndex' in item?resolve(item,v):undefined;
+      const {left,top,width:w,height:h}=p??rect(item,v);
+      const selected=id===key;
+      const ref=p?.reference;
+      return <div key={key} className="dp-art-group" onPointerDown={e=>start(e,key,item,v)}
+        onLostPointerCapture={e=>finish(e,true)}
+        onContextMenu={e=>{e.preventDefault();choose(key);showMenu({x:e.clientX,y:e.clientY});}}>
+        {selected && ref && <div className="dp-reference" style={{left:ref.left,top:ref.top,width:ref.width,height:ref.height}}/>}
+        <div className="dp-box" tabIndex={0} aria-label={key||'CG'} data-selected={selected} style={{left,top,width:w,height:h}}>
+          <span>{key||'CG'}</span>
+          {selected && ['0','100%'].flatMap(x=>['0','100%'].map(y=><i key={x+y} data-handle="resize" style={{left:x,top:y}}/>))}
+        </div>
+        {selected && p && <>
+          <svg className="dp-link"><line x1={p.ax} x2={p.px} y1={p.ay} y2={p.py} stroke="#ffd67a" strokeDasharray="5 4" vectorEffect="non-scaling-stroke"/></svg>
+          <b data-handle="anchor" title="锚点 · 拖动保持构图" style={{left:p.ax,top:p.ay}}/>
+          <b data-handle="pivot" title="轴心 · 拖动保持构图" style={{left:p.px,top:p.py}}/>
+        </>}
+      </div>;
+    })}
   </div>;
   const actions=art && <>
     {'zIndex' in art && <><button onClick={()=>change({...art,zIndex:art.zIndex+1})}>上移一层</button>
@@ -148,10 +185,19 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
         {[...layers.keys()].reverse().map(k=><option value={k} key={k}>{k||'背景 CG'}</option>)}
       </select>
       <small>{art.src}</small>
+      {placement && 'zIndex' in art && <>
+        <small>{width} × {height} · {bands[category(view,stage)]}</small>
+        <VisualLayoutPanel key={id} p={placement} stage={stage} variant={variant} setVariant={setVariant}
+          updateStage={updateStage} overridden={!!art.variants?.[placement.band]}
+          update={patch=>modify(art,placement,patch)}
+          reset={()=>change({...art,variants:{...art.variants,[placement.band]:null}})}/>
+      </>}
       <div className="dp-values" key={id}>
+        {!placement && <>
         <ArtField name="X" value={position(art).x} change={x=>change({...art,position:{...position(art),x}})}/>
         <ArtField name="Y" value={position(art).y} change={y=>change({...art,position:{...position(art),y}})}/>
         <ArtField name="缩放" value={art.scale??1} change={scale=>change({...art,scale})}/>
+        </>}
         <ArtField name="透明 %" value={(art.opacity??1)*100} step={1} change={v=>change({...art,opacity:v/100})}/>
         {'zIndex' in art ? <ArtField name="层级" step={1} value={art.zIndex} change={zIndex=>change({...art,zIndex})}/> :
           <select aria-label="CG 适配" value={art.fit??'cover'} onChange={e=>change({...art,fit:e.target.value as 'cover'|'contain'})}>
@@ -164,7 +210,7 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
         onChange={e=>setSource(e.target.value==='source'?scope:undefined)}>
         <option value="current">当前对白</option><option value="source">最近定义所在对白</option>
       </select></label>}
-      <small>{modified?'松开鼠标自动写入草稿':message||'自动写入草稿 · 拖上角缩放，方向键微调，Alt 拖动已选层。'}</small>
+      <small>{modified?'松开鼠标自动写入草稿':message||'自动写入草稿 · 拖四角缩放，方向键微调，Alt 拖动已选层。'}</small>
     </>}
   </div>;
   return {editing,overlay,context,inspector,nudge,reset,update,finish};

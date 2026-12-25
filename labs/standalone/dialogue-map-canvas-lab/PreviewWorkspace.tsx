@@ -1,3 +1,6 @@
+import {observeVisualView} from '@/core/dialogue-visuals/viewport';
+import type {View} from '@/core/dialogue-visuals/layout';
+import {PreviewComparison,type Projection} from './PreviewComparison';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {BackgroundPicker,backgroundStyle,type CanvasBackground} from '@/core/editor-preview/CanvasBackground';
 import {dimension,previewSizes,ratio,resizeFrame} from '@/core/editor-preview/resolution';
@@ -7,7 +10,7 @@ import type {Scene,WriteArt} from './previewArtwork';
 import {useArtwork,type ArtController} from './useArtwork';
 
 const defaults={
-  width:1920,height:1080,lock:false,follow:false,custom:[] as string[],
+  comparisons:['1920x1080','2560x1080','1280x960','1080x1920'],width:1920,height:1080,lock:false,follow:false,custom:[] as string[],
   outside:'dim',center:false,thirds:false,safe:false,grid:false,ui:false,
   sidebar:280,collapsed:false,large:false,bgZoom:100,bright:100,x:0,y:0,fit:'cover',color:'#303942',solid:false,
   sections:{} as Record<string,boolean>,
@@ -22,8 +25,8 @@ function load() {
   return defaults;
 }
 
-export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,footer,onClose,onKey,onNext}:{
-  doc:DialogueEditorDocument;scene?:Scene;controller:React.RefObject<ArtController|undefined>;write:WriteArt;
+export function PreviewWorkspace({projection,onEditing,doc,scene,controller,write,viewport,controls,footer,onClose,onKey,onNext}:{
+  projection:Projection;onEditing():void;doc:DialogueEditorDocument;scene?:Scene;controller:React.RefObject<ArtController|undefined>;write:WriteArt;
   viewport:ReactNode;controls:ReactNode;footer:ReactNode;onClose():void;onKey:(e:React.KeyboardEvent<HTMLElement>)=>void;onNext():void;
 }) {
   const [prefs,save]=useState(load);
@@ -34,6 +37,9 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
   const [full,fullscreen]=useState(false);
   const modal=useRef<HTMLElement>(null);
   const aside=useRef<HTMLElement>(null);
+  const backdrop={...(prefs.solid?{background:prefs.color}:backgroundStyle(background)),
+              ...(background.mode==='custom'&&!prefs.solid?{backgroundSize:prefs.fit,backgroundPosition:'center',transform:'translate('+prefs.x+'%, '+prefs.y+'%) scale('+prefs.bgZoom/100+')'}:{}),filter:'brightness('+prefs.bright+'%)'};
+  const [multi,compare]=useState(false);
   const [editing,setEditing]=useState(false);
   const camera=usePreviewCamera(prefs,prefs.follow,editing && prefs.outside!=='clip' ? .68 : 1);
   const {width,height,view}=camera;
@@ -58,7 +64,18 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
       camera.setView(start.view);
     }
   };
-  const art=useArtwork(scene,controller,doc,write,width,height,view.scale,editing);
+  const [single,setSingle]=useState<View>();
+  const [selected,selectScreen]=useState('');
+  const [views,setViews]=useState<Record<string,View>>({});
+  const active=multi?(prefs.comparisons.includes(selected)?selected:prefs.comparisons[0]):'';
+  const [aw,ah]=active.split('x').map(Number);
+  const singleView=single?.width===width&&single.height===height?single:{width,height};
+  const currentView=multi?views[active]??{width:aw,height:ah}:singleView;
+  useEffect(()=>{
+    const el=camera.ref.current?.querySelector<HTMLElement>('.dialogue-flow-viewport');
+    if(el && editing&&!multi)return observeVisualView(el,setSingle);
+  },[editing,multi,camera.ref]);
+  const art=useArtwork(scene,controller,doc,write,currentView,editing);
   const size=width+'x'+height;
   const aspect=ratio({width,height});
   const ratios=['16:9','8:5','21:9','4:3','5:4','1:1','9:16'];
@@ -133,6 +150,15 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
         </svg>
       </button>
       <div className="dp-tools">
+        <button aria-pressed={multi} onClick={()=>{art.reset();compare(!multi);}}>{multi?'返回单屏':'多屏对比'}</button>
+        {multi ? <>
+          <select aria-label="添加对比分辨率" value="" disabled={prefs.comparisons.length>=6} onChange={e=>set({comparisons:[...prefs.comparisons,e.target.value]})}>
+            <option value="" disabled>＋ 尺寸（最多 6 个）</option>
+            {[...new Set([size,...options])].filter(s=>!prefs.comparisons.includes(s)).map(s=><option value={s} key={s}>{s}</option>)}
+          </select>
+          {prefs.comparisons.map(s=><button key={s} title="移除此尺寸" disabled={prefs.comparisons.length===1} onClick={()=>set({comparisons:prefs.comparisons.filter(v=>v!==s)})}>{s.replace('x',' × ')}　×</button>)}
+          <button onClick={()=>set({comparisons:defaults.comparisons})}>默认</button>
+        </> : <>
         <select aria-label="预览分辨率" value={prefs.follow?'auto':size} onChange={e=>{
           if(e.target.value==='auto'){set({follow:true});camera.fit();return;}
           const [w,h]=e.target.value.split('x').map(Number);resize(w,h);
@@ -158,14 +184,14 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
         <select aria-label="画面外显示" value={prefs.outside} onChange={e=>set({outside:e.target.value})}>
           <option value="clip">游戏视图</option><option value="dim">画面外半透明</option><option value="show">画面外完整</option>
         </select>
-        <button aria-pressed={art.editing} onClick={e=>{e.currentTarget.blur();modal.current?.querySelector<HTMLElement>('.dialogue-flow-viewport')?.focus({preventScroll:true});art.reset();setEditing(!editing);set({collapsed:false});if(aside.current)aside.current.scrollTop=0;}}>{art.editing?'退出编辑':'编辑立绘 / CG'}</button>
+        </>}
+        <button aria-pressed={art.editing} onClick={e=>{e.currentTarget.blur();if(!multi)modal.current?.querySelector<HTMLElement>('.dialogue-flow-viewport')?.focus({preventScroll:true});art.reset();if(!editing)onEditing();setEditing(!editing);set({collapsed:false});if(aside.current)aside.current.scrollTop=0;}}>{art.editing?'退出编辑':'编辑立绘 / CG'}</button>
       </div>
       <div className="dialogue-flow-workspace" style={{gridTemplateColumns:prefs.collapsed?'1fr':'minmax(0,1fr) 5px min('+prefs.sidebar+'px,45%)'}}>
-        <div className="dp-stage" ref={camera.ref} {...camera.handlers} onDoubleClick={e=>{if(e.target===e.currentTarget)camera.fit();}}>
+        <div className="dp-stage" inert={multi} style={multi?{visibility:'hidden',gridArea:'1 / 1'}:undefined} ref={camera.ref} {...camera.handlers} onDoubleClick={e=>{if(e.target===e.currentTarget)camera.fit();}}>
           <div className="dp-screen" data-outside={prefs.outside} data-ui={prefs.ui} data-editing={art.editing}
             style={{width,height,transform:'translate(-50%,-50%) translate('+view.x+'px,'+view.y+'px) scale('+view.scale+')','--dp-unit':(1/view.scale)+'px'} as React.CSSProperties}>
-            <div style={{position:'absolute',inset:0,overflow:'hidden'}}><div className="dp-background" style={{...(prefs.solid?{background:prefs.color}:backgroundStyle(background)),
-              ...(background.mode==='custom'&&!prefs.solid?{backgroundSize:prefs.fit,backgroundPosition:'center',transform:'translate('+prefs.x+'%, '+prefs.y+'%) scale('+prefs.bgZoom/100+')'}:{}),filter:'brightness('+prefs.bright+'%)'}}/></div>
+            <div style={{position:'absolute',inset:0,overflow:'hidden'}}><div className="dp-background" style={backdrop}/></div>
             {viewport}
             <div className="dp-frame">
               {prefs.grid&&<div className="dp-grid"/>}
@@ -173,7 +199,7 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
               {prefs.thirds&&<div className="dp-thirds"/>}
               {prefs.safe&&<div className="dp-safe"/>}
             </div>
-            {art.overlay}
+            {!multi && art.overlay(singleView)}
           </div>
           <div className="dp-resize" style={{width:width*view.scale,height:height*view.scale,
             transform:'translate(-50%,-50%) translate('+view.x+'px,'+view.y+'px)'}}>
@@ -190,6 +216,12 @@ export function PreviewWorkspace({doc,scene,controller,write,viewport,controls,f
           </div>
           {activeEdge && <output className="dp-size-readout">{width} × {height}　{aspect}</output>}
         </div>
+        {multi && <div tabIndex={-1} className="dp-comparison" style={{gridTemplateColumns:'repeat('+(prefs.comparisons.length>4?3:Math.min(2,prefs.comparisons.length))+', minmax(0,1fr))'}}>
+          {prefs.comparisons.map(s=><PreviewComparison key={s} size={s} editing={editing} active={s===active}
+            activate={()=>selectScreen(s)} overlay={art.overlay} onView={v=>setViews(prev=>({...prev,[s]:v}))} {...projection} background={backdrop} expand={()=>{
+            const [w,h]=s.split('x').map(Number);resize(w,h);compare(false);
+          }}/>)}
+        </div>}
         <div className="dp-split" hidden={prefs.collapsed} onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))set({sidebar:Math.max(210,Math.min(620,modal.current!.getBoundingClientRect().right-e.clientX))});}}/>
         <aside hidden={prefs.collapsed} ref={aside} className="dialogue-flow-controls" aria-label="预览调试">

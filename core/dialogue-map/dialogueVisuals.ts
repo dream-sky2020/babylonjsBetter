@@ -1,3 +1,5 @@
+import { merge, type Stage } from '../dialogue-visuals/layout.ts';
+import { validLayout,validVariants,validStage } from '../dialogue-visuals/validate.js';
 import { isDialoguePortrait } from './dialoguePortrait.ts';
 import type { DialogueCharacterArt, DialogueIllustration, DialogueVisuals } from './dialogueMap.types.ts';
 
@@ -9,9 +11,11 @@ const src = (value: unknown) => typeof value === 'string' && !!value.trim();
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 function isCharacterPatch(value: unknown): boolean {
-  if (!record(value) || !only(value, ['src', 'crop', 'position', 'scale', 'zIndex', 'opacity'])) return false;
+  if (!record(value) || !only(value, ['src', 'crop', 'position', 'scale', 'zIndex', 'opacity', 'layout', 'variants'])) return false;
   const { position, crop, scale } = value;
-  return (!Object.hasOwn(value, 'src') || src(value.src))
+  return (!Object.hasOwn(value,'layout')||validLayout(value.layout))
+    && (!Object.hasOwn(value,'variants')||validVariants(value.variants))
+    && (!Object.hasOwn(value, 'src') || src(value.src))
     && (!Object.hasOwn(value, 'position') || record(position) && only(position, ['x', 'y']) && finite(position.x) && finite(position.y))
     && (!Object.hasOwn(value, 'crop') || crop === null || isDialoguePortrait({ src: 'crop', crop }))
     && (!Object.hasOwn(value, 'scale') || finite(scale) && scale > 0)
@@ -20,7 +24,8 @@ function isCharacterPatch(value: unknown): boolean {
 }
 
 export function isDialogueVisuals(value: unknown): value is DialogueVisuals {
-  if (!record(value) || !only(value, ['characters', 'illustration', 'transition'])) return false;
+  if (!record(value) || !only(value, ['characters', 'illustration', 'transition', 'stage'])) return false;
+  if (Object.hasOwn(value,'stage')&&!validStage(value.stage))return false;
   const { characters, illustration, transition } = value;
   return (!Object.hasOwn(value, 'characters') || characters === null || record(characters)
     && Object.entries(characters).every(([id, patch]) => !!id.trim() && (patch === null || isCharacterPatch(patch))))
@@ -35,6 +40,7 @@ export function isDialogueVisuals(value: unknown): value is DialogueVisuals {
 
 export type DialogueVisualFrame = {
   revision: number;
+  stage?:Stage;
   characters: Readonly<Record<string, DialogueCharacterArt>>;
   illustration: DialogueIllustration | null;
   transition?: DialogueVisuals['transition'];
@@ -51,9 +57,13 @@ export function applyDialogueVisuals(previous: DialogueVisualFrame | undefined, 
     const image = patch.src ?? existing?.src;
     // A preview entered mid-graph may encounter an update before the sprite's entrance.
     if (!image) continue;
-    characters.set(id, { position: { x: .5, y: 1 }, scale: 1, zIndex: 0, ...existing, ...patch, src: image });
+    const art:DialogueCharacterArt={ position: { x: .5, y: 1 }, scale: 1, zIndex: 0, ...existing, ...patch, src: image };
+    if(patch.layout)art.layout=merge(existing?.layout??{},patch.layout);
+    if(patch.variants)art.variants=merge(existing?.variants??{},patch.variants);
+    characters.set(id,art);
   }
   return {
+    stage:update.stage===null?undefined:update.stage?merge(previous?.stage??{},update.stage):previous?.stage,
     revision: (previous?.revision ?? 0) + 1,
     characters: Object.fromEntries(characters),
     illustration: update.illustration === undefined ? previous?.illustration ?? null : update.illustration,

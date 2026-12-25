@@ -1,3 +1,4 @@
+import {validLayout,validVariants,validStage} from '../../core/dialogue-visuals/validate.js'
 import { parseDeclarations } from '../../core/inputs/definitions.js'
 import { contains, get, hasValue, isRecord, iterable, sameMembers, sizeOf, toSet } from './jsonValues.mjs'
 
@@ -26,9 +27,12 @@ function validDialoguePresentation(value) {
 function validDialogueVisuals(value) {
   const only = (item, keys) => isRecord(item) && Object.keys(item).every(key => keys.includes(key))
   const src = item => typeof item === 'string' && !!item.trim()
-  if (!only(value, ['characters', 'illustration', 'transition'])) return false
+  if (!only(value, ['characters', 'illustration', 'transition','stage'])) return false
+  if (contains(value,'stage')&&!validStage(value.stage))return false
   const { characters, illustration, transition } = value
-  const validCharacter = patch => patch === null || only(patch, ['src', 'crop', 'position', 'scale', 'zIndex', 'opacity'])
+  const validCharacter = patch => patch === null || only(patch, ['src', 'crop', 'position', 'scale', 'zIndex', 'opacity','layout','variants'])
+    && (!contains(patch,'layout')||validLayout(patch.layout))
+    && (!contains(patch,'variants')||validVariants(patch.variants))
     && (!contains(patch, 'src') || src(patch.src))
     && (!contains(patch, 'position') || only(patch.position, ['x', 'y']) && number(patch.position.x) && number(patch.position.y))
     && (!contains(patch, 'crop') || patch.crop === null || validDialoguePortrait({ src: 'crop', crop: patch.crop }))

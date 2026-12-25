@@ -46,6 +46,8 @@ export type DialoguePresentation =
   | { kind: 'bottom' | 'top' | 'centered' }
   | { kind: 'actor-bubble'; anchor: DialogueActorAnchor };
 export type DialogueCharacterArt = {
+  layout?: import('../dialogue-visuals/layout.ts').Layout;
+  variants?: import('../dialogue-visuals/layout.ts').Variants|null;
   src: string;
   crop?: DialoguePortraitCrop | null;
   position: { x: number; y: number };
@@ -56,6 +58,7 @@ export type DialogueCharacterArt = {
 export type DialogueIllustration = { src: string; fit?: 'cover' | 'contain'; position?: {x:number; y:number}; scale?: number; opacity?: number };
 export type DialogueVisualTransition = { kind: 'fade' | 'move'; durationMs: number };
 export type DialogueVisuals = {
+  stage?: import('../dialogue-visuals/layout.ts').Stage|null;
   characters?: Record<string, Partial<DialogueCharacterArt> | null> | null;
   illustration?: DialogueIllustration | null;
   transition?: DialogueVisualTransition;

@@ -59,6 +59,7 @@ function scalar(raw: string | undefined): DialogueScalar | undefined {
 type InteractiveEffect = Extract<DialogueFlowInstruction, { kind: 'condition' } | { kind: 'event'; mode: 'wait' }>;
 export type PreviewPrompt = { instruction: InteractiveEffect; answer(result: 'next' | 'timeout'): void };
 
+export type Timeline = { labels:string[]; index:number; seeking:boolean };
 export function createDialogueFlowPreviewSession(options: {
   document: DialogueEditorDocument;
   ui: LabUiRuntimeService;
@@ -70,8 +71,18 @@ export function createDialogueFlowPreviewSession(options: {
   onLog: (message: string) => void;
   onIssues?: (issues: DialogueMapValidationIssue[]) => void;
   onAction: () => void;
+  onNext?: () => void;
+  onTimeline?: (timeline:Timeline)=>void;
+  captureView?: ()=>()=>void;
+  onRestoreLogs?: (log:string[])=>void;
 }) {
-  const { document, ui, onPrompt, onLog } = options;
+  const { document, ui, onPrompt } = options;
+  let logs:string[]=[];
+  const onLog=(message:string)=>{logs=[...logs.slice(-99),message];options.onLog(message);};
+  const history:{label:string;resume:()=>Promise<void>}[]=[];
+  let index=-1, seeking=false, startLine=0;
+  const publish=()=>options.onTimeline?.({labels:history.map(h=>h.label),index,seeking});
+  const toml=new Map<string,string>();
   const memoryFields = previewMemoryFields(document);
   const localValues = new Map<string, DialogueScalar>();
   const initialValues = new Map<string, DialogueScalar>();
@@ -81,6 +92,26 @@ export function createDialogueFlowPreviewSession(options: {
   };
   const manager = createDialogueManager({
     openVisuals: options.openVisuals,
+    preview:{
+      initialLine:()=>startLine,
+      record(nodeId,line,restore){
+        const node=document.graph.nodes.get(nodeId);
+        const text=node?.lines.get(node.lineOrder[line])?.text??'';
+        const values=new Map(localValues), data=new Map(toml), log=logs;
+        const restoreView=options.captureView?.();
+        history.splice(index+1);
+        history.push({
+          label:(node?.title||nodeId)+' · '+(line+1)+' '+text.slice(0,26),
+          resume:()=>restore(()=>{
+            localValues.clear(); values.forEach((v,k)=>localValues.set(k,v));
+            toml.clear(); data.forEach((v,k)=>toml.set(k,v));
+            logs=log;options.onRestoreLogs?.([...log]);restoreView?.();
+          }),
+        });
+        if(history.length>200)history.shift();
+        index=history.length-1;publish();
+      },
+    },
     config: { preset: document.presetKey, entry: '', 'ui-preset': 'default_dialogue_ui', 'display-mode': 'fit' },
     async load(_preset, entry) {
       const { program, issues } = compilePreviewEntry(document, entry);
@@ -93,7 +124,11 @@ export function createDialogueFlowPreviewSession(options: {
     },
     open: (presetKey, context, onAction, needsChoices, followAnchor, displayMode) => ui.open({
       id: 'dialogue', presetKey, context, followAnchor, inputMode: 'modal', displayMode,
-      onAction(action) { options.onAction(); onAction(action); },
+      onAction(action) {
+        options.onAction();
+        if(action==='dialogue.next' && options.onNext)options.onNext();
+        else onAction(action);
+      },
       validatePreset(layout) {
         const issues = getDialogueUiIssues(layout, needsChoices);
         if (issues.length) throw new Error(`对话 UI 预设 ${layout.presetKey} 不兼容：${issues.join('；')}。`);
@@ -145,11 +180,32 @@ export function createDialogueFlowPreviewSession(options: {
       });
     },
   });
-  const unsubscribe = manager.subscribe(() => options.onState(manager.inspect()));
+  const unsubscribe = manager.subscribe(() => {
+    const state=manager.inspect();
+    if(!seeking && (state.status!=='playing'||document.graph.nodes.get(state.playback?.nodeId??'')?.kind!=='choice')){
+      if(index<history.length-1)history.splice(index+1);
+      index=history.length;publish();
+    }
+    options.onState(state);
+  });
+  async function seek(position:number){
+    const item=history[position];
+    if(!item || seeking)return;
+    seeking=true;publish();
+    try {await item.resume();index=position;}
+    finally {seeking=false;publish();}
+  }
   return {
-    manager,
-    async start(entryNodeId: string, uiPresetKey: string, fields: Record<string, string>, seed = 1, worldSeed = 1) {
+    manager,seek,
+    next(){
+      if(seeking)return;
+      if(index+1<history.length && manager.inspect().playback?.canAdvance)return seek(index+1);
+      manager.next();
+    },
+    async start(entryNodeId: string, uiPresetKey: string, fields: Record<string, string>, seed = 1, worldSeed = 1, line=0) {
+      if(seeking)return;
       manager.cancel();
+      history.length=0;index=-1;startLine=line;logs=[];toml.clear();publish();
       initialValues.clear();
       localValues.clear();
       const bindings = document.textVariables ?? {};
@@ -175,7 +231,6 @@ export function createDialogueFlowPreviewSession(options: {
         const value = scalar(memory[id]);
         if (value !== undefined) initialValues.set(id, value);
       }
-      const toml = new Map<string,string>();
       await manager.start({ entryNodeId, uiPresetKey, inputs, seed, worldSeed,
         onCalculation: ({node,name,result}) => onLog(node+' · '+name+' → '+result), map: {
         loadId: 0, readMemory, readActorAnchor: options.readAnchor,
@@ -207,7 +262,10 @@ export function createDialogueFlowPreviewSession(options: {
         },
       } });
     },
-    clearMemoryOverride(id: string) { localValues.delete(id); },
+    clearMemoryOverride(id: string) {
+      localValues.delete(id);
+      if(index<history.length-1){history.splice(index+1);publish();}
+    },
     dispose() { unsubscribe(); manager.dispose(); },
   };
 }

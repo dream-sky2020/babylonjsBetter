@@ -93,6 +93,15 @@ export class DialogueSession {
       canAdvance: this.status === 'playing' && !!speech && (!atLast || !speech.choices.length),
     };
   }
+  /** In-memory preview bookmark. Keep the rendered text and choices without evaluating expressions again. */
+  bookmark() {
+    const {program,node,lineIndex,text,choices,visuals,renderLine,reachableChoices}=this;
+    return () => {
+      this.program=program; this.node=node; this.lineIndex=lineIndex; this.text=text;
+      this.choices=choices; this.visuals=visuals; this.renderLine=renderLine;
+      this.reachableChoices=reachableChoices; this.status='playing';
+    };
+  }
   next(): boolean {
     if (!this.inspect().canAdvance || this.node?.kind !== 'choice') return false;
     if (this.lineIndex + 1 < this.node.lines.length) { this.lineIndex++; this.captureLine(); }

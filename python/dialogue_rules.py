@@ -43,10 +43,56 @@ def _valid_dialogue_visuals(value):
     def src(item):
         return isinstance(item, str) and bool(item.strip())
 
+    def vector(v, length=2):
+        return isinstance(v, list) and len(v) == length and all(_number(x) for x in v)
+
+    def layout(data):
+        if not only(data, 'reference', 'anchor', 'pivot', 'offset', 'rect', 'size', 'constraints'):
+            return False
+        if data.get('reference', 'stage') not in ('viewport','stage','safeArea','custom','dialogueArea'):
+            return False
+        if any(k in data and not vector(data[k]) for k in ('anchor','pivot','offset')):
+            return False
+        if 'rect' in data and not (vector(data['rect'],4) and min(data['rect'][2:]) > 0):
+            return False
+        size = data.get('size', {})
+        if not only(size,'mode','value','height') or size.get('mode','native') not in ('referenceHeight','referenceWidth','viewportHeight','viewportWidth','native','designPixels'):
+            return False
+        if any(k in size and not (_number(size[k]) and size[k] > 0) for k in ('value','height')):
+            return False
+        c = data.get('constraints')
+        if c is None:
+            return True
+        limits = ('minHeight','maxHeight','minWidth','maxWidth')
+        return (only(c,*limits,'keepPivotVisible','pivotSafeMargin')
+                and all(c.get(k) is None or _number(c[k]) and c[k]>0 for k in limits)
+                and isinstance(c.get('keepPivotVisible',False),bool)
+                and _number(c.get('pivotSafeMargin',0)) and 0 <= c.get('pivotSafeMargin',0) < .5)
+
+    def stage(data):
+        if data is None:
+            return True
+        if not only(data,'referenceSize','fit','anchor','safeInsets','breakpoints'):
+            return False
+        dims = data.get('referenceSize',{'width':1920,'height':1080})
+        edges = data.get('safeInsets',[0]*4)
+        breaks = data.get('breakpoints',[1,1.5,2])
+        return (only(dims,'width','height') and all(_number(dims.get(k)) and dims[k]>0 for k in ('width','height'))
+                and data.get('fit','contain') in ('contain','cover','width','height')
+                and vector(data.get('anchor',[.5,.5])) and vector(edges,4) and min(edges)>=0
+                and edges[0]+edges[2]<1 and edges[1]+edges[3]<1
+                and vector(breaks,3) and 0 < breaks[0] < breaks[1] < breaks[2])
+
     def character(patch):
         if patch is None:
             return True
-        if not only(patch, 'src', 'crop', 'position', 'scale', 'zIndex', 'opacity'):
+        if not only(patch, 'src', 'crop', 'position', 'scale', 'zIndex', 'opacity','layout','variants'):
+            return False
+        if 'layout' in patch and not layout(patch['layout']):
+            return False
+        variants = patch.get('variants')
+        if variants is not None and (not only(variants,'portrait','narrow','standard','ultrawide') or
+                                     not all(v is None or layout(v) for v in variants.values())):
             return False
         position, crop, scale, z_index = (patch.get(key) for key in ('position', 'crop', 'scale', 'zIndex'))
         return (
@@ -58,7 +104,7 @@ def _valid_dialogue_visuals(value):
             and ('zIndex' not in patch or _number(z_index) and abs(z_index) <= 2**53 - 1 and int(z_index) == z_index)
         )
 
-    if not only(value, 'characters', 'illustration', 'transition'):
+    if not only(value, 'characters', 'illustration', 'transition','stage') or not stage(value.get('stage')):
         return False
     cast, illustration, transition = (value.get(key) for key in ('characters', 'illustration', 'transition'))
     return (

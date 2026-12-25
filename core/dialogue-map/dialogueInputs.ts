@@ -23,6 +23,13 @@ function parseStructuredInput(name: string, text: string, format: 'json' | 'toml
   return value;
 }
 
+export function bookmarkDialogueData(inputs: DialogueInputs | undefined) {
+  const data = inputs && parsedInputs.get(inputs);
+  // Structured writes replace entries, so the previous immutable parsed values can be shared.
+  const saved = data && new Map(data);
+  return () => { if (inputs && saved) parsedInputs.set(inputs,new Map(saved)); };
+}
+
 export function refreshDialogueTomlInput(inputs: DialogueInputs | undefined, name: string, text: string): void {
   const parsed = inputs && parsedInputs.get(inputs);
   if (!parsed?.has(name)) throw new Error(`对话入参「${name}」尚未绑定。`);

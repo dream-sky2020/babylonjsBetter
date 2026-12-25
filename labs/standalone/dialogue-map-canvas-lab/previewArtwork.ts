@@ -1,4 +1,5 @@
 import type { DialogueEditorDocument, DialogueVisuals, DialogueIllustration, DialogueCharacterArt } from '../../../core/dialogue-map/dialogueMap.types.ts';
+import { difference,merge } from '../../../core/dialogue-visuals/layout.ts';
 import { applyDialogueVisuals, type DialogueVisualFrame } from '../../../core/dialogue-map/dialogueVisuals.ts';
 import type { DialogueVisualLayer } from '../../modules/shared/dialogue/dialogueVisualLayer';
 
@@ -36,19 +37,18 @@ export function composeScene(doc:DialogueEditorDocument, path:Address[]): Scene 
 export function artworkPatch(scene:Scene, id:string, art:Art):DialogueVisuals {
   if (!id) return {illustration:art};
   const before = scene.frame.characters[id];
-  const delta = Object.fromEntries(Object.entries(art).filter(([key,value]) =>
-    JSON.stringify(before[key as keyof DialogueCharacterArt]) !== JSON.stringify(value)));
+  const delta = difference(before,art);
   return {characters:{[id]:delta}};
 }
 
 export function mergeArt(previous:DialogueVisuals = {}, patch:DialogueVisuals):DialogueVisuals {
   if (patch.illustration) return {...previous,illustration:patch.illustration};
   const [id,fields] = Object.entries(patch.characters!)[0];
-  return {...previous,characters:{...previous.characters,[id]:{...previous.characters?.[id],...fields}}};
+  return {...previous,characters:{...previous.characters,[id]:merge(previous.characters?.[id]??{},fields??{})}};
 }
 
-export function previewArtwork(doc:DialogueEditorDocument, layer:DialogueVisualLayer, change:(scene?:Scene)=>void) {
-  let path:Address[] = [], revision=0;
+export function previewArtwork(doc:DialogueEditorDocument, layer:DialogueVisualLayer, change:(scene?:Scene)=>void, initial:Address[] = []) {
+  let path:Address[] = [...initial], revision=0;
   let scene:Scene | undefined;
   const draw = (frame:DialogueVisualFrame) => layer.update({...frame,revision:++revision});
   const refresh = () => {
@@ -58,6 +58,7 @@ export function previewArtwork(doc:DialogueEditorDocument, layer:DialogueVisualL
   };
   return {
     ...layer,
+    history:()=>path.slice(0,-1),
     update(frame:DialogueVisualFrame, location?:{nodeId:string; lineIndex:number}) {
       const node = location && doc.graph.nodes.get(location.nodeId);
       const lineId = location && node?.lineOrder[location.lineIndex];

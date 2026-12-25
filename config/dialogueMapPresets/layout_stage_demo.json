@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_stage_demo",
+  "name": "01 · 舞台与双人眼线",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "01 · 舞台与双人眼线",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "横向拉宽画面，观察两个人物如何保持舞台内的相对间距。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "reference": "stage",
+                    "anchor": [
+                      0.26,
+                      0.305
+                    ],
+                    "pivot": [
+                      0.495,
+                      0.19
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.18
+                    }
+                  }
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "reference": "stage",
+                    "anchor": [
+                      0.74,
+                      0.305
+                    ],
+                    "pivot": [
+                      0.5,
+                      0.185
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.24
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              },
+              "stage": {
+                "referenceSize": {
+                  "width": 1920,
+                  "height": 1080
+                },
+                "fit": "contain",
+                "anchor": [
+                  0.5,
+                  0.5
+                ]
+              }
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "两人放大，定位点保持在原来的高度。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "layout": {
+                    "size": {
+                      "value": 1.38
+                    }
+                  }
+                },
+                "boy": {
+                  "layout": {
+                    "size": {
+                      "value": 1.44
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 500
+              }
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "横向拉宽画面，观察两个人物如何保持舞台内的相对间距。"
+}

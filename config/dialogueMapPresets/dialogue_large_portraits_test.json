@@ -3,7 +3,9 @@
   "presetKey": "dialogue_large_portraits_test",
   "name": "对白演出测试 · 双人大立绘",
   "category": "对白演出",
-  "tags": ["演出"],
+  "tags": [
+    "演出"
+  ],
   "textVariables": "[inputs]\n",
   "graph": {
     "nodes": {
@@ -40,12 +42,22 @@
                     "width": 1426,
                     "height": 1444
                   },
-                  "position": {
-                    "x": 0.26,
-                    "y": 1.41
-                  },
-                  "scale": 2.04,
-                  "zIndex": 1
+                  "zIndex": 1,
+                  "layout": {
+                    "anchor": [
+                      0.26,
+                      1.41
+                    ],
+                    "size": {
+                      "value": 1.5912,
+                      "mode": "referenceHeight"
+                    },
+                    "reference": "stage",
+                    "pivot": [
+                      0.5,
+                      1
+                    ]
+                  }
                 },
                 "boy": {
                   "src": "resources/主角立绘.png",
@@ -55,12 +67,22 @@
                     "width": 1999,
                     "height": 2380
                   },
-                  "position": {
-                    "x": 0.74,
-                    "y": 1.45
-                  },
-                  "scale": 2.08,
-                  "zIndex": 2
+                  "zIndex": 2,
+                  "layout": {
+                    "anchor": [
+                      0.74,
+                      1.45
+                    ],
+                    "size": {
+                      "value": 1.6224,
+                      "mode": "referenceHeight"
+                    },
+                    "reference": "stage",
+                    "pivot": [
+                      0.5,
+                      1
+                    ]
+                  }
                 }
               },
               "transition": {

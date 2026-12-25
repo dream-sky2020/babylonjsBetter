@@ -170,7 +170,7 @@ test('visuals round-trip and apply per-line changes without losing existing inst
   const moved = session.inspect().visuals!;
   assert.deepEqual(moved.characters.dragon, entrance.characters.dragon);
   assert.equal(moved.characters.boy.src, entrance.characters.boy.src);
-  assert.equal(moved.characters.boy.position.x, .48);
+  assert.equal(moved.characters.boy.layout?.anchor?.[0], .48);
   assert.equal(moved.characters.boy.zIndex, 3);
   session.next();
   const turned = session.inspect().visuals!.characters.dragon;

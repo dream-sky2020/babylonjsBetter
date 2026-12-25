@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_variants_demo",
+  "name": "02 · 横屏并排与竖屏错位",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "02 · 横屏并排与竖屏错位",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "切换到竖屏，两个人物会改为上下错位的构图。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "reference": "stage",
+                    "anchor": [
+                      0.26,
+                      0.31
+                    ],
+                    "pivot": [
+                      0.5,
+                      0.18
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.19
+                    }
+                  },
+                  "variants": {
+                    "portrait": {
+                      "reference": "viewport",
+                      "anchor": [
+                        0.29,
+                        0.18
+                      ],
+                      "size": {
+                        "value": 0.71
+                      }
+                    },
+                    "narrow": {
+                      "anchor": [
+                        0.24,
+                        0.28
+                      ]
+                    },
+                    "ultrawide": {
+                      "reference": "viewport",
+                      "anchor": [
+                        0.29,
+                        0.31
+                      ]
+                    }
+                  }
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "reference": "stage",
+                    "anchor": [
+                      0.74,
+                      0.31
+                    ],
+                    "pivot": [
+                      0.5,
+                      0.19
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.23
+                    }
+                  },
+                  "variants": {
+                    "portrait": {
+                      "reference": "viewport",
+                      "anchor": [
+                        0.71,
+                        0.43
+                      ],
+                      "size": {
+                        "value": 0.71
+                      }
+                    },
+                    "narrow": {
+                      "anchor": [
+                        0.76,
+                        0.28
+                      ]
+                    },
+                    "ultrawide": {
+                      "reference": "viewport",
+                      "anchor": [
+                        0.71,
+                        0.31
+                      ]
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              },
+              "stage": {
+                "referenceSize": {
+                  "width": 1920,
+                  "height": 1080
+                },
+                "fit": "contain",
+                "anchor": [
+                  0.5,
+                  0.5
+                ],
+                "breakpoints": [
+                  1,
+                  1.5,
+                  2
+                ]
+              }
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "只在竖屏交换站位，横屏保持不变。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "variants": {
+                    "portrait": {
+                      "anchor": [
+                        0.71,
+                        0.43
+                      ]
+                    }
+                  }
+                },
+                "boy": {
+                  "variants": {
+                    "portrait": {
+                      "anchor": [
+                        0.29,
+                        0.18
+                      ]
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 500
+              }
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "切换到竖屏，两个人物会改为上下错位的构图。"
+}

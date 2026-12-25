@@ -92,3 +92,29 @@
 .dp-resize :is([data-edge=e],[data-edge=w])::after {width:3px;height:24px}
 .dp-resize [data-edge]:is(:hover,[data-active=true])::after {background:white;box-shadow:0 0 0 2px #3899ce}
 .dp-size-readout {position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:9;pointer-events:none;padding:4px 10px;background:#14191fee;border:1px solid #7999ae;color:white;font:12px monospace}
+.dp-comparison {grid-area:1 / 1;position:relative;display:grid;grid-auto-rows:minmax(0,1fr);min-height:0;gap:6px;padding:6px;background:#15171a}
+.dp-cell {display:grid;grid-template-rows:auto minmax(0,1fr);border:1px solid #41474c;min-width:0;background:#101214}
+.dp-cell header {display:flex;align-items:center;padding:3px 6px;gap:8px;background:#292c30}
+.dp-cell header span {color:#a8b2bd}
+.dp-cell header button {margin-left:auto;border:none;background:transparent;color:#a3cbea;font-size:11px;cursor:pointer}
+.dp-fit {position:relative;overflow:hidden;isolation:isolate}
+.dp-fit small {position:absolute;inset:auto 0 0;background:#291717;color:#ffb5a4}
+.dialogue-flow-modal .dp-foot select {width:auto;max-width:180px}
+.dialogue-flow-modal .dp-foot select[aria-label="播放历史"] {width:165px}
+.dp-foot {gap:4px}
+.dp-foot span {font-size:10px}
+.dp-cell[data-active=true] {border-color:#71bae7}
+.dp-cell[data-active=true] header {background:#284153}
+.dp-reference,.dp-link {position:absolute;pointer-events:none;z-index:1}
+.dp-reference {outline:var(--dp-unit) dashed #eeb65b}
+.dp-link {inset:0;width:100%;height:100%;overflow:visible}
+.dp-art-group {position:absolute;inset:0;pointer-events:none}
+.dp-art-group .dp-box,.dp-art-group [data-handle] {pointer-events:auto}
+.dp-art-group [data-handle] {touch-action:none}
+.dp-art-group b {position:absolute;z-index:5;cursor:crosshair;box-sizing:border-box;transform:translate(-50%,-50%);width:calc(12 * var(--dp-unit));height:calc(12 * var(--dp-unit));background:#ffa83c;outline:var(--dp-unit) solid #292317;border-radius:50%}
+.dp-art-group b[data-handle=anchor] {width:calc(20 * var(--dp-unit));height:calc(20 * var(--dp-unit));transform:translate(-50%,-50%) rotate(45deg);background:#2dad81;border:calc(2 * var(--dp-unit)) solid #92ffcb;border-radius:0}
+.dp-box[data-selected=true] i {z-index:4}
+.dp-art-group .dp-box i:nth-of-type(2),.dp-art-group .dp-box i:nth-of-type(3) {cursor:nesw-resize}
+.dp-settings label {white-space:nowrap}
+.dp-settings .dp-values label input {padding:2px 3px}
+.dp-settings summary {cursor:pointer}

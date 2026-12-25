@@ -2,7 +2,7 @@ import { resolveParameters } from '@/core/dialogue-map/dialogueParameters';
 import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
 import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
 import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialoguePortrait';
-import { bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
+import { bookmarkDialogueData, bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { CompiledDialogue } from '@/core/dialogue-map/dialogueCompiler';
 import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
@@ -19,6 +19,10 @@ export type DialogueRuntimeOptions = {
     followAnchor: LabUiFollowAnchor | undefined, displayMode: UiDisplayMode): Promise<LabUiOverlay>;
   acquireInput(): () => void;
   openVisuals?(): DialogueVisualLayer;
+  preview?: {
+    initialLine(): number;
+    record(node:string, line:number, restore:(beforeRender:()=>void)=>Promise<void>):void;
+  };
   onUiAction?(action: 'next' | 'cancel'): void;
   onUiChoice?(choiceId: string): void;
   readMemory?: DialogueMapContext['readMemory'];
@@ -63,7 +67,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
     error = failure instanceof Error ? failure.message : String(failure);
     cleanup(); notify();
   };
-  const sync = async (current: Run) => {
+  const sync = async (current: Run, restoring=false):Promise<void> => {
     let steps = 0;
     while (active(current) && session.effect) {
       if (++steps > 100) throw new Error('对话连续执行超过 100 个非对白节点。');
@@ -141,6 +145,24 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
     }
     if (hidden) { overlay.show(); hidden = false; }
     overlay.update(context());
+    if (options.preview && !restoring) {
+      const restoreSession=session.bookmark();
+      const restoreData=bookmarkDialogueData(current.request.inputs);
+      const calculation=structuredClone(current.request.calculation!);
+      options.preview.record(playback.nodeId,playback.lineIndex,async beforeRender=>{
+        if (disposed || opening || pending) throw Error('预览正在切换，请稍后重试。');
+        const token=++generation;
+        run?.controller.abort();
+        cleanup();
+        restoreSession();
+        restoreData();
+        Object.assign(current.request.calculation!,structuredClone(calculation));
+        const restored=run={...current,token,controller:new AbortController()};
+        status='playing'; error='';
+        try { beforeRender(); await sync(restored,true); }
+        catch (reason) { fail(restored,reason); throw reason; }
+      });
+    }
     notify();
   };
   const resume = (current: Run) => { void sync(current).catch(failure => fail(current, failure)); };
@@ -198,6 +220,12 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
           const node = program.instructions[entry];
           if (node.kind !== 'choice' || saved.lineIndex >= Math.max(1,node.lines.length)) throw Error('存档对白已不存在。');
           for (let i=0;i<saved.lineIndex;i++) session.next();
+        }
+        if (!saved && options.preview) {
+          const index=options.preview.initialLine();
+          const node=program.instructions[entry];
+          if (index && (node.kind!=='choice' || !Number.isInteger(index) || index<0 || index>=node.lines.length)) throw Error('目标对白不存在。');
+          for(let i=0;i<index;i++)session.next();
         }
         if (playback.status === 'ended') { status = 'ended'; return; }
         status = 'playing';

@@ -1,3 +1,6 @@
+import {createPreviewScreens} from './previewScreens';
+import {usePreviewPlayback} from './usePreviewPlayback';
+import type {Address} from './previewArtwork';
 import { PreviewWorkspace } from './PreviewWorkspace';
 import { previewArtwork, type Scene, type WriteArt } from './previewArtwork';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,6 +29,8 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
 }) {
   const [library, setLibrary] = useState<DialoguePreviewPresetLibrary>();
   const [layout,setLayout]=useState<'fit'|'viewport'>(()=>{try{return localStorage.getItem('dialogue-preview-layout')==='viewport'?'viewport':'fit';}catch{return 'fit';}});
+  const latestLibrary=useRef<DialoguePreviewPresetLibrary|undefined>(undefined);
+  const [refreshing,setRefreshing]=useState(false);
   const [preset, setPreset] = useState(defaultPreset);
   const [playingFrom, setPlayingFrom] = useState(startNodeId);
   const [state, setState] = useState<DialogueManagerState>();
@@ -54,6 +59,9 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<ReturnType<typeof createDialogueFlowPreviewSession> | undefined>(undefined);
+  const [screens]=useState(createPreviewScreens);
+  const pendingPath=useRef<Address[]>([]);
+  const player=usePreviewPlayback(screens,viewportRef,runtimeRef,state,setError);
   const memoryFields = useMemo(() => previewMemoryFields(document), [document]);
   const uiOptions = useMemo(() => getDialogueUiOptions(library ?? {}, dialogueEntryHasChoices(document, playingFrom)),
     [document, library, playingFrom]);
@@ -68,13 +76,26 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     const root = viewportRef.current!, canvas = canvasRef.current!;
     const viewport = new LabViewportManager(root, canvas, { setInputEnabled() {} }, () => {});
     const pendingLibrary = loadDialoguePreviewPresetLibrary();
-    const ui = createLabUiRuntime({ viewport, previewRoot:root, ui: { setStatus: setError } }, () => pendingLibrary);
+    const ui = createLabUiRuntime({ viewport, previewRoot:root, ui: { setStatus: setError } }, async () => latestLibrary.current ?? pendingLibrary);
     let active = true;
-    const runtime = createDialogueFlowPreviewSession({ document, ui: ui.service,
+    const runtime = createDialogueFlowPreviewSession({ document, ui: screens.ui(ui.service),
+      onNext:player.next,
+      onTimeline:t=>{if(active)player.onTimeline(t);},
+      onRestoreLogs:log=>{if(active)setLogs(log);},
+      captureView(){
+        const path=controller.current?.history()??[];
+        const mock=memoryRef.current, actor=anchorRef.current;
+        return ()=>{
+          pendingPath.current=path;
+          memoryRef.current=mock;anchorRef.current=actor;
+          if(active){setMemory(mock);setAnchor(actor);}
+        };
+      },
       openVisuals: () => {
-        const layer=previewArtwork(document,createDialogueVisualLayer(viewport),frame=>{if(active)setScene(frame);});
+        const layer=previewArtwork(document,screens.visuals(createDialogueVisualLayer(viewport)),frame=>{if(active)setScene(frame);},pendingPath.current);
+        pendingPath.current=[];
         controller.current=layer;
-        return {...layer, dispose(){ if(active)setScene(undefined); layer.dispose(); }};
+        return {...layer, dispose(){ if(controller.current===layer)controller.current=undefined; if(active)setScene(undefined); layer.dispose(); }};
       },
       readAnchor: () => anchorRef.current.visible ? anchorRef.current : undefined,
       readMockMemory: () => memoryRef.current,
@@ -82,12 +103,15 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
       onPrompt: next => { if (active) setPrompt(next); },
       onLog: message => { if (active) setLogs(previous => [...previous.slice(-99), message]); },
       onIssues: next => { if (active) setIssues(next); },
-      onAction: () => root.focus({ preventScroll: true }),
+      onAction: () => {
+        if(root.closest('[inert]'))root.closest('.dialogue-flow-modal')?.querySelector<HTMLElement>('.dp-comparison')?.focus({preventScroll:true});
+        else root.focus({preventScroll:true});
+      },
     });
     runtimeRef.current = runtime;
     void pendingLibrary.then(async presets => {
       if (!active) return;
-      setLibrary(presets);
+      latestLibrary.current=presets;setLibrary(presets);
       await runtime.start(startNodeId, defaultPreset, inputs);
     }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
     return () => {
@@ -98,17 +122,34 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     };
   }, [document, startNodeId]);
 
-  const play = (nodeId: string, uiPreset = preset, reroll = false) => {
+  const play = (nodeId: string, uiPreset = preset, reroll = false, line=0) => {
+    if(player.seeking)return;
+    player.stop();
+    pendingPath.current=(document.graph.nodes.get(nodeId)?.lineOrder??[]).slice(0,line).map(lineId=>({nodeId,lineId}));
     const nextSeed = reroll || !locked ? crypto.getRandomValues(new Uint32Array(1))[0] : seed;
     setSeed(nextSeed);
     setPlayingFrom(nodeId);
     setError('');
     setIssues([]);
     setLogs([]);
-    void runtimeRef.current?.start(nodeId, uiPreset, inputs, nextSeed, worldSeed).catch(reason => {
+    void runtimeRef.current?.start(nodeId, uiPreset, inputs, nextSeed, worldSeed,line).catch(reason => {
       setError(reason instanceof Error ? reason.message : String(reason));
     });
     viewportRef.current?.focus({ preventScroll: true });
+  };
+  const reloadUi=async()=>{
+    if(refreshing)return;
+    const old=latestLibrary.current;
+    setRefreshing(true);setError('');
+    try {
+      const fresh=await loadDialoguePreviewPresetLibrary();
+      latestLibrary.current=fresh;
+      await screens.refresh();
+      setLibrary(fresh);
+    } catch(reason) {
+      latestLibrary.current=old;
+      setError(reason instanceof Error?reason.message:String(reason));
+    } finally {setRefreshing(false);}
   };
   const answer = (result: 'next' | 'timeout') => {
     setError('');
@@ -126,14 +167,14 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const pending = !library || state?.status === 'loading';
   const status = state ? statusLabel[state.status] : error ? statusLabel.error : '正在加载';
 
-  return <PreviewWorkspace doc={document} controller={controller} scene={scene} write={write}
-      onClose={onClose} onNext={()=>runtimeRef.current?.manager.next()}
+  return <PreviewWorkspace projection={{screens,layout,library}} onEditing={player.stop} doc={document} controller={controller} scene={scene} write={write}
+      onClose={onClose} onNext={player.next}
       onKey={event => {
         event.stopPropagation();
         if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
         if (event.key === 'Tab') {
           const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('button, summary, select, input, textarea, [tabindex="0"]')]
-            .filter(item => !item.hasAttribute('disabled') && !item.closest('[hidden], details:not([open]) :not(summary)'));
+            .filter(item => !item.hasAttribute('disabled') && !item.closest('[inert], [hidden], details:not([open]) :not(summary)'));
           const first = stops[0], last = stops.at(-1);
           if (event.shiftKey && window.document.activeElement === first) { event.preventDefault(); last?.focus(); }
           else if (!event.shiftKey && window.document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -147,7 +188,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
           if (choice && manager?.choose(choice.id)) event.preventDefault();
         } else if ((event.key === 'Enter' || event.key === ' ') && !(event.target as HTMLElement).closest('button, summary')) {
           event.preventDefault();
-          manager?.next();
+          player.next();
         }
       }}
       viewport={
@@ -173,6 +214,22 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
             <strong>{current?.title ?? playingFrom}</strong>
             <span>{status}{playback?.status === 'playing' && current?.lineOrder.length ? ` · 第 ${playback.lineIndex + 1}/${current.lineOrder.length} 句` : ''}</span>
           </div>
+          <details><summary>跳到指定对白</summary>
+            <select aria-label="从指定对白试播" value="" disabled={pending||player.seeking}
+              onChange={e=>{
+                const [node,line]=JSON.parse(e.target.value);
+                play(node,preset,false,line);
+              }}>
+              <option value="" disabled>选择节点与对白…</option>
+              {[...document.graph.nodes.values()].filter(node=>node.lineOrder.length>0).map(node=>
+                <optgroup key={node.id} label={node.title||node.id}>
+                  {node.lineOrder.map((lineId,i)=><option key={lineId} value={JSON.stringify([node.id,i])}>
+                    {i+1}. {node.lines.get(lineId)?.text.slice(0,38)}
+                  </option>)}
+                </optgroup>)}
+            </select>
+            <small>直接试播会重置模拟数据，跳过前置节点。返回已播放的对白请用底部历史。</small>
+          </details>
           <details><summary>随机与计算</summary>
             <label className="field"><span>抽取种子</span><input type="number" min="0" max="4294967295" value={seed} onChange={e=>setSeed(Number(e.target.value))}/></label>
             <label className="field"><span>噪声种子</span><input type="number" min="0" max="4294967295" value={worldSeed} onChange={e => setWorldSeed(Number(e.target.value))}/></label>
@@ -183,6 +240,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
             </details>
           </details>
           <details open><summary>UI 与布局</summary>
+          <button onClick={()=>void reloadUi()} disabled={pending||refreshing||player.seeking}>{refreshing?'读取中…':'刷新 UI 配置 · 保留进度'}</button>
           <label className="field"><span>布局方式</span>
             <select value={layout} onChange={e=>{
               setLayout(e.target.value==='viewport'?'viewport':'fit');
@@ -247,7 +305,8 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
           </details>}
       </>}
       footer={<>
-        <button disabled={!playback?.canAdvance} onClick={()=>runtimeRef.current?.manager.next()}>▶ 继续</button>
+        {player.controls}
+        <button disabled={pending||player.seeking||!current} onClick={()=>play(current!.id)}>重播当前节点</button>
           <div className="dialogue-flow-buttons">
             <button type="button" disabled={pending} onClick={() => play(startNodeId)}>从选中节点播放</button>
             {entryNodeId && entryNodeId !== startNodeId && <button type="button" disabled={pending} onClick={() => play(entryNodeId)}>从检查入口播放</button>}

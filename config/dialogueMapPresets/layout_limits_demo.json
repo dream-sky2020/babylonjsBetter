@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_limits_demo",
+  "name": "03 · 对话框避让与尺寸限制",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "03 · 对话框避让与尺寸限制",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "左侧参考对白框上方空间，右侧参考安全区。试试切换 UI 布局。",
+            "presentation": {
+              "kind": "bottom"
+            },
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "reference": "dialogueArea",
+                    "anchor": [
+                      0.24,
+                      0.98
+                    ],
+                    "pivot": [
+                      0.5,
+                      1
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 0.94
+                    },
+                    "constraints": {
+                      "maxWidth": 0.51,
+                      "maxHeight": 0.95,
+                      "keepPivotVisible": true,
+                      "pivotSafeMargin": 0.08
+                    }
+                  }
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "reference": "safeArea",
+                    "anchor": [
+                      0.8,
+                      0.42
+                    ],
+                    "pivot": [
+                      0.5,
+                      0.44
+                    ],
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 0.88
+                    },
+                    "constraints": {
+                      "maxWidth": 0.51,
+                      "maxHeight": 0.95,
+                      "keepPivotVisible": true,
+                      "pivotSafeMargin": 0.08
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 300
+              },
+              "stage": {
+                "referenceSize": {
+                  "width": 1920,
+                  "height": 1080
+                },
+                "fit": "contain",
+                "anchor": [
+                  0.5,
+                  0.5
+                ],
+                "safeInsets": [
+                  0.08,
+                  0.08,
+                  0.08,
+                  0.08
+                ]
+              }
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "切换到自定义区域和设计像素尺寸，窄屏依然限制人物宽度。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "layout": {
+                    "reference": "custom",
+                    "rect": [
+                      0,
+                      0,
+                      0.5,
+                      0.75
+                    ],
+                    "anchor": [
+                      0.5,
+                      0.5
+                    ],
+                    "size": {
+                      "mode": "designPixels",
+                      "value": 880
+                    }
+                  }
+                },
+                "boy": {
+                  "layout": {
+                    "size": {
+                      "mode": "viewportWidth",
+                      "value": 0.42
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 500
+              }
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "左侧参考对白框上方空间，右侧参考安全区。试试切换 UI 布局。"
+}

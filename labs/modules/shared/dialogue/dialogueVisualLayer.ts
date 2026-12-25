@@ -1,3 +1,5 @@
+import {resolveArt,type ImageSize,type View} from '@/core/dialogue-visuals/layout';
+import {observeVisualView} from '@/core/dialogue-visuals/viewport';
 import { dialoguePortraitSourceRect } from '@/core/dialogue-map/dialoguePortrait';
 import type { DialogueCharacterArt, DialogueIllustration } from '@/core/dialogue-map/dialogueMap.types';
 import type { DialogueVisualFrame } from '@/core/dialogue-map/dialogueVisuals';
@@ -11,7 +13,7 @@ export type DialogueVisualLayer = {
   dispose(): void;
 };
 
-type Slot = { root: HTMLElement; key: string; media?: HTMLElement };
+type Slot = { root: HTMLElement; key: string; media?: HTMLElement; image?: ImageSize };
 
 export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'openHtmlLayer'>): DialogueVisualLayer {
   const layer = viewport.openHtmlLayer({
@@ -27,6 +29,23 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
   Object.assign(cast.style, { position: 'absolute', inset: '0', isolation: 'isolate' });
   layer.content.append(illustration.root, cast);
   const slots = new Map<string, Slot>();
+  let current:DialogueVisualFrame|undefined;
+  let view:View|undefined;
+  function position(id:string,slot:Slot,ms=0){
+    const art=current?.characters[id];
+    if(!view || !art)return;
+    const image=art.crop??slot.image;
+    if(!image)return;
+    const {left,top,width,height}=resolveArt(art,view,image,current?.stage);
+    Object.assign(slot.root.style,{
+      left:left+'px',top:top+'px',width:width+'px',height:height+'px',
+      transition:['left','top','height','width'].map(key=>key+' '+ms+'ms ease-in-out').join(', '),
+    });
+  }
+  const disconnect=observeVisualView(layer.root.parentElement??layer.content,next=>{
+    view=next;
+    for(const [id,slot] of slots)position(id,slot);
+  });
   let revision = 0;
   let disposed = false;
   const duration = (frame: DialogueVisualFrame, kind: 'fade' | 'move') =>
@@ -77,7 +96,9 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
         media = canvas;
       } else media = loaded.cloneNode(false) as HTMLImageElement;
       if ('zIndex' in image) {
-        Object.assign(media.style, { position: 'absolute', left: '0', bottom: '0', height: '100%', width: 'auto', maxWidth: 'none', transform: 'translateX(-50%)' });
+        slot.image={width:loaded.naturalWidth,height:loaded.naturalHeight};
+        position(slot.root.dataset.dialogueCharacter!,slot);
+        Object.assign(media.style, { position: 'absolute', inset:'0',height:'100%',width:'100%',maxWidth:'none' });
       } else {
         Object.assign(media.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: image.fit ?? 'cover' });
       }
@@ -92,6 +113,7 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
   return {
     update(frame) {
       if (disposed || frame.revision === revision) return;
+      current=frame;
       revision = frame.revision;
       const fadeMs = duration(frame, 'fade'), moveMs = duration(frame, 'move');
       const cg = frame.illustration;
@@ -111,21 +133,17 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
         if (!slot) {
           slot = { root: document.createElement('div'), key: '' };
           slot.root.dataset.dialogueCharacter = id;
-          Object.assign(slot.root.style, { position: 'absolute', width: '0', transform: 'translateY(-100%)' });
+          Object.assign(slot.root.style, { position:'absolute' });
           slots.set(id, slot);
           cast.append(slot.root);
         }
-        Object.assign(slot.root.style, {
-          left: `${art.position.x * 100}%`, top: `${art.position.y * 100}%`,
-          height: `min(${art.scale * 78}cqh, ${art.scale * 43.875}cqw)`,
-          opacity: String(art.opacity ?? 1), zIndex: String(art.zIndex),
-          transition: ['left', 'top', 'height'].map(property => `${property} ${moveMs}ms ease-in-out`).join(', '),
-        });
+        Object.assign(slot.root.style,{opacity:String(art.opacity??1),zIndex:String(art.zIndex)});
+        position(id,slot,moveMs);
         updateImage(slot, art, fadeMs);
       }
     },
     show: layer.show,
     hide: layer.hide,
-    dispose() { disposed = true; layer.dispose(); },
+    dispose() { disposed = true; disconnect(); layer.dispose(); },
   };
 }

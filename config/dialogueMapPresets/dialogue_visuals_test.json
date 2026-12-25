@@ -3,7 +3,9 @@
   "presetKey": "dialogue_visuals_test",
   "name": "对白演出测试 · 立绘与 CG",
   "category": "对白演出",
-  "tags": ["演出"],
+  "tags": [
+    "演出"
+  ],
   "textVariables": "[inputs]\n",
   "graph": {
     "nodes": {
@@ -58,12 +60,22 @@
                     "width": 1426,
                     "height": 1444
                   },
-                  "position": {
-                    "x": 0.28,
-                    "y": 0.84
-                  },
-                  "scale": 0.91,
-                  "zIndex": 2
+                  "zIndex": 2,
+                  "layout": {
+                    "anchor": [
+                      0.28,
+                      0.84
+                    ],
+                    "size": {
+                      "value": 0.7098,
+                      "mode": "referenceHeight"
+                    },
+                    "reference": "stage",
+                    "pivot": [
+                      0.5,
+                      1
+                    ]
+                  }
                 },
                 "boy": {
                   "src": "resources/主角立绘.png",
@@ -73,12 +85,22 @@
                     "width": 1999,
                     "height": 2380
                   },
-                  "position": {
-                    "x": 0.73,
-                    "y": 0.83
-                  },
-                  "scale": 0.96,
-                  "zIndex": 1
+                  "zIndex": 1,
+                  "layout": {
+                    "anchor": [
+                      0.73,
+                      0.83
+                    ],
+                    "size": {
+                      "value": 0.7488,
+                      "mode": "referenceHeight"
+                    },
+                    "reference": "stage",
+                    "pivot": [
+                      0.5,
+                      1
+                    ]
+                  }
                 }
               },
               "transition": {
@@ -105,12 +127,16 @@
             "visuals": {
               "characters": {
                 "boy": {
-                  "position": {
-                    "x": 0.48,
-                    "y": 0.9
-                  },
-                  "scale": 1.05,
-                  "zIndex": 3
+                  "zIndex": 3,
+                  "layout": {
+                    "anchor": [
+                      0.48,
+                      0.9
+                    ],
+                    "size": {
+                      "value": 0.819
+                    }
+                  }
                 }
               },
               "transition": {
