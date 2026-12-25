@@ -2,7 +2,7 @@
 
 `core/editor-preview/` 存放分辨率列表、预览相机和背景选择器。UI 编辑器通过原入口复用背景和尺寸。对话编辑器的 `PreviewWorkspace.tsx` 负责工作台，`useArtwork.tsx` 负责图层交互，`previewArtwork.ts` 根据实际播放路径重建演出并定位写回位置。`DialogueFlowPreviewModal.tsx` 保持单一对话会话。游戏和预览共用 `dialogueVisualLayer.ts`，立绘与 CG 支持 opacity，CG 另支持 position 与 scale。模拟视口以逻辑尺寸布局，外层缩放不参与 UI 布局。
 
-立绘 V2 的逻辑坐标、舞台、比例覆盖与增量合并见 `core/dialogue-visuals/layout.ts`，视口与对白框测量见 `viewport.ts`。前端和 Node 共用 `validate.js`，Python 规则在 `python/dialogue_rules.py`。演出帧通过 `core/dialogue-map/dialogueVisuals.ts` 继承 `visuals.stage`、角色 `layout` 和 `variants`。编辑面板见 `VisualLayoutPanel.tsx`，多屏与游戏共用布局计算。比例演示见 `config/dialogueMapPresets/layout_*_demo.json`。
+立绘 V2 的逻辑坐标、舞台、比例覆盖与增量合并见 `core/dialogue-visuals/layout.ts`，视口与对白框测量见 `viewport.ts`。前端和 Node 共用 `validate.js`，Python 规则在 `python/dialogue_rules.py`。演出帧通过 `core/dialogue-map/dialogueVisuals.ts` 继承 `visuals.stage`、角色 `layout` 和 `variants`。编辑面板见 `VisualLayoutPanel.tsx`，多屏与游戏共用布局计算。舞台命名点与队列分别由 `stage.points`、`stage.autoLayout` 定义，立绘定位点和排序由 `layout.points`、`anchorPoint`、`pivotPoint`、`order` 控制。渲染层和编辑层向 `resolveArt` 传入同一在场角色表与角色 ID，确保排序独立于图层高低。比例演示见 `config/dialogueMapPresets/layout_*_demo.json`。
 
 预览多屏入口为 `PreviewWorkspace.tsx` 和 `PreviewComparison.tsx`。`previewScreens.ts` 将同一个 UI 上下文、逐字进度及演出帧投射到不同尺寸，`usePreviewPlayback.tsx` 管理播放时钟。`dialogueFlowPreviewSession.ts` 使用 `dialogue.runtime.ts` 的可选预览回调及 `DialogueSession.bookmark()` 保留最近 200 个可交互对白状态。快照仅供本次编辑器会话使用，游戏存档格式保持原样。
 

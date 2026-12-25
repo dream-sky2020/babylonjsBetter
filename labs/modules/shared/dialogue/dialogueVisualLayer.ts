@@ -36,7 +36,7 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
     if(!view || !art)return;
     const image=art.crop??slot.image;
     if(!image)return;
-    const {left,top,width,height}=resolveArt(art,view,image,current?.stage);
+    const {left,top,width,height}=resolveArt(art,view,image,current?.stage,current?.characters,id);
     Object.assign(slot.root.style,{
       left:left+'px',top:top+'px',width:width+'px',height:height+'px',
       transition:['left','top','height','width'].map(key=>key+' '+ms+'ms ease-in-out').join(', '),

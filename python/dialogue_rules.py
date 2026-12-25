@@ -46,8 +46,18 @@ def _valid_dialogue_visuals(value):
     def vector(v, length=2):
         return isinstance(v, list) and len(v) == length and all(_number(x) for x in v)
 
+    def point_name(v):
+        return src(v) and v != '__proto__'
+
+    def points(v):
+        return isinstance(v, dict) and all(point_name(k) and (p is None or vector(p)) for k,p in v.items())
+
     def layout(data):
-        if not only(data, 'reference', 'anchor', 'pivot', 'offset', 'rect', 'size', 'constraints'):
+        if not only(data, 'reference', 'anchor', 'pivot', 'offset', 'rect', 'size', 'constraints', 'points', 'anchorPoint', 'pivotPoint', 'order'):
+            return False
+        if not points(data.get('points', {})) or any(data.get(k) is not None and not point_name(data[k]) for k in ('anchorPoint','pivotPoint')):
+            return False
+        if data.get('order') is not None and not _number(data['order']):
             return False
         if data.get('reference', 'stage') not in ('viewport','stage','safeArea','custom','dialogueArea'):
             return False
@@ -72,7 +82,17 @@ def _valid_dialogue_visuals(value):
     def stage(data):
         if data is None:
             return True
-        if not only(data,'referenceSize','fit','anchor','safeInsets','breakpoints'):
+        if not only(data,'referenceSize','fit','anchor','safeInsets','breakpoints','points','autoLayout') or not points(data.get('points', {})):
+            return False
+        auto = data.get('autoLayout')
+        if auto is not None and not (
+            only(auto,'mode','reference','columns','gap','rect')
+            and ('rect' not in auto or vector(auto['rect'],4) and min(auto['rect'][2:])>0)
+            and auto.get('mode','auto') in ('auto','row','column','grid')
+            and auto.get('reference','safeArea') in ('stage','safeArea','viewport','dialogueArea')
+            and _number(auto.get('gap',0)) and auto.get('gap',0)>=0
+            and _number(auto.get('columns',2)) and 1<=auto.get('columns',2)<=9007199254740991
+            and int(auto.get('columns',2))==auto.get('columns',2)):
             return False
         dims = data.get('referenceSize',{'width':1920,'height':1080})
         edges = data.get('safeInsets',[0]*4)

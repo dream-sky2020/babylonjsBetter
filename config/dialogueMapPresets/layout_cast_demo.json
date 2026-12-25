@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_cast_demo",
+  "name": "05 · 入场退场与自适应排列",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率",
+    "多人自动布局"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "05 · 入场退场与自适应排列",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "先让龙猫独自站在对白框上方。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "order": 1,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 450
+              },
+              "stage": {
+                "autoLayout": {
+                  "mode": "auto",
+                  "reference": "dialogueArea",
+                  "gap": 40
+                }
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "主角入场，两人自动分配空间。",
+            "visuals": {
+              "characters": {
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "order": 3,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:3": {
+            "id": "line:start:3",
+            "label": "构图说明",
+            "text": "精灵加入中间，对比宽屏与竖屏的排列。",
+            "visuals": {
+              "characters": {
+                "sprite": {
+                  "src": "resources/食肉精灵.png",
+                  "zIndex": 3,
+                  "layout": {
+                    "order": 2,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:4": {
+            "id": "line:start:4",
+            "label": "构图说明",
+            "text": "主角退场，剩下两人重新排位。",
+            "visuals": {
+              "characters": {
+                "boy": null
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2",
+          "line:start:3",
+          "line:start:4"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "先让龙猫独自站在对白框上方。"
+}

@@ -58,3 +58,48 @@ test('reject degenerate references, malformed dimensions and unknown variants',(
   for(const a of [{layout:{rect:[0,0,-1,1]}},{layout:{size:{value:0}}},{variants:{wide:{}}}])
     assert.equal(isDialogueVisuals({characters:{a}}),false);
 });
+
+test('named points inherit, follow stage updates, and safely fall back after removal',()=>{
+  const stage={points:{left:[.25,.3]}};
+  const layout={anchorPoint:'left',pivotPoint:'eyes',points:{eyes:[.35,.2]},anchor:[.4,.6]};
+  const initial=applyDialogueVisuals(undefined,{stage,characters:{a:{...art,layout}}});
+  const moved=applyDialogueVisuals(initial,{stage:{points:{left:[.75,.3]}}});
+  const p=resolveArt(moved.characters.a,view,image,moved.stage);
+  assert.equal(p.px,1440);
+  assert.equal(p.top+p.height*.2,324);
+  assert.deepEqual(repivot(p,[.5,.3]).points,{eyes:[.5,.3]});
+  const clear=applyDialogueVisuals(moved,{stage:{points:{left:null}}});
+  assert.equal(resolveArt(clear.characters.a,view,image,clear.stage).px,768);
+  assert.deepEqual(initial.stage.points.left,[.25,.3]);
+});
+
+test('cast reflows in stable order on entry and exit, fixed actors stay outside the queue',()=>{
+  const stage={autoLayout:{mode:'row',reference:'viewport',gap:40}};
+  const item=order=>({...art,layout:{order}});
+  const cast={a:item(2),fixed:item(null),b:item(1),c:item(2)};
+  const pos=k=>resolveArt(cast[k],view,image,stage,cast,k);
+  assert.equal(pos('fixed').slot,undefined);
+  assert.equal(pos('b').slot.left,0);
+  assert.ok(pos('a').left<pos('c').left);
+  delete cast.b;
+  assert.equal(pos('a').slot.width,940);
+  delete cast.c;
+  assert.equal(pos('a').px,960);
+});
+
+test('grid centers incomplete rows within measured dialogue subregion and honors variant opt-out',()=>{
+  const stage={autoLayout:{mode:'grid',columns:2,reference:'dialogueArea',rect:[.25,0,.75,1],gap:0}};
+  const cast={a:art,b:art,c:{...art,variants:{portrait:{order:null}}}};
+  const screen={...view,dialogue:{left:0,top:0,width:1920,height:800}};
+  const p=resolveArt(cast.c,screen,image,stage,cast,'c');
+  assert.deepEqual(p.slot,{left:840,top:400,width:720,height:400});
+  assert.equal(p.py,800);
+  assert.equal(resolveArt(cast.c,{width:400,height:800},image,stage,cast,'c').slot,undefined);
+});
+
+test('reject invalid points and auto-layout settings',()=>{
+  for(const stage of [{points:{bad:[0]}},{autoLayout:{columns:0}},{autoLayout:{gap:-1}},{autoLayout:{rect:[0,0,0,1]}}])
+    assert.equal(isDialogueVisuals({stage}),false);
+  for(const layout of [{points:{bad:'x'}},{anchorPoint:' '},{order:false}])
+    assert.equal(isDialogueVisuals({characters:{a:{layout}}}),false);
+});

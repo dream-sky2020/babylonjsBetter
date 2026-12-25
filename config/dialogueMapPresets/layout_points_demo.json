@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_points_demo",
+  "name": "04 · 命名定位点与换位",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率",
+    "命名定位点"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "04 · 命名定位点与换位",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "把两人的「眼线」分别放在舞台的左席和右席。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "reference": "stage",
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.18
+                    },
+                    "points": {
+                      "眼线": [
+                        0.407,
+                        0.135
+                      ],
+                      "脚底": [
+                        0.5,
+                        0.96
+                      ]
+                    },
+                    "anchorPoint": "左席",
+                    "pivotPoint": "眼线"
+                  }
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "reference": "stage",
+                    "size": {
+                      "mode": "referenceHeight",
+                      "value": 1.24
+                    },
+                    "points": {
+                      "眼线": [
+                        0.44,
+                        0.095
+                      ],
+                      "脚底": [
+                        0.5,
+                        0.96
+                      ]
+                    },
+                    "anchorPoint": "右席",
+                    "pivotPoint": "眼线"
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 450
+              },
+              "stage": {
+                "points": {
+                  "左席": [
+                    0.26,
+                    0.23
+                  ],
+                  "右席": [
+                    0.74,
+                    0.23
+                  ],
+                  "前排": [
+                    0.5,
+                    0.96
+                  ]
+                }
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "交换席位，放大人物，眼线仍然对齐。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "layout": {
+                    "anchorPoint": "右席",
+                    "size": {
+                      "value": 1.42
+                    }
+                  }
+                },
+                "boy": {
+                  "layout": {
+                    "anchorPoint": "左席",
+                    "size": {
+                      "value": 1.42
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:3": {
+            "id": "line:start:3",
+            "label": "构图说明",
+            "text": "切换为脚底对齐，让龙猫独自走到前排。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "layout": {
+                    "anchorPoint": "前排",
+                    "pivotPoint": "脚底",
+                    "size": {
+                      "value": 0.91
+                    }
+                  }
+                },
+                "boy": null
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2",
+          "line:start:3"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "把两人的「眼线」分别放在舞台的左席和右席。"
+}

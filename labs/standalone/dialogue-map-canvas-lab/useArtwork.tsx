@@ -74,8 +74,14 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     controller.current?.refresh();
     setDraft(undefined);notify('已写入草稿 · '+target.nodeId+' / '+target.lineId);
   }
-  const resolve=(a:DialogueCharacterArt,v:View,base=false)=>resolveArt(base?{...a,variants:undefined}:a,v,
-    a.crop??sizes[a.src]??{width:700,height:1000},stage);
+  // Drawing order may differ from the stable entrance order used for equal ranks.
+  const cast={...scene?.frame.characters};
+  if(art && 'zIndex' in art)cast[id]=art;
+  const resolve=(a:DialogueCharacterArt,v:View,base=false)=>{
+    const key=Object.keys(cast).find(k=>cast[k]===a)??id;
+    const item=base?{...a,variants:undefined}:a;
+    return resolveArt(item,v,a.crop??sizes[a.src]??{width:700,height:1000},stage,{...cast,[key]:item},key);
+  };
   const rect=(a:Art,v:View)=>'zIndex' in a?resolve(a,v):illustrationBox(a,v.width,v.height);
   const position=(a:Art)=>a.position??{x:.5,y:.5};
   const modify=(a:DialogueCharacterArt,p:Placement,patch:Layout,key=id)=>
@@ -83,7 +89,7 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
   function move(a:Art,x:number,y:number,key=id,v=view) {
     if('zIndex' in a){
       const p=resolve(a,v,!variant);
-      modify(a,p,{anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)]},key);
+      modify(a,p,p.namedAnchor||p.slot?{offset:[round(p.offset[0]+x/p.unit),round(p.offset[1]+y/p.unit)]}:{anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)]},key);
     } else change({...a,position:{x:round(position(a).x+x/v.width),y:round(position(a).y+y/v.height)}},key);
   }
   function start(e:PointerEvent<HTMLDivElement>,key:string,item:Art,v:View) {
@@ -114,8 +120,8 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     } else if(p && d.kind==='pivot' && 'zIndex' in d.art){
       modify(d.art,p,repivot(p,[round(p.pivot[0]+x/p.width),round(p.pivot[1]+y/p.height)]),d.id);
     } else if(p && d.kind==='anchor' && 'zIndex' in d.art){
-      modify(d.art,p,{anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)],
-        offset:[round(p.offset[0]-x/p.unit),round(p.offset[1]-y/p.unit)]},d.id);
+      modify(d.art,p,{...(p.namedAnchor?{anchorPoint:null}:{}),anchor:[round(p.anchor[0]+x/p.reference.width),round(p.anchor[1]+y/p.reference.height)],
+        offset:[round(p.offset[0]-x/p.unit*(1-(p.slot?p.width/p.reference.width:0))),round(p.offset[1]-y/p.unit*(1-(p.slot?p.height/p.reference.height:0)))]},d.id);
     } else move(d.art,x,y,d.id,d.view);
   }
   function updateStage(patch:Stage){
@@ -125,6 +131,7 @@ export function useArtwork(scene:Scene|undefined, controller:React.RefObject<Art
     const visuals={...line.visuals,stage:merge(line.visuals?.stage??{},patch)};
     if(!isDialogueVisuals(visuals))return;
     write(scene.current,visuals);line.visuals=visuals;controller.current?.refresh();
+    notify('舞台已写入草稿 · '+scene.current.nodeId+' / '+scene.current.lineId);
   }
   function finish(e:PointerEvent,cancel=false){
     const d=drag.current;

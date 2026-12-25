@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "layout_grid_demo",
+  "name": "06 · 固定角色与队列切换",
+  "category": "对白演出/比例适配",
+  "tags": [
+    "演出",
+    "布局",
+    "多分辨率",
+    "多人自动布局"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "06 · 固定角色与队列切换",
+        "position": {
+          "x": 96,
+          "y": 96
+        },
+        "display": {
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 18,
+          "heightUnits": 7,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:start:1": {
+            "id": "line:start:1",
+            "label": "构图说明",
+            "text": "左侧的龙猫不参与排列。其他三人先排成一行。",
+            "visuals": {
+              "characters": {
+                "dragon": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "order": null,
+                    "size": {
+                      "value": 0.96
+                    },
+                    "reference": "dialogueArea",
+                    "anchor": [
+                      0.18,
+                      0.98
+                    ],
+                    "constraints": {
+                      "maxWidth": 0.34
+                    }
+                  }
+                },
+                "boy": {
+                  "src": "resources/主角立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1999,
+                    "height": 2380
+                  },
+                  "zIndex": 2,
+                  "layout": {
+                    "order": 1,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                },
+                "sprite": {
+                  "src": "resources/食肉精灵.png",
+                  "zIndex": 3,
+                  "layout": {
+                    "order": 2,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                },
+                "echo": {
+                  "src": "resources/龙猫立绘.png",
+                  "crop": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 1426,
+                    "height": 1444
+                  },
+                  "zIndex": 1,
+                  "layout": {
+                    "order": 3,
+                    "size": {
+                      "value": 0.96
+                    }
+                  }
+                }
+              },
+              "transition": {
+                "kind": "fade",
+                "durationMs": 450
+              },
+              "stage": {
+                "autoLayout": {
+                  "mode": "row",
+                  "gap": 40,
+                  "reference": "dialogueArea",
+                  "rect": [
+                    0.35,
+                    0.03,
+                    0.61,
+                    0.94
+                  ]
+                }
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:2": {
+            "id": "line:start:2",
+            "label": "构图说明",
+            "text": "切成两列网格，最后一行居中。",
+            "visuals": {
+              "characters": {},
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              },
+              "stage": {
+                "autoLayout": {
+                  "mode": "grid",
+                  "columns": 2
+                }
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          },
+          "line:start:3": {
+            "id": "line:start:3",
+            "label": "构图说明",
+            "text": "改为纵排，精灵移到第一位。",
+            "visuals": {
+              "characters": {
+                "sprite": {
+                  "layout": {
+                    "order": 0
+                  }
+                }
+              },
+              "transition": {
+                "kind": "move",
+                "durationMs": 450
+              },
+              "stage": {
+                "autoLayout": {
+                  "mode": "column"
+                }
+              }
+            },
+            "presentation": {
+              "kind": "bottom"
+            }
+          }
+        },
+        "lineOrder": [
+          "line:start:1",
+          "line:start:2",
+          "line:start:3"
+        ],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {}
+  },
+  "description": "左侧的龙猫不参与排列。其他三人先排成一行。"
+}
