@@ -10,6 +10,7 @@ import { LAB_UI_RUNTIME, type LabUiOverlay, type LabUiOverlayOptions, type LabUi
 
 /** Provides a UI surface; callers own bindings, actions and their overlay handles. */
 export function createLabUiRuntime(context: {
+  previewRoot?: HTMLElement;
   viewport: Pick<LabContext['viewport'], 'openHtmlLayer'>;
   ui: Pick<LabContext['ui'], 'setStatus'>;
 }, loadPresets = loadDialoguePreviewPresetLibrary) {
@@ -55,20 +56,21 @@ export function createLabUiRuntime(context: {
         };
         layer.content.style.padding = '0'; layer.content.style.overflow = 'hidden';
         const displayMode = options.displayMode ?? 'fit';
-        layer.content.dataset.uiDisplayMode = displayMode;
         let lastWarning='';
         const render = () => {
           if (closed) return;
-          const viewport = displayMode === 'viewport' ? layer.content.getBoundingClientRect()
+          const mode = context.previewRoot ? (context.previewRoot.dataset.logicalViewport === 'viewport' ? 'viewport' : 'fit') : displayMode;
+          layer.content.dataset.uiDisplayMode = mode;
+          const viewport = mode === 'viewport' && !context.previewRoot ? layer.content.getBoundingClientRect()
             : { width: layer.content.clientWidth, height: layer.content.clientHeight };
-          if (displayMode === 'viewport' && (!viewport.width || !viewport.height)) return;
+          if (mode === 'viewport' && (!viewport.width || !viewport.height)) return;
           const current=nodes.getSnapshot();
           const view=followAnchor&&!point?runtimeView(fallback!,current.values):current;
           const layoutDocument=view.document;
           const notices=view.warnings.join('；');
           if(notices&&notices!==lastWarning)context.ui.setStatus(notices,true);
           lastWarning=notices;
-          const drawingMode = point ? 'fit' : displayMode;
+          const drawingMode = point ? 'fit' : mode;
           const presentation = resolveUiPresentation(layoutDocument, viewport, {
             displayMode: drawingMode, anchor: point ? 'top-left' : options.anchor, devicePixelRatio: window.devicePixelRatio,
           });
@@ -92,6 +94,8 @@ export function createLabUiRuntime(context: {
           frame = requestAnimationFrame(followFrame);
         };
         if (followAnchor) frame = requestAnimationFrame(followFrame);
+        const layoutObserver = context.previewRoot ? new window.MutationObserver(render) : undefined;
+        if (context.previewRoot) layoutObserver?.observe(context.previewRoot,{attributes:true,attributeFilter:['data-logical-viewport']});
         const observer = new ResizeObserver(render); observer.observe(layer.content);
         let resolution: MediaQueryList | undefined;
         const observePixelRatio = () => {
@@ -110,6 +114,7 @@ export function createLabUiRuntime(context: {
             if (closed) return;
             closed = true;
             if (followAnchor) cancelAnimationFrame(frame);
+            layoutObserver?.disconnect();
             observer.disconnect();
             resolution?.removeEventListener('change', observePixelRatio);
             root.unmount();

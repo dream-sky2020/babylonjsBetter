@@ -9,12 +9,13 @@ const src = (value: unknown) => typeof value === 'string' && !!value.trim();
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 function isCharacterPatch(value: unknown): boolean {
-  if (!record(value) || !only(value, ['src', 'crop', 'position', 'scale', 'zIndex'])) return false;
+  if (!record(value) || !only(value, ['src', 'crop', 'position', 'scale', 'zIndex', 'opacity'])) return false;
   const { position, crop, scale } = value;
   return (!Object.hasOwn(value, 'src') || src(value.src))
     && (!Object.hasOwn(value, 'position') || record(position) && only(position, ['x', 'y']) && finite(position.x) && finite(position.y))
     && (!Object.hasOwn(value, 'crop') || crop === null || isDialoguePortrait({ src: 'crop', crop }))
     && (!Object.hasOwn(value, 'scale') || finite(scale) && scale > 0)
+    && (!Object.hasOwn(value, 'opacity') || finite(value.opacity) && value.opacity >= 0 && value.opacity <= 1)
     && (!Object.hasOwn(value, 'zIndex') || Number.isSafeInteger(value.zIndex));
 }
 
@@ -24,7 +25,8 @@ export function isDialogueVisuals(value: unknown): value is DialogueVisuals {
   return (!Object.hasOwn(value, 'characters') || characters === null || record(characters)
     && Object.entries(characters).every(([id, patch]) => !!id.trim() && (patch === null || isCharacterPatch(patch))))
     && (!Object.hasOwn(value, 'illustration') || illustration === null || record(illustration)
-      && only(illustration, ['src', 'fit']) && src(illustration.src)
+      && only(illustration, ['src', 'fit', 'position', 'scale', 'opacity']) && src(illustration.src)
+      && isCharacterPatch(Object.fromEntries(Object.entries(illustration).filter(([key]) => key !== 'fit')))
       && (!Object.hasOwn(illustration, 'fit') || illustration.fit === 'cover' || illustration.fit === 'contain'))
     && (!Object.hasOwn(value, 'transition') || record(transition) && only(transition, ['kind', 'durationMs'])
       && (transition.kind === 'fade' || transition.kind === 'move') && finite(transition.durationMs)

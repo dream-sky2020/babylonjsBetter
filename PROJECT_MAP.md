@@ -1,3 +1,7 @@
+## 对话演出预览工作台
+
+`core/editor-preview/` 存放分辨率列表、预览相机和背景选择器。UI 编辑器通过原入口复用背景和尺寸。对话编辑器的 `PreviewWorkspace.tsx` 负责工作台，`useArtwork.tsx` 负责图层交互，`previewArtwork.ts` 根据实际播放路径重建演出并定位写回位置。`DialogueFlowPreviewModal.tsx` 保持单一对话会话。游戏和预览共用 `dialogueVisualLayer.ts`，立绘与 CG 支持 opacity，CG 另支持 position 与 scale。模拟视口以逻辑尺寸布局，外层缩放不参与 UI 布局。
+
 ## 对话预设库
 
 `labs/standalone/dialogue-map-canvas-lab/DialoguePresetLibrary.tsx` 管理搜索、分组、单击模式和右键操作。分类路径 `category`、标签 `tags`、描述 `description` 是可选的 V6 文档字段。分类不参与文件定位，索引和游戏引用仍使用 `presetKey`。预设编辑进入画布的草稿历史，空分类和展开状态保存在浏览器中。卡片控制台继续使用独立的选择入口。

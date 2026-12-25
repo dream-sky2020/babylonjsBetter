@@ -46,7 +46,7 @@ def _valid_dialogue_visuals(value):
     def character(patch):
         if patch is None:
             return True
-        if not only(patch, 'src', 'crop', 'position', 'scale', 'zIndex'):
+        if not only(patch, 'src', 'crop', 'position', 'scale', 'zIndex', 'opacity'):
             return False
         position, crop, scale, z_index = (patch.get(key) for key in ('position', 'crop', 'scale', 'zIndex'))
         return (
@@ -54,6 +54,7 @@ def _valid_dialogue_visuals(value):
             and ('position' not in patch or only(position, 'x', 'y') and _number(position.get('x')) and _number(position.get('y')))
             and (crop is None or _valid_dialogue_portrait({'src': 'crop', 'crop': crop}))
             and ('scale' not in patch or _number(scale) and scale > 0)
+            and ('opacity' not in patch or _number(patch['opacity']) and 0 <= patch['opacity'] <= 1)
             and ('zIndex' not in patch or _number(z_index) and abs(z_index) <= 2**53 - 1 and int(z_index) == z_index)
         )
 
@@ -62,7 +63,8 @@ def _valid_dialogue_visuals(value):
     cast, illustration, transition = (value.get(key) for key in ('characters', 'illustration', 'transition'))
     return (
         (cast is None or isinstance(cast, dict) and all(key.strip() and character(patch) for key, patch in cast.items()))
-        and (illustration is None or only(illustration, 'src', 'fit') and src(illustration.get('src'))
+        and (illustration is None or only(illustration, 'src', 'fit', 'position', 'scale', 'opacity') and src(illustration.get('src'))
+             and character({k: v for k,v in illustration.items() if k != 'fit'})
              and ('fit' not in illustration or illustration['fit'] in ('cover', 'contain')))
         and ('transition' not in value or only(transition, 'kind', 'durationMs') and transition.get('kind') in ('fade', 'move')
              and _number(transition.get('durationMs')) and 0 <= transition['durationMs'] <= 10000)

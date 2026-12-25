@@ -6,18 +6,8 @@ import { resolveUiPresentation, type UiDisplayMode } from '@/core/ui-document/ui
 import type { UiDocument } from '@/core/ui-document';
 import type { UiDefinitionRegistry } from '@/core/ui-document/uiDefinition.registry';
 import { WindowPanel } from './Library';
-export const sizes = [
-  '1280x720',
-  '1920x1080',
-  '2560x1440',
-  '1920x1200',
-  '2560x1080',
-  '3440x1440',
-  '1280x960',
-  '490x677',
-  '960x720',
-  '1600x900',
-];
+import { sizes } from '@/core/editor-preview/resolution';
+export { sizes };
 type Data = Record<string, unknown>;
 type FrameProps = {
   background:CanvasBackground;

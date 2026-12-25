@@ -1190,6 +1190,16 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
     <div className={session ? 'dialogue-lab card-console' : 'dialogue-lab'}>
       {helpOpen ? <DialogueOperationHelp consoleSession={usesSession} onClose={() => setHelpOpen(false)} /> : null}
       {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} entryNodeId={flowPreview.document.presetKey === activeKey ? previewEntry : flowPreview.nodeId}
+        write={(at,visuals) => {
+          const key=flowPreview.document.presetKey;
+          setLibrary(all=>{
+            const next=cloneDialogueEditorDocument(all[key]);
+            const line=next.graph.nodes.get(at.nodeId)?.lines.get(at.lineId);
+            if (!line) return all;
+            line.visuals=structuredClone(visuals);
+            return {...all,[key]:next};
+          });
+        }}
         onClose={() => setFlowPreview(undefined)} onLocate={issue => {
           setFlowPreview(undefined);
           const previewed = flowPreview.document;

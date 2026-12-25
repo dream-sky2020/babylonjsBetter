@@ -1,3 +1,5 @@
+import { PreviewWorkspace } from './PreviewWorkspace';
+import { previewArtwork, type Scene, type WriteArt } from './previewArtwork';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dialogueEntryHasChoices } from '@/core/dialogue-map/dialogueMap';
 import { MAX_DIALOGUE_DATA_INPUT_LENGTH, type DialogueEditorDocument, type DialogueMapValidationIssue } from '@/core/dialogue-map/dialogueMap.types';
@@ -17,11 +19,13 @@ const statusLabel: Record<DialogueManagerState['status'], string> = {
 };
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
-export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClose, onLocate }: {
+export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClose, onLocate, write }: {
   document: DialogueEditorDocument; startNodeId: string; entryNodeId?: string; onClose(): void;
+  write: WriteArt;
   onLocate(issue: DialogueMapValidationIssue): void;
 }) {
   const [library, setLibrary] = useState<DialoguePreviewPresetLibrary>();
+  const [layout,setLayout]=useState<'fit'|'viewport'>(()=>{try{return localStorage.getItem('dialogue-preview-layout')==='viewport'?'viewport':'fit';}catch{return 'fit';}});
   const [preset, setPreset] = useState(defaultPreset);
   const [playingFrom, setPlayingFrom] = useState(startNodeId);
   const [state, setState] = useState<DialogueManagerState>();
@@ -45,6 +49,8 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const [anchor, setAnchor] = useState({ x: .5, y: .65, visible: true });
   const memoryRef = useRef(memory);
   const anchorRef = useRef(anchor);
+  const [scene,setScene]=useState<Scene>();
+  const controller=useRef<ReturnType<typeof previewArtwork>|undefined>(undefined);
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<ReturnType<typeof createDialogueFlowPreviewSession> | undefined>(undefined);
@@ -62,10 +68,14 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     const root = viewportRef.current!, canvas = canvasRef.current!;
     const viewport = new LabViewportManager(root, canvas, { setInputEnabled() {} }, () => {});
     const pendingLibrary = loadDialoguePreviewPresetLibrary();
-    const ui = createLabUiRuntime({ viewport, ui: { setStatus: setError } }, () => pendingLibrary);
+    const ui = createLabUiRuntime({ viewport, previewRoot:root, ui: { setStatus: setError } }, () => pendingLibrary);
     let active = true;
     const runtime = createDialogueFlowPreviewSession({ document, ui: ui.service,
-      openVisuals: () => createDialogueVisualLayer(viewport),
+      openVisuals: () => {
+        const layer=previewArtwork(document,createDialogueVisualLayer(viewport),frame=>{if(active)setScene(frame);});
+        controller.current=layer;
+        return {...layer, dispose(){ if(active)setScene(undefined); layer.dispose(); }};
+      },
       readAnchor: () => anchorRef.current.visible ? anchorRef.current : undefined,
       readMockMemory: () => memoryRef.current,
       onState: next => { if (active) setState(next); },
@@ -116,9 +126,9 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const pending = !library || state?.status === 'loading';
   const status = state ? statusLabel[state.status] : error ? statusLabel.error : '正在加载';
 
-  return <div className="dialogue-flow-backdrop">
-    <section role="dialog" aria-modal="true" aria-labelledby="dialogue-flow-title" className="dialogue-flow-modal"
-      onKeyDown={event => {
+  return <PreviewWorkspace doc={document} controller={controller} scene={scene} write={write}
+      onClose={onClose} onNext={()=>runtimeRef.current?.manager.next()}
+      onKey={event => {
         event.stopPropagation();
         if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
         if (event.key === 'Tab') {
@@ -139,13 +149,9 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
           event.preventDefault();
           manager?.next();
         }
-      }}>
-      <header className="dialogue-flow-header">
-        <h2 id="dialogue-flow-title">{document.name} · 流程预览</h2>
-        <button type="button" aria-label="关闭预览" onClick={onClose}>×</button>
-      </header>
-      <div className="dialogue-flow-workspace">
-        <div className="dialogue-flow-viewport" ref={viewportRef} tabIndex={0} aria-label="游戏对话视口">
+      }}
+      viewport={
+        <div className="dialogue-flow-viewport" data-logical-viewport={layout} ref={viewportRef} tabIndex={0} aria-label="游戏对话视口">
           <canvas ref={canvasRef} hidden />
           {isBubble && anchor.visible && <button className="dialogue-flow-anchor" type="button" aria-label="拖动模拟角色锚点"
             style={{ left: `${anchor.x * 100}%`, top: `${anchor.y * 100}%` }}
@@ -161,12 +167,13 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
               if (dx || dy) { event.preventDefault(); moveAnchor(anchor.x + dx, anchor.y + dy); }
             }} />}
         </div>
-        <aside className="dialogue-flow-controls" aria-label="预览调试">
+      }
+      controls={<>
           <div className="dialogue-flow-location" aria-live="polite" data-dialogue-flow-status={state?.status ?? 'loading'}>
             <strong>{current?.title ?? playingFrom}</strong>
             <span>{status}{playback?.status === 'playing' && current?.lineOrder.length ? ` · 第 ${playback.lineIndex + 1}/${current.lineOrder.length} 句` : ''}</span>
           </div>
-          <fieldset><legend>随机与计算</legend>
+          <details><summary>随机与计算</summary>
             <label className="field"><span>抽取种子</span><input type="number" min="0" max="4294967295" value={seed} onChange={e=>setSeed(Number(e.target.value))}/></label>
             <label className="field"><span>噪声种子</span><input type="number" min="0" max="4294967295" value={worldSeed} onChange={e => setWorldSeed(Number(e.target.value))}/></label>
             <label><input type="checkbox" checked={locked} onChange={e=>setLocked(e.target.checked)}/>锁定抽取种子</label>
@@ -174,7 +181,16 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
             <details><summary>局部变量 · 种子 {state?.calculation?.seed}</summary>
               <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(state?.calculation?.locals,null,2)}</pre>
             </details>
-          </fieldset>
+          </details>
+          <details open><summary>UI 与布局</summary>
+          <label className="field"><span>布局方式</span>
+            <select value={layout} onChange={e=>{
+              setLayout(e.target.value==='viewport'?'viewport':'fit');
+              try{localStorage.setItem('dialogue-preview-layout',e.target.value);}catch{/* session only */}
+            }}>
+              <option value="fit">等比适应</option><option value="viewport">随视口布局</option>
+            </select>
+          </label>
           <label className="field"><span>默认 UI 预设</span>
             <select value={preset} disabled={pending} onChange={event => {
               setPreset(event.target.value);
@@ -186,11 +202,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
               </option>)}
             </select>
           </label>
-          <div className="dialogue-flow-buttons">
-            <button type="button" disabled={pending} onClick={() => play(startNodeId)}>从选中节点播放</button>
-            {entryNodeId && entryNodeId !== startNodeId && <button type="button" disabled={pending} onClick={() => play(entryNodeId)}>从检查入口播放</button>}
-          </div>
-          <p className="dialogue-flow-keys">Enter / 空格继续 · 1–9 选项 · Esc 关闭</p>
+          </details>
           {issues.length ? <ul role="alert" className="dialogue-flow-issues">
             {issues.map((issue, index) => {
               const title = issue.nodeId && document.graph.nodes.get(issue.nodeId)?.title;
@@ -211,7 +223,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
               {prompt.instruction.wait.timeoutMs !== undefined && <button type="button" onClick={() => answer('timeout')}>模拟超时</button>}
             </div>
           </div>}
-          {inputBindings.length > 0 && <fieldset><legend>模拟入参</legend>
+          {inputBindings.length > 0 && <details><summary>模拟入参</summary>
             {inputBindings.map(([name, binding]) => {
               if (binding.source !== 'input') return null;
               const onChange = (value: string) => setInputs(previous => ({ ...previous, [name]: value }));
@@ -220,8 +232,8 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
                   : <input value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} placeholder={binding.random ?? String(binding.defaultValue ?? '')} />}
               </label>;
             })}
-          </fieldset>}
-          {memoryFields.length > 0 && <fieldset><legend>模拟共享内存</legend>
+          </details>}
+          {memoryFields.length > 0 && <details><summary>模拟共享内存</summary>
             {memoryFields.map(([id, field]) => <label className="field" key={id} title={[field.key, ...field.path].join(' · ')}>
               <span>{field.name}</span><input value={memory[id] ?? ''} onChange={event => {
                 memoryRef.current = { ...memoryRef.current, [id]: event.target.value };
@@ -229,12 +241,17 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
                 setMemory(memoryRef.current);
               }} />
             </label>)}
-          </fieldset>}
+          </details>}
           {logs.length > 0 && <details><summary>随机、事件与动作记录（{logs.length}）</summary>
             <ol>{logs.map((message, index) => <li key={index}>{message}</li>)}</ol>
           </details>}
-        </aside>
-      </div>
-    </section>
-  </div>;
+      </>}
+      footer={<>
+        <button disabled={!playback?.canAdvance} onClick={()=>runtimeRef.current?.manager.next()}>▶ 继续</button>
+          <div className="dialogue-flow-buttons">
+            <button type="button" disabled={pending} onClick={() => play(startNodeId)}>从选中节点播放</button>
+            {entryNodeId && entryNodeId !== startNodeId && <button type="button" disabled={pending} onClick={() => play(entryNodeId)}>从检查入口播放</button>}
+          </div>
+      </>}
+    />;
 }

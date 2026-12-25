@@ -50,9 +50,10 @@ export type DialogueCharacterArt = {
   crop?: DialoguePortraitCrop | null;
   position: { x: number; y: number };
   scale: number;
+  opacity?: number;
   zIndex: number;
 };
-export type DialogueIllustration = { src: string; fit?: 'cover' | 'contain' };
+export type DialogueIllustration = { src: string; fit?: 'cover' | 'contain'; position?: {x:number; y:number}; scale?: number; opacity?: number };
 export type DialogueVisualTransition = { kind: 'fade' | 'move'; durationMs: number };
 export type DialogueVisuals = {
   characters?: Record<string, Partial<DialogueCharacterArt> | null> | null;

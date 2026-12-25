@@ -5,7 +5,7 @@ import { drawDialoguePortrait, loadDialoguePortraitImage } from '@/core/dialogue
 import type { LabViewportManager } from '@/labs/kit/labViewportManager';
 
 export type DialogueVisualLayer = {
-  update(frame: DialogueVisualFrame): void;
+  update(frame: DialogueVisualFrame, location?: {nodeId:string; lineIndex:number}): void;
   show(): void;
   hide(): void;
   dispose(): void;
@@ -59,7 +59,7 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
         return;
       }
       let media: HTMLElement;
-      if ('position' in image && image.crop) {
+      if ('zIndex' in image && image.crop) {
         const crop = dialoguePortraitSourceRect(image.crop, loaded.naturalWidth, loaded.naturalHeight);
         if (!crop) {
           if (slot.media) fade(slot.media, 1, 0, ms, true);
@@ -76,7 +76,7 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
         drawDialoguePortrait(ctx, loaded, crop, { x: 0, y: 0, width: canvas.width, height: canvas.height });
         media = canvas;
       } else media = loaded.cloneNode(false) as HTMLImageElement;
-      if ('position' in image) {
+      if ('zIndex' in image) {
         Object.assign(media.style, { position: 'absolute', left: '0', bottom: '0', height: '100%', width: 'auto', maxWidth: 'none', transform: 'translateX(-50%)' });
       } else {
         Object.assign(media.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: image.fit ?? 'cover' });
@@ -94,7 +94,12 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
       if (disposed || frame.revision === revision) return;
       revision = frame.revision;
       const fadeMs = duration(frame, 'fade'), moveMs = duration(frame, 'move');
-      updateImage(illustration, frame.illustration, fadeMs);
+      const cg = frame.illustration;
+      Object.assign(illustration.root.style, {
+        transform: 'translate(' + ((cg?.position?.x ?? .5)-.5)*100 + '%, ' + ((cg?.position?.y ?? .5)-.5)*100 + '%) scale(' + (cg?.scale ?? 1) + ')',
+        opacity: String(cg?.opacity ?? 1), transition: 'transform ' + moveMs + 'ms ease-in-out',
+      });
+      updateImage(illustration, cg, fadeMs);
       for (const [id, slot] of slots) {
         if (Object.hasOwn(frame.characters, id)) continue;
         slot.key = '';
@@ -113,7 +118,7 @@ export function createDialogueVisualLayer(viewport: Pick<LabViewportManager, 'op
         Object.assign(slot.root.style, {
           left: `${art.position.x * 100}%`, top: `${art.position.y * 100}%`,
           height: `min(${art.scale * 78}cqh, ${art.scale * 43.875}cqw)`,
-          zIndex: String(art.zIndex),
+          opacity: String(art.opacity ?? 1), zIndex: String(art.zIndex),
           transition: ['left', 'top', 'height'].map(property => `${property} ${moveMs}ms ease-in-out`).join(', '),
         });
         updateImage(slot, art, fadeMs);

@@ -100,7 +100,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
     releaseInput ??= options.acquireInput();
     if (playback.visuals) {
       visuals ??= options.openVisuals?.();
-      visuals?.update(playback.visuals);
+      visuals?.update(playback.visuals, {nodeId:playback.nodeId,lineIndex:playback.lineIndex});
       visuals?.show();
     }
     const { presetKey: preset, fallbackPresetKey } = resolveDialoguePresentationLayout(current.uiPreset, playback);
