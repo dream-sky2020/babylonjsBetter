@@ -2,18 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "room_cardboard_box",
   "name": "开合纸箱 · 引用入参",
-  "textVariables": {
-    "箱名": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "string"
-    },
-    "剩余数量": {
-      "source": "input",
-      "kind": "shared-variable",
-      "valueType": "integer"
-    }
-  },
+  "category": "地牢交互",
+  "tags": ["交互"],
+  "textVariables": "[inputs.\"箱名\"]\ntype = \"string\"\n\n[inputs.\"剩余数量\"]\ntype = \"integer\"\nref = true\n",
   "graph": {
     "nodes": {
       "open": {

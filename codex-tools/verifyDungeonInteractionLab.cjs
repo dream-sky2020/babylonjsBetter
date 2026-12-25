@@ -360,9 +360,16 @@ app.whenReady().then(async () => {
     await wait(`${chestBox}?.includes('箱盖上')`);
     await click('[data-dialogue-choice="start:open"]');
     await wait(`${chestBox}?.includes('箱中有')`);
-    assert.match(await page(chestBox), /箱中有 [^{}]+ × [0-9]+/);
+    const firstLoot = await page(chestBox);
+    assert.match(firstLoot, /箱中有 [^{}]+ × [0-9]+/);
+    const totals = /累计：金币 (\d+) · 药水 (\d+) · 铁剑 (\d+) · 星辉之刃 (\d+)/;
+    const total = text => totals.exec(text).slice(1).reduce((sum,n) => sum + Number(n), 0);
+    const quantity = text => Number(/× (\d+)/.exec(text)[1]);
+    assert.equal(total(firstLoot),quantity(firstLoot));
     await click('[data-dialogue-choice$=":again"]');
-    await wait(`${chestBox}?.includes('箱中有')`);
+    await wait(`${chestBox}?.includes('箱中有') && ${chestBox} !== ${JSON.stringify(firstLoot)}`);
+    const nextLoot = await page(chestBox);
+    assert.equal(total(nextLoot),total(firstLoot) + quantity(nextLoot));
     await cancel();
     await talkFrom(2, 1, 'east', '箱盖上');
     await talkFrom(4, 1, 'west', '箱盖上');

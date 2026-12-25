@@ -2,12 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "dialogue_room_memory",
   "name": "对话测试室 · 共享变量与石障",
-  "textVariables": {
-    "石障计数": {
-      "key": "dungeon.variable.map.dungeon-map%3Adungeon_dialogue_test.dialogue-gate-count",
-      "path": []
-    }
-  },
+  "category": "地牢交互",
+  "tags": ["测试室"],
+  "textVariables": "[inputs.\"石障计数\"]\nkey = \"dungeon.variable.map.dungeon-map%3Adungeon_dialogue_test.dialogue-gate-count\"\n",
   "graph": {
     "nodes": {
       "add": {

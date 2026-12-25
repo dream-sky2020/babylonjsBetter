@@ -64,12 +64,13 @@ export type DialogueInputPort = { id: string; label?: string };
 export type DialogueScalar = string | number | boolean | null;
 export const MAX_DIALOGUE_DATA_INPUT_LENGTH = 32768;
 export type DialogueInputBinding = {
-  local?: true; source: 'input'; kind: 'value' | 'shared-variable'; valueType: SharedVariableType; defaultValue?: SharedVariableValue;
+  local?: true; source: 'input'; defaultValue?: SharedVariableValue; random?: string;
   format?: 'json' | 'toml';
-};
+} & ({ kind: 'value'; valueType: SharedVariableType | 'number' } | { kind: 'shared-variable'; valueType: SharedVariableType });
 export type DialogueTextBinding = { source?: undefined; key: string; path: string[] } | DialogueInputBinding;
 export type DialogueTextBindings = Record<string, DialogueTextBinding>;
 export type DialogueValue =
+  | { type: 'expression'; source: string }
   | { type: 'literal'; value: DialogueScalar }
   | { type: 'memory'; key: string; path: string[] };
 export type DialogueComparison = { type: 'compare'; left: DialogueValue; operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte'; right: DialogueValue };
@@ -88,7 +89,7 @@ export type DialogueSharedVariableInputAction = Omit<SharedVariableAction, 'type
   type: 'shared-variable-input'; input: string;
 };
 export type DialogueTomlInputAddAction = { type: 'toml-input-add'; input: string; path: string; amount: number };
-export type DialogueMapAction = ConcreteDialogueMapAction | DialogueSharedVariableInputAction | DialogueTomlInputAddAction;
+export type DialogueMapAction = (ConcreteDialogueMapAction | DialogueSharedVariableInputAction | DialogueTomlInputAddAction) & { parameterScript?: string };
 export type DialogueMemoryCatalogEntry = {
   key: string; label: string;
   fields: Array<{ path: string[]; label: string; valueType: 'number' | 'string' | 'boolean' | 'null'; nullable?: boolean }>;
@@ -131,7 +132,7 @@ export type DialogueEditorNode = DialogueNodeBase & (
 export type DialogueEditorEndpoint = { nodeId: string; portId: string };
 export type DialogueEditorEdge = { id: string; from: DialogueEditorEndpoint; to: DialogueEditorEndpoint; label?: string };
 export type DialogueEditorGraph = { nodes: Map<string, DialogueEditorNode>; edges: Map<string, DialogueEditorEdge> };
-export type DialogueEditorDocument = { schemaVersion: 6; presetKey: string; name: string; textVariables?: DialogueTextBindings; graph: DialogueEditorGraph };
+export type DialogueEditorDocument = { schemaVersion: 6; presetKey: string; name: string; category?: string; tags?: string[]; description?: string; textVariables?: DialogueTextBindings; textVariablesSource?: string; graph: DialogueEditorGraph };
 export type DialogueEditorDocumentLibrary = Record<string, DialogueEditorDocument>;
 export type DialogueEditorWorkspaceState = { previewEntryByPreset: Record<string, string | undefined> };
 
@@ -181,7 +182,8 @@ type StoredNode<T> = T extends { kind: 'data' } ? Omit<T, 'lines' | 'lineOrder' 
   outputs: Record<string, DialogueOutputPort>;
 } : never;
 export type StoredDialogueEditorNode = StoredNode<DialogueEditorNode>;
-export type StoredDialogueEditorDocument = Omit<DialogueEditorDocument, 'graph'> & {
+export type StoredDialogueEditorDocument = Omit<DialogueEditorDocument, 'graph' | 'textVariables' | 'textVariablesSource'> & {
+  textVariables: string;
   graph: { nodes: Record<string, StoredDialogueEditorNode>; edges: Record<string, DialogueEditorEdge> };
 };
 export type StoredDialogueEditorDocumentLibrary = Record<string, StoredDialogueEditorDocument>;

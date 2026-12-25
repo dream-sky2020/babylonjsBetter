@@ -1,3 +1,4 @@
+import { actionForValidation } from './dialogueParameters.ts';
 import type { ConcreteDialogueMapAction, DialogueCondition, DialogueEffect, DialogueEditorNode, DialogueEventWait, DialogueMapAction, DialogueRuleCatalog, DialogueScalar, DialogueValue } from './dialogueMap.types.ts';
 import { isDungeonActorActionType } from '../dungeon-interaction/dungeonActorAction.ts';
 import { validateSharedVariableOperation } from '../entity/components/shared-variable.component.ts';
@@ -17,6 +18,7 @@ const string = (value: unknown): string => {
 };
 export const parseDialogueValue = (value: unknown): DialogueValue => {
   const raw = object(value);
+  if (raw.type === 'expression') return { type: 'expression', source: string(raw.source) };
   if (raw.type === 'literal' && (raw.value === null || ['string', 'boolean', 'number'].includes(typeof raw.value))) {
     return { type: 'literal', value: raw.value as DialogueScalar };
   }
@@ -61,6 +63,10 @@ export const parseDialogueEventWait = (value: unknown): DialogueEventWait => {
 
 export const parseDialogueMapAction = (value: unknown): DialogueMapAction => {
   const raw = object(value);
+  if (raw.parameterScript !== undefined) {
+    const { parameterScript, ...fixed } = raw;
+    return { ...parseDialogueMapAction(fixed), parameterScript: string(parameterScript) };
+  }
   if (raw.type === 'toml-input-add') {
     if (typeof raw.input !== 'string' || (raw.input && !isDialogueTextVariableName(raw.input))
       || typeof raw.path !== 'string' || (raw.path && !raw.path.split('.').every(isDialogueTextVariableName))
@@ -90,6 +96,7 @@ export function migrateDialogueConditions(document: DialogueEditorDocument): voi
   const bindings: DialogueTextBindings = document.textVariables ?? {};
   const reserved = new Set([...document.graph.nodes.values()].flatMap(node => [...node.lines.values()].flatMap(line => dialogueTextVariableNames(line.text))));
   const formatValue = (value: DialogueValue): string => {
+    if (value.type === 'expression') return '(' + value.source + ')';
     if (value.type === 'literal') return JSON.stringify(value.value);
     const known = Object.keys(bindings).find(name => {
       const binding = bindings[name];
@@ -118,6 +125,7 @@ export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: Di
   const issues: DialogueRuleIssue[] = [];
   const report = (message: string, severity: 'error' | 'warning' = 'error') => issues.push({ message, severity });
   const valueType = (value: DialogueValue): string | undefined => {
+    if (value.type === 'expression') return undefined;
     if (value.type === 'literal') {
       if (typeof value.value === 'number' && !Number.isFinite(value.value)) report('常量必须为有限数值。');
       return value.value === null ? 'null' : typeof value.value;
@@ -173,7 +181,9 @@ export const validateDialogueNodeRules = (node: DialogueEditorNode, catalog?: Di
     });
   }
   if (node.kind === 'action') {
-    const action = node.action;
+    let action = node.action;
+    try { if (action) action = actionForValidation(action,bindings); }
+    catch (error) { report(String(error)); return issues; }
     if (action?.type === 'shared-variable-input') {
       const binding = bindings && Object.hasOwn(bindings, action.input) ? bindings[action.input] : undefined;
       if (binding?.source !== 'input' || binding.kind !== 'shared-variable') report(`「${action.input}」必须声明为共享变量引用。`);
@@ -198,6 +208,6 @@ export const summarizeDialogueCondition = (condition?: DialogueCondition): strin
   if (!condition) return '始终可用';
   if (condition.type === 'all' || condition.type === 'any') return `满足${condition.type === 'all' ? '全部' : '任一'} ${condition.conditions.length} 个条件`;
   if (condition.type !== 'compare') return '';
-  const label = (value: DialogueValue) => value.type === 'literal' ? JSON.stringify(value.value) : [value.key, ...value.path].join('.');
+  const label = (value: DialogueValue) => value.type === 'expression' ? value.source : value.type === 'literal' ? JSON.stringify(value.value) : [value.key, ...value.path].join('.');
   return `${label(condition.left)} ${symbols[condition.operator]} ${label(condition.right)}`;
 };

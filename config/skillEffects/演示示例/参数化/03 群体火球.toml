@@ -14,14 +14,14 @@ function size(damage) {
 '''
 
 [inputs.caster]
-format = "toml"
+type = "toml"
 default = '''
 x = -270
 y = 150
 '''
 
 [inputs.result]
-format = "toml"
+type = "toml"
 default = '''
 [[targets]]
 x = -180

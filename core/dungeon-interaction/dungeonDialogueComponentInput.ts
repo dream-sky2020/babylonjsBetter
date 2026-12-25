@@ -34,7 +34,14 @@ export function addDungeonDialogueTomlValue(map: DungeonMapDocumentV2, ownerId: 
   }
   const { component, failed } = resolveComponent(map, ownerId, name, binding);
   if (typeof component.toml !== 'string') return failed('TOML 字段不存在。');
-  const data = parse(component.toml, { integersAsBigInt: 'asNeeded' });
+  const text = addTomlInteger(component.toml,fieldPath,amount,failed);
+  component.toml = text;
+  return text;
+}
+
+export function addTomlInteger(source: string, fieldPath: string, amount: number,
+  failed: (message: string) => never = message => { throw Error(message); }): string {
+  const data = parse(source, { integersAsBigInt: 'asNeeded' });
   const path = fieldPath.split('.');
   const key = path.pop()!;
   let parent: unknown = data;
@@ -53,6 +60,5 @@ export function addDungeonDialogueTomlValue(map: DungeonMapDocumentV2, ownerId: 
   record[key] = next;
   const text = stringify(data);
   if (text.length > MAX_DIALOGUE_DATA_INPUT_LENGTH) return failed('写回后的文本超出对话入参长度限制。');
-  component.toml = text;
   return text;
 }

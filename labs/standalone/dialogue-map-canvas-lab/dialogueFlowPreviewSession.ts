@@ -4,8 +4,11 @@ import { reachableDialogueNodes } from '@/core/dialogue-map/dialogueMap';
 import type { DialogueEditorDocument, DialogueMapValidationIssue, DialogueScalar, DialogueValue } from '@/core/dialogue-map/dialogueMap.types';
 import { getDialogueUiIssues } from '@/core/dialogue-preview/dialogueUiCompatibility';
 import type { DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
-import { isSharedVariableValueOfType } from '@/core/entity/components/shared-variable.component';
-import { resolveDialogueCondition } from '@/labs/modules/shared/dialogue/dialogue.effects';
+import { isScalar } from '@/core/inputs/definitions.js';
+import { dialogueRuleCatalog } from './dialogueRuleCatalog';
+import { addTomlInteger } from '@/core/dungeon-interaction/dungeonDialogueComponentInput';
+import { refreshDialogueTomlInput } from '@/core/dialogue-map/dialogueInputs';
+import { resolveDialogueCondition, resolveValue } from '@/labs/modules/shared/dialogue/dialogue.effects';
 import { createDialogueManager, type DialogueRuntimeOptions } from '@/labs/modules/shared/dialogue/dialogue.runtime';
 import type { DialogueManagerState } from '@/labs/modules/shared/dialogue/dialogue.service';
 import type { LabUiRuntimeService } from '@/labs/modules/shared/ui-runtime/uiRuntime.service';
@@ -40,7 +43,7 @@ export function compilePreviewEntry(document: DialogueEditorDocument, entryNodeI
   return compileDialogueEditorDocument({ ...document, graph: {
     nodes: new Map([...document.graph.nodes].filter(([id]) => reached.has(id))),
     edges: new Map([...document.graph.edges].filter(([, edge]) => reached.has(edge.from.nodeId))),
-  } }, entryNodeId);
+  } }, entryNodeId, dialogueRuleCatalog);
 }
 
 function scalar(raw: string | undefined): DialogueScalar | undefined {
@@ -102,16 +105,26 @@ export function createDialogueFlowPreviewSession(options: {
       if (instruction.kind === 'calculate') return Promise.resolve(instruction.next);
       if (instruction.kind === 'action') {
         const action = instruction.action;
-        if (action.type === 'shared-variable-input') {
+        onLog('动作参数 ' + JSON.stringify(action));
+        if (action.type === 'toml-input-add') {
+          const text = request.map!.addTomlInput!(action);
+          refreshDialogueTomlInput(request.inputs,action.input,text);
+          onLog('模拟写回 ' + action.input + '.' + action.path + ' 增量 ' + action.amount);
+        } else if (action.type === 'shared-variable-input') {
           request.map?.execute({ ...action, type: 'shared-variable', variableId: action.input });
         } else if (action.type === 'shared-variable') request.map?.execute(action);
         else onLog(`地图动作：${action.type}（仅记录）`);
         return Promise.resolve(instruction.next);
       }
       if (instruction.kind === 'event' && instruction.mode === 'send') {
-        instruction.events.forEach(event => onLog(`模拟发布：${event.eventType}`));
+        instruction.events.forEach(event => {
+          const values = Object.fromEntries(Object.entries(event.payload ?? {}).map(([key,value]) => [key,resolveValue(value,request)]));
+          onLog('模拟发布：' + event.eventType + ' ' + JSON.stringify(values));
+        });
         return Promise.resolve(instruction.next);
       }
+      if (instruction.kind === 'event') onLog('等待匹配 ' + instruction.events[0].eventType + ' ' +
+        JSON.stringify(instruction.wait.filters.map(f => ({ ...f,value:resolveValue(f.value,request) }))));
       return new Promise((resolve, reject) => {
         const abort = () => { onPrompt(undefined); reject(signal.reason); };
         signal.addEventListener('abort', abort, { once: true });
@@ -145,8 +158,9 @@ export function createDialogueFlowPreviewSession(options: {
       for (const [name, binding] of Object.entries(bindings)) {
         if (binding.source !== 'input' || !Object.hasOwn(fields, name)) continue;
         const raw = fields[name];
+        if (binding.random && !raw.trim()) continue;
         const value = binding.valueType === 'string' ? raw : scalar(raw);
-        if (binding.format ? !!raw.trim() : isSharedVariableValueOfType(binding.valueType, value)) {
+        if (binding.format ? !!raw.trim() : isScalar(binding.valueType, value)) {
           if (binding.kind === 'value') inputs[name] = value as string | number | boolean;
           else {
             sharedInputs.add(name);
@@ -161,9 +175,18 @@ export function createDialogueFlowPreviewSession(options: {
         const value = scalar(memory[id]);
         if (value !== undefined) initialValues.set(id, value);
       }
+      const toml = new Map<string,string>();
       await manager.start({ entryNodeId, uiPresetKey, inputs, seed, worldSeed,
         onCalculation: ({node,name,result}) => onLog(node+' · '+name+' → '+result), map: {
         loadId: 0, readMemory, readActorAnchor: options.readAnchor,
+        addTomlInput({input,path,amount}) {
+          const binding = bindings[input];
+          const source = toml.get(input) ?? inputs[input] ?? (binding?.source === 'input' ? binding.defaultValue : undefined);
+          if (typeof source !== 'string') throw Error('缺少模拟 TOML 入参 ' + input);
+          const text = addTomlInteger(source,path,amount);
+          toml.set(input,text);
+          return text;
+        },
         execute(action) {
           if (action.type !== 'shared-variable') return;
           const candidates = memoryFields.filter(([, field]) => !field.path.length

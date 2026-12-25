@@ -1,10 +1,11 @@
+import {inputTables,parseDeclarations,normalizeInputs,formatBindings} from '../../../core/inputs/definitions.js'
 import {parse,stringify} from 'smol-toml'
 import {bindInputs,createEffectPlan} from './effectPlan.js'
 
 const $=id=>document.getElementById(id)
 const labels={inputs:'外部输入 · TOML',initScript:'初始化脚本',spawnScript:'生成脚本',updateScript:'更新脚本'}
 const hints={
-  inputs:'[inputs.damage]\ntype = "number"\ndefault = 100',
+  inputs:'[inputs.damage]\ntype = "number"\ndefault = 100\n\n[inputs.roll]\ntype = "integer"\nrandom = "randomInt(1, 6)"\n\n[inputs.score]\ntype = "integer"\nref = true',
   initScript:'const power = sqrt(input.damage)',
   spawnScript:'for (const p of input.positions) {\n  spawn({x: p[0], y: p[1]})\n}',
   updateScript:'x = lerp(0, data.x, progress)'
@@ -12,14 +13,13 @@ const hints={
 const drafts=new WeakMap()
 const expanded=new Set()
 function fieldText(owner,key){
-  if(key==='inputs')return owner.inputs?stringify({inputs:owner.inputs}):''
+  if(key==='inputs')return formatBindings(normalizeInputs(owner.inputs))
   return owner[key]??''
 }
 function writeField(owner,key,text){
   if(key==='inputs'){
-    const parsed=parse(text)
-    if(Object.keys(parsed).some(k=>k!=='inputs'))throw Error('请使用 [inputs.名称] 声明具名输入')
-    if(parsed.inputs)owner.inputs=parsed.inputs
+    const bindings=parseDeclarations(text)
+    if(Object.keys(bindings).length)owner.inputs=inputTables(bindings)
     else delete owner.inputs
   }else if(text.trim())owner[key]=text
   else delete owner[key]
@@ -49,9 +49,10 @@ export function createScriptEditor(api){
   $('simulate').onclick=()=>{
     const doc=api.doc()
     try{
-      const values=bindInputs(doc.inputs,overrides,api.seed())
+      const values=bindInputs(doc.inputs,overrides,api.seed(),{preview:true})
       const notes=[]
       for(const [name,def] of Object.entries(doc.inputs??{})){
+        if(def.ref||def.key)notes.push('# '+name+' 是共享引用，试播时使用本地模拟值')
         if(def.random&&!Object.hasOwn(overrides,name)){
           notes.push('# 随机值，去掉下一行的 # 可固定此输入')
           notes.push(stringify({[name]:values[name]}).trim().split('\n').map(line=>'# '+line).join('\n'))
@@ -61,7 +62,7 @@ export function createScriptEditor(api){
       const text=[...notes,stringify(values)].join('\n')
       open('模拟输入 · '+doc.name,text,'直接编辑运行值，无需 inputs 前缀。每个具名输入整体替换，空白恢复默认。仅影响当前时间轴试播。',raw=>{
         const next=parse(raw)
-        createEffectPlan(doc,next,{seed:api.seed()})
+        createEffectPlan(doc,next,{seed:api.seed(),preview:true})
         overrides=raw.trim()?next:{}
         $('simulate').classList.toggle('active',!!Object.keys(overrides).length)
         api.replay()
@@ -90,7 +91,7 @@ export function createScriptEditor(api){
       }
     }
     next.version=2
-    createEffectPlan(next,resetInputs?{}:overrides,{seed:api.seed()})
+    createEffectPlan(next,resetInputs?{}:overrides,{seed:api.seed(),preview:true})
     api.mark()
     for(const {owner,target,key} of assignments){
       if(key in target)owner[key]=target[key]

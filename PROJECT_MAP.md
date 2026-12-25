@@ -1,3 +1,18 @@
+## 对话预设库
+
+`labs/standalone/dialogue-map-canvas-lab/DialoguePresetLibrary.tsx` 管理搜索、分组、单击模式和右键操作。分类路径 `category`、标签 `tags`、描述 `description` 是可选的 V6 文档字段。分类不参与文件定位，索引和游戏引用仍使用 `presetKey`。预设编辑进入画布的草稿历史，空分类和展开状态保存在浏览器中。卡片控制台继续使用独立的选择入口。
+
+## 对话与技能特效的公共入参
+
+`core/inputs/definitions.js` 统一处理两端的 TOML 声明、类型校验、序列化、共享引用和按名称派生种子的随机求值。`structured.js` 解析结构化数据，`expression.js` 运行受限表达式。跨系统回归用例在 `core/dialogue-map/sharedInputs.test.ts`。
+
+V6 对话预设使用 JSON 外层，`textVariables` 只存一份 TOML 原文，保留注释和排版。读写入口在 `core/dialogue-map/dialogueMap.ts`，`dialogueBindingsToml.ts` 调用公共模块解析声明。编辑器和运行时在内存中使用解析后的绑定。旧对象格式可读取，再保存时统一转为 TOML。
+
+## 对话动态参数与地牢奖励
+
+- `core/dialogue-map/dialogueParameters.ts` 编译事件参数、等待条件和动作的 `parameterScript`。会话进入节点时求值，类型检查后交给正式执行器或流程预览。事件协议目录位于 `labs/modules/shared/dialogue/dialogueRuleCatalog.ts`。
+- `config/dialogueMapPresets/parameter_*_demo.json` 覆盖事件发布、等待、积分和实体库存。试炼宝箱用 Lab 共享变量累计奖励，写入后发布 `dialogue.reward.granted`。新增奖励时同步登记变量和奖池 ID。
+
 ## 对话计算与地牢试炼宝箱
 
 - `core/random/random.js` 供特效和对话共用。对话公式、计算脚本和会话抽样分别在 `core/dialogue-map/dialogueFormula.ts`、`dialogueCalculation.ts`、`dialogueRandom.ts`。运行时由 `labs/modules/shared/dialogue/dialogue.runtime.ts` 驱动，操作说明见 [对话画布](labs/standalone/dialogue-map-canvas-lab/README.md)。
@@ -153,7 +168,7 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 对话判断卡用公式复用预设的文本变量绑定，按共享内存标量求值并选择成立或不成立出口。读取旧结构化条件时转换成公式并保留连线，预览用输入的模拟值执行同一求值器。
 
-V6 对话预设可选的 `textVariables` 将对白中的 `{变量名}` 绑定到共享内存 Key 和字段路径。运行时进入每句时解析标量，当前句保持快照。独立预览可输入模拟值，共享变量台对白展示实际石障计数。
+V6 对话预设的 `textVariables` 将对白中的 `{变量名}` 绑定到共享内存 Key 和字段路径。运行时进入每句时解析标量，当前句保持快照。独立预览可输入模拟值，共享变量台对白展示实际石障计数。
 
 对白条目使用 `label` 保存随正文显示的标签，UI 预设通过 `dialogue.label` 绑定。读取旧对白条目时沿用 `speaker` 的值，编辑器再保存时写为 `label`。旧 UI 绑定和 `dialogue.current.speaker` 路径仍可使用。
 

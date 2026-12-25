@@ -1,3 +1,4 @@
+import { bindingSource, parseBindings } from './dialogueBindingsToml.ts';
 import { parseDialogueInputBinding } from './dialogueInputs.ts';
 import { DIALOGUE_DATA_LAYOUTS, DIALOGUE_NODE_WHITESPACE_DEFAULTS, isDialogueDataRenderMode } from './dialogueMap.types.ts';
 import { type DialogueEditorDocument, type DialogueEditorDocumentLibrary, type DialogueEditorNode, type DialogueEditorLine, type DialogueEditorEdge, type DialogueEditorSelection, type DialogueEditorSelectionTarget, type DialogueNodeDisplay, type DialogueNodeKind, type DialogueOutputPort, type DialogueMapValidationIssue, type StoredDialogueEditorDocument, type StoredDialogueEditorDocumentLibrary, type StoredDialogueEditorNode } from './dialogueMap.types.ts';
@@ -115,7 +116,19 @@ export const parseDialogueEditorDocument = (value: unknown, expectedKey?: string
     nodes: new Map(Object.entries(object(graph.nodes, '节点')).map(([key, node]) => [key, parseNode(node, raw.schemaVersion === 5)])),
     edges: new Map(Object.entries(object(graph.edges, '连线')).map(([key, value]) => { const edge = object(value, '连线'), from = object(edge.from, '起点'), to = object(edge.to, '终点'); return [key, { id: string(edge.id), from: { nodeId: string(from.nodeId), portId: string(from.portId) }, to: { nodeId: string(to.nodeId), portId: string(to.portId) }, ...(edge.label === undefined ? {} : { label: string(edge.label) }) }]; })),
   } };
-  if (raw.textVariables !== undefined) {
+  if (typeof raw.category === 'string' && raw.category) document.category = raw.category;
+  if (typeof raw.description === 'string' && raw.description) document.description = raw.description;
+  if (Array.isArray(raw.tags)) document.tags = raw.tags.filter((tag): tag is string => typeof tag === 'string' && !!tag.trim());
+  if (typeof raw.textVariables === 'string') {
+    try {
+      document.textVariables = parseBindings(raw.textVariables);
+      document.textVariablesSource = raw.textVariables;
+    } catch (error) {
+      throw new Error('对话预设「' + presetKey + '」的 textVariables TOML 无效：' + (error instanceof Error ? error.message : String(error)));
+    }
+  } else if (raw.textVariables !== undefined) {
+    // Older V5/V6 files stored a binding dictionary and sometimes a separate editor draft.
+    if (typeof raw.textVariablesSource === 'string') document.textVariablesSource = raw.textVariablesSource;
     document.textVariables = Object.fromEntries(Object.entries(object(raw.textVariables, '文本变量')).map(([alias, value]) => {
       const binding = object(value, '文本变量绑定');
       if (!isDialogueTextVariableName(alias)) throw new Error(`文本变量名无效：${alias}`);
@@ -136,7 +149,10 @@ const encodeNode = (node: DialogueEditorNode): StoredDialogueEditorNode => {
   return { ...copy, lines: Object.fromEntries(copy.lines), inputs: Object.fromEntries(copy.inputs), outputs: Object.fromEntries(copy.outputs) };
 };
 export const encodeDialogueEditorDocument = (document: DialogueEditorDocument): StoredDialogueEditorDocument => ({ schemaVersion: 6, presetKey: document.presetKey, name: document.name,
-  ...(document.textVariables === undefined ? {} : { textVariables: structuredClone(document.textVariables) }),
+  ...(document.category ? {category: document.category} : {}),
+  ...(document.tags?.length ? {tags: document.tags} : {}),
+  ...(document.description ? {description: document.description} : {}),
+  textVariables: bindingSource(document.textVariables ?? {}, document.textVariablesSource),
   graph: { nodes: Object.fromEntries([...document.graph.nodes].map(([id, node]) => [id, encodeNode(node)])), edges: Object.fromEntries(structuredClone(document.graph.edges)) } });
 export const encodeDialogueEditorDocumentLibrary = (library: DialogueEditorDocumentLibrary): StoredDialogueEditorDocumentLibrary => Object.fromEntries(Object.entries(library).map(([key, document]) => [key, encodeDialogueEditorDocument(document)]));
 export const cloneDialogueEditorDocument = (document: DialogueEditorDocument) => structuredClone(document);

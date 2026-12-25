@@ -2,22 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "structured_supply_demo",
   "name": "补给登记 · JSON 与 TOML 入参",
-  "textVariables": {
-    "队伍": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "string",
-      "format": "json",
-      "defaultValue": "{\n  \"名称\": \"远征队\",\n  \"队员\": [{ \"名称\": \"岚汐\" }]\n}"
-    },
-    "补给": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "string",
-      "format": "toml",
-      "defaultValue": "# 补给箱库存\n[\"药水\"]\n\"剩余数量\" = 2\n"
-    }
-  },
+  "category": "参数与动作",
+  "tags": ["JSON", "TOML"],
+  "textVariables": "[inputs.\"队伍\"]\ntype = \"json\"\ndefault = '''\n{\n  \"名称\": \"远征队\",\n  \"队员\": [{ \"名称\": \"岚汐\" }]\n}'''\n\n[inputs.\"补给\"]\ntype = \"toml\"\ndefault = '''\n# 补给箱库存\n[\"药水\"]\n\"剩余数量\" = 2\n'''\n",
   "graph": {
     "nodes": {
       "start": {

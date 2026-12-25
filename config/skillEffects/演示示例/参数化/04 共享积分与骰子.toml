@@ -1,0 +1,43 @@
+version = 2
+id = "demo_shared_score"
+name = "04 共享积分与骰子"
+description = "与 parameter_score_demo 共用入参。模拟积分、骰子和倍率，观察火焰大小。默认积分 0，骰子按种子生成。"
+tags = ["演示", "参数化", "火焰"]
+fps = 60
+length = 120
+initScript = '''
+const roll = round(input.骰子 * input.倍率)
+'''
+
+[inputs."积分"]
+type = "integer"
+ref = true
+
+[inputs."骰子"]
+type = "integer"
+random = "randomInt(1, 6)"
+
+[inputs."倍率"]
+type = "number"
+default = 1
+
+[tracks]
+effect = [true]
+sound = [true]
+
+[[clips]]
+type = "effect"
+track = 1
+path = "CC0/NextSoft01/MagicFire1.efkefc"
+frame = 0
+duration = 120
+offset = 0
+x = 0
+y = 120
+scale = 78
+speed = 100
+rotation = 0
+mirror = false
+spawnScript = '''
+spawn({scale: base.scale * clamp(0.5 + roll / 6 + input.积分 / 100, 0.2, 4)})
+'''

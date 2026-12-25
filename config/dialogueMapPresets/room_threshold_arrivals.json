@@ -2,6 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "room_threshold_arrivals",
   "name": "来路感应格 · 进入方向",
+  "category": "地牢交互",
+  "tags": ["交互"],
+  "textVariables": "[inputs]\n",
   "graph": {
     "nodes": {
       "fallback": {

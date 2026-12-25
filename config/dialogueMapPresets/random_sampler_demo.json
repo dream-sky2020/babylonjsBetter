@@ -2,15 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "random_sampler_demo",
   "name": "旅行商人 · 不重复抽取与噪声",
-  "textVariables": {
-    "商店": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "string",
-      "format": "toml",
-      "defaultValue": "day = 7\ngoods = [\"火把\",\"绷带\",\"干粮\",\"矿镐\",\"钥匙\"]"
-    }
-  },
+  "category": "随机与噪声",
+  "tags": ["随机"],
+  "textVariables": "[inputs.\"商店\"]\ntype = \"toml\"\ndefault = '''\nday = 7\ngoods = [\"火把\",\"绷带\",\"干粮\",\"矿镐\",\"钥匙\"]'''\n",
   "graph": {
     "nodes": {
       "start": {

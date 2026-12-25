@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "parameter_stock_demo",
+  "name": "动态参数 · 扣减实体库存",
+  "category": "参数与动作",
+  "tags": ["动态入参"],
+  "textVariables": "[inputs.\"仓库\"]\ntype = \"toml\"\ndefault = '''\n[stock]\npotions = 12\n'''\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "随机领取",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "port:start:output:next": {
+            "id": "port:start:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:start:output:next"
+        ],
+        "kind": "calculate",
+        "script": "领取 = randomInt(1, min(3, {仓库.stock.potions}))"
+      },
+      "take": {
+        "id": "take",
+        "title": "扣减药水",
+        "position": {
+          "x": 468,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:take:in": {
+            "id": "port:take:in"
+          }
+        },
+        "inputOrder": [
+          "port:take:in"
+        ],
+        "outputs": {
+          "port:take:output:next": {
+            "id": "port:take:output:next",
+            "label": "执行成功",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:take:output:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "toml-input-add",
+          "parameterScript": "amount = -{领取}",
+          "input": "仓库",
+          "path": "stock.potions",
+          "amount": 0
+        }
+      },
+      "done": {
+        "id": "done",
+        "title": "核对库存",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:done:main": {
+            "id": "line:done:main",
+            "label": "核对库存",
+            "text": "领取药水 × {领取}，剩余 {仓库.stock.potions}。"
+          }
+        },
+        "lineOrder": [
+          "line:done:main"
+        ],
+        "inputs": {
+          "port:done:in": {
+            "id": "port:done:in"
+          }
+        },
+        "inputOrder": [
+          "port:done:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "start-0": {
+        "id": "start-0",
+        "from": {
+          "nodeId": "start",
+          "portId": "port:start:output:next"
+        },
+        "to": {
+          "nodeId": "take",
+          "portId": "port:take:in"
+        }
+      },
+      "take-0": {
+        "id": "take-0",
+        "from": {
+          "nodeId": "take",
+          "portId": "port:take:output:next"
+        },
+        "to": {
+          "nodeId": "done",
+          "portId": "port:done:in"
+        }
+      }
+    }
+  }
+}

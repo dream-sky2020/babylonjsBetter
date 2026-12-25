@@ -2,14 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "random_dice_demo",
   "name": "遗迹石门 · 掷骰与条件随机",
-  "textVariables": {
-    "幸运": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "integer",
-      "defaultValue": 2
-    }
-  },
+  "category": "随机与噪声",
+  "tags": ["随机"],
+  "textVariables": "[inputs.\"幸运\"]\ntype = \"integer\"\ndefault = 2\n",
   "graph": {
     "nodes": {
       "start": {

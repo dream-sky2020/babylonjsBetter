@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "parameter_score_demo",
+  "name": "动态参数 · 双倍积分动作",
+  "category": "参数与动作",
+  "tags": ["动态入参"],
+  "textVariables": "[inputs.\"积分\"]\ntype = \"integer\"\nref = true\n\n[inputs.\"骰子\"]\ntype = \"integer\"\nrandom = \"randomInt(1, 6)\"\n\n[inputs.\"倍率\"]\ntype = \"number\"\ndefault = 1\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "投骰",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "port:start:output:next": {
+            "id": "port:start:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:start:output:next"
+        ],
+        "kind": "calculate",
+        "script": "点数 = round({骰子} * {倍率})"
+      },
+      "give": {
+        "id": "give",
+        "title": "增加双倍积分",
+        "position": {
+          "x": 468,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:give:in": {
+            "id": "port:give:in"
+          }
+        },
+        "inputOrder": [
+          "port:give:in"
+        ],
+        "outputs": {
+          "port:give:output:next": {
+            "id": "port:give:output:next",
+            "label": "执行成功",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:give:output:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "shared-variable-input",
+          "parameterScript": "value = {点数} * 2",
+          "input": "积分",
+          "variableOperation": "add"
+        }
+      },
+      "done": {
+        "id": "done",
+        "title": "积分结算",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:done:main": {
+            "id": "line:done:main",
+            "label": "积分结算",
+            "text": "掷出 {点数}，双倍计分，现有 {积分} 分。"
+          }
+        },
+        "lineOrder": [
+          "line:done:main"
+        ],
+        "inputs": {
+          "port:done:in": {
+            "id": "port:done:in"
+          }
+        },
+        "inputOrder": [
+          "port:done:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "start-0": {
+        "id": "start-0",
+        "from": {
+          "nodeId": "start",
+          "portId": "port:start:output:next"
+        },
+        "to": {
+          "nodeId": "give",
+          "portId": "port:give:in"
+        }
+      },
+      "give-0": {
+        "id": "give-0",
+        "from": {
+          "nodeId": "give",
+          "portId": "port:give:output:next"
+        },
+        "to": {
+          "nodeId": "done",
+          "portId": "port:done:in"
+        }
+      }
+    }
+  }
+}

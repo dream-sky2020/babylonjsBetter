@@ -1,3 +1,4 @@
+import { DialoguePresetLibrary } from './DialoguePresetLibrary';
 import { calculationBindings } from '@/core/dialogue-map/dialogueCalculation';
 import React, {
   useCallback,
@@ -27,7 +28,6 @@ import {
   dialogueLineId,
   dialogueOutputPortId,
   encodeDialogueEditorDocument,
-  encodeDialogueEditorDocumentLibrary,
   parseDialogueEditorDocument,
   loadDialogueEditorDocumentLibrary,
   resolveDialogueEditorSelection,
@@ -73,6 +73,16 @@ const WHITESPACE_LABELS: Record<keyof DialogueNodeWhitespace, string> = {
   top: '保留内容顶部留白', height: '保留设定高度的额外留白',
 };
 const GRID = DIALOGUE_MAP_GRID_SIZE;
+// History snapshots are immutable. Reuse encoded content for unchanged presets.
+const encoded = new WeakMap<DialogueEditorDocument, string>();
+function presetFingerprint(preset: DialogueEditorDocument) {
+  const cached = encoded.get(preset);
+  if (cached !== undefined) return cached;
+  const text = JSON.stringify(encodeDialogueEditorDocument(preset));
+  encoded.set(preset, text);
+  return text;
+}
+
 const WORKSPACE_KEY = 'dialogue-map-canvas-lab:v5:preview-entries';
 const NEAREST_CONTENT_KEY = 'dialogue-map-canvas-lab:select-content-in-padding';
 const SHAPE_LABEL: Record<DialogueNodeDisplay['shape'], string> = {
@@ -785,6 +795,8 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
   const setActiveKey = session?.setActiveKey ?? setLocalKey;
   const loadSessionPresets = session?.presets.load;
   const [targetLab, setTargetLab] = useState<DialogueLabTarget>('all');
+  const [invalidBindings, setInvalidBindings] = useState<Map<string,string>>(() => new Map());
+  const invalidPreset = [...invalidBindings.keys()].find(key => Object.hasOwn(library,key));
   const textBindingsPanel = useRef<HTMLDetailsElement>(null);
   const activeKey = resolveDialoguePresetKey(library, selectedKey);
   const firstNode = library[activeKey]?.graph.nodes.keys().next().value ?? '';
@@ -800,7 +812,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
   const inspectorRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (inspectorRef.current) inspectorRef.current.scrollTop = 0; }, [selection]);
   const [previewEntries, setPreviewEntries] = useState(() => session ? {} : loadPreviewEntries());
-  const [savedFingerprint, setSavedFingerprint] = useState('');
+  const [savedLibrary, setSavedLibrary] = useState<DialogueEditorDocumentLibrary>();
   const [message, setMessage] = useState('正在连接数据源…');
   const [presetSource, setPresetSource] = useState<'server' | 'bundled'>();
   const [loading, setLoading] = useState(false);
@@ -834,11 +846,19 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
       if (!session) localStorage.setItem(WORKSPACE_KEY, JSON.stringify(next));
       return next;
     });
-  const fingerprint = useMemo(
-    () => JSON.stringify(encodeDialogueEditorDocumentLibrary(library)),
-    [library],
-  );
-  const dirty = Boolean(savedFingerprint && fingerprint !== savedFingerprint);
+  const fingerprint = document ? presetFingerprint(document) : '';
+  const changed = useMemo(() => {
+    const keys = new Set<string>();
+    if (savedLibrary) {
+      for (const [key,preset] of Object.entries(library)) {
+        if (!Object.hasOwn(savedLibrary,key) || (savedLibrary[key] !== preset &&
+          presetFingerprint(savedLibrary[key]) !== presetFingerprint(preset))) keys.add(key);
+      }
+      for (const key of Object.keys(savedLibrary)) if (!Object.hasOwn(library,key)) keys.add(key);
+    }
+    return keys;
+  }, [library,savedLibrary]);
+  const dirty = changed.size > 0;
   const currentCheck = checked?.fingerprint === fingerprint && checked.entry === previewEntry ? checked.result : undefined;
   const issues = currentCheck?.issues ?? [];
   const load = useCallback(async () => {
@@ -849,10 +869,9 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
       setPresetSource(result?.source);
       const key = Object.keys(next)[0] ?? '';
       const first = next[key]?.graph.nodes.keys().next().value ?? '';
+      setInvalidBindings(new Map());
       setHistory(createDialogueHistory(next));
-      setSavedFingerprint(
-        JSON.stringify(encodeDialogueEditorDocumentLibrary(next)),
-      );
+      setSavedLibrary(next);
       setActiveKey(key);
       setInspectorSelection({ kind: 'node', nodeId: first });
       setNodeSelection({ key, ids: first ? [first] : [] });
@@ -906,7 +925,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
   const addPreset = (preset: DialogueEditorDocument) => {
     const key = preset.presetKey;
     if (!validPresetKey(key)) throw new Error('预设 Key 格式无效。');
-    if (Object.hasOwn(library, key)) throw new Error(`预设 Key 已存在：${key}`);
+    if (Object.keys(library).some(id => id.toLowerCase() === key.toLowerCase())) throw new Error(`预设 Key 已存在：${key}`);
     setLibrary(current => Object.hasOwn(current, key) ? current : { ...current, [key]: preset });
     selectPreset(preset);
   };
@@ -1025,6 +1044,16 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
   };
   const save = async () => {
     if (!canSave || loading || saving) return;
+    if (invalidPreset) {
+      selectPreset(library[invalidPreset]);
+      setMessage('请先修正「' + library[invalidPreset].name + '」的入参 TOML，或恢复上次有效文本。');
+      setIsError(true);
+      requestAnimationFrame(() => {
+        const panel = textBindingsPanel.current;
+        if (panel) { panel.open = true; panel.querySelector('textarea')?.focus(); }
+      });
+      return;
+    }
     const errors = Object.values(library).flatMap(validateDialogueEditorDocument).filter(item => item.severity === 'error');
     if (errors.length) {
       setMessage(`数据无法保存：${errors[0].message}`);
@@ -1034,9 +1063,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
     setSaving(true);
     try {
       await (session?.presets.save ?? saveDialogueEditorDocumentLibrary)(library);
-      setSavedFingerprint(
-        JSON.stringify(encodeDialogueEditorDocumentLibrary(library)),
-      );
+      setSavedLibrary(library);
       setMessage(`已保存 ${Object.keys(library).length} 个 V6 预设。`);
       setIsError(false);
     } catch (error) {
@@ -1141,7 +1168,6 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
         <button disabled={!history.future.length} onClick={() => setHistory(redoDialogueHistory)}>重做</button>
       </main>
     );
-  const presetFilename = `${document.presetKey}.json`;
   const selectedNode = target && 'node' in target ? target.node : undefined;
   const dataRenderError = selectedNode?.kind === 'data'
     ? formatDialogueDataText(selectedNode.text, selectedNode.renderMode, selectedNode.displayTemplate).error : undefined;
@@ -1163,17 +1189,24 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
     }}>
     <div className={session ? 'dialogue-lab card-console' : 'dialogue-lab'}>
       {helpOpen ? <DialogueOperationHelp consoleSession={usesSession} onClose={() => setHelpOpen(false)} /> : null}
-      {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} entryNodeId={previewEntry}
+      {flowPreview ? <DialogueFlowPreview document={flowPreview.document} startNodeId={flowPreview.nodeId} entryNodeId={flowPreview.document.presetKey === activeKey ? previewEntry : flowPreview.nodeId}
         onClose={() => setFlowPreview(undefined)} onLocate={issue => {
           setFlowPreview(undefined);
-          const edge = issue.edgeId ? document.graph.edges.get(issue.edgeId) : undefined;
+          const previewed = flowPreview.document;
+          if (previewed.presetKey !== activeKey) {
+            selectPreset(library[previewed.presetKey]);
+
+          }
+          const focus = (ids: string[]) => window.requestAnimationFrame(() => canvasApi.current?.focus(ids));
+          const edge = issue.edgeId ? previewed.graph.edges.get(issue.edgeId) : undefined;
           if (edge) {
             setSelection({ kind: 'edge', edgeId: edge.id });
-            canvasApi.current?.focus([edge.from.nodeId, edge.to.nodeId]);
-          } else if (issue.nodeId && document.graph.nodes.has(issue.nodeId)) {
-            setSelection(issue.lineId && document.graph.nodes.get(issue.nodeId)?.lines.has(issue.lineId)
+            focus([edge.from.nodeId, edge.to.nodeId]);
+          } else if (issue.nodeId && previewed.graph.nodes.has(issue.nodeId)) {
+            setInspectorSelection(issue.lineId && previewed.graph.nodes.get(issue.nodeId)?.lines.has(issue.lineId)
               ? { kind: 'line', nodeId: issue.nodeId, lineId: issue.lineId } : { kind: 'node', nodeId: issue.nodeId });
-            canvasApi.current?.focus([issue.nodeId]);
+            setNodeSelection({key:previewed.presetKey, ids:[issue.nodeId]});
+            focus([issue.nodeId]);
           }
         }} /> : null}
       <header className="dialogue-lab__header stage-toolbar">
@@ -1182,7 +1215,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
           <h1>{session ? 'Card Console Lab' : '对话地图'}</h1>
           <strong title={document.name}>{document.name}</strong>
           <span>{document.presetKey}</span>
-          {dirty ? <em>未保存</em> : <em className="is-saved">{canSave ? '已保存' : '内置预设'}</em>}
+          {invalidPreset ? <em>入参格式有误</em> : dirty ? <em>未保存</em> : <em className="is-saved">{canSave ? '已保存' : '内置预设'}</em>}
           <div className={`server-status${isError ? ' is-error' : ''}`} role="status" title={message}>
             <i aria-hidden="true" />
             <span>{message}</span>
@@ -1227,31 +1260,40 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
       </header>
       <aside className="dialogue-lab__sidebar" aria-label="对话操作面板" tabIndex={0}>
         <section className="panel-card">
-          <div className="panel-card__heading">
-            <div>
-              <span>预设库</span>
-              <strong>{Object.keys(library).length}</strong>
+          {session ? <>
+            <div className="panel-card__heading">
+              <div><span>预设库</span><strong>{Object.keys(library).length}</strong></div>
+              <button disabled={loading || saving} onClick={() => void load()}>重新加载</button>
             </div>
-            <button disabled={loading || saving} onClick={() => void load()}>重新加载</button>
-          </div>
-          <label className="field">
-            <span>当前预设</span>
-            <select
-              value={activeKey}
-              onChange={event => selectPreset(library[event.currentTarget.value])}
-            >
-              {Object.values(library).map((item) => (
-                <option key={item.presetKey} value={item.presetKey}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="field preset-filename"><span>预设文件名</span><code>{presetFilename}</code></div>
-          <div className="preset-file-actions">
-            {presetImport}
-            <button type="button" onClick={() => downloadJson(presetFilename, encodeDialogueEditorDocument(document))}>导出预设</button>
-          </div>
+            <label className="field"><span>当前预设</span>
+              <select value={activeKey} onChange={event => selectPreset(library[event.currentTarget.value])}>
+                {Object.values(library).map(item => <option key={item.presetKey} value={item.presetKey}>{item.name}</option>)}
+              </select>
+            </label>
+            <div className="field preset-filename"><span>预设文件名</span><code>{activeKey}.json</code></div>
+            <div className="preset-file-actions">{presetImport}
+              <button type="button" onClick={() => downloadJson(activeKey + '.json', encodeDialogueEditorDocument(document))}>导出预设</button>
+            </div>
+          </> : <DialoguePresetLibrary changed={changed} library={library} active={activeKey} invalid={invalidBindings} busy={loading || saving}
+            importButton={presetImport} add={addPreset} update={setLibrary} open={selectPreset}
+            reload={() => { if ((!dirty && !invalidPreset) || window.confirm('重新加载会放弃所有未保存的草稿，继续吗？')) void load(); }}
+            download={preset => downloadJson(preset.presetKey + '.json', encodeDialogueEditorDocument(preset))}
+            preview={preset => {
+              if (invalidBindings.has(preset.presetKey)) return reportError('请先修正该预设的入参 TOML。');
+              const nodes = [...preset.graph.nodes.values()].filter(n => n.kind !== 'data');
+              const entry = nodes.find(n => n.id === previewEntries[preset.presetKey]) ?? nodes[0];
+              if (!entry) return reportError('该预设没有可预览的流程节点。');
+              setFlowPreview({document:cloneDialogueEditorDocument(preset),nodeId:entry.id});
+            }}
+            remove={preset => {
+              const key = preset.presetKey;
+              const other = Object.values(library).find(p => p.presetKey !== key);
+              if (!other) return reportError('需要至少保留一个预设。');
+              if (invalidBindings.has(key)) return reportError('请先修正或恢复该预设的入参文本。');
+              if (!window.confirm('删除「' + preset.name + '」？引用 ' + key + ' 的场景可能失效。保存全部草稿后生效。')) return;
+              setLibrary(all => { const next = {...all}; delete next[key]; return next; });
+              if (key === activeKey) selectPreset(other);
+            }} />}
           <label className="field">
             <span>当前检查入口</span>
             <select
@@ -1271,9 +1313,19 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
             <option value="dialogue-test-lab">对话测试 Lab</option>
             <option value="dungeon-interaction-lab">地牢交互 Lab</option>
           </select></label>
-          <DialogueTextBindingsEditor key={document.presetKey} panelRef={textBindingsPanel} bindings={document.textVariables}
-            onChange={bindings => updateDocument(draft => { draft.textVariables = bindings; })} />
-          {presetCreation}
+          <DialogueTextBindingsEditor panelRef={textBindingsPanel} bindings={document.textVariables}
+            source={document.textVariablesSource} invalid={invalidBindings.get(activeKey)}
+            onInvalid={text => setInvalidBindings(previous => {
+              const next = new Map(previous);
+              if (text === undefined) next.delete(activeKey);
+              else next.set(activeKey,text);
+              return next;
+            })}
+            onChange={(bindings, text) => updateDocument(draft => {
+              draft.textVariables = bindings;
+              draft.textVariablesSource = text;
+            })} />
+          {session && presetCreation}
         </section>
         <section className="panel-card node-list-card">
           <div className="panel-card__heading">

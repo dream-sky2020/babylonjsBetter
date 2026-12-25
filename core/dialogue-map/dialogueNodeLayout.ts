@@ -108,13 +108,14 @@ export const getDialogueNodeDisplayLines = (node: DialogueEditorNode): ReadonlyM
         case 'set': text = `${variable} = ${value}`; break;
       }
     }
+    if (action?.parameterScript?.trim()) text = action.type + '\n' + action.parameterScript;
     return new Map([[`summary:${node.id}`, { id: `summary:${node.id}`, label: '地图动作', text }]]);
   }
   return new Map([
     [`summary:${node.id}`, { id: `summary:${node.id}`, label: '事件模式', text: node.mode === 'wait' ? `等待事件 · ${node.wait.filters.length} 条匹配条件` : `依次发布 ${node.events.length} 个事件` }],
     ...node.events.map((event, index) => {
       const id = `event:${node.id}:${index}`;
-      const text = `${event.eventType || '未设置事件'} @${event.version}\n${Object.entries(event.payload ?? {}).map(([key, value]) => `${key}: ${value.type === 'memory' ? value.key + '.' + value.path.join('.') : JSON.stringify(value.value)}`).join(' · ')}`;
+      const text = `${event.eventType || '未设置事件'} @${event.version}\n${Object.entries(event.payload ?? {}).map(([key, value]) => `${key}: ${value.type === 'memory' ? value.key + '.' + value.path.join('.') : value.type === 'expression' ? value.source : JSON.stringify(value.value)}`).join(' · ')}`;
       return [id, { id, label: `事件 ${index + 1}`, text }] as const;
     }),
   ]);

@@ -1,3 +1,4 @@
+import { parseDeclarations } from '../../core/inputs/definitions.js'
 import { contains, get, hasValue, isRecord, iterable, sameMembers, sizeOf, toSet } from './jsonValues.mjs'
 
 function number(value) {
@@ -47,6 +48,7 @@ export function validateValue(value) {
   if (!isRecord(value)) {
     return ['value must be an object']
   }
+  if (value.type === 'expression') return typeof value.source === 'string' ? [] : ['expression source must be a string']
   if (get(value, 'type') === 'literal') {
     item = get(value, 'value')
     return contains(value, 'value') && (item === null || (typeof item === 'string' || typeof item === 'boolean') || hasValue(number(item))) ? [] : ['literal must be a finite scalar']
@@ -200,15 +202,19 @@ export function validateDocument(presetKey, preset) {
     return [`${presetKey}: V5 or V6 identity is required`]
   }
   const legacy = preset.schemaVersion === 5
-  const kinds = hasValue(legacy) ? ['condition', 'choice', 'event'] : ['condition', 'choice', 'event', 'action', 'data']
+  const kinds = hasValue(legacy) ? ['condition', 'choice', 'event'] : ['condition', 'choice', 'event', 'action', 'data', 'calculate']
   const branches = hasValue(legacy) ? ['next', 'true', 'false', 'choice'] : ['next', 'true', 'false', 'choice', 'timeout']
   const errors = []
   if (!(typeof get(preset, 'name') === 'string') || !preset.name.trim()) {
     errors.push('name is required')
   }
-  const bindings = get(preset, 'textVariables', {})
+  let bindings = get(preset, 'textVariables', {})
+  if (typeof bindings === 'string') {
+    try { bindings = parseDeclarations(bindings) }
+    catch (error) { errors.push('textVariables TOML: ' + error.message); bindings = {} }
+  }
   if (!isRecord(bindings)) {
-    errors.push('textVariables must be an object')
+    errors.push('textVariables must be TOML text or a legacy binding object')
   } else {
     for (const [name, binding] of Object.entries(bindings)) {
       if (!(typeof name === 'string') || (1 > sizeOf(name) || sizeOf(name) > 64) || [...name].some((ch) => !/^[\p{L}\p{N}]+$/u.test(ch) && !'_-'.includes(ch))) {
@@ -216,9 +222,9 @@ export function validateDocument(presetKey, preset) {
       }
       if (isRecord(binding) && binding.source === 'input') {
         const item = binding.defaultValue
-        const typeMatches = binding.valueType === 'integer' ? Number.isSafeInteger(item)
-          : binding.valueType === 'string' ? typeof item === 'string' && sizeOf(item) <= 256 : typeof item === 'boolean'
-        if (!['value', 'shared-variable'].includes(binding.kind) || !['integer', 'boolean', 'string'].includes(binding.valueType)
+        const typeMatches = binding.valueType === 'number' ? Number.isFinite(item) : binding.valueType === 'integer' ? Number.isSafeInteger(item)
+          : binding.valueType === 'string' ? typeof item === 'string' && item.length <= (binding.format ? 32768 : 256) : typeof item === 'boolean'
+        if (!['value', 'shared-variable'].includes(binding.kind) || !['integer', 'number', 'boolean', 'string'].includes(binding.valueType)
           || contains(binding, 'defaultValue') && (binding.kind !== 'value' || !typeMatches)) {
           errors.push(`${name}: invalid dialogue input binding`)
         }
@@ -251,6 +257,7 @@ export function validateDocument(presetKey, preset) {
         errors.push(`${nodeId}: whitespace settings are invalid`)
       }
     }
+    if (node.kind === 'calculate' && typeof node.script !== 'string') errors.push(nodeId + ': calculation script must be text')
     if (node.kind === 'data') {
       if (typeof node.text !== 'string' || ['lines', 'lineOrder', 'inputs', 'inputOrder', 'outputs', 'outputOrder'].some(field => contains(node, field))) {
         errors.push(`${nodeId}: data nodes require text and cannot have dialogue lines or ports`)

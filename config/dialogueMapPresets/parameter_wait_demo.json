@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "parameter_wait_demo",
+  "name": "动态参数 · 等待踏板计数",
+  "category": "参数与动作",
+  "tags": ["动态入参"],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "start": {
+        "id": "start",
+        "title": "设置目标",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:start:in": {
+            "id": "port:start:in"
+          }
+        },
+        "inputOrder": [
+          "port:start:in"
+        ],
+        "outputs": {
+          "port:start:output:next": {
+            "id": "port:start:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:start:output:next"
+        ],
+        "kind": "calculate",
+        "script": "机关 = \"plate-trigger-count\"\n门槛 = randomInt(1, 3)"
+      },
+      "wait": {
+        "id": "wait",
+        "title": "等待踏板计数达标",
+        "position": {
+          "x": 468,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "violet-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:wait:in": {
+            "id": "port:wait:in"
+          }
+        },
+        "inputOrder": [
+          "port:wait:in"
+        ],
+        "outputs": {
+          "port:wait:output:next": {
+            "id": "port:wait:output:next",
+            "label": "收到事件",
+            "branch": "next"
+          },
+          "port:wait:output:timeout": {
+            "id": "port:wait:output:timeout",
+            "label": "等待超时",
+            "branch": "timeout"
+          }
+        },
+        "outputOrder": [
+          "port:wait:output:next",
+          "port:wait:output:timeout"
+        ],
+        "kind": "event",
+        "mode": "wait",
+        "events": [
+          {
+            "type": "event",
+            "eventType": "dungeon.variable.changed",
+            "version": 1
+          }
+        ],
+        "wait": {
+          "timeoutMs": 30000,
+          "allowMovement": true,
+          "filters": [
+            {
+              "field": "variableId",
+              "operator": "eq",
+              "value": {
+                "type": "expression",
+                "source": "{机关}"
+              }
+            },
+            {
+              "field": "current",
+              "operator": "gte",
+              "value": {
+                "type": "expression",
+                "source": "{门槛}"
+              }
+            }
+          ]
+        }
+      },
+      "hit": {
+        "id": "hit",
+        "title": "达到门槛",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:hit:main": {
+            "id": "line:hit:main",
+            "label": "达到门槛",
+            "text": "踏板次数达到 {门槛} 或更多。"
+          }
+        },
+        "lineOrder": [
+          "line:hit:main"
+        ],
+        "inputs": {
+          "port:hit:in": {
+            "id": "port:hit:in"
+          }
+        },
+        "inputOrder": [
+          "port:hit:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      },
+      "miss": {
+        "id": "miss",
+        "title": "等待超时",
+        "position": {
+          "x": 888,
+          "y": 358
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "green-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {
+          "line:miss:main": {
+            "id": "line:miss:main",
+            "label": "等待超时",
+            "text": "30 秒内未等到目标计数 {门槛}。"
+          }
+        },
+        "lineOrder": [
+          "line:miss:main"
+        ],
+        "inputs": {
+          "port:miss:in": {
+            "id": "port:miss:in"
+          }
+        },
+        "inputOrder": [
+          "port:miss:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "start-0": {
+        "id": "start-0",
+        "from": {
+          "nodeId": "start",
+          "portId": "port:start:output:next"
+        },
+        "to": {
+          "nodeId": "wait",
+          "portId": "port:wait:in"
+        }
+      },
+      "wait-0": {
+        "id": "wait-0",
+        "from": {
+          "nodeId": "wait",
+          "portId": "port:wait:output:next"
+        },
+        "to": {
+          "nodeId": "hit",
+          "portId": "port:hit:in"
+        }
+      },
+      "wait-1": {
+        "id": "wait-1",
+        "from": {
+          "nodeId": "wait",
+          "portId": "port:wait:output:timeout"
+        },
+        "to": {
+          "nodeId": "miss",
+          "portId": "port:miss:in"
+        }
+      }
+    }
+  }
+}

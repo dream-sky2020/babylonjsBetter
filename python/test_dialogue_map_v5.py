@@ -24,6 +24,13 @@ class DialogueV5Tests(unittest.TestCase):
     def test_new_three_node_preset_save_read(self):
         self.round_trip(self.preset)
 
+    def test_toml_input_source_round_trip(self):
+        self.preset['textVariables'] = '[inputs]\n"次数" = { type = "integer", ref = true }\n# comment\n'
+        self.round_trip(self.preset)
+        for invalid in ('[inputs', '[inputs]\nx = {type="boolean", default=1}'):
+            self.preset['textVariables'] = invalid
+            self.assertTrue(server._validate_dialogue_map_library({'village_gate': self.preset}))
+
     def test_text_variables_round_trip_and_validate_shape(self):
         self.preset['textVariables'] = {'次数': {'key': 'counter', 'path': []}}
         self.round_trip(self.preset)
@@ -32,6 +39,7 @@ class DialogueV5Tests(unittest.TestCase):
             self.assertTrue(server._validate_dialogue_map_library({'village_gate': self.preset}))
 
     def test_incomplete_rules_and_dangling_connections_save_as_drafts(self):
+        self.preset['graph']['nodes']['gate_check'].pop('formula', None)
         self.preset['graph']['nodes']['gate_check']['condition'] = {'type': 'all', 'conditions': []}
         self.preset['graph']['nodes']['accept_quest']['events'][0].update({'eventType': '', 'version': 0})
         edge = copy.deepcopy(next(iter(self.preset['graph']['edges'].values())))
@@ -58,7 +66,9 @@ class DialogueV5Tests(unittest.TestCase):
             preset = copy.deepcopy(self.preset); preset['schemaVersion'] = version
             self.assertTrue(server._validate_dialogue_map_library({'village_gate': preset}))
         for condition in ({'type': 'legacy', 'expression': 'allowed'}, {'type': 'all', 'conditions': 42}):
-            preset = copy.deepcopy(self.preset); preset['graph']['nodes']['gate_check']['condition'] = condition
+            preset = copy.deepcopy(self.preset)
+            preset['graph']['nodes']['gate_check'].pop('formula', None)
+            preset['graph']['nodes']['gate_check']['condition'] = condition
             self.assertTrue(server._validate_dialogue_map_library({'village_gate': preset}))
 
     def test_cards_require_exactly_one_input(self):
@@ -72,7 +82,9 @@ class DialogueV5Tests(unittest.TestCase):
                 self.assertTrue(any('exactly one input' in error for error in server._validate_dialogue_map_library({'village_gate': preset})))
 
     def test_nested_conditions_and_negation_are_rejected(self):
-        comparison = self.preset['graph']['nodes']['gate_check']['condition']['conditions'][0]
+        self.preset['graph']['nodes']['gate_check'].pop('formula', None)
+        comparison = {'type': 'compare', 'operator': 'eq', 'left': {'type': 'literal', 'value': 1},
+                      'right': {'type': 'literal', 'value': 1}}
         for condition in ({'type': 'all', 'conditions': [{'type': 'any', 'conditions': [comparison]}]}, {'type': 'not', 'condition': comparison}):
             preset = copy.deepcopy(self.preset)
             preset['graph']['nodes']['gate_check']['condition'] = condition

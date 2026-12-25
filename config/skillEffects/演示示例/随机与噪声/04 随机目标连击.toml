@@ -10,7 +10,7 @@ const power = input.critical ? 1.6 : 1
 '''
 
 [inputs.positions]
-format = "json"
+type = "json"
 default = '[[-230,55],[0,-60],[230,55]]'
 
 [inputs.critical]

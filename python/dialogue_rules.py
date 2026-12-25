@@ -1,5 +1,6 @@
 """V5/V6 draft storage validation. Flow semantics belong to the explicit compiler."""
 import math
+import tomllib
 import re
 
 
@@ -71,6 +72,8 @@ def _valid_dialogue_visuals(value):
 def validate_value(value):
     if not isinstance(value, dict):
         return ['value must be an object']
+    if value.get('type') == 'expression':
+        return [] if isinstance(value.get('source'), str) else ['expression source must be a string']
     if value.get('type') == 'literal':
         item = value.get('value')
         return [] if 'value' in value and (item is None or type(item) in (str, bool) or _number(item)) else ['literal must be a finite scalar']
@@ -204,18 +207,59 @@ def _is_data_field_display(display):
     return True
 
 
+def _validate_input_toml(source):
+    try:
+        data = tomllib.loads(source)
+    except ValueError as exc:
+        return [f'textVariables TOML: {exc}']
+    inputs = data.get('inputs', {})
+    if set(data) - {'inputs'} or not isinstance(inputs, dict):
+        return ['textVariables requires an inputs table']
+    errors = []
+    for name, spec in inputs.items():
+        if not re.fullmatch(r'[\w-]{1,64}', name):
+            errors.append(f'{name}: invalid text variable name')
+        if isinstance(spec, dict) and 'key' in spec:
+            path = spec.get('path', [])
+            if isinstance(path, str):
+                path = path.split('.') if path else []
+            if (set(spec) - {'key', 'path'} or not isinstance(spec['key'], str) or not spec['key'].strip()
+                    or not isinstance(path, list) or not all(isinstance(part, str) and part.strip() for part in path)):
+                errors.append(f'{name}: invalid memory binding')
+            continue
+        if not isinstance(spec, dict):
+            spec = {'type': {int: 'integer', float: 'number', bool: 'boolean', str: 'string'}.get(type(spec)), 'default': spec}
+        kind, ref = spec.get('format', spec.get('type')), spec.get('ref', False)
+        if (set(spec) - {'type', 'ref', 'default', 'random', 'format'} or type(ref) is not bool
+                or 'random' in spec and (not isinstance(spec['random'], str) or not spec['random'].strip())
+                or 'format' in spec and (kind not in ('json', 'toml') or spec.get('type', kind) not in (kind, 'string'))
+                or kind not in ('integer', 'number', 'boolean', 'string', 'json', 'toml')
+                or ref and (kind in ('toml', 'json', 'number') or 'default' in spec or 'random' in spec)):
+            errors.append(f'{name}: invalid input definition')
+        elif 'default' in spec:
+            value = spec['default']
+            valid = (type(value) is int and abs(value) <= 2**53 - 1 if kind == 'integer'
+                     else _number(value) if kind == 'number' else type(value) is bool if kind == 'boolean'
+                     else isinstance(value, str) and len(value) <= (256 if kind == 'string' else 32768))
+            if not valid:
+                errors.append(f'{name}: invalid default')
+    return errors
+
+
 def validate_document(preset_key, preset):
     if not isinstance(preset, dict) or preset.get('schemaVersion') not in (5, 6) or preset.get('presetKey') != preset_key:
         return [f'{preset_key}: V5 or V6 identity is required']
     legacy = preset['schemaVersion'] == 5
-    kinds = ('condition', 'choice', 'event') if legacy else ('condition', 'choice', 'event', 'action', 'data')
+    kinds = ('condition', 'choice', 'event') if legacy else ('condition', 'choice', 'event', 'action', 'data', 'calculate')
     branches = ('next', 'true', 'false', 'choice') if legacy else ('next', 'true', 'false', 'choice', 'timeout')
     errors = []
     if not isinstance(preset.get('name'), str) or not preset['name'].strip():
         errors.append('name is required')
     bindings = preset.get('textVariables', {})
-    if not isinstance(bindings, dict):
-        errors.append('textVariables must be an object')
+    if isinstance(bindings, str):
+        errors.extend(_validate_input_toml(bindings))
+    elif not isinstance(bindings, dict):
+        errors.append('textVariables must be TOML text or a legacy binding object')
     else:
         for name, binding in bindings.items():
             if not isinstance(name, str) or not 1 <= len(name) <= 64 or any(not (ch.isalnum() or ch in '_-') for ch in name):
@@ -238,6 +282,8 @@ def validate_document(preset_key, preset):
         if not isinstance(node, dict) or node.get('id') != node_id or not node_id.strip() or node.get('kind') not in kinds or not isinstance(node.get('title'), str):
             errors.append(f'{node_id}: node identity is invalid')
             continue
+        if node['kind'] == 'calculate' and not isinstance(node.get('script'), str):
+            errors.append(f'{node_id}: calculation script must be text')
         position, display = node.get('position'), node.get('display')
         if not isinstance(position, dict) or not all(_number(position.get(axis)) for axis in ('x', 'y')):
             errors.append(f'{node_id}: position is invalid')

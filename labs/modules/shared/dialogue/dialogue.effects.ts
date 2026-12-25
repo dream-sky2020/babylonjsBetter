@@ -12,8 +12,9 @@ function readField(value: unknown, field: string): unknown {
   return value && typeof value === 'object' && Object.hasOwn(value, field) ? (value as Record<string, unknown>)[field] : undefined;
 }
 
-function resolveValue(value: DialogueValue, request: DialogueStartOptions): unknown {
+export function resolveValue(value: DialogueValue, request: DialogueStartOptions): unknown {
   if (value.type === 'literal') return value.value;
+  if (value.type === 'expression') throw Error('参数表达式尚未求值。');
   const current = request.map?.readMemory(value.key, value.path);
   if (current === undefined) throw new Error(`对话共享内存字段不可读：${[value.key, ...value.path].join('.')}`);
   return current;

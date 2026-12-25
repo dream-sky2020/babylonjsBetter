@@ -1,5 +1,6 @@
 import { createDungeonActorAction, dungeonActorActionOptions } from '@/core/dungeon-interaction/dungeonActorAction';
 import { DialogueActionReferenceMap, DungeonActorActionFields, DungeonKnownServiceParameters, DungeonServiceIdField, isKnownDungeonService } from '../shared/DungeonActionFields';
+import { actionFields } from '@/core/dialogue-map/dialogueParameters';
 import { useState } from 'react';
 import type { DialogueEditorSelection, DialogueMapAction } from '@/core/dialogue-map';
 import { visualStateOperationOptions } from '@/core/entity/components/event.component';
@@ -103,5 +104,12 @@ export function DialogueActionEditor({ action, selection, bindings, onChange }: 
         : <JsonParameters key={action.commandId} parameters={action.parameters} onChange={parameters => onChange({ ...action, parameters })} />}
       {text('成功提示（可选）', action.successMessage, value => onChange({ ...action, successMessage: value || undefined }))}
     </> : null}
+    {action && (action.parameterScript || actionFields(action).length > 0) && <label className="field">
+      <span>动态参数 · 每行一个字段，覆盖上方固定值</span>
+      <textarea rows={4} spellCheck={false} value={action.parameterScript ?? ''}
+        placeholder={actionFields(action).map(field => field.replace('*','count') + ' = {变量名}').join('\n')}
+        onChange={e => onChange({ ...action, parameterScript: e.target.value || undefined })} />
+      <small>可用字段 {actionFields(action).join('、')}。支持变量、路径和公式。</small>
+    </label>}
   </InspectorGroup>;
 }

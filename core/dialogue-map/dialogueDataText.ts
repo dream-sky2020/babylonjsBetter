@@ -1,8 +1,6 @@
-import { parse as parseToml } from 'smol-toml';
+import { parseInputJson, parseStructuredValue } from '../inputs/structured.js';
 import { DIALOGUE_DATA_LAYOUTS, type DialogueDataFieldDisplay, type DialogueDataRenderMode } from './dialogueMap.types.ts';
 
-// Match whole quoted strings before considering unquoted object keys.
-const unquotedKeys = /"(?:\\[\s\S]|[^"\\])*"|([,{]\s*)([\p{ID_Start}$_][\p{ID_Continue}$]*)(?=\s*:)/gu;
 const pointerPattern = /^(?:\/(?:[^~/]|~[01])*)*$/;
 const formatValue = (value: unknown): string => typeof value === 'string' ? value : JSON.stringify(value);
 const isPointer = (value: unknown): value is string => typeof value === 'string' && (value === '' || value.startsWith('/')) && pointerPattern.test(value);
@@ -26,35 +24,9 @@ export function isDialogueDataFieldDisplay(value: unknown): value is DialogueDat
   return true;
 }
 
-export function parseDialogueDataJson(text: string): { value: unknown; error?: string } {
-  if (!text.trim()) return { value: undefined };
-  try {
-    return { value: JSON.parse(text.replace(unquotedKeys, (match, prefix?: string, key?: string) =>
-      key === undefined ? match : prefix + JSON.stringify(key))) };
-  } catch {
-    return { value: undefined, error: 'JSON 格式有误' };
-  }
-}
-
-function normalizeTomlValue(value: unknown): unknown {
-  if (value instanceof Date) return value.toISOString();
-  if (typeof value === 'bigint' || (typeof value === 'number' && !Number.isFinite(value))) return String(value);
-  if (Array.isArray(value)) return value.map(normalizeTomlValue);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeTomlValue(item)]));
-  }
-  return value;
-}
-
-export function parseDialogueDataValue(text: string, mode: Exclude<DialogueDataRenderMode, 'text'>): { value: unknown; error?: string } {
-  if (mode === 'json') return parseDialogueDataJson(text);
-  if (!text.trim()) return { value: undefined };
-  try {
-    return { value: normalizeTomlValue(parseToml(text, { integersAsBigInt: 'asNeeded' })) };
-  } catch {
-    return { value: undefined, error: 'TOML 格式有误' };
-  }
-}
+type ParseResult = { value: unknown; error?: string };
+export const parseDialogueDataJson: (text: string) => ParseResult = parseInputJson;
+export const parseDialogueDataValue: (text: string, mode: Exclude<DialogueDataRenderMode, 'text'>) => ParseResult = parseStructuredValue;
 
 const decodeToken = (token: string) => token.replaceAll('~1', '/').replaceAll('~0', '~');
 export const appendDataPointer = (path: string, token: string) => path + '/' + token.replaceAll('~', '~0').replaceAll('/', '~1');

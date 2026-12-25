@@ -2,21 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "village_gate",
   "name": "村口守卫 · 事件与动作示例",
-  "textVariables": {
-    "status": {
-      "key": "dungeon.session",
-      "path": [
-        "status"
-      ]
-    },
-    "tileX": {
-      "key": "dungeon.player-state",
-      "path": [
-        "playerPosition",
-        "tileX"
-      ]
-    }
-  },
+  "category": "基础示例",
+  "tags": ["事件", "动作"],
+  "textVariables": "[inputs.status]\nkey = \"dungeon.session\"\npath = \"status\"\n\n[inputs.tileX]\nkey = \"dungeon.player-state\"\npath = \"playerPosition.tileX\"\n",
   "graph": {
     "nodes": {
       "accept_quest": {

@@ -1,4 +1,5 @@
-import { isSharedVariableValueOfType, sharedVariableTypes, type SharedVariableType, type SharedVariableValue } from '../entity/components/shared-variable.component.ts';
+import { resolveInput, isReference, isScalar, normalizeInputs } from '../inputs/definitions.js';
+import type { SharedVariableType, SharedVariableValue } from '../entity/components/shared-variable.component.ts';
 import { MAX_DIALOGUE_DATA_INPUT_LENGTH, type DialogueInputBinding, type DialogueScalar, type DialogueTextBinding, type DialogueTextBindings } from './dialogueMap.types.ts';
 import { parseDialogueDataValue, readDataPointer } from './dialogueDataText.ts';
 
@@ -11,7 +12,7 @@ const parsedInputs = new WeakMap<DialogueInputs, Map<string, { text: string; val
 
 export function isDialogueFixedInputValue(binding: DialogueInputBinding, value: unknown): boolean {
   return binding.format ? typeof value === 'string' && value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
-    : isSharedVariableValueOfType(binding.valueType, value);
+    : isScalar(binding.valueType, value);
 }
 
 function parseStructuredInput(name: string, text: string, format: 'json' | 'toml'): unknown {
@@ -30,37 +31,31 @@ export function refreshDialogueTomlInput(inputs: DialogueInputs | undefined, nam
 
 export const isDialogueSharedVariableReference = (
   value: DialogueInputs[string] | undefined,
-): value is DialogueSharedVariableReference => typeof value === 'object' && value !== null
-  && value.kind === 'shared-variable' && typeof value.read === 'function';
+): value is DialogueSharedVariableReference => isReference(value);
 
 export function parseDialogueInputBinding(raw: Record<string, unknown>): DialogueInputBinding {
-  const valueType = sharedVariableTypes.find(type => type === raw.valueType);
-  if ((raw.kind !== 'value' && raw.kind !== 'shared-variable') || !valueType) throw new Error('对话入参类型无效。');
-  const { defaultValue, format } = raw;
-  if (format !== undefined && (raw.kind !== 'value' || valueType !== 'string' || (format !== 'json' && format !== 'toml'))) {
-    throw new Error('JSON/TOML 格式仅适用于字符串固定入参。');
-  }
-  const validDefault = format ? typeof defaultValue === 'string' && defaultValue.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
-    : isSharedVariableValueOfType(valueType, defaultValue);
-  if (defaultValue !== undefined && (raw.kind !== 'value' || !validDefault)) {
-    throw new Error('对话入参默认值必须与固定值类型一致。');
-  }
-  return { source: 'input', kind: raw.kind, valueType, ...(format === undefined ? {} : { format }),
-    ...(defaultValue === undefined ? {} : { defaultValue: defaultValue as SharedVariableValue }) };
+  if (raw.kind !== 'value' && raw.kind !== 'shared-variable') throw Error('对话入参类型无效。');
+  return normalizeInputs({ legacy: { type:raw.valueType, format:raw.format, ref:raw.kind === 'shared-variable',
+    default:raw.defaultValue, random:raw.random } }).legacy as DialogueInputBinding;
 }
 
-export function bindDialogueInputs(bindings: DialogueTextBindings | undefined, supplied: DialogueInputs | undefined): DialogueInputs {
+export function bindDialogueInputs(bindings: DialogueTextBindings | undefined, supplied: DialogueInputs | undefined, seed = 1): DialogueInputs {
   const inputs: Record<string, DialogueInputs[string]> = Object.create(null);
   const parsed = new Map<string, { text: string; value: unknown }>();
   for (const [name, binding] of Object.entries(bindings ?? {})) {
     if (binding.source !== 'input' || binding.local) continue;
-    const value = supplied && Object.hasOwn(supplied, name) ? supplied[name] : binding.defaultValue;
-    const valid = binding.kind === 'shared-variable'
-      ? isDialogueSharedVariableReference(value) && value.valueType === binding.valueType
-      : isDialogueFixedInputValue(binding, value);
-    if (!valid || value === undefined) throw new Error(`对话入参「${name}」缺失或类型不匹配，需要${binding.valueType}${binding.kind === 'shared-variable' ? '共享变量引用' : '值'}。`);
-    inputs[name] = isDialogueSharedVariableReference(value) ? Object.freeze({ ...value }) : value;
-    if (binding.format && typeof value === 'string') parsed.set(name, { text: value, value: parseStructuredInput(name, value, binding.format) });
+    try {
+      const result = resolveInput(name,binding,supplied,seed);
+      const raw = result.raw;
+      if ('read' in result) {
+        inputs[name] = Object.freeze({ kind: 'shared-variable', variableId: raw.variableId, valueType: raw.valueType, read: result.read });
+      } else {
+        inputs[name] = raw;
+        if (binding.format) parsed.set(name, { text: raw, value: result.value });
+      }
+    } catch (error) {
+      throw Error('对话入参「' + name + '」缺失或类型不匹配：' + (error instanceof Error ? error.message : String(error)));
+    }
   }
   parsedInputs.set(inputs, parsed);
   return Object.freeze(inputs);

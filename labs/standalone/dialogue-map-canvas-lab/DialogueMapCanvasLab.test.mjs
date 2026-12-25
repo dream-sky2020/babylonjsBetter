@@ -235,6 +235,26 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
 
 
 
+    const { parseDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueMap.ts');
+    for (const [key, inputs, expected, log] of [
+      ['parameter_stock_demo', {}, /剩余 (9|10|11)/, /模拟写回/],
+      ['parameter_score_demo', { 积分:'20' }, /现有 (22|24|26|28|30|32) 分/, /模拟变量/],
+      ['parameter_quest_demo', {}, /已发布任务/, /questId/],
+    ]) {
+      const logs = [];
+      const sample = createDialogueFlowPreviewSession({
+        document: parseDialogueEditorDocument(JSON.parse(readFileSync('config/dialogueMapPresets/' + key + '.json','utf8'))),
+        ui: { async open() { return { update() {}, show() {}, hide() {}, dispose() {} }; } },
+        readAnchor() {}, readMockMemory: () => ({}), onState() {}, onAction() {}, onPrompt() {}, onLog: message => logs.push(message),
+      });
+      try {
+        await sample.start('start','default_dialogue_ui',inputs);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(sample.manager.inspect().playback.text,expected);
+        assert.match(logs.join(' '),log);
+      } finally { sample.dispose(); }
+    }
+
     const toolbarButton = text => [...document.querySelectorAll('.stage-toolbar button')].find(button => button.textContent === text);
     const nodeButtons = () => [...document.querySelectorAll('.node-list > button')];
     const snapshot = async (key = 'test') => {
@@ -400,8 +420,8 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     assert.equal((await snapshot()).graph.nodes.size, beforeMove.graph.nodes.size);
     await key('Escape', false, document.querySelector('[role="dialog"]'));
 
-    const presetSelect = [...document.querySelectorAll('.field')].find(field => field.querySelector(':scope > span')?.textContent === '当前预设').querySelector('select');
-    await React.act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLSelectElement.prototype, 'value').set.call(presetSelect, 'other'); presetSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+    const openPreset = id => React.act(async () => document.querySelector('[data-preset="' + id + '"]').click());
+    await openPreset('other');
     assert.equal(document.querySelector('.preset-filename code').textContent, 'other.json');
     canvas = document.querySelector('canvas');
     await key('v', true);
@@ -525,6 +545,83 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     await editValue(editors[1], '油脂 {oil.value} [{oil.min}, {oil.max}]', 'input');
     assert.match(dataPanel.querySelector('[role="status"]').textContent, /oil\.min/);
 
+    const { formatBindings, parseBindings, bindingSource } = await server.ssrLoadModule('/core/dialogue-map/dialogueBindingsToml.ts');
+    const folder = 'config/dialogueMapPresets/';
+    const index = JSON.parse(readFileSync(folder + 'index.json','utf8'));
+    for (const { file } of Object.values(index.presets)) {
+      const raw = JSON.parse(readFileSync(folder + file,'utf8'));
+      assert.equal(typeof raw.textVariables,'string',file);
+      assert.ok(!Object.hasOwn(raw,'textVariablesSource'),file);
+      const vars = parseDialogueEditorDocument(raw).textVariables ?? {};
+      assert.deepEqual(parseBindings(formatBindings(vars)),vars,file);
+    }
+    assert.throws(() => parseBindings('[inputs]\nx = {type="integer", ref=true, default=0}'));
+    assert.throws(() => parseBindings('[inputs]\nx = {type="json", default="["}'));
+    assert.throws(() => parseBindings('[inputs]\nx = {key="a", path="b..c"}'));
+    const source = '# actor\n[inputs]\nstatus = {key="dungeon.session", path="status"}\n"等级" = 0\nflag = false\n[inputs."背包"]\ntype = "json"\ndefault = \'{"count":2}\'';
+    const box = document.querySelector('textarea[aria-label="文本变量与入参 TOML"]');
+    const preview = document.querySelector('.bindings-preview');
+    box.closest('details').open = true;
+    await editValue(box,source,'input');
+    assert.equal(preview.querySelectorAll('.binding-row').length,4);
+    assert.match(preview.textContent,/dungeon.session → status/);
+    assert.match(preview.textContent,/默认值 false/);
+    assert.match(preview.textContent,/"count": 2/);
+    const saved = await snapshot('other');
+    assert.equal(saved.textVariablesSource,source);
+    assert.equal(saved.textVariables.等级.defaultValue,0);
+    const bindingsPanel = () => document.querySelector('.bindings-editor').closest('details');
+    await openPreset('test');
+    assert.equal(bindingsPanel().open,true);
+    assert.equal(bindingsPanel().querySelector('textarea').value,'[inputs]\n');
+    bindingsPanel().open = false;
+    await openPreset('other');
+    assert.equal(bindingsPanel().open,false);
+    assert.equal(bindingsPanel().querySelector('textarea').value,source);
+    bindingsPanel().open = true;
+    assert.equal(bindingSource(saved.textVariables,source),source);
+    await editValue(box,source+'\n[','input');
+    assert.equal(box.getAttribute('aria-invalid'),'true');
+    assert.equal(preview.querySelectorAll('.binding-row').length,4);
+    await React.act(async () => document.querySelector('.bindings-editor [role="alert"] button').click());
+    assert.equal(box.value,source);
+    await editValue(box,'[inputs]\n','input');
+    assert.equal(preview.querySelectorAll('.binding-row').length,0);
+    await React.act(async () => toolbarButton('撤销').click());
+    assert.equal(box.value,source);
+
+    // Editing another preset and previewing it must preserve the active graph.
+    const row = id => document.querySelector('[data-preset="' + id + '"]');
+    await contextMenu(row('test'));
+    await React.act(async () => [...document.querySelectorAll('.dl-menu button')].find(b => b.textContent.startsWith('编辑名称')).click());
+    const form = document.querySelector('.dl-dialog');
+    assert.ok(form.elements.key.readOnly);
+    form.elements.folder.value = '主线/第一章';
+    form.elements.tags.value = '村庄，守卫,村庄';
+    form.elements.description.value = '剧情开场';
+    await React.act(async () => form.querySelector('[type=submit]').click());
+    const classified = await snapshot('test');
+    assert.equal(classified.category,'主线/第一章');
+    assert.deepEqual(classified.tags,['村庄','守卫']);
+    assert.equal(classified.description,'剧情开场');
+    const search = document.querySelector('.dl-search input');
+    await editValue(search,'村庄 开场','input');
+    assert.ok(row('test'));
+    assert.equal(row('other'),null);
+    await editValue(search,'','input');
+    const toggle = document.querySelector('.dl-tools button:last-child');
+    await React.act(async () => toggle.click());
+    await openPreset('test');
+    assert.ok(document.querySelector('[aria-label="关闭预览"]'));
+    assert.equal(document.querySelector('.preset-filename code').textContent,'other.json');
+    await React.act(async () => document.querySelector('[aria-label="关闭预览"]').click());
+    await React.act(async () => toggle.click());
+    const drop = new dom.window.Event('drop',{bubbles:true,cancelable:true});
+    Object.defineProperty(drop,'dataTransfer',{value:{getData:()=> 'other'}});
+    await React.act(async () => document.querySelector('.dl-folder[title="主线/第一章"]').dispatchEvent(drop));
+    assert.equal((await snapshot('other')).category,'主线/第一章');
+    await React.act(async () => toolbarButton('撤销').click());
+    assert.equal((await snapshot('other')).category,undefined);
   } finally {
     if (root) { const React = await import('react'); await React.act(async () => root.unmount()); }
     await server.close(); dom.window.close();

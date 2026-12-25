@@ -15,7 +15,7 @@ type Expression = { offset: number } & (
   | { kind: 'unary'; op: string; operand: Expression }
   | { kind: 'binary'; op: string; left: Expression; right: Expression }
 );
-export type DialogueFormula = { expression: Expression; variables: string[] };
+export type DialogueFormula = { resultType?: ValueType; expression: Expression; variables: string[] };
 type Token = { text: string; offset: number };
 const tokenPattern = /\s*(\{[\p{L}\p{N}_-]{1,64}(?:\.[\p{L}\p{N}_-]{1,64})*\}|"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|[\[\],.]|&&|\|\||==|!=|>=|<=|[()+*/%<>!-])/uy;
 
@@ -133,7 +133,7 @@ export function compileDialogueFormula(
   };
   const result = check(expression);
   if (!valueMode && result && result !== 'boolean') fail(expression.offset, '判断公式的结果必须是布尔值。');
-  return { expression, variables: [...variables] };
+  return { expression, variables: [...variables], ...(valueMode && result ? { resultType: result } : {}) };
 }
 
 type Reader = (binding: DialogueTextBinding, name: string) => unknown;

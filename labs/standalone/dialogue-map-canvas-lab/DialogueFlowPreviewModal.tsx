@@ -32,8 +32,16 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const [worldSeed, setWorldSeed] = useState(1);
   const [locked,setLocked] = useState(true);
   const [logs, setLogs] = useState<string[]>([]);
-  const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [memory, setMemory] = useState<Record<string, string>>({});
+  const [inputs, setInputs] = useState<Record<string, string>>(() => Object.fromEntries(
+    Object.entries(document.textVariables ?? {}).flatMap(([name,binding]) =>
+      binding.source === 'input' && binding.kind === 'shared-variable' ? [[name,binding.valueType === 'integer' ? '0' : binding.valueType === 'boolean' ? 'false' : '']] : [])));
+  const [memory, setMemory] = useState<Record<string, string>>(() => {
+    const hasCounter = [...document.graph.nodes.values()].some(node =>
+      node.kind === 'action' && node.action?.type === 'shared-variable' && node.action.variableOperation === 'add');
+    return hasCounter ? Object.fromEntries(previewMemoryFields(document)
+      .filter(([,field]) => !field.path.length && field.key.startsWith('dungeon.variable.'))
+      .map(([id]) => [id,'0'])) : {};
+  });
   const [anchor, setAnchor] = useState({ x: .5, y: .65, visible: true });
   const memoryRef = useRef(memory);
   const anchorRef = useRef(anchor);
@@ -70,7 +78,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     void pendingLibrary.then(async presets => {
       if (!active) return;
       setLibrary(presets);
-      await runtime.start(startNodeId, defaultPreset, {});
+      await runtime.start(startNodeId, defaultPreset, inputs);
     }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
     return () => {
       active = false;
@@ -209,7 +217,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
               const onChange = (value: string) => setInputs(previous => ({ ...previous, [name]: value }));
               return <label className="field" key={name}><span>{name} · {binding.format?.toUpperCase() ?? binding.valueType}</span>
                 {binding.format ? <textarea value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} maxLength={MAX_DIALOGUE_DATA_INPUT_LENGTH} rows={3} />
-                  : <input value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} placeholder={String(binding.defaultValue ?? '')} />}
+                  : <input value={inputs[name] ?? ''} onChange={event => onChange(event.target.value)} placeholder={binding.random ?? String(binding.defaultValue ?? '')} />}
               </label>;
             })}
           </fieldset>}

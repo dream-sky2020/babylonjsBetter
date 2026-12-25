@@ -143,6 +143,25 @@ test('old field displays migrate to editable templates with nested paths and dyn
   assert.equal(invalid.text, '');
   assert.ok(invalid.error);
 });
+test('textVariables stores only TOML, including comments and original line endings', () => {
+  const raw = encodeDialogueEditorDocument(createDialogueEditorDocument('inputs','输入'));
+  assert.equal(raw.textVariables, '[inputs]\n');
+  const source = '# 旧箱子\r\n[inputs]\r\n"剩余数量" = { type = "integer", ref = true }\r\n';
+  const legacy = { 剩余数量: { source:'input', kind:'shared-variable', valueType:'integer' } };
+  for (const input of [{textVariables:source}, {textVariables:legacy, textVariablesSource:source}]) {
+    const doc = parseDialogueEditorDocument({...raw,...input});
+    assert.deepEqual(doc.textVariables,legacy);
+    const out = encodeDialogueEditorDocument(doc);
+    assert.equal(out.textVariables,source);
+    assert.ok(!Object.hasOwn(out,'textVariablesSource'));
+  }
+  const old = parseDialogueEditorDocument({...raw,textVariables:legacy});
+  const encoded = encodeDialogueEditorDocument(old);
+  assert.equal(typeof encoded.textVariables,'string');
+  assert.deepEqual(parseDialogueEditorDocument(encoded).textVariables,legacy);
+  assert.throws(() => parseDialogueEditorDocument({...raw,textVariables:'[bad'}), /inputs.*textVariables TOML/);
+});
+
 test('text bindings survive storage and compilation reports unbound placeholders', () => {
   const document = createDialogueEditorDocument('text', 'Text');
   document.textVariables = { 次数: { key: 'counter', path: [] } };

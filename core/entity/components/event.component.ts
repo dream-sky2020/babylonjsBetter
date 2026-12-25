@@ -118,7 +118,7 @@ export function validateDungeonMapAction(action: IEventComponent['action'], comp
     if (action.inputs !== undefined && (!action.inputs || typeof action.inputs !== 'object' || Array.isArray(action.inputs)
       || Object.entries(action.inputs).some(([name, value]) => !/^[\p{L}\p{N}_-]{1,64}$/u.test(name)
         || !(typeof value === 'string' ? value.length <= MAX_DIALOGUE_DATA_INPUT_LENGTH
-          : isSharedVariableValue(value) || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId)
+          : typeof value === 'number' ? Number.isFinite(value) : typeof value === 'boolean' || value?.kind === 'shared-variable' && isSharedVariableId(value.variableId)
           || value?.kind === 'entity-component-field' && typeof value.component === 'string' && !!value.component.trim()
             && Array.isArray(value.path) && value.path.length > 0
             && value.path.every(field => typeof field === 'string' && !!field.trim())

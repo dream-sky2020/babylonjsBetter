@@ -8,7 +8,9 @@ import { compileDialogueFormula, type DialogueFormula } from './dialogueFormula.
 
 import { calculationBindings, compileCalculation, type Assignment } from './dialogueCalculation.ts';
 
-type InstructionBase = { id: string; routes: Record<string, string>; labels: Record<string, string> };
+import { compileParameters, type ParameterPlan } from './dialogueParameters.ts';
+
+type InstructionBase = { parameters?: ParameterPlan; id: string; routes: Record<string, string>; labels: Record<string, string> };
 export type DialogueInstruction = InstructionBase & (
   | ({ kind: 'condition'; branches: Record<string, 'true' | 'false'> } & ({ formula: DialogueFormula } | { condition: DialogueCondition }))
   | { kind: 'choice'; lines: DialogueEditorLine[]; choices: Array<{ id: string; text: string }> }
@@ -26,6 +28,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   const report = (code: string, message: string, severity: 'error' | 'warning', nodeId?: string, portId?: string, edgeId?: string) => issues.push({ code, message, severity, nodeId, portId, edgeId });
   const outgoing = new Map<string, Map<string, string>>();
   const bindings = calculationBindings(document);
+  const plans = new Map<string,ParameterPlan>();
   const calculations = new Map<string,Assignment[]>();
   const formulas = new Map<string, DialogueFormula>();
   const flowNodes = [...document.graph.nodes.values()].filter(node => node.kind !== 'data');
@@ -54,6 +57,10 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
         if (message) issues.push({ code: 'text-variable', message, severity: 'warning', nodeId: node.id, ...target });
       }
     }
+    try {
+      const plan = compileParameters(node,bindings,catalog);
+      if (plan.length) plans.set(node.id,plan);
+    } catch (error) { report('parameter', error instanceof Error ? error.message : String(error), 'error',node.id); }
     validateDialogueNodeRules(node, catalog, document.textVariables).forEach(item => issues.push({ ...item, code: 'node-rule', nodeId: node.id }));
     if (node.kind !== 'choice' && node.lines.size) report('unexpected-lines', '此类型节点不能包含对白，请使用对话卡片。', 'error', node.id);
     if (node.kind === 'calculate') {
@@ -94,7 +101,7 @@ export const compileDialogueEditorDocument = (document: DialogueEditorDocument, 
   flowNodes.forEach(node => { if (!canEnd.has(node.id)) report('closed-flow', '此节点所在流程没有可到达的结束出口，请确认循环是预期行为。', 'warning', node.id); });
   if (issues.some(item => item.severity === 'error')) return { issues };
   const instruction = (node: Exclude<DialogueEditorNode, { kind: 'data' }>): DialogueInstruction => {
-    const base = { id: node.id, routes: Object.fromEntries(outgoing.get(node.id) ?? []), labels: Object.fromEntries([...node.outputs].map(([id, port]) => [id, port.label ?? ''])) };
+    const base = { ...(plans.has(node.id) ? { parameters: plans.get(node.id) } : {}), id: node.id, routes: Object.fromEntries(outgoing.get(node.id) ?? []), labels: Object.fromEntries([...node.outputs].map(([id, port]) => [id, port.label ?? ''])) };
     if (node.kind === 'condition') {
       const formula = formulas.get(node.id);
       const branches = Object.fromEntries([...node.outputs].map(([id, port]) => [id, port.branch])) as Record<string, 'true' | 'false'>;

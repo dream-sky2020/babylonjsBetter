@@ -13,7 +13,8 @@ import { createDialogueManager } from './dialogue.runtime';
 import { createDialogueVisualLayer } from './dialogueVisualLayer';
 import { mountDialoguePanel } from './dialogue.panel';
 import { runDialogueEffect, validateDialogueEffect } from './dialogue.effects';
-import { dialogueQuestAcceptedEvent } from './dialogue.protocol';
+import { dialogueRuleCatalog } from './dialogueRuleCatalog';
+import { dialogueQuestAcceptedEvent, dialogueRewardEvent } from './dialogue.protocol';
 import { registerLabMemoryView } from '@/labs/kit/shared-memory/registerLabMemoryView';
 
 const advanceAction = defineLabAction('dialogue.advance', '继续对话');
@@ -24,7 +25,7 @@ const feedback = (handled: boolean, reason: string): LabActionOutcome =>
 
 export const dialogueLabModule: LabModule = {
   id: 'dialogue', dependencies: ['ui-runtime'],
-  events: [{ definition: dialogueQuestAcceptedEvent, publishes: true }],
+  events: [{ definition: dialogueQuestAcceptedEvent, publishes: true }, { definition: dialogueRewardEvent, publishes: true }],
   setup(context) {
     const config = registerDialogueConfig(context.config), ui = context.services.get(LAB_UI_RUNTIME);
     let library: Promise<DialogueEditorDocumentLibrary> | undefined;
@@ -37,7 +38,7 @@ export const dialogueLabModule: LabModule = {
       async load(presetKey, entryNodeId) {
         const source = (await loadLibrary())[presetKey];
         if (!source) throw new Error(`对话预设不存在：${presetKey}`);
-        const result = compileDialogueEditorDocument(source, entryNodeId);
+        const result = compileDialogueEditorDocument(source, entryNodeId, dialogueRuleCatalog);
         if (!result.program) throw new Error(result.issues.filter(item => item.severity === 'error').map(item => item.message).join('\n'));
         return result.program;
       },

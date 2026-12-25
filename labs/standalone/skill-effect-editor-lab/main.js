@@ -282,7 +282,7 @@ function planFor(data,inputs,seed=timelineSeed){
   const status=$('scriptStatus')
   status.hidden=true
   status.textContent=''
-  return createEffectPlan(data,inputs,{seed,onError:message=>{
+  return createEffectPlan(data,inputs,{seed,preview:true,onError:message=>{
     status.hidden=false
     if(!status.textContent.includes(message))status.textContent+=message+'\n'
   }})

@@ -1,3 +1,4 @@
+import {inputTables,normalizeInputs} from '../../../core/inputs/definitions.js'
 import {parse,stringify} from 'smol-toml'
 
 export const MAX=60*60*60
@@ -70,7 +71,7 @@ export function validate(doc) {
   if(doc.description!==undefined&&typeof doc.description!=='string')throw Error('配置描述必须是文字')
   if(doc.tags!==undefined&&(!Array.isArray(doc.tags)||doc.tags.some(t=>typeof t!=='string'||!t.trim())))
     throw Error('标签必须是非空文字数组')
-  if(doc.inputs!==undefined&&(!doc.inputs||typeof doc.inputs!=='object'||Array.isArray(doc.inputs)))throw Error('inputs 必须为表')
+  if(doc.inputs!==undefined)doc.inputs=inputTables(normalizeInputs(doc.inputs))
   if(doc.initScript!==undefined&&typeof doc.initScript!=='string')throw Error('初始化脚本需要文本')
   if(![1,2].includes(doc.version) || doc.fps!==60 || typeof doc.name!=='string'||!doc.name.trim()||doc.name.length>64 ||
     !Number.isInteger(doc.length)||doc.length<1||doc.length>MAX||!Array.isArray(doc.clips)||doc.clips.length>128)

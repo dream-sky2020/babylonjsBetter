@@ -1,35 +1,10 @@
 import {derive,validSeed} from './effectRandom.js'
-import {parse} from 'smol-toml'
+import {bindInputs} from '../../../core/inputs/definitions.js'
+export {bindInputs}
 import {compile,run,scope} from './effectScript.js'
 import {end,limits,MAX} from './timeline.js'
 
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
-export function bindInputs(definitions={},supplied={},seed=1){
-  validSeed(seed)
-  if(!record(definitions)||!record(supplied))throw Error('输入必须是具名数据表')
-  const input=Object.create(null)
-  for(const key of Object.keys(supplied))if(!Object.hasOwn(definitions,key))throw Error('未声明输入 '+key)
-  for(const [name,def] of Object.entries(definitions)){
-    try{
-      if(!record(def))throw Error('需要输入定义表')
-      let value=def.default
-      if(Object.hasOwn(supplied,name))value=supplied[name]
-      else if(def.random!==undefined){
-        if(typeof def.random!=='string')throw Error('随机规则需要表达式文本')
-        value=run(compile(def.random),scope(null,{PI:Math.PI}),{seed:derive(seed,'input:'+name),expression:true})
-      }
-      if(def.format){
-        if(!['json','toml'].includes(def.format))throw Error('格式应为 json 或 toml')
-        if(typeof value==='string')value=def.format==='toml'?parse(value):JSON.parse(value)
-        if(!record(value)&&!Array.isArray(value))throw Error('需要对象或数组')
-      }else if(!['number','string','boolean'].includes(def.type)||typeof value!==def.type||
-        def.type==='number'&&!Number.isFinite(value))throw Error('需要 '+def.type)
-      input[name]=structuredClone(value)
-    }catch(e){throw Error('输入 '+name+' · '+e.message)}
-  }
-  return input
-}
-
 const spatial=['x','y','scale','rotation','mirror']
 function check(key,value){
   if(key==='mirror'&&typeof value==='boolean')return value
@@ -45,7 +20,7 @@ export function createEffectPlan(doc,supplied={},options={}){
   const clips=[]
   let shared
   try{
-    shared=scope(null,{input:bindInputs(doc.inputs,supplied,seed),PI:Math.PI})
+    shared=scope(null,{input:bindInputs(doc.inputs,supplied,seed,options),PI:Math.PI})
     if(doc.initScript)run(compile(doc.initScript),shared,{seed:derive(seed,'init')})
   }catch(e){shared=null;onError('初始化 · '+e.message)}
   for(const [index,base] of doc.clips.entries()){

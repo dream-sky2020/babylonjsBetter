@@ -353,3 +353,28 @@ input:focus, select:focus, textarea:focus { border-color: #7891a8; } textarea { 
 .dialogue-portrait-crop-source { position: relative; overflow: hidden; cursor: crosshair; touch-action: none; }
 .dialogue-portrait-crop-source img { display: block; width: 100%; pointer-events: none; }
 .dialogue-portrait-crop-rect { position: absolute; border: 2px solid #5eead4; box-sizing: border-box; pointer-events: none; }
+
+/* Text variable source and the resolved binding list share the sidebar's width. */
+.dialogue-lab__sidebar .bindings-editor { grid-template-columns: minmax(0, 1fr); font-size: 11px; line-height: 1.55; }
+.bindings-heading, .binding-row > div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.bindings-editor .bindings-heading { align-items: center; }
+.bindings-editor small, .bindings-editor > strong { color: #acb4bd; font-size: 10px; }
+.dialogue-lab .dialogue-lab__sidebar .bindings-editor textarea {
+  font: 12px/1.6 Consolas, "Microsoft YaHei", monospace;
+  min-height: 138px; tab-size: 2; padding: 7px; overflow-wrap: anywhere;
+}
+.dialogue-lab__sidebar .bindings-editor.is-expanded {
+  position: fixed; inset: 6vh max(10vw, calc(50vw - 420px)); z-index: 1200;
+  align-content: start; padding: 14px; overflow: auto; background: var(--workbench-panel);
+  border: 1px solid #59616b; box-shadow: 0 0 0 100vmax #0009;
+}
+.bindings-editor.is-expanded .bindings-heading { position: sticky; top: -14px; padding: 5px 0; background: var(--workbench-panel); }
+.dialogue-lab .dialogue-lab__sidebar .bindings-editor.is-expanded textarea { font-size: 14px; height: 42vh; }
+.bindings-editor [role=alert] { color: #ffa09c; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dialogue-lab__sidebar .bindings-editor .bindings-guide summary, .dialogue-lab__sidebar .binding-row summary { padding: 3px 0; }
+.bindings-guide, .binding-row { overflow-wrap: anywhere; color: #b6bcc4; }
+.bindings-guide pre, .binding-row pre { font: 11px/1.55 Consolas, monospace; white-space: pre-wrap; margin: 4px 0; padding: 6px; background: var(--workbench-input); user-select: text; }
+.bindings-guide > div { margin-top: 6px; }
+.binding-row { padding: 5px 0; border-top: 1px solid var(--workbench-line); user-select: text; }
+.binding-row code, .bindings-guide code { color: #99cee9; }
+.binding-row small { flex: none; }

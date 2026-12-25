@@ -12,10 +12,13 @@ function ValueEditor({ label, value, onChange }: { label: string; value: Dialogu
   const scalarType = value.type === 'literal' ? value.value === null ? 'null' : typeof value.value : undefined;
   return <fieldset className="dialogue-rule-value"><legend>{label}</legend>
     <select aria-label={`${label}值来源`} value={value.type} onChange={e => onChange(e.target.value === 'memory'
-      ? { type: 'memory', key: '', path: [] } : { type: 'literal', value: 0 })}>
-      <option value="literal">常量</option><option value="memory">共享内存字段</option>
+      ? { type: 'memory', key: '', path: [] } : e.target.value === 'expression' ? { type: 'expression', source: '' } : { type: 'literal', value: 0 })}>
+      <option value="literal">常量</option><option value="memory">共享内存字段</option><option value="expression">变量 / 表达式</option>
     </select>
-    {value.type === 'memory' ? <>
+    {value.type === 'expression' ? <label className="field"><span>变量或表达式（保留原始类型）</span>
+      <input aria-label={label + '表达式'} placeholder="{数量} * 2" value={value.source}
+        onChange={e => onChange({ type: 'expression', source: e.target.value })} />
+    </label> : value.type === 'memory' ? <>
       <label className="field"><span>共享内存 Key（可搜索或手动填写）</span>
         <input list={`${id}-memories`} value={value.key} onChange={e => onChange({ ...value, key: e.target.value })} />
         <datalist id={`${id}-memories`}>{catalog.memories.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</datalist>

@@ -1744,7 +1744,7 @@
         "entityId": "test-random-chest-interact",
         "type": "event",
         "version": 2,
-        "ruleName": "试炼宝箱 · 面向按 E 试抽",
+        "ruleName": "试炼宝箱 · 面向按 E 领奖",
         "trigger": "interact",
         "targetRule": "front",
         "priority": 0,
@@ -1916,6 +1916,50 @@
         "valueType": "integer",
         "initialValue": 0,
         "scope": "lab"
+      },
+      {
+        "id": "environment:loot-gold",
+        "entityId": "environment",
+        "type": "shared-variable",
+        "version": 1,
+        "variableId": "loot-gold",
+        "label": "试炼奖励 · 金币",
+        "valueType": "integer",
+        "initialValue": 0,
+        "scope": "lab"
+      },
+      {
+        "id": "environment:loot-potion",
+        "entityId": "environment",
+        "type": "shared-variable",
+        "version": 1,
+        "variableId": "loot-potion",
+        "label": "试炼奖励 · 治疗药水",
+        "valueType": "integer",
+        "initialValue": 0,
+        "scope": "lab"
+      },
+      {
+        "id": "environment:loot-sword",
+        "entityId": "environment",
+        "type": "shared-variable",
+        "version": 1,
+        "variableId": "loot-sword",
+        "label": "试炼奖励 · 铁剑",
+        "valueType": "integer",
+        "initialValue": 0,
+        "scope": "lab"
+      },
+      {
+        "id": "environment:loot-star",
+        "entityId": "environment",
+        "type": "shared-variable",
+        "version": 1,
+        "variableId": "loot-star",
+        "label": "试炼奖励 · 星辉之刃",
+        "valueType": "integer",
+        "initialValue": 0,
+        "scope": "lab"
       }
     ],
     "variable-trigger": [
@@ -1955,7 +1999,7 @@
         "type": "entity-data",
         "version": 1,
         "text": "",
-        "toml": "[[items]]\nname = \"金币\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nweight = 3\nmin = 1\nmax = 1\n"
+        "toml": "[[items]]\nname = \"金币\"\nid = \"loot-gold\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nid = \"loot-potion\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nid = \"loot-sword\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nid = \"loot-star\"\nweight = 3\nmin = 1\nmax = 1\n"
       }
     ]
   }

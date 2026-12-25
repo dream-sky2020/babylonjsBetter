@@ -80,6 +80,27 @@ test('Lab optimistic revision allows only one concurrent write and files can be 
   assert.deepEqual(await readdir(configPath('labs')), ['test-lab.json'])
 })
 
+test('dialogue library saves and reads TOML declarations verbatim', async () => {
+  const endpoint = '/api/dialogue-map-presets'
+  const load = async file => JSON.parse(await readFile(new URL('../config/dialogueMapPresets/' + file, import.meta.url), 'utf8'))
+  const library = {}
+  for (const { presetKey, file } of Object.values((await load('index.json')).presets)) {
+    library[presetKey] = await load(file)
+  }
+  library.room_cardboard_box.textVariables += '# preserve this comment\n'
+  const [status, result] = await request(endpoint, 'PUT', library)
+  assert.equal(status, 200, JSON.stringify(result))
+  for (const [key, preset] of Object.entries(library)) {
+    const [code, response] = await request(endpoint + '/' + key)
+    assert.equal(code, 200, key)
+    assert.equal(response.data.textVariables, preset.textVariables)
+    assert.equal(typeof response.data.textVariables, 'string')
+    assert.ok(!Object.hasOwn(response.data, 'textVariablesSource'))
+  }
+  library.room_cardboard_box.textVariables = '[inputs'
+  assert.equal((await request(endpoint, 'PUT', library))[0], 400)
+})
+
 test('Card Console saves V6 data cards in its own catalog', async () => {
   const endpoint = '/api/card-console-presets'
   const key = 'character_status'

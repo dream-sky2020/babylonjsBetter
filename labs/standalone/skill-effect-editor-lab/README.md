@@ -80,7 +80,7 @@ damage = 3600
 
 ```toml
 [inputs.positions]
-format = "json"
+type = "json"
 default = '[[0, 0], [120, 60]]'
 
 [inputs.damage]
@@ -88,7 +88,34 @@ type = "number"
 default = 900
 ```
 
-结构化定义支持 `format = "json"` 和 `format = "toml"`，默认值可以用多行字符串。普通值使用 `type = "number"`、`"boolean"` 或 `"string"`。为保证离线预览，制作时给每项填写默认值。可使用中文标识符，TOML 中中文键需加引号。
+结构化定义使用 `type = "json"` 或 `type = "toml"`，旧版 format 仍可读取。普通值支持 number、integer、boolean 和 string。中文键需加双引号。只声明类型时，正式调用必须传值。
+
+打开「演示示例 / 参数化 / 04 共享积分与骰子」，在模拟输入中修改积分，观察火焰大小。它和[对话预设 parameter_score_demo](../dialogue-map-canvas-lab/README.md#与技能特效共用一份入参)使用同一段 TOML。
+
+```toml
+[inputs."积分"]
+type = "integer"
+ref = true
+
+[inputs."骰子"]
+type = "integer"
+random = "randomInt(1, 6)"
+
+[inputs."倍率"]
+type = "number"
+default = 1
+```
+
+独立预览用模拟值代替引用。正式调用时传入含 read 方法的共享变量，特效脚本每次访问 `input.积分` 都会读取当前值。初始化和生成脚本只执行一次，要持续响应变化请在逐帧脚本里读取。
+
+```js
+let score = 10
+const plan = createEffectPlan(doc, {
+  积分: { kind: 'shared-variable', variableId: 'score', valueType: 'integer', read: () => score }
+}, { seed: 42 })
+```
+
+引用支持 integer、boolean、string，不能同时设置 default 或 random。另一种读取方式是声明 `[inputs.hp]` 并填写 `key = "player"` 和 `path = "stats.hp"`，在第三个参数中提供 `readMemory(key, path)`，按路径数组读取标量。
 
 在「初始化脚本」中输入 `const power = clamp(sqrt(input.damage) / 30, 0.5, 2)`。选中特效片段，在「生成脚本」中填写以下内容。
 

@@ -6,7 +6,7 @@ import { loadDialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialog
 import { getDialogueUiOptions } from '@/core/dialogue-preview/dialogueUiCompatibility';
 import type { IComponent } from '@/core/entity';
 import type { ISharedVariableComponent } from '@/core/entity/components/shared-variable.component';
-import { isSharedVariableValueOfType } from '@/core/entity/components/shared-variable.component';
+import { isScalar } from '@/core/inputs/definitions';
 import type { InteractionInput, InteractionInputs } from '@/core/entity/components/event.component';
 import type { IEventComponent } from '@/core/entity/components/event.component';
 import type { DungeonMapDocumentV2 } from '@/core/map-document/dungeonMapDocument.types';
@@ -125,12 +125,12 @@ export function DialogueUiPresetPicker({ component, label, onChange, variables, 
       {binding.valueType === 'boolean' ? <select value={typeof value === 'boolean' ? String(value) : ''} onChange={event =>
         setInput(name, event.target.value === '' ? undefined : event.target.value === 'true')}>
         <option value="">默认值或调用方传入</option><option value="true">真</option><option value="false">假</option>
-      </select> : <input type={binding.valueType === 'integer' ? 'number' : 'text'} step={1} maxLength={256}
-        placeholder="默认值或调用方传入" value={isSharedVariableValueOfType(binding.valueType, value) ? String(value) : ''}
+      </select> : <input type={binding.valueType === 'integer' || binding.valueType === 'number' ? 'number' : 'text'} step={binding.valueType === 'number' ? 'any' : 1} maxLength={256}
+        placeholder="默认值或调用方传入" value={isScalar(binding.valueType, value) ? String(value) : ''}
         onChange={event => {
-          const next = binding.valueType === 'integer' ? event.target.valueAsNumber : event.target.value;
+          const next = binding.valueType === 'integer' || binding.valueType === 'number' ? event.target.valueAsNumber : event.target.value;
           if (event.target.value === '') setInput(name);
-          else if (isSharedVariableValueOfType(binding.valueType, next)) setInput(name, next);
+          else if (isScalar(binding.valueType, next)) setInput(name, next);
         }} />}
     </label></fieldset>;
   })}

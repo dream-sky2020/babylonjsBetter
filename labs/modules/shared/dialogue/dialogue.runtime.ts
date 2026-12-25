@@ -1,3 +1,4 @@
+import { resolveParameters } from '@/core/dialogue-map/dialogueParameters';
 import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
 import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
 import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialoguePortrait';
@@ -84,7 +85,10 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
           overlay?.update(context());
         }
       }
-      const next = options.runEffect!(instruction, current.request, current.controller.signal);
+      const req = current.request;
+      const resolved = instruction.parameters?.length ? resolveParameters(instruction,
+        calculationContext(req.calculation!, instruction.id, req.inputs, req.map?.readMemory ?? options.readMemory, req.onCalculation)) : instruction;
+      const next = options.runEffect!(resolved, req, current.controller.signal);
       notify();
       const target = await next;
       if (!active(current)) return;
@@ -168,7 +172,14 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
         if (saved && (program.instructions[entry]?.kind !== 'choice' || !Number.isSafeInteger(saved.lineIndex) || saved.lineIndex < 0
           || !Number.isSafeInteger(saved.calculation.cursor) || saved.calculation.cursor < 0)) throw Error('对话存档无效。');
         const calc = current.request.calculation = saved ? structuredClone(saved.calculation) : createCalculationState(request.seed,request.worldSeed);
-        current.request.inputs = bindDialogueInputs(program.textVariables, current.request.inputs);
+        current.request.inputs = bindDialogueInputs(program.textVariables, current.request.inputs, calc.seed);
+        if (current.request.onCalculation) {
+          for (const [name,binding] of Object.entries(program.textVariables ?? {})) {
+            if (binding.source === 'input' && binding.random && !Object.hasOwn(request.inputs ?? {},name)) {
+              current.request.onCalculation({ node: '入参', name, result: JSON.stringify(current.request.inputs[name]).slice(0,160) });
+            }
+          }
+        }
         const readMemory = current.request.map?.readMemory ?? options.readMemory;
         const locals = calculationContext(calc,'',current.request.inputs,readMemory);
         const playback = session.start(program, instruction => {

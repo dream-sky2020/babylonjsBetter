@@ -2,15 +2,9 @@
   "schemaVersion": 6,
   "presetKey": "random_chest_demo",
   "name": "随机宝箱 · 权重与局部变量",
-  "textVariables": {
-    "宝箱": {
-      "source": "input",
-      "kind": "value",
-      "valueType": "string",
-      "format": "toml",
-      "defaultValue": "[[items]]\nname = \"金币\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nweight = 3\nmin = 1\nmax = 1\n"
-    }
-  },
+  "category": "随机与噪声",
+  "tags": ["随机"],
+  "textVariables": "[inputs.\"金币\"]\nkey = \"dungeon.variable.lab.loot-gold\"\n\n[inputs.\"治疗药水\"]\nkey = \"dungeon.variable.lab.loot-potion\"\n\n[inputs.\"铁剑\"]\nkey = \"dungeon.variable.lab.loot-sword\"\n\n[inputs.\"星辉之刃\"]\nkey = \"dungeon.variable.lab.loot-star\"\n\n[inputs.\"宝箱\"]\ntype = \"toml\"\ndefault = '''\n[[items]]\nname = \"金币\"\nid = \"loot-gold\"\nweight = 60\nmin = 50\nmax = 200\n\n[[items]]\nname = \"治疗药水\"\nid = \"loot-potion\"\nweight = 25\nmin = 1\nmax = 3\n\n[[items]]\nname = \"铁剑\"\nid = \"loot-sword\"\nweight = 12\nmin = 1\nmax = 1\n\n[[items]]\nname = \"星辉之刃\"\nid = \"loot-star\"\nweight = 3\nmin = 1\nmax = 1\n'''\n",
   "graph": {
     "nodes": {
       "start": {
@@ -39,7 +33,7 @@
           "line:start:main": {
             "id": "line:start:main",
             "label": "试炼宝箱",
-            "text": "箱盖上刻着一枚骰子。可以反复试抽，结果不会写入背包。"
+            "text": "箱盖上刻着一枚骰子。可重复开箱，奖励累加到本次地牢 Lab 的共享变量。"
           }
         },
         "lineOrder": [
@@ -118,9 +112,9 @@
       },
       "check": {
         "id": "check",
-        "title": "幸运加成",
+        "title": "幸运判定",
         "position": {
-          "x": 888,
+          "x": 1728,
           "y": 48
         },
         "display": {
@@ -171,7 +165,7 @@
         "id": "plain",
         "title": "试抽结果",
         "position": {
-          "x": 1308,
+          "x": 2148,
           "y": 338
         },
         "display": {
@@ -193,7 +187,7 @@
           "line:plain:main": {
             "id": "line:plain:main",
             "label": "试抽结果",
-            "text": "箱中有 {奖励.name} × {数量}。\n幸运骰点 {骰点} / 20。"
+            "text": "箱中有 {奖励.name} × {数量}。骰点 {骰点}/20。\n累计：金币 {金币} · 药水 {治疗药水} · 铁剑 {铁剑} · 星辉之刃 {星辉之刃}"
           }
         },
         "lineOrder": [
@@ -210,7 +204,7 @@
         "outputs": {
           "plain:again": {
             "id": "plain:again",
-            "label": "再试一次",
+            "label": "再开一次",
             "branch": "choice"
           },
           "plain:close": {
@@ -229,7 +223,7 @@
         "id": "lucky",
         "title": "幸运试抽结果",
         "position": {
-          "x": 1308,
+          "x": 2148,
           "y": 48
         },
         "display": {
@@ -251,7 +245,7 @@
           "line:lucky:main": {
             "id": "line:lucky:main",
             "label": "幸运试抽结果",
-            "text": "箱中有 {奖励.name} × {数量}。\n幸运骰点 {骰点} / 20，额外发现一枚银币！"
+            "text": "箱中有 {奖励.name} × {数量}。骰点 {骰点}/20，幸运！\n累计：金币 {金币} · 药水 {治疗药水} · 铁剑 {铁剑} · 星辉之刃 {星辉之刃}"
           }
         },
         "lineOrder": [
@@ -268,7 +262,7 @@
         "outputs": {
           "lucky:again": {
             "id": "lucky:again",
-            "label": "再试一次",
+            "label": "再开一次",
             "branch": "choice"
           },
           "lucky:close": {
@@ -282,6 +276,122 @@
           "lucky:close"
         ],
         "kind": "choice"
+      },
+      "grant": {
+        "id": "grant",
+        "title": "写入对应奖励",
+        "position": {
+          "x": 888,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "blue-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:grant:in": {
+            "id": "port:grant:in"
+          }
+        },
+        "inputOrder": [
+          "port:grant:in"
+        ],
+        "outputs": {
+          "port:grant:output:next": {
+            "id": "port:grant:output:next",
+            "label": "执行成功",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:grant:output:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "shared-variable",
+          "parameterScript": "variableId = {奖励.id}\nvalue = {数量}",
+          "variableId": "",
+          "variableOperation": "add"
+        }
+      },
+      "receipt": {
+        "id": "receipt",
+        "title": "发布到账通知",
+        "position": {
+          "x": 1308,
+          "y": 48
+        },
+        "display": {
+          "whitespace": {
+            "header": true,
+            "content": true,
+            "outputs": true,
+            "top": true,
+            "height": true
+          },
+          "shape": "rectangle",
+          "colorToken": "red-muted",
+          "widthUnits": 15,
+          "heightUnits": 9,
+          "showSpeakerList": true,
+          "showPreviewText": true
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:receipt:in": {
+            "id": "port:receipt:in"
+          }
+        },
+        "inputOrder": [
+          "port:receipt:in"
+        ],
+        "outputs": {
+          "port:receipt:output:next": {
+            "id": "port:receipt:output:next",
+            "label": "发布后继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:receipt:output:next"
+        ],
+        "kind": "event",
+        "mode": "send",
+        "events": [
+          {
+            "type": "event",
+            "eventType": "dialogue.reward.granted",
+            "version": 1,
+            "payload": {
+              "itemId": {
+                "type": "expression",
+                "source": "{奖励.id}"
+              },
+              "count": {
+                "type": "expression",
+                "source": "{数量}"
+              },
+              "lucky": {
+                "type": "expression",
+                "source": "{骰点} >= 18"
+              }
+            }
+          }
+        ]
       }
     },
     "edges": {
@@ -303,8 +413,8 @@
           "portId": "port:draw:output:next"
         },
         "to": {
-          "nodeId": "check",
-          "portId": "port:check:in"
+          "nodeId": "grant",
+          "portId": "port:grant:in"
         }
       },
       "check-0": {
@@ -349,6 +459,28 @@
         "to": {
           "nodeId": "draw",
           "portId": "port:draw:in"
+        }
+      },
+      "grant-0": {
+        "id": "grant-0",
+        "from": {
+          "nodeId": "grant",
+          "portId": "port:grant:output:next"
+        },
+        "to": {
+          "nodeId": "receipt",
+          "portId": "port:receipt:in"
+        }
+      },
+      "receipt-0": {
+        "id": "receipt-0",
+        "from": {
+          "nodeId": "receipt",
+          "portId": "port:receipt:output:next"
+        },
+        "to": {
+          "nodeId": "check",
+          "portId": "port:check:in"
         }
       }
     }
