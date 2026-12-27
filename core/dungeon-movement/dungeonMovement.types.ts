@@ -64,7 +64,6 @@ export type DungeonMoveRequestOptions = Readonly<{
   commitProgress?: number;
   basePriority?: number;
   progressWeight?: number;
-  checkTerrain?: boolean;
   checkStaticObstacles?: boolean;
   ignoreDynamicOccupancy?: boolean;
   /** Player debug boundary step, already inspected in coordinate space; -1 means off-map. */
@@ -88,7 +87,6 @@ export type DungeonMoveRequestResult = Readonly<{
     | 'movement-in-progress'
     | 'direction-not-supported'
     | 'map-boundary'
-    | 'terrain'
     | 'movement-obstacle'
     | 'corner-blocked'
     | 'occupied'
@@ -121,8 +119,8 @@ export type DungeonMovementDebugSnapshot = Readonly<{
     commitProgress: number;
     priority: number;
   }>[];
-  movementReservationsByTile: readonly Readonly<Record<string, string>>[];
-  movementReservationsByPoint: readonly Readonly<Record<string, string>>[];
+  movementReservationsByTile: Readonly<Partial<Record<number, Readonly<Record<string, string>>>>>;
+  movementReservationsByPoint: Readonly<Partial<Record<number, Readonly<Record<string, string>>>>>;
 }>;
 
 /** 实际移动仲裁的离散变化，不包含逐帧的进度更新。 */

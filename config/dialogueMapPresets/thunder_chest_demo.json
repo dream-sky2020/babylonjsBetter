@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 6,
+  "presetKey": "thunder_chest_demo",
+  "name": "鸣雷宝箱 · 对话触发落雷三连",
+  "category": "地牢交互",
+  "tags": [
+    "交互",
+    "特效"
+  ],
+  "textVariables": "[inputs]\n",
+  "graph": {
+    "nodes": {
+      "intro": {
+        "id": "intro",
+        "title": "箱盖上的雷纹",
+        "position": {
+          "x": 48,
+          "y": 48
+        },
+        "display": {
+          "colorToken": "blue-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
+        "lines": {
+          "line:intro:main": {
+            "id": "line:intro:main",
+            "label": "鸣雷宝箱",
+            "text": "箱盖上刻着三道雷纹。手指刚一靠近，箱中便传来低沉的雷声。"
+          }
+        },
+        "lineOrder": [
+          "line:intro:main"
+        ],
+        "inputs": {
+          "port:intro:in": {
+            "id": "port:intro:in"
+          }
+        },
+        "inputOrder": [
+          "port:intro:in"
+        ],
+        "outputs": {
+          "port:intro:output:next": {
+            "id": "port:intro:output:next",
+            "label": "触碰雷纹",
+            "branch": "choice"
+          }
+        },
+        "outputOrder": [
+          "port:intro:output:next"
+        ],
+        "kind": "choice"
+      },
+      "cast": {
+        "id": "cast",
+        "title": "播放落雷三连，等待结束",
+        "position": {
+          "x": 480,
+          "y": 48
+        },
+        "display": {
+          "colorToken": "red-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
+        "lines": {},
+        "lineOrder": [],
+        "inputs": {
+          "port:cast:in": {
+            "id": "port:cast:in"
+          }
+        },
+        "inputOrder": [
+          "port:cast:in"
+        ],
+        "outputs": {
+          "port:cast:output:next": {
+            "id": "port:cast:output:next",
+            "label": "继续",
+            "branch": "next"
+          }
+        },
+        "outputOrder": [
+          "port:cast:output:next"
+        ],
+        "kind": "action",
+        "action": {
+          "type": "service",
+          "commandId": "skill-effect.play",
+          "parameters": {
+            "presetId": "demo_storm_trio",
+            "group": "dungeon.thunder-chest",
+            "waitForCompletion": true
+          }
+        }
+      },
+      "complete": {
+        "id": "complete",
+        "title": "雷声消散",
+        "position": {
+          "x": 912,
+          "y": 48
+        },
+        "display": {
+          "colorToken": "blue-muted",
+          "heightUnits": 6,
+          "shape": "rounded",
+          "showPreviewText": true,
+          "showSpeakerList": true,
+          "widthUnits": 12
+        },
+        "lines": {
+          "line:complete:main": {
+            "id": "line:complete:main",
+            "label": "鸣雷宝箱",
+            "text": "三声雷响过后，箱盖上的纹路渐渐暗了下去。"
+          }
+        },
+        "lineOrder": [
+          "line:complete:main"
+        ],
+        "inputs": {
+          "port:complete:in": {
+            "id": "port:complete:in"
+          }
+        },
+        "inputOrder": [
+          "port:complete:in"
+        ],
+        "outputs": {},
+        "outputOrder": [],
+        "kind": "choice"
+      }
+    },
+    "edges": {
+      "edge:intro:next": {
+        "id": "edge:intro:next",
+        "from": {
+          "nodeId": "intro",
+          "portId": "port:intro:output:next"
+        },
+        "to": {
+          "nodeId": "cast",
+          "portId": "port:cast:in"
+        }
+      },
+      "edge:cast:next": {
+        "id": "edge:cast:next",
+        "from": {
+          "nodeId": "cast",
+          "portId": "port:cast:output:next"
+        },
+        "to": {
+          "nodeId": "complete",
+          "portId": "port:complete:in"
+        }
+      }
+    }
+  }
+}

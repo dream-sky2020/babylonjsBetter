@@ -32,7 +32,6 @@ const failureText: Readonly<Record<string, string>> = {
   'target-not-movable': '目标不可移动',
   'corner-blocked': '斜角受阻',
   'occupied': '目标格被占据',
-  'terrain': '地形不可通行',
   'movement-in-progress': '相关实体正在移动',
   'reservation-conflict': '目标路径已被预约',
   'priority-conflict': '移动优先级不足',

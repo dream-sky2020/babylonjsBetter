@@ -1,0 +1,23 @@
+.dungeon-map-workbench .map-scroll.is-painting { grid-template-rows:auto minmax(0,1fr) auto; }
+.paint-panel { width:100%; min-width:0; max-height:32vh; overflow:auto; background:#222529; border-bottom:1px solid #41464c; color:#d9dde3; font-size:11px; }
+.paint-panel fieldset { min-width:0; margin:0; padding:0; border:0; }
+.paint-row { display:flex; align-items:center; gap:4px; flex-wrap:wrap; padding:4px 7px; }
+.paint-row + .paint-row { border-top:1px solid #34383d; }
+.dungeon-map-workbench .paint-panel :is(select,input,button), .dungeon-map-workbench .paint-toggle {
+  width:auto; min-width:0; max-width:100%; min-height:24px; padding:3px 7px; border-radius:3px;
+  color:#d8e1e9; background:#30343a; border:1px solid #484e56; font-size:11px; font-weight:400;
+}
+.dungeon-map-workbench .paint-panel :is(select,input) { background:#181c21; max-width:min(190px,100%); }
+.dungeon-map-workbench .paint-panel button:disabled { opacity:.42; cursor:default; }
+.dungeon-map-workbench .paint-panel button:is(:hover:not(:disabled),[aria-pressed=true]),.dungeon-map-workbench .paint-toggle[aria-pressed=true] { background:#304e65; border-color:#658ead; }
+.paint-panel kbd,.paint-row span { color:#a8b6c3; font-size:11px; }
+.paint-row span { margin-left:4px; }
+.paint-preview { padding:7px; }
+.paint-preview strong { color:#ffd893; }
+.dungeon-map-workbench .paint-panel .paint-apply { background:#285445; border-color:#489778; }
+.paint-result,.paint-error { padding:3px 8px 6px; color:#93d4bb; overflow-wrap:anywhere; }
+.paint-error { color:#ffae9b; }
+
+.paint-panel { display:grid; grid-template-columns:minmax(0,1fr); }
+.paint-panel fieldset,.paint-preview { grid-area:1/1; }
+.paint-panel [role=status]:not(.paint-preview) { min-height:22px; box-sizing:border-box; }

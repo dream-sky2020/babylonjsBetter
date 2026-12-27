@@ -4,15 +4,33 @@ import { InspectorPanel } from '@/core/ui/editor-kit';
 import { arrangeDockPanels, dockLeaves } from '@/core/ui/editor-kit/dockLayout';
 import { defaultMapWorkspace, mapBrowserLabels, mapBrowserPanels, mapWorkspaceKey, readMapWorkspace, type MapBrowserPanel } from './dungeonMapWorkspace';
 
-export function DungeonMapWorkbench({ documentBar, toolbar, outline, entities, components, inspector, inspectorTitle, inspectorStatus, status,
+export function DungeonMapWorkbench({ inspectRequest, documentBar, toolbar, outline, entities, components, inspector, inspectorTitle, inspectorStatus, status,
   issues, issuesCount, children }: {
-  documentBar: ReactNode; toolbar: ReactNode; outline: ReactNode; entities: ReactNode; components: ReactNode; inspector: ReactNode; status: ReactNode;
+  inspectRequest: number; documentBar: ReactNode; toolbar: ReactNode; outline: ReactNode; entities: ReactNode; components: ReactNode; inspector: ReactNode; status: ReactNode;
   inspectorTitle: string; inspectorStatus: ReactNode;
   issues: ReactNode; issuesCount: number; children: ReactNode;
 }) {
   const [preferences, setPreferences] = useState(() => {
     try { return readMapWorkspace(localStorage, window.innerWidth); } catch { return defaultMapWorkspace(window.innerWidth); }
   }), [issuesOpen, setIssuesOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!inspectRequest) return;
+    setExpanded(false);
+    setPreferences(prev => prev.rightOpen ? prev : { ...prev, rightOpen: true });
+  }, [inspectRequest]);
+  useEffect(() => {
+    const toggle = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key === 'Escape' && expanded && !(e.target instanceof HTMLInputElement)) setExpanded(false);
+      if (e.key !== 'Tab' || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest('input,select,textarea,[contenteditable=true],[role=dialog],button,[role=separator]')) return;
+      e.preventDefault();
+      setExpanded(value => !value);
+    };
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, [expanded]);
   const visible = mapBrowserPanels.filter(panel => preferences.visible[panel]);
   const leftOpen = preferences.leftOpen && visible.length > 0;
   const showPanel = (panel: MapBrowserPanel) => setPreferences(value => ({ ...value, leftOpen: true,
@@ -55,8 +73,10 @@ export function DungeonMapWorkbench({ documentBar, toolbar, outline, entities, c
           onCollapse={panel => setPreferences(value => ({ ...value, collapsed: { ...value.collapsed, [panel]: !value.collapsed[panel] } }))}
           onHide={panel => setPreferences(value => ({ ...value, visible: { ...value.visible, [panel]: false } }))} />
       </aside>{splitter('left')}
-      <main className="dungeon-lab__stage"><div className="map-frame">
+      <main className="dungeon-lab__stage" data-expanded={expanded}><div className="map-frame">
         <div className="map-workbench-viewport-toolbar">{toolbar}
+          <button className="map-expand" title="切换全屏画布 (Tab)" aria-pressed={expanded}
+            onClick={event => { setExpanded(value => !value); event.currentTarget.blur(); }}>{expanded ? '退出全屏' : '全屏'}</button>
           {!preferences.rightOpen && <button type="button" className="map-workbench-show-inspector" title="展开 Inspector" aria-label="展开 Inspector" onClick={() => setInspectorOpen(true)}>‹</button>}
         </div>{children}
       </div></main>

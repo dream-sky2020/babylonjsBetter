@@ -1,3 +1,5 @@
+import { occupy } from './sparseBuckets.ts';
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts';
 import type { DungeonTraversalActor } from '../dungeon-traversal/dungeonTraversal.ts';
 import type { SpatialBodyDefinition } from './dungeonSpatialDefinition.ts';
@@ -13,33 +15,42 @@ export type SpatialBody = DungeonTraversalActor & {
   initialTileIndex: number; initialEnabled: boolean;
   onPlayerPush: PlayerPushResponse;
   guideDirections?: PlayerGuideDirections;
+  indexedSides?: string[];
   boundaries?: { ax: number; ay: number; bx: number; by: number }[];
   worldPosition?: [number, number, number]; worldRotationY?: number;
 };
 export type SpatialCollider = ISpatialColliderComponent & { bodyId: string };
+export type CellKey = number | string;
 export type SpatialState = {
   bodies: Map<string, SpatialBody>; colliders: Map<string, SpatialCollider>;
   bodyIdByEntity: Map<string, string>; bodyIdsBySide: Map<string, Set<string>>;
-  bodyIdsByCell?: Map<string, Set<string>>; cellsByBody?: Map<string, string[]>;
+  bodyIdsByCell?: Map<CellKey, Set<string>>; cellsByBody?: Map<string, CellKey[]>;
   width?: number; height?: number; wrapX?: boolean; wrapY?: boolean;
 };
 
 /** Populate externally supplied storage once; all query indexes refer to these same records. */
 export function installSpatialDefinitions(state: SpatialState, actors: Map<string, DungeonTraversalActor>,
   occupancy: ReadonlyArray<Set<string>>, map: DungeonRuntimeMap, definitions: readonly SpatialBodyDefinition[]) {
+  if (!definitions.length) return;
+  const entities = new Map(map.document.entities.map(row=>[row.id,row]));
+  const {grid} = map.document;
+  const indexes = regularGrid(grid)?.indexes;
+  const sides = indexes?.sideById ?? new Map(grid.sides.map(row=>[row.id,row]));
+  const edges = indexes?.edgeById ?? new Map(grid.edges.map(row=>[row.id,row]));
+  const points = indexes?.pointById ?? new Map(grid.points.map(row=>[row.id,row]));
   for (const definition of definitions) {
     if (state.bodies.has(definition.id)) continue;
-    const entity = map.document.entities.find(row => row.id === definition.entityId)!;
+    const entity = entities.get(definition.entityId)!;
     const anchor = definition.anchor;
-    const tile = anchor.kind === 'tile' ? map.topology.tileIds.indexOf(anchor.tileId) : -1;
+    const tile = anchor.kind === 'tile' ? (map.topology.tileIndexById.get(anchor.tileId) ?? -1) : -1;
     const sideIds = anchor.kind === 'side' ? [anchor.sideId] : anchor.kind === 'edge'
-      ? map.document.grid.edges.find(edge => edge.id === anchor.edgeId)!.sideIds : [];
+      ? edges.get(anchor.edgeId)!.sideIds : [];
     const location = tile >= 0 ? { x: tile % map.width, y: Math.floor(tile / map.width) }
       : sideIds.length ? (() => {
-        const side = map.document.grid.sides.find(row => row.id === sideIds[0])!;
-        const index = map.topology.tileIds.indexOf(side.tileId);
+        const side = sides.get(sideIds[0])!;
+        const index = (map.topology.tileIndexById.get(side.tileId) ?? -1);
         return { x: index % map.width, y: Math.floor(index / map.width) };
-      })() : (() => { const point = map.document.grid.points.find(row => anchor.kind === 'point' && row.id === anchor.pointId)!;
+      })() : (() => { const point = points.get(anchor.kind==='point' ? anchor.pointId : '')!;
         return { x: point.gridX - .5, y: point.gridY - .5 }; })();
     const enabled = entity.enabled !== false && definition.initial.enabled !== false && definition.initial.activeByDefault;
     const body: SpatialBody = {
@@ -58,8 +69,8 @@ export function installSpatialDefinitions(state: SpatialState, actors: Map<strin
       set tileIndex(index) { this.logicalPosition = { tileX: index < 0 ? -1 : index % map.width, tileY: index < 0 ? -1 : Math.floor(index / map.width) }; },
       initialTileIndex: tile, colliderIds: definition.colliders.map(c => c.id), source: 'map',
       boundaries: sideIds.map(sideId => {
-        const side = map.document.grid.sides.find(row => row.id === sideId)!;
-        const index = map.topology.tileIds.indexOf(side.tileId), x = index % map.width, y = Math.floor(index / map.width);
+        const side = sides.get(sideId)!;
+        const index = (map.topology.tileIndexById.get(side.tileId) ?? -1), x = index % map.width, y = Math.floor(index / map.width);
         return side.direction === 'north' ? { ax: x-.5, ay: y-.5, bx: x+.5, by: y-.5 }
           : side.direction === 'south' ? { ax: x-.5, ay: y+.5, bx: x+.5, by: y+.5 }
           : side.direction === 'west' ? { ax: x-.5, ay: y-.5, bx: x-.5, by: y+.5 }
@@ -67,12 +78,13 @@ export function installSpatialDefinitions(state: SpatialState, actors: Map<strin
       }),
     };
     state.bodies.set(body.bodyId, body); state.bodyIdByEntity.set(body.entityId, body.bodyId);
-    actors.set(body.id, body); if (tile >= 0) occupancy[tile].add(body.id);
+    actors.set(body.id, body); if (tile >= 0) occupy(occupancy,tile,body.id);
     for (const c of definition.colliders) state.colliders.set(c.id, { ...c, bodyId: body.bodyId });
     for (const sideId of sideIds) {
-      const side = map.document.grid.sides.find(row => row.id === sideId)!;
-      const index = map.topology.tileIds.indexOf(side.tileId);
+      const side = sides.get(sideId)!;
+      const index = (map.topology.tileIndexById.get(side.tileId) ?? -1);
       const key = `${index}:${side.direction}`;
+      (body.indexedSides ??= []).push(key);
       const ids = state.bodyIdsBySide.get(key) ?? new Set(); ids.add(body.bodyId); state.bodyIdsBySide.set(key, ids);
     }
   }

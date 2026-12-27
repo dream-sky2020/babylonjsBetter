@@ -1,3 +1,4 @@
+import { isEffectAction, validateEffectAction } from '../../skill-effect/actions.ts';
 import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types.ts';
 import { visualRotationLabels, visualRotationModes, type VisualRotationMode } from './visual-state.component.ts';
@@ -108,6 +109,7 @@ export function validateDungeonMapAction(action: IEventComponent['action'], comp
   } else if (action?.type === 'service') {
     if ((complete || action.commandId !== undefined && action.commandId !== '') && !isDungeonInteractionCommandId(action.commandId)) errors.push('服务指令 ID 无效，例如 obstacle.set-active。');
     if (action.parameters !== undefined && (!action.parameters || typeof action.parameters !== 'object' || Array.isArray(action.parameters))) errors.push('服务参数必须是 JSON 对象。');
+    else if (complete && isEffectAction(action.commandId)) errors.push(...validateEffectAction(action.commandId, action.parameters));
     const actorAction = dungeonActorActionFromService(action.commandId, action.parameters);
     if (actorAction) errors.push(...validateDungeonActorAction(actorAction, complete));
     if (action.successMessage !== undefined && (typeof action.successMessage !== 'string' || action.successMessage.length > 256)) errors.push('成功提示不能超过 256 字符。');

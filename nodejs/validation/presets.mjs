@@ -34,7 +34,6 @@ export function validateDungeonMapPresetPayload(payload) {
       const grid = get(preset, 'grid')
       const entities = get(preset, 'entities')
       const components = get(preset, 'components')
-      const terrain = get(preset, 'terrain')
       if (!isRecord(identity)) {
         errors.push(`${path}.identity must be an object`)
         continue
@@ -61,15 +60,6 @@ export function validateDungeonMapPresetPayload(payload) {
       }
       if (!contains(validTopologies, get(grid, 'topologyMode', 'bounded'))) {
         errors.push(`${path}.grid.topologyMode is invalid`)
-      }
-      if (terrain !== null) {
-        if (!isRecord(terrain)) {
-          errors.push(`${path}.terrain must be an object`)
-        } else if (!isRecord(get(terrain, 'default'))) {
-          errors.push(`${path}.terrain.default must be an object`)
-        } else if (contains(terrain, 'overrides') && !isRecord(get(terrain, 'overrides'))) {
-          errors.push(`${path}.terrain.overrides must be an object`)
-        }
       }
       errors.push(...validateMapInteractions(preset, path))
       if (get(preset, 'schemaVersion') === 3) {

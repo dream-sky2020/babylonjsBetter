@@ -1,3 +1,4 @@
+import { regularGrid, cloneDocument } from './dungeonMapDocument.regular.ts';
 import type {
   DungeonMapDocumentGrid,
   DungeonMapDocumentLegacyData,
@@ -37,7 +38,10 @@ export const createDungeonMapDocumentDelta = (
 ): DungeonMapDocumentDeltaV1 | null => {
   const changes: { -readonly [K in keyof DungeonMapDocumentDeltaV1['changes']]: DungeonMapDocumentDeltaV1['changes'][K] } = {};
   if (!same(base.identity, current.identity)) changes.identity = structuredClone(current.identity);
-  if (!same(base.grid, current.grid)) changes.grid = structuredClone(current.grid);
+  const sameGrid = base.grid === current.grid || (regularGrid(base.grid) && regularGrid(current.grid)
+    ? base.grid.width === current.grid.width && base.grid.height === current.grid.height && base.grid.topologyMode === current.grid.topologyMode
+    : same(base.grid, current.grid));
+  if (!sameGrid) changes.grid = structuredClone(regularGrid(current.grid)?.grid ?? current.grid);
   if (!same(base.entities, current.entities)) changes.entities = structuredClone(current.entities);
   if (!same(base.components, current.components)) changes.components = structuredClone(current.components);
   if (!same(base.metadata, current.metadata)) changes.metadata = current.metadata
@@ -60,7 +64,7 @@ export const applyDungeonMapDocumentDelta = (
   if (delta.basePresetKey !== expectedBasePresetKey) {
     throw new Error(`地图文档 Delta 基础预设不匹配：期望“${expectedBasePresetKey}”，实际“${delta.basePresetKey}”。`);
   }
-  const next = structuredClone(base);
+  const next = cloneDocument(base);
   const { changes } = delta;
   if (changes.identity) next.identity = structuredClone(changes.identity);
   if (changes.grid) next.grid = structuredClone(changes.grid);

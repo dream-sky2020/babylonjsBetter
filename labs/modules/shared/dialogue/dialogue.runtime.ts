@@ -183,7 +183,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       const preset = request.presetKey ?? saved?.presetKey ?? options.config.preset, entry = saved?.nodeId ?? request.entryNodeId ?? options.config.entry;
       if (saved && saved.presetKey !== preset) throw Error('存档与对话预设不一致。');
       const uiPreset = request.uiPresetKey ?? options.config['ui-preset'];
-      const current: Run = { token, request: { ...request, inputs: request.inputs && Object.fromEntries(Object.entries(request.inputs).map(([name, value]) =>
+      const current: Run = { token, request: { ...request, presetKey: preset, inputs: request.inputs && Object.fromEntries(Object.entries(request.inputs).map(([name, value]) =>
         [name, typeof value === 'object' && value !== null ? { ...value } : value])) }, uiPreset,
         displayMode: options.config['display-mode'], controller: new AbortController() };
       run = current;

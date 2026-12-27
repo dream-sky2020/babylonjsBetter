@@ -10,11 +10,6 @@
     "height": 10,
     "topologyMode": "bounded"
   },
-  "terrain": {
-    "default": {
-      "walkable": true
-    }
-  },
   "entities": [
     {
       "id": "environment",
@@ -211,6 +206,26 @@
       "id": "test-random-chest",
       "entityType": "visual-object",
       "name": "试炼宝箱"
+    },
+    {
+      "id": "test-effect-chest-interact",
+      "entityType": "obstacle",
+      "name": "复苏护盾宝箱"
+    },
+    {
+      "id": "test-effect-chest",
+      "entityType": "visual-object",
+      "name": "复苏护盾宝箱"
+    },
+    {
+      "id": "test-thunder-chest-interact",
+      "entityType": "obstacle",
+      "name": "鸣雷宝箱"
+    },
+    {
+      "id": "test-thunder-chest",
+      "entityType": "visual-object",
+      "name": "鸣雷宝箱"
     }
   ],
   "components": {
@@ -610,6 +625,54 @@
             "tileId": "tile:3,1"
           }
         ]
+      },
+      {
+        "id": "test-effect-chest-interact:spatial-attachment",
+        "entityId": "test-effect-chest-interact",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:5,1"
+          }
+        ]
+      },
+      {
+        "id": "test-effect-chest:spatial-attachment",
+        "entityId": "test-effect-chest",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:5,1"
+          }
+        ]
+      },
+      {
+        "id": "test-thunder-chest-interact:spatial-attachment",
+        "entityId": "test-thunder-chest-interact",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:7,1"
+          }
+        ]
+      },
+      {
+        "id": "test-thunder-chest:spatial-attachment",
+        "entityId": "test-thunder-chest",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:7,1"
+          }
+        ]
       }
     ],
     "scene-environment": [
@@ -792,6 +855,28 @@
         "pushable": false,
         "initialFacing": "north",
         "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "test-effect-chest-interact:spatial-body",
+        "entityId": "test-effect-chest-interact",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "north",
+        "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "test-thunder-chest-interact:spatial-body",
+        "entityId": "test-thunder-chest-interact",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "fixed",
+        "pushable": false,
+        "initialFacing": "north",
+        "movementProfileId": "ground-four-way"
       }
     ],
     "spatial-collider": [
@@ -939,6 +1024,34 @@
       {
         "id": "test-random-chest-interact:spatial-collider",
         "entityId": "test-random-chest-interact",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "id": "test-effect-chest-interact:spatial-collider",
+        "entityId": "test-effect-chest-interact",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "full-tile",
+        "shape": "box",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "id": "test-thunder-chest-interact:spatial-collider",
+        "entityId": "test-thunder-chest-interact",
         "type": "spatial-collider",
         "version": 1,
         "response": "block",
@@ -1771,6 +1884,56 @@
             }
           }
         }
+      },
+      {
+        "id": "test-effect-chest-interact:interact",
+        "entityId": "test-effect-chest-interact",
+        "type": "event",
+        "version": 2,
+        "ruleName": "复苏护盾宝箱 · 面向按 E 播放特效",
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 0,
+        "actorScope": "player",
+        "directionSpace": "world",
+        "worldSides": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ],
+        "action": {
+          "type": "service",
+          "commandId": "skill-effect.play",
+          "parameters": {
+            "presetId": "demo_renew_guard",
+            "group": "dungeon.guard-chest",
+            "waitForCompletion": true
+          }
+        }
+      },
+      {
+        "id": "test-thunder-chest-interact:interact",
+        "entityId": "test-thunder-chest-interact",
+        "type": "event",
+        "version": 2,
+        "ruleName": "鸣雷宝箱 · 面向按 E 调查雷纹",
+        "trigger": "interact",
+        "targetRule": "front",
+        "priority": 0,
+        "actorScope": "player",
+        "directionSpace": "world",
+        "worldSides": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ],
+        "action": {
+          "type": "dialogue",
+          "presetKey": "thunder_chest_demo",
+          "entryNodeId": "intro"
+        }
       }
     ],
     "dungeon-exit": [
@@ -1870,6 +2033,44 @@
             "name": "supply-box",
             "kind": "model",
             "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
+            "scale": 5,
+            "offset": [
+              0,
+              -0.49,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "id": "test-effect-chest:visual-objects",
+        "entityId": "test-effect-chest",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [
+          {
+            "name": "guard-chest",
+            "kind": "model",
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox02.glb",
+            "scale": 5,
+            "offset": [
+              0,
+              -0.49,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "id": "test-thunder-chest:visual-objects",
+        "entityId": "test-thunder-chest",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [
+          {
+            "name": "thunder-chest",
+            "kind": "model",
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox04.glb",
             "scale": 5,
             "offset": [
               0,

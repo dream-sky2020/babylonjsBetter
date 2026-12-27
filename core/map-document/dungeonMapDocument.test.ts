@@ -13,7 +13,6 @@ import { compileDungeonMapDocumentTopology } from './dungeonMapDocument.compile.
 import { projectDungeonMapDocumentToLegacyMap } from './dungeonMapDocument.projection.ts';
 import { validateDungeonMapData } from '../map/dungeonMap.ts';
 import { encodeDungeonMapDocumentLibraryV2, parseDungeonMapDocumentV2 } from './dungeonMapDocument.codec.ts';
-import { compactDungeonMapTerrain, getDungeonMapTerrainProperties } from './dungeonMapDocument.terrain.ts';
 import {
   encodeDungeonMapDocumentLibraryV3,
   parseDungeonMapDocumentV3,
@@ -163,10 +162,6 @@ test('V2 编解码会校验并规范化 Library key', () => {
 
 test('V3 保存省略规则拓扑表并可无损展开为运行时 V2', () => {
   const { document } = migrateDungeonMapToDocumentV2(createPreset());
-  document.terrain = {
-    default: { kind: 'floor' },
-    overrides: { [document.grid.tileIds[1]]: { kind: 'water', walkable: false } },
-  };
   const stored = encodeDungeonMapDocumentLibraryV3({ compact: document }).compact;
   assert.equal(stored.schemaVersion, 3);
   assert.deepEqual(Object.keys(stored.grid).sort(), ['height', 'topologyMode', 'width']);
@@ -175,15 +170,12 @@ test('V3 保存省略规则拓扑表并可无损展开为运行时 V2', () => {
   assert.equal('edges' in stored.grid, false);
   assert.equal('points' in stored.grid, false);
 
-  const restored = parseDungeonMapDocumentV3(stored, 'compact');
+  assert.equal('terrain' in stored, false);
+  const restored = parseDungeonMapDocumentV3({ ...stored, terrain: { default: { walkable: false } } }, 'compact');
+  assert.equal('terrain' in restored, false);
   assert.equal(restored.schemaVersion, 2);
   assert.deepEqual(validateDungeonMapDocumentV2(restored), []);
   assert.equal(restored.grid.tileIds.length, 2);
-  assert.deepEqual(getDungeonMapTerrainProperties(restored.terrain, restored.grid.tileIds[0]), { kind: 'floor' });
-  assert.deepEqual(getDungeonMapTerrainProperties(restored.terrain, restored.grid.tileIds[1]), {
-    kind: 'water',
-    walkable: false,
-  });
   const query = new DungeonMapDocumentQuery(restored);
   const firstTileId = query.getTileIdAt(0, 0)!;
   assert.deepEqual(query.getEntitiesAt({ kind: 'tile', tileId: firstTileId }).map(({ id }) => id), ['tile-entity-0']);
@@ -197,25 +189,10 @@ test('V3 保存省略规则拓扑表并可无损展开为运行时 V2', () => {
   );
 });
 
-test('地形使用出现次数最多的默认值，只保存不同格子的覆盖', () => {
-  const terrain = compactDungeonMapTerrain(['a', 'b', 'c', 'd'], {
-    a: { kind: 'floor' },
-    b: { kind: 'floor' },
-    c: { kind: 'water', walkable: false },
-    d: { kind: 'floor' },
-  });
-  assert.deepEqual(terrain, {
-    default: { kind: 'floor' },
-    overrides: { c: { kind: 'water', walkable: false } },
-  });
-  assert.deepEqual(getDungeonMapTerrainProperties(terrain, 'a'), { kind: 'floor' });
-  assert.deepEqual(getDungeonMapTerrainProperties(terrain, 'c'), { kind: 'water', walkable: false });
-});
-
-test('旧 legacy.tileProperties 读取时自动升级为 terrain', () => {
+test('读取旧存档时丢弃已废弃的格子属性', () => {
   const { document } = migrateDungeonMapToDocumentV2(createPreset());
   const raw = structuredClone(document) as unknown as Record<string, unknown>;
-  delete raw.terrain;
+  raw.terrain = { default: { walkable: false } };
   raw.legacy = {
     tileProperties: {
       'tile:0,0': { kind: 'floor' },
@@ -223,14 +200,11 @@ test('旧 legacy.tileProperties 读取时自动升级为 terrain', () => {
     },
   };
   const upgraded = parseDungeonMapDocumentV2(raw, 'v2-test');
-  assert.deepEqual(upgraded.terrain?.default, { kind: 'floor' });
-  assert.deepEqual(upgraded.terrain?.overrides, {
-    'tile:1,0': { kind: 'water', walkable: false },
-  });
+  assert.equal('terrain' in upgraded, false);
   assert.equal('tileProperties' in (upgraded.legacy ?? {}), false);
 });
 
-test('保存时清理旧编辑器生成的纯拓扑 Entity，只保留格子地形语义', () => {
+test('保存时清理旧编辑器生成的纯拓扑 Entity', () => {
   const shell = (id: string, name: string, entityType: string, legacy: Record<string, unknown>) => (
     normalizeEntityContainer({ legacy }, id, name, entityType)
   );
@@ -256,7 +230,7 @@ test('保存时清理旧编辑器生成的纯拓扑 Entity，只保留格子地�
   const encoded = encodeDungeonMapDocumentLibraryV2({ shells: document }).shells;
   assert.equal(encoded.entities.length, 0);
   assert.deepEqual(encoded.components, {});
-  assert.deepEqual(encoded.terrain, { default: { kind: 'wall' } });
+  assert.equal('terrain' in encoded, false);
   assert.equal('tileProperties' in (encoded.legacy ?? {}), false);
   assert.equal('sideProperties' in (encoded.legacy ?? {}), false);
   assert.equal('edgeProperties' in (encoded.legacy ?? {}), false);

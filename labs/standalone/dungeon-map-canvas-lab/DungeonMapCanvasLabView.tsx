@@ -1,6 +1,10 @@
+import { isEffectAction } from '@/core/skill-effect/actions';
+import { useMapPainting } from './useMapPainting';
+import type { ViewportControls } from '@/core/ui/useDungeonViewport';
 import { createDungeonActorAction, isDungeonActorActionType, type DungeonActorAction } from '@/core/dungeon-interaction/dungeonActorAction';
 import { DungeonActorActionFields, DungeonKnownServiceParameters, DungeonServiceIdField, isKnownDungeonService } from '../shared/DungeonActionFields';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMapObservation } from './useMapObservation';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { InteractionDirectionPicker } from '@/tools/entity-container-editor/InteractionDirectionPicker';
 import { DialogueUiPresetPicker } from '@/tools/entity-container-editor/DialogueUiPresetPicker';
 import type { IVisualStateComponent } from '@/core/entity/components/visual-state.component';
@@ -13,13 +17,20 @@ import { DungeonMapWorkbench } from './DungeonMapWorkbench';
 import { createMapBrowserIndexes, createMapOutline } from './dungeonMapOutline';
 import type { DungeonMapTopologyMode } from '@/core/map';
 import { resolveBatchFieldValue, type ComponentFieldSchema, type IComponent, type IEntity } from '@/core/entity';
-import { componentDefinitions as COMPONENT_DEFINITIONS, componentRegistry as COMPONENT_REGISTRY, entityTypeDefinitions as ENTITY_TYPE_DEFINITIONS, entityTypeRegistry as ENTITY_TYPE_REGISTRY } from '@/tools/entity-container-editor';
+import { componentRegistry as COMPONENT_REGISTRY, entityTypeDefinitions as ENTITY_TYPE_DEFINITIONS, entityTypeRegistry as ENTITY_TYPE_REGISTRY } from '@/tools/entity-container-editor';
 import { DungeonMapCanvas } from '@/core/ui/DungeonMapCanvas';
 import { DungeonMapCanvas3D } from './DungeonMapCanvas3D';
 import { valueWithPath, valueAtPath, SELECTION_LIST_PREVIEW_LIMIT, selectionObjectLabel, selectionObjectId, SELECTION_MODE_LABEL, DIRECTION_LABEL, PATTERN_MODULES, PATTERN_LABELS, ENTITY_TYPE_COLORS } from './DungeonMapCanvasLabActivity';
 import type { DungeonMapCanvasLabViewModel } from './DungeonMapCanvasLabActivity';
 
 export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabViewModel }) => {
+  const [query, setQuery] = useState('');
+  const matches = (item: IComponent) => {
+    const definition = COMPONENT_REGISTRY.get(item.type);
+    return [item.type,item.id,item.slot,definition?.label,...(definition?.fields ?? []).map(field => field.label)]
+      .join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  };
+  useEffect(() => setQuery(''), [model.selectedEntity?.id,model.selectedComponentId]);
   const objectPanel = useRef<HTMLDetailsElement>(null);
   const componentAnchors = useRef(new Map<string, HTMLDivElement>());
   const focusComponent = (id: string) => {
@@ -33,6 +44,17 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     if (model.selectedEntityId && objectPanel.current) objectPanel.current.open = true;
     if (model.selectedComponentId) focusComponent(model.selectedComponentId);
   }, [model.selectedEntityId, model.selectedComponentId]);
+  const percent = useRef<HTMLInputElement>(null);
+  const controls = useMemo<ViewportControls>(() => ({
+    navigate: () => {},
+    scale: value => {
+      const input = percent.current;
+      if (input) {
+        input.dataset.percent = String(Number((value * 100).toFixed(2)));
+        if (document.activeElement !== input) input.value = input.dataset.percent + '%';
+      }
+    },
+  }), []);
   const {
     activeBatchComponentDefinition,
     activeBatchComponents,
@@ -87,7 +109,6 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     effectiveBatchEntityTypeToCreate,
     effectiveEntityTypeToAdd,
     entityViewMode,
-    fittedMapScale,
     fogEnabled,
     handleCanvasSelectionsChange,
     handleEntityMove,
@@ -97,9 +118,7 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     mapDocument,
     mapHeight,
     mapPresets,
-    mapScale,
     mapStore,
-    mapViewportRef,
     mapWidth,
     minCanvasHeight,
     minCanvasWidth,
@@ -154,7 +173,6 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     setEntityTypeToAdd,
     setEntityViewMode,
     setFogEnabled,
-    setMapScale,
     setMinCanvasHeight,
     setMinCanvasWidth,
     setNewPresetKey,
@@ -206,7 +224,7 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
       entity.id, component.id, `修改 ${definition?.label ?? component.type} · ${field.label}`,
       (current) => valueWithPath(current, field.path, value),
     );
-    return <div className="map-component-anchor" data-component-id={component.id} data-selected={component.id === selectedComponentId} key={component.id} ref={element => {
+    return <div className="map-component-anchor" hidden={!matches(component)} data-component-id={component.id} data-selected={component.id === selectedComponentId} key={component.id} ref={element => {
       if (element) componentAnchors.current.set(component.id, element);else componentAnchors.current.delete(component.id);
     }}><InspectorSection className="component-card" title={definition?.label ?? component.type} subtitle={`v${component.version}`}>
       <div className="component-card__header"><span className="inspector-heading"><strong>{definition?.label ?? component.type}</strong><small>{component.type} · v{component.version}{!isAllowed ? ' · 当前 Entity 类型不允许' : ''}</small></span><label className="component-enabled"><input type="checkbox" checked={component.enabled !== false} onChange={(event) => updateComponentById(entity.id, component.id, `切换 ${definition?.label ?? component.type} 启用状态`, (current) => ({ ...current, enabled: event.target.checked }))} />启用</label></div>
@@ -270,7 +288,10 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
             }
             if (action?.type === 'service') {
               if (field.path === 'action.commandId') return <DungeonServiceIdField key={field.path} value={action.commandId ?? ''}
-                onChange={value => setField(field, value)} />;
+                onChange={value => updateComponentById(entity.id, component.id, '修改服务指令', current => {
+                  const next = valueWithPath(current, field.path, value);
+                  return isEffectAction(value) || isEffectAction(action.commandId) ? valueWithPath(next, 'action.parameters', {}) : next;
+                })} />;
               if (field.path === 'action.parameters' && isKnownDungeonService(action.commandId)) {
                 return <DungeonKnownServiceParameters key={field.path} id={action.commandId} parameters={action.parameters}
                   map={mapDocument ?? undefined} onChange={value => setField(field, value)} />;
@@ -386,6 +407,8 @@ const renderBatchField = (field: ComponentFieldSchema) => {
     return <label className="batch-field" key={`${field.path}-${fieldState.state}-${String(currentValue)}`}><span>{field.label}{status ? <em>{status}</em> : null}</span><input defaultValue={String(currentValue ?? '')} placeholder={mixed ? '多个值；输入后覆盖全部目标' : field.placeholder} onInput={(event) => { event.currentTarget.dataset.dirty = 'true'; }} onBlur={(event) => { if (event.currentTarget.dataset.dirty !== 'true') return; batchSetComponentField(field, event.currentTarget.value || undefined); delete event.currentTarget.dataset.dirty; }} /></label>;
   };
 
+  const observation = useMapObservation(model, controls);
+  const painting = useMapPainting(model, controls, observation);
   const outline = useMemo(() => mapDocument ? createMapOutline(mapDocument) : undefined, [mapDocument]);
   const browsers = useMemo(() => mapDocument ? createMapBrowserIndexes(mapDocument, outline) : undefined, [mapDocument, outline]);
   const outlineItems = useMemo(() => outline ? Object.fromEntries(Object.entries(outline.items).map(([id, item]) => [id, {
@@ -405,6 +428,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
       const location = ids[0] && outline?.locations.get(ids[0]);
       if (mode === 'replace') {
         if (!location) return;
+        observation.locate();
         if (location.entityId) selectEntityAt(location.entityId, location.selection);
         else { setSelectedEntityId('');setSelectedComponentId('');handleCanvasSelectionsChange([location.selection]); }
         return;
@@ -434,8 +458,14 @@ const renderBatchField = (field: ComponentFieldSchema) => {
     const locations = browsers?.entityLocations.get(entityId);if (!locations?.length) return;
     if (objectPanel.current) objectPanel.current.open = true;
     const current = locations.find(location => canvasSelection && selectionObjectId(location) === selectionObjectId(canvasSelection));
+    setQuery('');
+    observation.locate();
+    if (componentId) observation.openInspector();
     selectEntityAt(entityId, current ?? locations[0]);
-    if (componentId) model.setSelectedComponentId(componentId);
+    if (componentId) {
+      model.setSelectedComponentId(componentId);
+      requestAnimationFrame(() => focusComponent(componentId));
+    }
   };
   const locationSummary = (entityId: string) => {
     const locations = browsers?.entityLocations.get(entityId) ?? [];
@@ -446,13 +476,14 @@ const renderBatchField = (field: ComponentFieldSchema) => {
     onSelectionChange={ids => { const entityId = ids[0] && browsers?.entityRows.get(ids[0]);if (entityId) chooseBrowserEntity(entityId); }}
     renderRowMetadata={id => { const entityId = browsers?.entityRows.get(id);return entityId ? <span className="map-browser-metadata"><span>{locationSummary(entityId)}</span><span>{browsers?.componentCounts.get(entityId) ?? 0} 组件</span></span> : null; }}
     footer={<span>{browsers?.entities.roots.length ?? 0} 个实体 · 多处挂载只显示一次</span>} />;
+  const mounts = selectedEntity ? browsers?.entityLocations.get(selectedEntity.id) ?? [] : [];
   const selectedComponentRows = [...(browsers?.componentRows ?? [])].filter(([, row]) => row.entityId === selectedEntityId && row.componentId === selectedComponentId).map(([id]) => id);
   const componentsPanel = <ObjectHierarchy title="组件" eyebrow="COMPONENTS" items={componentItems} rootIds={browsers?.components.roots ?? []}
     selectedIds={selectedComponentRows} defaultExpandedIds={browsers?.components.roots} searchPlaceholder="搜索组件类型、ID、实体或 Slot"
     onSelectionChange={ids => { const row = ids[0] && browsers?.componentRows.get(ids[0]);if (row) chooseBrowserEntity(row.entityId, row.type === 'spatial-attachment' ? undefined : row.componentId); }}
     renderRowMetadata={id => { const row = browsers?.componentRows.get(id);return row ? <span className="map-browser-metadata"><span>{locationSummary(row.entityId)}</span><span>{row.componentId}</span></span> : null; }}
     footer={<span>{browsers?.componentRows.size ?? 0} 个组件 · 空间挂载项定位所属实体</span>} />;
-  return <DungeonMapWorkbench
+  return <DungeonMapWorkbench inspectRequest={observation.inspect}
     documentBar={<>
       <div className="editor-command-bar__document">
               <strong>{activePreset?.name ?? '未命名地图'}</strong>
@@ -467,28 +498,44 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               <button type="button" title="重做最近一次数据修改" disabled={!mapStore?.canRedo || Boolean(pendingMutationPlan)} onClick={redoMutationPlan}>↷</button>
               <span className={`validation-command${validationIssues.length ? ' has-errors' : ''}`} title={validationIssues[0]?.message ?? '地图校验通过'}>{validationIssues.length ? `${validationIssues.length} 项问题` : '✓ 校验通过'}</span>
               <button type="button" className="save-command" disabled={presetSaving} onClick={() => void saveMapPresets()}>{presetSaving ? '保存中…' : '保存'}</button>
-              <div className="map-zoom"><button type="button" aria-label="缩小地图" onClick={() => setMapScale((scale) => Math.max(0.5, scale - 0.1))}>−</button><button type="button" className="map-zoom__value" onClick={() => setMapScale(1)} title="恢复为适配窗口">{Math.round(mapScale * 100)}%</button><button type="button" aria-label="放大地图" onClick={() => setMapScale((scale) => Math.min(2.5, scale + 0.1))}>＋</button></div>
             </div>
     </>}
     toolbar={<div className="editor-command-bar__selection">
               <span>显示</span>
               <div className="selection-mode-toolbar" role="group" aria-label="Entity 显示方式">
                 <button type="button" className={entityViewMode === 'overview' ? 'is-active' : ''} aria-pressed={entityViewMode === 'overview'} onClick={() => setEntityViewMode('overview')}>概览</button>
-                <button type="button" className={entityViewMode === 'entities' ? 'is-active' : ''} aria-pressed={entityViewMode === 'entities'} onClick={() => setEntityViewMode('entities')}>实体展开 3D</button>
+                <button type="button" className={entityViewMode === 'entities' ? 'is-active' : ''} aria-pressed={entityViewMode === 'entities'} onClick={() => { observation.closeIsolation();setEntityViewMode('entities'); }}>实体展开 3D</button>
               </div>
               <span>选择</span>
               <div className="selection-mode-toolbar" role="group" aria-label="Canvas 选择类型">
-                {([['all', '自动'], ['map', '地图'], ['tile', '格子'], ['edge', '单格边'], ['shared', '公用边'], ['point', '公用点']] as const).map(([mode, label]) => <button type="button" key={mode} className={selectionMode === mode ? 'is-active' : ''} aria-pressed={selectionMode === mode} onClick={() => changeSelectionMode(mode)}>{label}</button>)}
+                {([['all', '自动'], ['map', '地图'], ['tile', '格子'], ['edge', '单格边'], ['shared', '公用边'], ['point', '公用点']] as const).map(([mode, label]) => <button type="button" key={mode} className={selectionMode === mode ? 'is-active' : ''} aria-pressed={selectionMode === mode} disabled={!!observation.isolated || painting.capturing} onClick={() => changeSelectionMode(mode)}>{label}</button>)}
               </div>
+              {observation.toolbar}
+              {painting.toggle}
             </div>}
     outline={outlinePanel}
     entities={entitiesPanel} components={componentsPanel}
-    inspectorTitle={selectedEntity?.name ?? (canvasSelection ? selectionObjectLabel(canvasSelection) : '未选择对象')}
+    inspectorTitle={canvasSelections.length > 1 ? "批量编辑" : selectedEntity?.name ?? (canvasSelection ? selectionObjectLabel(canvasSelection) : '未选择对象')}
     inspectorStatus={canvasSelections.length > 1 ? canvasSelections.length + ' 个空间' : selectedEntity?.entityType}
     inspector={<><details className="map-inspector-group" id="map-inspector-object" ref={objectPanel} open>
         <summary>对象属性</summary>
-      <section className="control-card entity-component-editor panel-section--inspector">
-          <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('entity-component')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'entity-component')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('entity-component') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>Entity / Component</strong><small>{ENTITY_TYPE_DEFINITIONS.length} 种 Entity / {COMPONENT_DEFINITIONS.length} 种 Component 定义已自动扫描</small></span></button><strong>{canvasSelections.length > 1 ? `${canvasSelections.length} 个目标` : `${selectedContainerData?.entities.length ?? 0} Entity`}</strong></div>
+        {canvasSelection && canvasSelections.length === 1 && <nav className="map-crumbs" aria-label="对象路径">
+          <button title="适应全图" onClick={() => { observation.closeIsolation(); controls.navigate('fit'); }}>地图</button>
+          <span>›</span><button title="聚焦所属空间" onClick={() => { setQuery('');controls.navigate('focus');
+            objectPanel.current?.querySelector('.entity-outline')?.scrollIntoView({block:'nearest'});
+          }}>{selectionObjectLabel(canvasSelection)}</button>
+          {selectedEntity && <><span>›</span><button onClick={() => observation.openInspector('.entity-primary-fields input')}>
+            {selectedEntity.name || ENTITY_TYPE_REGISTRY.get(selectedEntity.entityType)?.label || selectedEntity.entityType}
+          </button></>}
+          <button onClick={() => { if (collapsedPanelIds.has('selection')) toggleCollapsedId(setCollapsedPanelIds,'selection');
+            requestAnimationFrame(()=>document.getElementById('lab-inspector-section')?.scrollIntoView({block:'start'}));
+          }}>原始数据</button>
+        </nav>}
+        {observation.lockedSelection && <div className="map-lock-notice">选区包含锁定的图层
+          <button onClick={observation.unlock}>解锁选区图层</button>
+        </div>}
+      <section inert={observation.lockedSelection} className="control-card entity-component-editor panel-section--inspector">
+          <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('entity-component')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'entity-component')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('entity-component') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>{canvasSelections.length > 1 ? '批量操作' : '空间内容'}</strong></span></button><strong>{canvasSelections.length > 1 ? `${canvasSelections.length} 个目标` : `${selectedContainerData?.entities.length ?? 0} Entity`}</strong></div>
           {!collapsedPanelIds.has('entity-component') ? <div className="collapsible-panel-body">
           {canvasSelections.length > 1 ? <div className="batch-editor">
             <div className="batch-edit-placeholder"><strong>批量编辑模式</strong><span>真实目标：{batchContainerTargets.length} 个数据容器</span><p>循环地图的重复视觉位置已按真实容器 ID 去重，所有写入均要求全部目标兼容。</p></div>
@@ -525,7 +572,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
             </> : null}
           </div> : !selectionHasTarget ? <div className="editor-empty">当前位置没有可编辑的数据容器</div> : <div className="single-selection-inspector">
             <section className="entity-outline">
-              <div className="entity-outline__header"><strong>Entities</strong><span>{selectedContainerData?.entities.length ?? 0}</span></div>
+              <div className="entity-outline__header"><strong>空间实体</strong><span>{selectedContainerData?.entities.length ?? 0}</span></div>
               <div className="entity-outline__list">{(selectedContainerData?.entities ?? []).map((entity) => {
                 const definition = ENTITY_TYPE_REGISTRY.get(entity.entityType);
                 const active = selectedEntity?.id === entity.id;
@@ -543,10 +590,18 @@ const renderBatchField = (field: ComponentFieldSchema) => {
                 <div className="entity-inspector__header"><span className="inspector-heading"><strong>{entity.name || '未命名 Entity'}</strong><small>{entityDefinition?.label ?? entity.entityType}</small></span><label className="component-enabled"><input type="checkbox" checked={entity.enabled !== false} onChange={(event) => updateEntityById(entity.id, '切换 Entity 启用状态', (current) => ({ ...current, enabled: event.target.checked }))} />启用</label><details className="inspector-more"><summary aria-label="Entity 更多操作">⋯</summary><div><button type="button" className="danger-button" onClick={() => removeEntityById(entity.id)}>删除 Entity</button></div></details></div>
                 <div className="physics-fields entity-primary-fields"><label><span>名称</span><input key={`${entity.id}-name-${entity.name ?? ''}`} defaultValue={entity.name ?? ''} onInput={(event) => { event.currentTarget.dataset.dirty = 'true'; }} onBlur={(event) => { if (event.currentTarget.dataset.dirty !== 'true') return; updateEntityById(entity.id, '修改 Entity 名称', (current) => ({ ...current, name: event.currentTarget.value || undefined })); delete event.currentTarget.dataset.dirty; }} /></label></div>
                 <details className="inspector-advanced"><summary>Entity 高级设置</summary><div className="inspector-advanced__body physics-fields"><label><span>Entity ID</span><input value={entity.id} readOnly /></label><label><span>Entity 类型</span><input value={entityDefinition ? `${entityDefinition.label} (${entity.entityType})` : `未注册 (${entity.entityType})`} readOnly /></label><label><span>原型 ID</span><input key={`${entity.id}-archetype-${entity.archetypeId ?? ''}`} defaultValue={entity.archetypeId ?? ''} onInput={(event) => { event.currentTarget.dataset.dirty = 'true'; }} onBlur={(event) => { if (event.currentTarget.dataset.dirty !== 'true') return; updateEntityById(entity.id, '修改 Entity Archetype ID', (current) => ({ ...current, archetypeId: event.currentTarget.value || undefined })); delete event.currentTarget.dataset.dirty; }} /></label></div></details>
-                <div className="selection-summary"><span>所属空间：{selectionObjectLabel(canvasSelection!)}</span></div>
+                {mounts.length > 1 && <label className="mount-chooser">共 {mounts.length} 处挂载 · 共享属性
+                  <select aria-label="定位其他挂载位置" value={selectionObjectId(canvasSelection!)} onChange={event => {
+                    const target = mounts.find(slot => selectionObjectId(slot) === event.target.value);
+                    if (target) { observation.locate();selectEntityAt(entity.id, target); }
+                  }}>{mounts.map(location => <option key={selectionObjectId(location)} value={selectionObjectId(location)}>{selectionObjectLabel(location)}</option>)}</select>
+                </label>}
                 <div className="component-outline">
-                  <div className="entity-outline__header"><strong>Components</strong><span>{entity.components.length}</span></div>
-                  <div className="component-outline__list">{entity.components.map((component) => {
+                  <div className="entity-outline__header"><strong>实体组件</strong><span>{entity.components.length}</span></div>
+                  <input className="map-component-filter" type="search" placeholder="筛选组件、字段或 Slot" aria-label="筛选当前实体组件"
+                    value={query} onChange={event => setQuery(event.target.value)} />
+                  {query && !entity.components.some(matches) && <small>没有匹配的组件</small>}
+                  <div className="component-outline__list">{entity.components.filter(matches).map((component) => {
                     const definition = COMPONENT_REGISTRY.get(component.type);
                     const required = entityDefinition?.requiredComponents?.includes(component.type) === true;
                     return <button type="button" key={component.id} className={`component-outline__item${chosen?.id === component.id ? ' is-active' : ''}`} onClick={() => focusComponent(component.id)}><i className={component.enabled === false ? 'is-disabled' : ''} /><span><strong>{definition?.label ?? component.type}</strong><small>{component.slot ? `Slot: ${component.slot}` : component.type}</small></span>{required ? <em>必需</em> : null}</button>;
@@ -561,8 +616,8 @@ const renderBatchField = (field: ComponentFieldSchema) => {
           </div>}
           </div> : null}
         </section>
-<section id="lab-inspector-section" className="control-card selection-panel panel-section panel-section--inspector">
-          <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('selection')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'selection')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('selection') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>选中数据</strong><small>左键框选；右键点击或框选取消</small></span></button><strong>{canvasSelections.length === 0 ? '未选择' : canvasSelections.length > 1 ? `${canvasSelections.length} 项` : `${canvasSelection!.x}, ${canvasSelection!.y}`}</strong></div>
+<section inert={observation.lockedSelection} id="lab-inspector-section" className="control-card selection-panel panel-section panel-section--inspector">
+          <div className="map-editor__header"><button type="button" className="panel-collapse-button" aria-expanded={!collapsedPanelIds.has('selection')} onClick={() => toggleCollapsedId(setCollapsedPanelIds, 'selection')}><span className="panel-collapse-button__icon">{collapsedPanelIds.has('selection') ? '▸' : '▾'}</span><span className="panel-collapse-button__text"><strong>选中数据</strong><small>左键选择 · 右键点击或框选取消</small></span></button><strong>{canvasSelections.length === 0 ? '未选择' : canvasSelections.length > 1 ? `${canvasSelections.length} 项` : `${canvasSelection!.x}, ${canvasSelection!.y}`}</strong></div>
           {!collapsedPanelIds.has('selection') ? <div className="collapsible-panel-body">
           {canvasSelections.length === 0 ? <div className="editor-empty">当前没有选中任何数据容器，可在地图上点击或框选。</div> : canvasSelections.length > 1 ? <>
             <div className="selection-overview"><strong>已选择 {uniqueBatchSelections.length} 个数据容器</strong><span>{selectionCountSummary}</span></div>
@@ -603,8 +658,8 @@ const renderBatchField = (field: ComponentFieldSchema) => {
           {activePresetKey && mapPresets[activePresetKey] ? <><label>presetKey（按确认才生效）<span className="preset-key-row"><input value={presetKeyDraft} placeholder="输入新的 presetKey" onChange={(event) => setPresetKeyDraft(event.target.value)} /><button type="button" disabled={presetKeyDraft.trim() === activePresetKey} onClick={confirmPresetKeyChange}>确认修改 ID</button></span></label><label>当前预设名称<input value={mapPresets[activePresetKey].name} onChange={(event) => renameCurrentPreset(event.target.value)} /></label><div className="preset-actions"><button type="button" onClick={duplicateMapPreset}>复制当前预设</button><button type="button" className="danger-button" onClick={deleteMapPreset}>删除当前预设</button></div></> : null}
           <div className="preset-divider"><span>新地图参数</span><small>当前地图：{mapWidth} × {mapHeight}</small></div>
           <div className="map-size-fields">
-            <label>地图 X<input type="number" min="1" max="30" value={draftMapWidth} onChange={(event) => setDraftMapWidth(Math.max(1, Math.min(30, Number(event.target.value) || 1)))} /></label>
-            <label>地图 Y<input type="number" min="1" max="30" value={draftMapHeight} onChange={(event) => setDraftMapHeight(Math.max(1, Math.min(30, Number(event.target.value) || 1)))} /></label>
+            <label>地图 X<input type="number" min="1" step="1" required value={draftMapWidth} onChange={(event) => setDraftMapWidth(event.target.value === '' ? '' : event.target.valueAsNumber)} /></label>
+            <label>地图 Y<input type="number" min="1" step="1" required value={draftMapHeight} onChange={(event) => setDraftMapHeight(event.target.value === '' ? '' : event.target.valueAsNumber)} /></label>
           </div>
           <label>拓扑模式<select value={draftTopologyMode} onChange={(event) => setDraftTopologyMode(event.target.value as DungeonMapTopologyMode)}><option value="bounded">有界模式</option><option value="loop-horizontal">左右循环</option><option value="loop-vertical">上下循环</option><option value="loop">双向循环</option></select></label>
           <div className="map-size-fields">
@@ -767,7 +822,9 @@ const renderBatchField = (field: ComponentFieldSchema) => {
     issuesCount={validationIssues.length}
     issues={validationIssues.length ? <ul>{validationIssues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul> : <p>当前地图校验通过。</p>}
   >
-    <div className={`map-scroll${entityViewMode === 'entities' ? ' map-scroll--3d' : ''}`} ref={mapViewportRef}>
+    <div className={`map-scroll${painting.visible ? ' is-painting' : ''}${entityViewMode === 'entities' ? ' map-scroll--3d' : ''}`}>
+      {painting.panel}
+      <div className="map-surface" ref={observation.surface}>
             {entityViewMode === 'entities' ? <DungeonMapCanvas3D
               document={mapDocument}
               map={mapDocument ? undefined : map}
@@ -780,7 +837,9 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               cellSize={cellSize}
               edgeThicknessRatio={edgeThicknessRatio}
               sharedEdgeThicknessRatio={sharedEdgeThicknessRatio}
-              zoom={mapScale}
+              key={activePresetKey}
+              viewportKey={activePresetKey}
+              controls={controls}
               onSelectionsChange={(next) => {
                 setSelectedEntityId('');
                 setSelectedComponentId('');
@@ -789,9 +848,12 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               onEntitySelect={selectEntityAt}
               onEntityMove={handleEntityMove}
             /> : <DungeonMapCanvas
+              {...observation.props}
+              {...painting.props}
               {...(mapDocument ? { document: mapDocument } : { map })}
               cellSize={cellSize}
-              displayScale={fittedMapScale * mapScale}
+              viewportKey={activePresetKey}
+              controls={controls}
               outerPadding={canvasOuterPadding}
               minCanvasWidth={minCanvasWidth}
               minCanvasHeight={minCanvasHeight}
@@ -806,11 +868,38 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               selectionMode={selectionMode}
               selections={canvasSelections}
               selectedEntityId={selectedEntityId}
-              onSelectionsChange={handleCanvasSelectionsChange}
+              onSelectionsChange={next => {
+                if (painting.capturing || observation.isolated || pendingMutationPlan) return;
+                setSelectedEntityId('');setSelectedComponentId('');handleCanvasSelectionsChange(next);
+              }}
               onEntitySelect={selectEntityAt}
               onEntityMove={handleEntityMove}
               keyboardEnabled={false}
             />}
-          </div>
+        {observation.overlays}
+      </div>
+      <div className="map-navigation" role="group" aria-label="画布导航">
+        {entityViewMode === 'overview' && <span>滚轮缩放 · 中键或空格拖动平移</span>}
+        <button aria-label="缩小地图" onClick={() => controls.navigate('out')}>−</button>
+        <input ref={percent} aria-label="缩放百分比" inputMode="decimal" title="输入百分比，回车确认"
+          onFocus={e => e.currentTarget.select()}
+          onBlur={e => {
+            const input = e.currentTarget;
+            const value = Number(input.value.replace('%', '').trim());
+            if (Number.isFinite(value) && value > 0 && value !== Number(input.dataset.percent)) controls.navigate(value / 100);
+            input.value = input.dataset.percent + '%';
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') e.currentTarget.value = e.currentTarget.dataset.percent + '%';
+            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+          }} />
+        <button aria-label="放大地图" onClick={() => controls.navigate('in')}>＋</button>
+        <button title="原始比例 (1)" onClick={() => controls.navigate(1)}>1:1</button>
+        {entityViewMode === 'overview' && <>
+          <button title="聚焦选区 (F)" disabled={!canvasSelections.length} onClick={() => controls.navigate('focus')}>聚焦</button>
+          <button title="适应全图 (Shift + F)" onClick={() => { observation.closeIsolation();controls.navigate('fit'); }}>适应</button>
+        </>}
+      </div>
+    </div>
   </DungeonMapWorkbench>;
 };

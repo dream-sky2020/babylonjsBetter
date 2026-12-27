@@ -2,6 +2,49 @@
 
 本文面向需要维护 `labs/standalone/dungeon-map-canvas-lab` 的开发者。这个 Lab 按 Activity / View 分工：Activity 管编辑状态和操作，View 管界面；普通概览使用共享 2D Canvas，实体展开使用 Three.js 场景。
 
+## 自由画布
+
+- 2D 概览下，滚轮围绕指针缩放，中键或空格加左键平移。底栏输入百分比，回车确认，Esc 放弃。1 回到 100%，F 把选区中心移到窗口中心，Shift + F 适应全图并跟随窗口大小。手动倍率 5% 到 1600%，超大地图可继续缩到全图适配倍率。
+- 左键点击或框选，Shift 追加，右键单击取消命中项，右键拖动批量取消。Tab 切换画布全屏，Esc 退出。表单输入期间保留原生键盘操作。
+- 视角按当前标签页、预设和 2D / 3D 模式分别记忆，保存在 sessionStorage 中，不写入地图或编辑历史。3D 保留 OrbitControls 的 35% 到 600% 范围。
+- core/ui/useDungeonViewport.ts 管理相机、窗口测量和帧调度。core/ui/dungeonViewport.ts 提供范围查询、共享空间索引和按最近使用顺序淘汰的缓存。2D 底图与选区画布仅分配视口像素。缓存按缩放档位和区块划分，像素预算约 64 MiB，不含索引、图片及浏览器额外开销。文档变化后按可见块比较外观，近距离直接绘制可见几何。规则网格按视口生成格子和共享空间，观察层只索引已挂载实体。
+- 启动本地 1184 服务后执行 npm run test:dungeon-map-viewport-webgl。测试会阻止写请求，并用 200 × 200 的临时数据检查画布、缓存复用及局部更新。
+
+## 规则网格拓扑
+
+V3 预设和新建地图使用 `core/map-document/dungeonMapDocument.regular.ts`。格子按行编号，单格边顺序为北、东、南、西。公用边先排内部边，再排左右、上下接缝。循环边界两端共享同一 ID，显示时保留两端位置。
+
+日常查询使用 DungeonMapDocumentQuery。显式读取 grid.sides 等兼容表、序列化完整版 V2、插入或删除行列仍会展开对应数据。保存使用 V3 编码，复制文档使用 cloneDocument。编辑器视口数组仅用于按下标读取，不能直接 structuredClone。3D 展开仍按场景内容构建几何体。
+
+运行 `npm run test:dungeon-map-document` 可验证四种拓扑、百万格局部读写和插列后的挂载位置。
+
+## 实体挂载索引
+
+同一 Store 快照中的画布投影和查询共享空间目标到实体、实体到挂载行的双向索引。规则网格仅记录已挂载的格子、边和顶点，侧面归入所属格子。修改名称等属性可复用挂载索引。编辑时请通过 Store 替换发生变化的表和记录，原地修改会使缓存和撤销历史失效。一个实体可以挂载到多个位置，擦除最后一个位置才删除实体。
+
+## 地图制作
+
+在 2D 总览退出隔离后，点击「制作」。工具固定在画布上方，平移和缩放保持可用。
+
+- V 选择或框选，B 画笔，R 实心矩形，G 四向连通填充，E 擦除，I 吸管。画笔只绘制格子。填充比较实体类型组合，遇阻挡边停止，支持循环地图。
+- 先选实体预制体，再取样。也可选中单个实体后点击「取选中实体」。命名保存的预制体仅保存在本机当前站点。
+- 实体画笔跳过已有同类型的格子，擦除每格只解除最后一个同类型实体的挂载。
+- Ctrl+C 复制选区，Ctrl+V 后点击目标左上角。实体以独立副本追加，保留选区内的共享挂载。越界或入口 ID 冲突时取消整次粘贴。
+- Ctrl+Shift+C 复制单个实体属性，选好目标后 Ctrl+Shift+V 预览。仅写入兼容组件中允许批量编辑的字段。共享实体的其他挂载也会同步更新。
+- 单格画笔直接生效，其余操作预览后按 Enter 提交或 Esc 取消。每次提交可用 Ctrl+Z 一次撤销，Ctrl+Y 重做。复制内容只在当前编辑器会话内有效。
+
+数据测试运行 `npm run test:dungeon-map-workbench`。启动开发服务后运行 `npm run test:dungeon-map-painting-webgl` 验证画布交互。
+
+## 观察与编辑
+
+- 概览工具栏可切换综合、空间结构、实体分布、碰撞、交互、传送和诊断视图。碰撞轮廓按照配置绘制，交互显示接触响应或触发方式，传送显示入口与出口目标。诊断标示停用的实体和组件、缺少目标的出口。完整校验结果仍在底部问题列表。
+- 图层面板允许独显、隐藏、调整空间透明度和锁定。锁定影响 2D 拾取和选中对象编辑，切换 3D 后仍沿用 3D 的操作。隐藏和实体类型筛选只改变画布显示。观察选项不会写入地牢预设。
+- 全图适配时小地图默认收起，放大后自动出现，可点击工具栏固定显示或隐藏。点击或拖动小地图调整观察中心，亮框表示视口，黄色圆点表示当前选择。
+- 左侧搜索后点击结果会将目标移到画布中央。2D 定位时保持已有放大倍率，必要时提高到每格 128 屏幕像素。多处挂载在属性面板可切换位置。组件筛选支持名称、字段名、ID、类型和 Slot。
+- 单击空间后在右侧属性面板中编辑实体和组件。
+- 双击隔离单个空间。选择隔离列表的实体可跳到属性字段。点击退出隔离或按 Esc 恢复原视角。图层面板打开时 Esc 先关闭图层面板。
+- dungeonObservation.ts 处理标注索引、预设筛选和覆盖层。useMapObservation.tsx 连接导航、图层和编辑入口。切换预设和 2D / 3D 时清理临时操作。
+
 ## 编辑工作台（2026-10-18）
 
 界面沿用 Scene Environment Lab 的深灰工作台规范：左侧三个独立浏览面板，中央保留地图和选择工具，右侧常驻属性面板。地图内容按挂载空间浏览；实体列表按真实 ID 去重并显示位置和组件数量；组件列表按类型分组，显示实际组件实例及所属实体，空间挂载项用于定位实体。三个面板独立搜索，实体/组件的中文名称、类型、ID、Slot 均可检索；点击组件会选中所属实体，在 Inspector 展开并定位对应字段。多处挂载显示数量，悬停实体可查看全部位置；优先沿用当前有效挂载位置。无有效挂载条目保留警示，不伪造位置。
@@ -12,7 +55,7 @@
 
 右侧 Inspector 有对象属性、地图设置和视图设置三个独立的可折叠区块。对象属性默认展开，选中实体时会打开。地图设置提供预设、新建和行列结构操作，视图设置提供图案和外观参数。底部校验按钮展开问题列表。两侧分隔条可拖动或用左右方向键调宽，右侧箭头可收起或打开整个 Inspector。窄屏使用覆盖式面板，可全部收起以查看完整地图。布局保存到 dungeon-map-canvas-lab:workspace:v2，兼容旧 v1 宽度和显隐设置，不进入地图编辑历史。
 
-DungeonMapWorkbench.tsx 管工作台外壳和 Inspector 布局；dungeonMapOutline.ts 管三个只读浏览索引；dungeonMapWorkspace.ts 管布局校验与迁移；dungeon-map-workbench.css 在现有领域表单样式上复用公共 scene-editor 主题。停靠机制与场景环境 Lab 共同使用 core/ui/editor-kit/DockWorkspace.tsx 和 dockLayout.ts。地图视口继续使用 ref 测量尺寸。
+DungeonMapWorkbench.tsx 管工作台外壳和 Inspector 布局；dungeonMapOutline.ts 管三个只读浏览索引；dungeonMapWorkspace.ts 管布局校验与迁移；dungeon-map-workbench.css 在现有领域表单样式上复用公共 scene-editor 主题。停靠机制与场景环境 Lab 共同使用 core/ui/editor-kit/DockWorkspace.tsx 和 dockLayout.ts。地图视口通过 ResizeObserver 测量尺寸。
 
 加载及重新加载预设时，先由 dungeonMapEditorDocument.ts 完成旧空间组件的内存规范化，再创建文档、投影和“已保存”比较基准。因此旧 Agent 广场的兼容转换不显示为用户未保存编辑，也不回写原文件。基准不在普通预设切换时重置，实际编辑、撤销/重做及放弃修改提醒仍有效。
 
@@ -82,7 +125,8 @@ View 的模式切换位于 `DungeonMapCanvasLabView.tsx`。普通概览保留原
 <DungeonMapCanvas
   document={mapDocument}
   cellSize={cellSize}
-  displayScale={fittedMapScale * mapScale}
+  viewportKey={activePresetKey}
+  controls={controls}
   showGrid={showGrid}
   showCoordinates={showCoordinates}
   patterns={patterns}
@@ -144,7 +188,7 @@ onEntityMove?: (move: {
 3. V2 地图仍经过 `createDungeonMapCanvasView()`。2D 概览和 3D 底图共用 `dungeon-map-space-geometry.ts` 的格子间距、单格边厚度、公用边厚度、交汇点尺寸、结构颜色和单格边梯形轮廓；3D 底图逐格绘制背景方块、格子中心方块与四侧梯形，并在格子之间放置公用边长条和公用点方块。3D 实体模型也只按所属空间使用方形立块、梯形棱柱、长条或小方块；Entity Type 只提供颜色和标签。地图级 Entity 的基座单独放在地图上边缘。
 4. Three.js Raycaster 把实体模型和空间底图分别映射回原 Entity ID 与 `DungeonMapSelection`。公用点、公用边、单格边和格子沿用 2D 自动选择的优先顺序，边与点的命中区也沿用 2D 的 5 像素余量；拖动预览复用这份目标位置和稳定排序，再调用 Activity 的选中、移动和复制操作。
 
-普通模式的 2D Canvas 绘制流程保持原样，仅改为从共享模块读取原有几何公式和颜色。3D 展开使用正交相机、环境光和方向光；OrbitControls 提供旋转、平移、缩放。Three 场景、相机和控制器只在进入该视图时创建；后续文档更新按 Entity ID 复用模型并更新位置。空间种类、名称或颜色变化时仅替换受影响的实体模型，拓扑或显示设置变化时仅重建结构底图。当前视角在这些更新中保留；只有重新进入 3D 视图或按“重置视角”才回到初始视角。
+普通模式的 2D Canvas 使用共享几何公式与颜色，按视口绘制。3D 展开使用正交相机、环境光和方向光；OrbitControls 提供旋转、平移、缩放。Three 场景、相机和控制器只在进入该视图时创建；后续文档更新按 Entity ID 复用模型并更新位置。空间种类、名称或颜色变化时仅替换受影响的实体模型，拓扑或显示设置变化时仅重建结构底图。当前视角在这些更新中保留；切换回来会恢复上次视角，按“重置视角”回到初始视角。静止时暂停渲染。
 
 ## 5. 维护时应该改哪里
 

@@ -102,7 +102,6 @@ export type DungeonAgentMovementBlockedReason =
   | 'movement-in-progress'
   | 'direction-not-supported'
   | 'map-boundary'
-  | 'terrain'
   | 'movement-obstacle'
   | 'corner-blocked'
   | 'occupied';

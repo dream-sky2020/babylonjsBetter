@@ -32,12 +32,12 @@ export const dungeonSpatialTriggerLabModule: LabModule = {
       if (!current) return false;
       return router.dispatch({ trigger: 'move-attempt', loadId: current.loadId, position: attempt.from,
         facing: resolveDungeonCardinalFacing(attempt.direction), movementDirection: attempt.direction,
-        blockingEntityIds: attempt.blockedObstacleIds?.filter(id => id !== '$terrain') ?? [],
+        blockingEntityIds: attempt.blockedObstacleIds ?? [],
         attemptId: attempt.attemptId, movementPhase: 'contact' });
     });
     const offPhysicalBlock = blocked.observe(attempt => {
       const current = player.current;
-      const blockers = attempt.blockedObstacleIds?.filter(id => id !== '$terrain');
+      const blockers = attempt.blockedObstacleIds;
       if (!current) return;
       inputs.reportAttempt(attempt.attemptId, DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, attempt.outcome);
       if (attempt.outcome !== 'blocked' || !blockers?.length) return;

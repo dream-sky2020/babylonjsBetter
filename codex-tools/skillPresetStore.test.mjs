@@ -5,7 +5,7 @@ import path from 'node:path'
 import {tmpdir} from 'node:os'
 import {Readable} from 'node:stream'
 import {skillPresetRequest,skillLibrary,skillManifest} from './skillPresetStore.mjs'
-import {encode,decode} from '../labs/standalone/skill-effect-editor-lab/timeline.js'
+import {encode,decode} from '../core/skill-effect/timeline.js'
 
 const raw=(name,id)=>encode({name,...(id?{id}:{}),version:1,fps:60,length:12,clips:[],tags:['近战','物理']})
 async function setup(t){

@@ -1,24 +1,12 @@
+import { cloneDocument } from './dungeonMapDocument.regular.ts';
 import type {
   DungeonMapDocumentComponent,
-  DungeonMapTerrainProperties,
   DungeonMapDocumentV2,
   DungeonMapSpatialAttachmentComponent,
   DungeonMapSpatialTarget,
 } from './dungeonMapDocument.types.ts';
-import {
-  compactDungeonMapTerrain,
-  expandDungeonMapTerrain,
-  normalizeDungeonMapTerrain,
-} from './dungeonMapDocument.terrain.ts';
 
 const sameJson = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
-
-const mergeWithoutConflict = <T extends object>(existing: T | undefined, incoming: T): T | undefined => {
-  if (existing && Object.entries(incoming).some(([key, value]) => (
-    key in existing && !sameJson(existing[key as keyof T], value)
-  ))) return undefined;
-  return { ...(existing ?? {}), ...incoming };
-};
 
 const generatedShellIdentityMatches = (
   entity: DungeonMapDocumentV2['entities'][number],
@@ -44,7 +32,8 @@ const generatedShellIdentityMatches = (
 
 /** 保存时清理旧编辑器自动创建的纯拓扑占位 Entity。 */
 export const compactGeneratedDungeonMapShells = (source: DungeonMapDocumentV2): DungeonMapDocumentV2 => {
-  const document = structuredClone(source);
+  const document = cloneDocument(source);
+  Reflect.deleteProperty(document, 'terrain');
   const componentsByEntity = new Map<string, DungeonMapDocumentComponent[]>();
   Object.values(document.components).flat().forEach((component) => {
     const components = componentsByEntity.get(component.entityId) ?? [];
@@ -53,10 +42,6 @@ export const compactGeneratedDungeonMapShells = (source: DungeonMapDocumentV2): 
   });
 
   const removedEntityIds = new Set<string>();
-  const tileProperties = expandDungeonMapTerrain(
-    document.grid.tileIds,
-    normalizeDungeonMapTerrain(document.grid.tileIds, document.terrain, document.legacy),
-  );
 
   document.entities.forEach((entity) => {
     const components = componentsByEntity.get(entity.id) ?? [];
@@ -76,13 +61,6 @@ export const compactGeneratedDungeonMapShells = (source: DungeonMapDocumentV2): 
 
     if (target.kind === 'tile') {
       if (Object.keys(legacy).some((key) => !['kind', 'label', 'walkable', 'discovered'].includes(key))) return;
-      const updates = attachment.targets.map((candidate) => {
-        if (candidate.kind !== 'tile') return undefined;
-        const merged = mergeWithoutConflict(tileProperties[candidate.tileId], legacy as DungeonMapTerrainProperties);
-        return merged ? [candidate.tileId, merged] as const : undefined;
-      });
-      if (updates.some((update) => !update)) return;
-      updates.forEach((update) => { if (update) tileProperties[update[0]] = update[1]; });
     } else if (target.kind === 'side' || target.kind === 'edge') {
       if (Object.keys(legacy).some((key) => !['kind', 'label', 'passable', 'events', 'metadata'].includes(key))) return;
     } else if (target.kind === 'point') {
@@ -100,9 +78,6 @@ export const compactGeneratedDungeonMapShells = (source: DungeonMapDocumentV2): 
       return retained.length > 0 ? [[type, retained]] : [];
     }));
   }
-  const terrain = compactDungeonMapTerrain(document.grid.tileIds, tileProperties);
-  if (terrain) document.terrain = terrain;
-  else delete document.terrain;
   const markers = document.legacy?.markers;
   if (markers !== undefined) document.legacy = { markers };
   else delete document.legacy;

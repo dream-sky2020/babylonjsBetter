@@ -1,7 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import path from 'node:path'
-import {decode} from '../labs/standalone/skill-effect-editor-lab/timeline.js'
+import {decode} from '../core/skill-effect/timeline.js'
 
 const limit=512*1024
 const revision=raw=>createHash('sha256').update(raw).digest('hex')

@@ -15,7 +15,6 @@ import {
   wrapDungeonMapCoordinate,
 } from '../map/dungeonMap.topology.ts';
 import { dungeonMapSpatialTargetKey } from './dungeonMapDocument.query.ts';
-import { normalizeDungeonMapTerrain } from './dungeonMapDocument.terrain.ts';
 import {
   DUNGEON_MAP_CORNER_ORDER,
   DUNGEON_MAP_DIRECTION_ORDER,
@@ -329,7 +328,6 @@ const editDungeonMapDocumentStructure = (
     (marker) => !mapPosition(marker.x, marker.y, edit),
   ).map(({ id }) => id);
   const legacy = source.legacy?.markers !== undefined ? { markers } : undefined;
-  const terrain = normalizeDungeonMapTerrain(tileIds, source.terrain, source.legacy);
 
   let document: DungeonMapDocumentV2 = {
     ...source,
@@ -346,10 +344,8 @@ const editDungeonMapDocumentStructure = (
     },
     entities: source.entities.filter(({ id }) => !orphanEntityIds.has(id)),
     components,
-    ...(terrain ? { terrain } : {}),
     ...(legacy ? { legacy } : {}),
   };
-  if (!terrain) delete document.terrain;
   if (!legacy) delete document.legacy;
 
   positionedTiles.filter(({ sourceIndex }) => sourceIndex === undefined).forEach(({ tileId, x, y }) => {

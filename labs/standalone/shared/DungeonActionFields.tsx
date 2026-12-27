@@ -1,4 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { SkillEffectActionFields } from './SkillEffectActionFields';
+import { effectPlay, effectStopGroup, isEffectAction } from '@/core/skill-effect/actions';
+import { useEffect, useState } from 'react';
 import { DUNGEON_PLAYER_TARGET_ID, dungeonActorActionOptions, isDungeonActorStepDirection, type DungeonActorAction } from '@/core/dungeon-interaction/dungeonActorAction';
 import { loadDungeonMapDocumentLibraryV2 } from '@/core/map/dungeonMapPresetRepository';
 import type { DungeonMapDocumentLibraryV2 } from '@/core/map-document/dungeonMapDocument.codec';
@@ -10,16 +12,18 @@ const steps = {
 };
 
 export const isKnownDungeonService = (id: string) =>
-  id === 'obstacle.set-active' || dungeonActorActionOptions.some(option => option.commandId === id);
+  isEffectAction(id) || id === 'obstacle.set-active' || dungeonActorActionOptions.some(option => option.commandId === id);
 
 export function DungeonServiceIdField({ value, onChange }: { value: string; onChange(value: string): void }) {
-  const id = useId();
   return <label className="field"><span>服务指令 ID</span>
-    <input list={id} value={value} onChange={event => onChange(event.target.value)} />
-    <datalist id={id}>
+    <select aria-label="选择常用服务" value={isKnownDungeonService(value) ? value : ''} onChange={event => onChange(event.target.value)}>
+      <option value="">自定义服务</option>
+      <option value={effectPlay}>播放特效</option>
+      <option value={effectStopGroup}>停止分组特效</option>
       <option value="obstacle.set-active">设置障碍启用状态</option>
       {dungeonActorActionOptions.map(option => <option key={option.commandId} value={option.commandId}>{option.label}</option>)}
-    </datalist>
+    </select>
+    <input placeholder="服务指令 ID" value={value} onChange={event => onChange(event.target.value)} />
   </label>;
 }
 
@@ -77,6 +81,7 @@ export function DungeonActorActionFields({ action, map, onChange }: {
 export function DungeonKnownServiceParameters({ id, parameters = {}, map, onChange }: {
   id: string; parameters?: Record<string, unknown>; map?: DungeonMapDocumentV2; onChange(value: Record<string, unknown>): void;
 }) {
+  if (isEffectAction(id)) return <SkillEffectActionFields id={id} parameters={parameters} onChange={onChange} />;
   const targetEntityId = typeof parameters.entityId === 'string' ? parameters.entityId : '';
   if (id === 'obstacle.set-active') return <>
     <label className="field"><span>障碍实体 ID</span><input value={targetEntityId}

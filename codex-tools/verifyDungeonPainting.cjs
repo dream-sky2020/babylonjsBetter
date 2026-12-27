@@ -1,0 +1,88 @@
+require('./electronWorkspace.cjs');
+const { app, BrowserWindow } = require('electron');
+const assert = require('node:assert/strict');
+app.commandLine.appendSwitch('use-angle', 'swiftshader');
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({ show: false, width: 1500, height: 950,
+    webPreferences: { offscreen: true, backgroundThrottling: false } });
+  const web = win.webContents;
+  const errors = [];
+  web.session.webRequest.onBeforeRequest((details, done) => {
+    const cancel = !['GET', 'HEAD', 'OPTIONS'].includes(details.method);
+    if (cancel) errors.push(details.url);
+    done({ cancel });
+  });
+  web.on('console-message', details => { if (details.level === 'error') errors.push(details.message); });
+  const page = code => web.executeJavaScript(code);
+  const act = async code => { await page(code); await delay(220); };
+  const click = selector => act("document.querySelector("+JSON.stringify(selector)+").click()");
+  const key = (key,ctrlKey=false,shiftKey=false) => act("document.body.dispatchEvent(new KeyboardEvent('keydown',"+JSON.stringify({key,ctrlKey,shiftKey,bubbles:true,cancelable:true})+"))");
+  const info = () => page("document.querySelector('.paint-panel')?.innerText");
+  const draw = async (x,y,dx=0,dy=0) => {
+    const r = await page("(() => {const c=document.querySelector('.map-surface canvas'),b=c.getBoundingClientRect(),t=c.getContext('2d').getTransform();return {x:b.left+b.width/2,y:b.top+b.height/2,size:79.36*t.a/devicePixelRatio}})()");
+    const position = (i,j) => ({x:Math.round(r.x+(i+.5)*r.size),y:Math.round(r.y+(j+.5)*r.size)});
+    web.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...position(x,y)});
+    await delay(40);
+    web.sendInputEvent({type:'mouseMove',button:'left',...position(x+dx,y+dy)});
+    await delay(60);
+    web.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...position(x+dx,y+dy)});
+    await delay(250);
+  };
+  const brush = value => act("(()=>{const el=document.querySelector('.paint-panel select');el.value='"+value+"';el.dispatchEvent(new Event('change',{bubbles:true}))})()");
+  const canUndo = () => page("!document.querySelector('button[title=撤销最近一次数据修改]').disabled");
+  try {
+    await win.loadURL('http://127.0.0.1:1184/labs/standalone/dungeon-map-canvas-lab/index.html');
+    for(let i=0;i<150 && !await page("!!document.querySelector('.map-workbench-preset')?.value");i++) await delay(100);
+    await click('.paint-toggle');
+    await key('f',false,true);
+    assert.equal(await page("document.querySelector('.paint-panel optgroup')?.label"),'实体');
+    await brush(1);
+    await draw(0,0,3,0);
+    assert.match(await info(),/4 处/);
+    assert.equal(await canUndo(),false);
+    await key('Escape');
+    assert.equal(await canUndo(),false);
+    await key('r');
+    await draw(0,0,2,1);
+    assert.match(await info(),/6 处/);
+    await click('.paint-apply');
+    assert.equal(await canUndo(),true);
+    await key('z',true);
+    assert.equal(await canUndo(),false);
+    await key('y',true);
+    await key('i');await draw(1,1);
+    assert.match(await info(),/已取样/);
+    await brush(0);await key('g');await draw(1,0);
+    assert.match(await info(),/6 处/);
+    await key('Escape');
+    await key('z',true);await brush(0);await key('b');await draw(1,0);
+    assert.match(await info(),/已更新/);
+    await key('v');await draw(1,0);
+    await key('c',true);
+    assert.match(await info(),/已复制 1 个空间/);
+    await key('v',true);await draw(3,0);
+    assert.match(await info(),/新挂载 1/);
+    await key('Enter');
+    await key('v');await draw(1,0);
+    await act("(()=>{const el=Array.from(document.querySelectorAll('.map-component-stack select')).find(s=>Array.from(s.options).some(o=>o.value==='movable'));el.value='movable';el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+    await key('c',true,true);
+    assert.match(await info(),/已复制属性/);
+    await draw(3,0);
+    await key('v',true,true);
+    assert.match(await info(),/组件 1/);
+    await key('Enter');
+    assert.match(await info(),/已更新/);
+    await key('e');await draw(3,0);
+    assert.match(await info(),/移除 1/);
+    await key('Enter');
+    assert.match(await info(),/已更新/);
+    assert.deepEqual(errors,[]);
+    console.log('Painting, cancellation, history, picker, fill, region copy and erase passed');
+    app.exit(0);
+  } catch(error) {
+    console.error(error,errors,await info().catch(()=>''));app.exit(1);
+  }
+});
+setTimeout(()=>app.exit(1),90000).unref();

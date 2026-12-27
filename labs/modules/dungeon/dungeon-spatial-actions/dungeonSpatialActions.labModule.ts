@@ -1,3 +1,4 @@
+import { regularGrid } from '../../../../core/map-document/dungeonMapDocument.regular.ts';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
 import { Color3,HemisphericLight,MeshBuilder,StandardMaterial,Vector3,type Mesh } from '@babylonjs/core';
 import { createLabField, type LabModule } from '@/labs/kit';
@@ -52,8 +53,8 @@ export const dungeonSpatialActionsLabModule: LabModule={
       runtime=createDungeonRuntime(doc,spawn,'east',{storage:{
         player:(s,f)=>player=allocateDungeonPlayerStateData(id,'spatial-example',s,f),
         obstacles:bindings=>obstacles=allocateDungeonObstacleStateData(id,'spatial-example',bindings),
-        traversal:map=>world=allocateDungeonTraversalStateData(id,'spatial-example',map.topology.tileIds.length),
-        movement:w=>actions=allocateDungeonMovementStateData(id,'spatial-example',w.map.topology.tileIds.length,w.map.topology.pointIds.length),
+        traversal:map=>world=allocateDungeonTraversalStateData(id,'spatial-example',map.width * map.height),
+        movement:w=>actions=allocateDungeonMovementStateData(id,'spatial-example',w.map.width * w.map.height,regularGrid(w.map.document.grid)?.pointCount ?? w.map.topology.pointIds.length),
       }});
       runtime.movementResolver.externallyDriven=true;
       worldMemory.replace(world);actionsMemory.replace(actions);playerMemory.replace(player);obstacleMemory.replace(obstacles);

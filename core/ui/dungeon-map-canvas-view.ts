@@ -1,3 +1,5 @@
+import { projectDungeonMapDocumentToLegacyMap } from '../map-document/dungeonMapDocument.projection.ts';
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { IEntityContainer } from '../entity/entity.types.ts';
 import type {
   DungeonMapData,
@@ -12,7 +14,6 @@ import type {
   DungeonMapDocumentV2,
   DungeonMapSpatialTarget,
 } from '../map-document/dungeonMapDocument.types.ts';
-import { getDungeonMapTerrainProperties } from '../map-document/dungeonMapDocument.terrain.ts';
 
 /** Canvas 真正消费的最小地图视图；不包含存档、Marker 或地图级业务数据。 */
 export type DungeonMapCanvasView = Readonly<{
@@ -38,6 +39,7 @@ const containerAt = (
 export const createDungeonMapCanvasView = (
   document: DungeonMapDocumentV2,
 ): DungeonMapCanvasView => {
+  if (regularGrid(document.grid)) return createLegacyDungeonMapCanvasView(projectDungeonMapDocumentToLegacyMap(document,true));
   const query = new DungeonMapDocumentQuery(document);
   const { grid } = document;
   const positionByTileId = new Map(grid.tileIds.map((tileId, index) => [tileId, {
@@ -61,7 +63,6 @@ export const createDungeonMapCanvasView = (
           data: containerAt(query, { kind: 'side', sideId }),
         }];
       })) as DungeonMapTileContainer['edges'],
-      ...(getDungeonMapTerrainProperties(document.terrain, tileId) ?? {}),
     };
   });
 
@@ -85,7 +86,7 @@ export const createDungeonMapCanvasView = (
     const sides = point.corners.map(({ tileId, corner }) => ({
       ...positionByTileId.get(tileId)!,
       corner,
-    })) as DungeonMapSharedPointSides;
+    })) as unknown as DungeonMapSharedPointSides;
     return {
       id: point.id,
       gridX: point.gridX,

@@ -1,3 +1,4 @@
+import { isEffectAction } from '@/core/skill-effect/actions';
 import { DialoguePresetLibrary } from './DialoguePresetLibrary';
 import { calculationBindings } from '@/core/dialogue-map/dialogueCalculation';
 import React, {
@@ -1515,7 +1516,7 @@ export const DialogueMapCanvasLab: React.FC<{ session?: SessionWorkspace }> = ({
               {selectedNode.kind === 'action' ? <DialogueActionEditor key={selectedNode.id} action={selectedNode.action} selection={selection} bindings={document.textVariables} onChange={action => updateNode(selectedNode.id, node => {
                 if (node.kind === 'action') node.action = action;
               })} /> : null}
-              {selectedNode.kind === 'action' && targetLab === 'dialogue-test-lab' ? <p>对话测试 Lab 未装配地图动作执行器。</p> : null}
+              {selectedNode.kind === 'action' && targetLab === 'dialogue-test-lab' && !(selectedNode.action?.type === 'service' && isEffectAction(selectedNode.action.commandId)) ? <p>对话测试 Lab 未装配地图动作执行器。</p> : null}
               <InspectorGroup property={{ nodeId: selectedNode.id, scope: 'appearance' }} title="外观与尺寸" defaultOpen={false}>
                 <label className="field">
                   <span>形状</span>

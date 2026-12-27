@@ -48,7 +48,6 @@ def validate_dungeon_map_preset_payload(payload: dict) -> list[str]:
             grid = preset.get("grid")
             entities = preset.get("entities")
             components = preset.get("components")
-            terrain = preset.get("terrain")
             if not isinstance(identity, dict):
                 errors.append(f"{path}.identity must be an object")
                 continue
@@ -68,13 +67,6 @@ def validate_dungeon_map_preset_payload(payload: dict) -> list[str]:
                 errors.append(f"{path}.grid.height must be a positive integer")
             if grid.get("topologyMode", "bounded") not in valid_topologies:
                 errors.append(f"{path}.grid.topologyMode is invalid")
-            if terrain is not None:
-                if not isinstance(terrain, dict):
-                    errors.append(f"{path}.terrain must be an object")
-                elif not isinstance(terrain.get("default"), dict):
-                    errors.append(f"{path}.terrain.default must be an object")
-                elif "overrides" in terrain and not isinstance(terrain.get("overrides"), dict):
-                    errors.append(f"{path}.terrain.overrides must be an object")
             errors.extend(validate_map_interactions(preset, path))
             if preset.get("schemaVersion") == 3:
                 forbidden_fields = ("tileIds", "tileSides", "sides", "edges", "tilePoints", "points")

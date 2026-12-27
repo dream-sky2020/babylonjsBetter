@@ -1,11 +1,10 @@
+import { regularGrid, cloneDocument } from './dungeonMapDocument.regular.ts';
 import { migrateDungeonMapInteractionRules } from './dungeonMapDocument.interactionMigration.ts';
 import { migrateLegacyDungeonSpawnAttachments } from './dungeonMapDocument.spawnMigration.ts';
 import type { DungeonMapDocumentV2 } from './dungeonMapDocument.types.ts';
 import { compactGeneratedDungeonMapShells } from './dungeonMapDocument.compact.ts';
-import { normalizeDungeonMapTerrain } from './dungeonMapDocument.terrain.ts';
 import { validateDungeonMapDocumentV2 } from './dungeonMapDocument.validation.ts';
 
-const cloneJson = <T>(value: T): T => structuredClone(value);
 
 export const isDungeonMapDocumentV2 = (value: unknown): value is DungeonMapDocumentV2 => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -23,19 +22,17 @@ export const parseDungeonMapDocumentV2 = (
     || !candidate.grid || typeof candidate.grid !== 'object'
     || !Array.isArray(candidate.entities)
     || !candidate.components || typeof candidate.components !== 'object' || Array.isArray(candidate.components)
-    || !Array.isArray(candidate.grid.tileIds) || !Array.isArray(candidate.grid.tileSides)
+    || (!regularGrid(candidate.grid) && (!Array.isArray(candidate.grid.tileIds) || !Array.isArray(candidate.grid.tileSides)
     || !Array.isArray(candidate.grid.sides) || !Array.isArray(candidate.grid.edges)
-    || !Array.isArray(candidate.grid.tilePoints) || !Array.isArray(candidate.grid.points)) {
+    || !Array.isArray(candidate.grid.tilePoints) || !Array.isArray(candidate.grid.points)))) {
     throw new Error('地图 V2 文档缺少 identity、grid、entities 或 components 基础结构。');
   }
   if (expectedPresetKey !== undefined && candidate.identity.presetKey !== expectedPresetKey) {
     throw new Error(`地图 V2 文档的 presetKey 应为“${expectedPresetKey}”。`);
   }
-  const document = migrateLegacyDungeonSpawnAttachments(cloneJson(candidate));
+  const document = migrateLegacyDungeonSpawnAttachments(cloneDocument(candidate));
+  Reflect.deleteProperty(document, 'terrain');
   migrateDungeonMapInteractionRules(document);
-  const terrain = normalizeDungeonMapTerrain(document.grid.tileIds, document.terrain, document.legacy);
-  if (terrain) document.terrain = terrain;
-  else delete document.terrain;
   if (document.legacy?.markers !== undefined) document.legacy = { markers: document.legacy.markers };
   else delete document.legacy;
   const issues = validateDungeonMapDocumentV2(document);

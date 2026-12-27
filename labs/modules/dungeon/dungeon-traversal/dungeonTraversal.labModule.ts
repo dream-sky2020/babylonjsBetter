@@ -1,3 +1,4 @@
+import { bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
 import { DUNGEON_GRID_MEMORY } from '../dungeon-grid/dungeonGrid.memory';
 import { DUNGEON_TRAVERSAL_STATE_MEMORY, type DungeonTraversalStateData } from './dungeonTraversal.memory';
@@ -65,9 +66,9 @@ export const dungeonTraversalLabModule: LabModule = {
         actors: [...traversal.actors.values()].map(actor => ({ id: actor.id, kind: actor.kind,
           tileIndex: actor.tileIndex, enabled: actor.enabled, blocksMovement: actor.blocksMovement,
           footprint: resolveDungeonSpatialFootprint(actor.spatialFootprint, 'center') })),
-        occupiedTiles: traversal.occupantIdsByTile.flatMap((ids, index) => ids.size
+        occupiedTiles: [...bucketEntries(traversal.occupantIdsByTile)].flatMap(([index,ids]) => ids.size
           ? [{ tileIndex: index, actorIds: [...ids] }] : []),
-        pathReservations: traversal.pathReservationsByTile.flatMap((ids, index) => ids.size
+        pathReservations: [...bucketEntries(traversal.pathReservationsByTile)].flatMap(([index,ids]) => ids.size
           ? [{ tileIndex: index, actors: Object.fromEntries(ids) }] : []),
       }, null, 2);
     };
@@ -91,7 +92,8 @@ export const dungeonTraversalLabModule: LabModule = {
       if (full) {
         loaded.actors.forEach(actor => pendingActors.add(actor.id));
         boxes.forEach((_, key) => { if (key.startsWith('actor:')) pendingActors.add(key.slice(6)); });
-        loaded.pathReservationsByTile.forEach((_, index) => pendingTiles.add(index));
+        for (const key of boxes.keys()) if (key.startsWith('tile:')) pendingTiles.add(Number(key.slice(5)));
+        for (const [index] of bucketEntries(loaded.pathReservationsByTile)) pendingTiles.add(index);
       }
       const update = (key: string, tileIndex: number | undefined, scale: number, materialIndex: number) => {
         if (tileIndex === undefined) { boxes.get(key)?.dispose(); boxes.delete(key); return; }

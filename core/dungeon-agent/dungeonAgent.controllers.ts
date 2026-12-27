@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import {
   getDungeonMovementDirectionsForMode,
   getDungeonMovementDirectionCost,
@@ -99,8 +100,9 @@ const distance = (map: DungeonRuntimeMap, from: number, to: number, eight: boole
   return eight ? Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy) : dx + dy;
 };
 const hasRegularTopology = (map: DungeonRuntimeMap): boolean => {
+  if (regularGrid(map.document.grid)) return true;
   const cached = regularTopology.get(map); if (cached !== undefined) return cached;
-  const valid = [...map.topology.neighborTileIndices].every((to, slot) => to < 0 || distance(map, Math.floor(slot / 4), to, false) === 1);
+  const valid = map.topology.neighborTileIndices.every((to, slot) => to < 0 || distance(map, Math.floor(slot / 4), to, false) === 1);
   regularTopology.set(map, valid); return valid;
 };
 
@@ -569,7 +571,7 @@ const isDynamicBlock = (reason: DungeonAgentMovementResult['blockedReason']): bo
 );
 
 const isRepairableStaticBlock = (reason: DungeonAgentMovementResult['blockedReason']): boolean => (
-  reason === 'terrain' || reason === 'movement-obstacle' || reason === 'corner-blocked'
+  reason === 'movement-obstacle' || reason === 'corner-blocked'
 );
 
 const tryReusePlanForTarget = (

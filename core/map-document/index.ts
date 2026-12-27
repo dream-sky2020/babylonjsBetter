@@ -1,5 +1,4 @@
 export * from './dungeonMapDocument.types.ts';
-export * from './dungeonMapDocument.terrain.ts';
 export * from './dungeonMapDocument.migrate.ts';
 export * from './dungeonMapDocument.validation.ts';
 export * from './dungeonMapDocument.query.ts';

@@ -1,3 +1,4 @@
+import {setupLayout} from './layout.js'
 import {freshSeed,validSeed} from './effectRandom.js'
 import {createEffectPlan} from './effectPlan.js'
 import {createScriptEditor} from './scriptEditor.js'
@@ -803,7 +804,14 @@ async function init(){
   refresh()
   active=sample
   credit($('source'),sample)
-  presets.reload().catch(e=>notice(e.message,true))
+  const requested=new URLSearchParams(location.search).get('presetId')
+  presets.reload().then(()=>{
+    if(requested){
+      document.querySelector('[data-kind=preset]').click()
+      return presets.openById(requested)
+    }
+  }).catch(e=>notice(e.message,true))
 }
+setupLayout()
 init().catch(fail)
 

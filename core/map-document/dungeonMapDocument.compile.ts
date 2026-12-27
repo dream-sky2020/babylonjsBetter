@@ -1,3 +1,4 @@
+import { regularGrid, once } from './dungeonMapDocument.regular.ts';
 import { DUNGEON_MAP_DIRECTION_ORDER, type DungeonMapDocumentV2 } from './dungeonMapDocument.types.ts';
 import { createDungeonMapDocumentIndexes } from './dungeonMapDocument.query.ts';
 import { validateDungeonMapDocumentV2 } from './dungeonMapDocument.validation.ts';
@@ -38,6 +39,28 @@ export const compileDungeonMapDocumentTopology = (
     throw new Error(`地图文档无法编译：${issues[0].message}${issues.length > 1 ? `（另有 ${issues.length - 1} 项）` : ''}`);
   }
 
+  const r = regularGrid(document.grid);
+  if (r) {
+    const slots = (resolve: (i:number,d:number)=>number) => once(() => {
+      const array = new Int32Array(4*r.count);
+      for (let i=0; i<r.count; i++) for (let d=0; d<4; d++) array[4*i+d]=resolve(i,d);
+      return array;
+    });
+    const neighbors = slots((i,d)=>r.neighbor(i,d));
+    const sides = slots((i,d)=>4*i+d);
+    const edges = slots((i,d)=>r.edgeFor(i,d));
+    const points = slots((i,d)=>r.corner(i,d));
+    const sideIds = once(()=>Array.from(r.indexes.sideById.keys()));
+    const edgeIds = once(()=>Array.from(r.indexes.edgeById.keys()));
+    const pointIds = once(()=>Array.from(r.indexes.pointById.keys()));
+    return {
+      width:r.width, height:r.height, tileIndexById:r.indexes.tileIndexById,
+      get tileIds(){return r.grid.tileIds}, get sideIds(){return sideIds()},
+      get edgeIds(){return edgeIds()}, get pointIds(){return pointIds()},
+      get neighborTileIndices(){return neighbors()}, get sideIndices(){return sides()},
+      get edgeIndices(){return edges()}, get pointIndices(){return points()},
+    };
+  }
   const indexes = createDungeonMapDocumentIndexes(document);
   const sideIds = document.grid.sides.map(({ id }) => id);
   const edgeIds = document.grid.edges.map(({ id }) => id);

@@ -1,37 +1,21 @@
+import { RegularGrid, regularGrid } from './dungeonMapDocument.regular.ts';
 import { migrateDungeonMapInteractionRules } from './dungeonMapDocument.interactionMigration.ts';
 import { migrateLegacyDungeonSpawnAttachments } from './dungeonMapDocument.spawnMigration.ts';
-import { createDungeonMapData } from '../map/dungeonMap.create.ts';
 import type { DungeonMapDirection } from '../map/dungeonMap.types.ts';
 import { compactGeneratedDungeonMapShells } from './dungeonMapDocument.compact.ts';
-import { migrateDungeonMapToDocumentV2 } from './dungeonMapDocument.migrate.ts';
 import {
   DUNGEON_MAP_DIRECTION_ORDER,
   DUNGEON_MAP_STORAGE_SCHEMA_VERSION,
   type DungeonMapDocumentComponent,
   type DungeonMapDocumentLegacyData,
-  type DungeonMapDocumentTerrain,
   type DungeonMapDocumentV2,
   type DungeonMapDocumentV3,
   type DungeonMapSpatialAttachmentComponent,
   type DungeonMapSpatialTarget,
 } from './dungeonMapDocument.types.ts';
 import { validateDungeonMapDocumentV2 } from './dungeonMapDocument.validation.ts';
-import { normalizeDungeonMapTerrain } from './dungeonMapDocument.terrain.ts';
 
 const cloneJson = <T>(value: T): T => structuredClone(value);
-
-const createDerivedGrid = (document: Pick<DungeonMapDocumentV3, 'identity' | 'grid'>) => (
-  migrateDungeonMapToDocumentV2({
-    presetKey: document.identity.presetKey,
-    name: document.identity.name,
-    map: createDungeonMapData({
-      id: document.identity.id,
-      width: document.grid.width,
-      height: document.grid.height,
-      mode: document.grid.topologyMode,
-    }),
-  }).document.grid
-);
 
 type TopologyIdMaps = {
   tile: Map<string, string>;
@@ -86,31 +70,12 @@ const remapTarget = (target: DungeonMapSpatialTarget, maps: TopologyIdMaps): Dun
   return { kind: 'point', pointId: maps.point.get(target.pointId) ?? target.pointId };
 };
 
-const remapRecord = <T>(
-  source: Record<string, T> | undefined,
-  ids: Map<string, string>,
-): Record<string, T> | undefined => {
-  if (!source) return undefined;
-  return Object.fromEntries(Object.entries(source).map(([id, value]) => [ids.get(id) ?? id, cloneJson(value)]));
-};
-
 const remapLegacy = (
   legacy: DungeonMapDocumentLegacyData | undefined,
 ): DungeonMapDocumentLegacyData | undefined => {
   if (!legacy) return undefined;
   return {
     ...(legacy.markers ? { markers: cloneJson(legacy.markers) } : {}),
-  };
-};
-
-const remapTerrain = (
-  terrain: DungeonMapDocumentTerrain | undefined,
-  tileIds: Map<string, string>,
-): DungeonMapDocumentTerrain | undefined => {
-  if (!terrain) return undefined;
-  return {
-    default: cloneJson(terrain.default),
-    ...(terrain.overrides ? { overrides: remapRecord(terrain.overrides, tileIds)! } : {}),
   };
 };
 
@@ -144,17 +109,9 @@ export const encodeDungeonMapDocumentV3 = (source: DungeonMapDocumentV2): Dungeo
   const compacted = compactGeneratedDungeonMapShells(migrateLegacyDungeonSpawnAttachments(source));
   const issues = validateDungeonMapDocumentV2(compacted);
   if (issues.length > 0) throw new Error(`地图 V2 文档校验失败：${issues[0].message}`);
-  const derivedGrid = createDerivedGrid({
-    identity: compacted.identity,
-    grid: {
-      width: compacted.grid.width,
-      height: compacted.grid.height,
-      topologyMode: compacted.grid.topologyMode,
-    },
-  });
-  const maps = createTopologyIdMaps(compacted, derivedGrid);
+  const maps = regularGrid(compacted.grid) ? undefined
+    : createTopologyIdMaps(compacted, new RegularGrid(compacted.grid).grid);
   const legacy = remapLegacy(compacted.legacy);
-  const terrain = remapTerrain(compacted.terrain, maps.tile);
   return {
     schemaVersion: DUNGEON_MAP_STORAGE_SCHEMA_VERSION,
     identity: cloneJson(compacted.identity),
@@ -164,8 +121,7 @@ export const encodeDungeonMapDocumentV3 = (source: DungeonMapDocumentV2): Dungeo
       topologyMode: compacted.grid.topologyMode,
     },
     entities: cloneJson(compacted.entities),
-    components: remapComponents(compacted.components, maps),
-    ...(terrain ? { terrain } : {}),
+    components: maps ? remapComponents(compacted.components, maps) : compacted.components,
     ...(compacted.metadata ? { metadata: cloneJson(compacted.metadata) } : {}),
     ...(legacy ? { legacy } : {}),
   };
@@ -188,8 +144,7 @@ export const parseDungeonMapDocumentV3 = (
   if (expectedPresetKey !== undefined && candidate.identity.presetKey !== expectedPresetKey) {
     throw new Error(`地图 V3 文档的 presetKey 应为“${expectedPresetKey}”。`);
   }
-  const derivedGrid = createDerivedGrid(candidate);
-  const terrain = normalizeDungeonMapTerrain(derivedGrid.tileIds, candidate.terrain, candidate.legacy);
+  const derivedGrid = new RegularGrid(candidate.grid).grid;
   const legacy = candidate.legacy?.markers !== undefined
     ? { markers: cloneJson(candidate.legacy.markers) }
     : undefined;
@@ -199,7 +154,6 @@ export const parseDungeonMapDocumentV3 = (
     grid: derivedGrid,
     entities: cloneJson(candidate.entities),
     components: cloneJson(candidate.components),
-    ...(terrain ? { terrain } : {}),
     ...(candidate.metadata ? { metadata: cloneJson(candidate.metadata) } : {}),
     ...(legacy ? { legacy } : {}),
   });

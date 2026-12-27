@@ -90,14 +90,14 @@ export function createDungeonInteractionControl(read: () => Session | null): Dun
         const targets = query.getComponents(ownerId, 'spatial-attachment').filter(item => item.enabled !== false)
           .flatMap(item => (item.targets ?? []) as { kind: string; tileId?: string; sideId?: string; edgeId?: string }[]);
         const hit = body && targets.some(target => target.kind === 'tile')
-          ? !!wanted && map.topology.tileIds[body.logicalPosition.tileY * map.width + body.logicalPosition.tileX] === wanted
+          ? !!wanted && map.topology.tileIndexById.get(wanted) === body.logicalPosition.tileY * map.width + body.logicalPosition.tileX
           : targets.some(target => target.kind === 'tile' ? target.tileId === wanted
             : event.targetRule === 'front' && !!side && (target.kind === 'side' ? target.sideId === side.id : target.kind === 'edge' && target.edgeId === side.edgeId));
         if (!hit) { row.reason = '目标不在面前或当前所在格'; continue; }
       }
       if (event.targetRule === 'front' && !collision) {
         const inspection = world.inspectStep(actorId, input.position.tileY * map.width + input.position.tileX, input.facing,
-          { ignoreBodyIds: [ownerId], ignoreDynamicOccupancy: true, checkTerrain: false });
+          { ignoreBodyIds: [ownerId], ignoreDynamicOccupancy: true });
         if (inspection.blockedReason && inspection.blockingEntityIds.some(id => id !== ownerId)) { row.reason = '被其他墙体或物体遮挡'; continue; }
         if (inspection.blockedReason === 'map-boundary' && !side) { row.reason = '地图边界外没有目标'; continue; }
       }

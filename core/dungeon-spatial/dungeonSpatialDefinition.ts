@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentComponent, DungeonMapDocumentV2, DungeonMapSpatialAttachmentComponent, DungeonMapSpatialTarget } from '../map-document/dungeonMapDocument.types.ts';
 import { validateSpatialBody, type ISpatialBodyComponent } from '../entity/components/spatial-body.component.ts';
 import { validateSpatialCollider, type ISpatialColliderComponent } from '../entity/components/spatial-collider.component.ts';
@@ -25,7 +26,10 @@ export function compileSpatialDefinitions(document: DungeonMapDocumentV2): {
   const interactions = new Map<string, ISpatialInteractionComponent>();
   const entityIds = new Set(document.entities.map(entity => entity.id));
   const legacyOwners = new Set([...(document.components['movement-obstacle'] ?? []), ...(document.components['grid-agent'] ?? [])].map(row => row.entityId));
-  const targets = {
+  const indexes = regularGrid(document.grid)?.indexes;
+  const targets = indexes ? {
+    tile: indexes.tileIndexById, side: indexes.sideById, edge: indexes.edgeById, point: indexes.pointById,
+  } : {
     tile: new Set(document.grid.tileIds), side: new Set(document.grid.sides.map(row => row.id)),
     edge: new Set(document.grid.edges.map(row => row.id)), point: new Set(document.grid.points.map(row => row.id)),
   };

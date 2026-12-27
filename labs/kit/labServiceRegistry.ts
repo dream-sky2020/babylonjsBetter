@@ -4,7 +4,7 @@ const serviceId = (key: string | { readonly id: string }) => typeof key === 'str
 export type LabLifecyclePhase = 'prepare' | 'setup' | 'restore' | 'start' | 'ready' | 'dispose';
 export type LabServiceInspection = { id: string; owner: string; consumers: readonly string[]; actions: readonly string[] };
 
-export type LabServiceCallOrigin = { source?: string; target?: string; actorId?: string; sessionId?: number };
+export type LabServiceCallOrigin = { caller?: string; context?: Readonly<Record<string, string | undefined>>; source?: string; target?: string; actorId?: string; sessionId?: number };
 export type LabServiceCall = LabServiceCallOrigin & {
   id: number; at: number; caller: string; serviceId?: string; owner?: string; operation: string;
   status: 'pending' | 'succeeded' | 'rejected' | 'failed'; error?: string;
@@ -180,7 +180,7 @@ export class LabServiceRegistry {
         const action = this.actions.get(id);
         return this.recordCall(moduleId, action?.serviceId, id, origin, () => {
           if (!action) throw new Error(`当前 Lab 未公开服务操作“${id}”。`);
-          return action.execute(input, origin);
+          return action.execute(input, { ...origin, caller: moduleId });
         });
       },
       delete: (token: string | { readonly id: string }) => {

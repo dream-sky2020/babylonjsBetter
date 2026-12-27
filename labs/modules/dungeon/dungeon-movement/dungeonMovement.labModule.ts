@@ -1,3 +1,4 @@
+import { bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
 import { DUNGEON_GRID_MEMORY } from '../dungeon-grid/dungeonGrid.memory';
 import { DUNGEON_MOVEMENT_STATE_MEMORY, type DungeonMovementStateData } from './dungeonMovement.memory';
@@ -74,9 +75,9 @@ export const dungeonMovementLabModule: LabModule = {
       summary.textContent = JSON.stringify({
         loadId: current.loadId,
         activeMoves: control.debugActiveMoves(current.loadId),
-        targetReservations: current.movementReservationsByTile.flatMap((owners, index) =>
+        targetReservations: [...bucketEntries(current.movementReservationsByTile)].flatMap(([index,owners]) =>
           owners.size ? [{ tileIndex: index, actors: Object.fromEntries(owners) }] : []),
-        crossingPointReservations: current.movementReservationsByPoint.flatMap((owners, index) =>
+        crossingPointReservations: [...bucketEntries(current.movementReservationsByPoint)].flatMap(([index,owners]) =>
           owners.size ? [{ pointIndex: index, actors: Object.fromEntries(owners) }] : []),
       }, null, 2);
       lastSummaryAt = performance.now();
@@ -94,7 +95,10 @@ export const dungeonMovementLabModule: LabModule = {
         material.diffuseColor = Color3.FromHexString('#22d3ee'); material.alpha = 0.3; material.wireframe = true;
         materials.push(material);
       }
-      if (full) loaded.movementReservationsByTile.forEach((_, index) => pendingTiles.add(index));
+      if (full) {
+        for (const index of boxes.keys()) pendingTiles.add(index);
+        for (const [index] of bucketEntries(loaded.movementReservationsByTile)) pendingTiles.add(index);
+      }
       pendingTiles.forEach(index => {
         if (!loaded.movementReservationsByTile[index]?.size) {
           boxes.get(index)?.dispose(); boxes.delete(index); return;

@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import { migrateDungeonSpatialDefinitions } from '../map-document/dungeonMapDocument.spatialMigration.ts';
 import { compileSpatialDefinitions, type SpatialBodyDefinition } from '../dungeon-spatial/dungeonSpatialDefinition.ts';
 import type { DungeonMapDirection } from '../map/dungeonMap.types.ts';
@@ -51,7 +52,7 @@ export const getDungeonRuntimeNeighbor = (
   if (!isDungeonRuntimePositionInside(map, position.tileX, position.tileY)) return undefined;
   const directionIndex = DUNGEON_MAP_DIRECTION_ORDER.indexOf(direction);
   const tileIndex = position.tileY * map.width + position.tileX;
-  const neighborIndex = map.topology.neighborTileIndices[tileIndex * 4 + directionIndex];
+  const neighborIndex = regularGrid(map.document.grid)?.neighbor(tileIndex,directionIndex) ?? map.topology.neighborTileIndices[tileIndex * 4 + directionIndex];
   if (neighborIndex < 0) return undefined;
   return { tileX: neighborIndex % map.width, tileY: Math.floor(neighborIndex / map.width) };
 };

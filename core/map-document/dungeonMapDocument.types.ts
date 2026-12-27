@@ -82,19 +82,6 @@ export type DungeonMapDocumentPoint = {
   corners: DungeonMapDocumentPointCorner[];
 };
 
-export type DungeonMapTerrainProperties = {
-  kind?: string;
-  label?: string;
-  walkable?: boolean;
-  discovered?: boolean;
-};
-
-/** 默认地形覆盖整张规则网格，只有不同的格子才进入 overrides。 */
-export type DungeonMapDocumentTerrain = {
-  default: DungeonMapTerrainProperties;
-  overrides?: Record<string, DungeonMapTerrainProperties>;
-};
-
 /**
  * V1 迁移兼容区。这里只暂存旧 Marker；墙、门、阻碍及交互均由
  * 正式 Entity/Component 表达，不允许在 Side/Edge 上保留第二套属性语义。
@@ -131,15 +118,13 @@ export type DungeonMapDocumentV2 = {
   entities: DungeonMapDocumentEntity[];
   /** 组件类型 → 该类型的组件表。 */
   components: Record<string, DungeonMapDocumentComponent[]>;
-  /** 稀疏地板/格子地形，不需要为每个格子创建 Entity。 */
-  terrain?: DungeonMapDocumentTerrain;
   metadata?: Record<string, unknown>;
   legacy?: DungeonMapDocumentLegacyData;
 };
 
 /**
  * V3 是磁盘专用紧凑格式。矩形地图的完整 Tile/Side/Edge/Point 表可由这三个字段
- * 唯一推导，因此不再重复写入 JSON；加载边界会将其展开为运行时 V2 文档。
+ * 唯一推导，因此不再重复写入 JSON；加载后保留隐式拓扑，按需提供 V2 兼容表。
  */
 export type DungeonMapStorageGridV3 = {
   width: number;

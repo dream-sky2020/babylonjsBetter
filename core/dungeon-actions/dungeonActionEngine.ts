@@ -1,3 +1,5 @@
+import { bucketEntries, sparseReservations, reserve, release, peekBucket, validSlot } from '../dungeon-spatial/sparseBuckets.ts';
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonTraversalWorld } from '../dungeon-traversal/index.ts';
 import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup } from './dungeonActionGroup.ts';
 import { indexSpatialBody, sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
@@ -288,8 +290,8 @@ export class DungeonActionEngine {
         playerBasePriority: config.playerBasePriority ?? 1000,
       },
       activeRequests: new Map(), activeRequestIdByActor: new Map(), nextRequestSequence: 1,
-      movementReservationsByTile: Array.from({ length: traversal.occupantIdsByTile.length }, () => new Map()),
-      movementReservationsByPoint: Array.from({ length: traversal.map.topology.pointIds.length }, () => new Map()),
+      movementReservationsByTile: sparseReservations<string>(traversal.occupantIdsByTile.length),
+      movementReservationsByPoint: sparseReservations<string>((regularGrid(traversal.map.document.grid)?.pointCount ?? traversal.map.topology.pointIds.length)),
     };
     this.storage.samples ??= new Map(); this.storage.groups ??= new Map(); this.storage.tracks ??= new Map(); this.storage.simulationSeconds ??= 0;
     requireUnitInterval(this.config.commitProgress, '默认提交进度');
@@ -300,7 +302,7 @@ export class DungeonActionEngine {
       throw new RangeError('玩家基础移动优先级必须是有限数。');
     }
     if (this.movementReservationsByTile.length !== traversal.occupantIdsByTile.length
-      || this.movementReservationsByPoint.length !== traversal.map.topology.pointIds.length) {
+      || this.movementReservationsByPoint.length !== (regularGrid(traversal.map.document.grid)?.pointCount ?? traversal.map.topology.pointIds.length)) {
       throw new RangeError('移动存储的预留表尺寸与地图不一致。');
     }
   }
@@ -360,14 +362,14 @@ export class DungeonActionEngine {
   }
 
   private reservationWinner(tileIndex: number): DungeonMoveRequest | undefined {
-    const requestId = [...(this.movementReservationsByTile[tileIndex]?.values() ?? [])][0];
+    const requestId = peekBucket(this.movementReservationsByTile, tileIndex)?.values().next().value;
     return requestId ? this.requests.get(requestId) : undefined;
   }
 
   private releaseReservation(request: DungeonMoveRequest): void {
-    this.movementReservationsByTile[request.toTileIndex]?.delete(request.actorId);
+    release(this.movementReservationsByTile, request.toTileIndex, request.actorId);
     if (request.crossingPointIndex !== undefined) {
-      this.movementReservationsByPoint[request.crossingPointIndex]?.delete(request.actorId);
+      release(this.movementReservationsByPoint, request.crossingPointIndex, request.actorId);
     }
   }
 
@@ -409,13 +411,12 @@ export class DungeonActionEngine {
     if(!actor.enabled||this.traversal.body(options.actorId)?.mobility==='fixed')return this.rejected(options.actorId,
       {accepted:false,blockedReason:'movement-obstacle',blockingEntityIds:[actor.id]});
     const outsideTarget = options.outsideMapStep?.toTileIndex;
-    if (outsideTarget !== undefined && (outsideTarget !== -1 && (!Number.isInteger(outsideTarget) || !this.traversal.occupantIdsByTile[outsideTarget]))) throw new RangeError('地图外移动的目标索引无效。');
+    if (outsideTarget !== undefined && (outsideTarget !== -1 && (!Number.isInteger(outsideTarget) || !validSlot(this.traversal.occupantIdsByTile,outsideTarget)))) throw new RangeError('地图外移动的目标索引无效。');
     const inspection = outsideTarget !== undefined ? {
       toTileIndex: outsideTarget,
       blockingEntityIds: options.ignoreDynamicOccupancy ? [] : this.traversal.blockingOccupants(outsideTarget, actor.id),
       blockedReason: undefined,
     } : this.traversal.inspectStep(actor.id, actor.tileIndex, options.direction, {
-      checkTerrain: options.checkTerrain,
       checkStaticObstacles: options.checkStaticObstacles,
       ignoreDynamicOccupancy: options.ignoreDynamicOccupancy,
     });
@@ -438,7 +439,7 @@ export class DungeonActionEngine {
         && !options.ignoreDynamicOccupancy && outsideTarget === undefined
         && resolveDungeonMovementProfile(actor.movementProfileId).reserveDiagonalCrossing
         ? {
-          crossingPointIndex: this.traversal.map.topology.pointIndices[
+          crossingPointIndex: regularGrid(this.traversal.map.document.grid)?.corner(actor.tileIndex,getDungeonDiagonalCornerIndex(options.direction)) ?? this.traversal.map.topology.pointIndices[
             actor.tileIndex * 4 + getDungeonDiagonalCornerIndex(options.direction)
           ],
         }
@@ -459,7 +460,7 @@ export class DungeonActionEngine {
     const tileWinner = options.ignoreDynamicOccupancy ? undefined : this.reservationWinner(request.toTileIndex);
     const pointRequestId = request.crossingPointIndex === undefined
       ? undefined
-      : [...(this.movementReservationsByPoint[request.crossingPointIndex]?.values() ?? [])][0];
+      : peekBucket(this.movementReservationsByPoint, request.crossingPointIndex)?.values().next().value;
     const pointWinner = pointRequestId ? this.requests.get(pointRequestId) : undefined;
     const winners = [...new Map(
       [tileWinner, pointWinner].filter((winner): winner is DungeonMoveRequest => !!winner)
@@ -489,9 +490,9 @@ export class DungeonActionEngine {
     }
     this.requests.set(request.id, request);
     this.activeRequestIdByActor.set(request.actorId, request.id);
-    if (!options.ignoreDynamicOccupancy) this.movementReservationsByTile[request.toTileIndex]?.set(request.actorId, request.id);
+    if (!options.ignoreDynamicOccupancy) reserve(this.movementReservationsByTile, request.toTileIndex, request.actorId, request.id);
     if (request.crossingPointIndex !== undefined && request.crossingPointIndex >= 0) {
-      this.movementReservationsByPoint[request.crossingPointIndex].set(request.actorId, request.id);
+      reserve(this.movementReservationsByPoint, request.crossingPointIndex, request.actorId, request.id);
     }
     this.changed({ kind: 'request-accepted', actorId: request.actorId, requestId: request.id,
       fromTileIndex: request.fromTileIndex, toTileIndex: request.toTileIndex,
@@ -591,13 +592,18 @@ export class DungeonActionEngine {
   }
 
   debugSnapshot(): DungeonMovementDebugSnapshot {
+    const snapshot = (rows: readonly Map<string,string>[]) => {
+      const result: Record<number, Record<string,string>> = {};
+      for (const [index, owners] of bucketEntries(rows)) {
+        if (owners.size) result[index] = Object.fromEntries(owners);
+      }
+      return result;
+    };
     return {
       config: this.config,
       activeMoves: this.debugActiveMoves(),
-      movementReservationsByTile: this.movementReservationsByTile
-        .map((reservations) => Object.fromEntries(reservations)),
-      movementReservationsByPoint: this.movementReservationsByPoint
-        .map((reservations) => Object.fromEntries(reservations)),
+      movementReservationsByTile: snapshot(this.movementReservationsByTile),
+      movementReservationsByPoint: snapshot(this.movementReservationsByPoint),
     };
   }
 

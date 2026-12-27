@@ -36,6 +36,10 @@ V6 对话预设使用 JSON 外层，`textVariables` 只存一份 TOML 原文，�
 
 技能特效 V2 由同目录的 `effectPlan.js` 按具名输入绑定 TOML、JSON 和标量，`effectScript.js` 使用 Acorn 解析并解释受限脚本。编辑器和 `player.prepareEffect` 共用实例生成计划，`scriptEditor.js` 管理文本草稿和临时试播输入。仅源片段、默认输入和脚本写入 TOML，V1 配置兼容。`effectRandom.js` 按播放种子派生输入、片段、实例和帧的随机序列，连续噪声按坐标采样。预览种子与锁定开关存于本地，游戏可向播放计划传入 seed。示例在 `config/skillEffects/演示示例/参数化/` 与 `config/skillEffects/演示示例/随机与噪声/`。
 
+独立特效编辑器和预设存储共用 [core/skill-effect](core/skill-effect/README.md) 的 TOML 解析、校验和播放计划。共享播放器按宿主传入的帧号推进，在现有 Babylon.js WebGL 上下文绘制。编辑器的 `player.js` 负责创建画布引擎、背景、音频上下文和页面卸载清理。独立渲染验证入口为 `codex-tools/verifySkillRendering.cjs`。
+
+特效编辑器的 `layout.js` 管理分栏、时间轴、轨道名称和脚本窗口尺寸，按站点将尺寸偏好和折叠状态保存在 localStorage 的 `skill-effect-editor.layout.v1`，预览最大化仅在当前页面生效。
+
 独立特效预览的「记住预览倍速」默认开启。浏览器 localStorage 中的 `skill-effect-editor.previewRate` 记录百分数或关闭标记 `off`。关闭后从下一次预览起恢复 1×。该偏好独立于项目 TOML，不同开发端口分别保存。
 
 TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态，片段的 `track` 从 1 开始编号。同轨片段可首尾相接，不可重叠。旧配置加载时按类型、启用状态及空位分配轨道。拖入或移动时，目标位置被占用会顺延至下一个足够长的空位。特效的 `speed` 仍以百分数保存，界面以倍数输入；调整后按原素材范围换算入点和时长，发生冲突时保留开始时间并选择空闲轨道。音效不提供调速入口，旧配置保留已有音高。
@@ -90,6 +94,22 @@ TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态
 
 `labs/standalone/bottom-pixel-panel-test-lab/` 是首页「普通 Lab」的测试入口，使用同一预制件和预设布局，提供缩略图切换及面板宽高调整。素材登记在 `pixelPanelFrames.ts`，覆盖 `public/resources/Panels/` 的 18 张独立图片；同目录 `atlas/` 的 9 张裁片按原图 `Pxiel Art UI borders.png` 从左到右、从上到下排列。
 
+## 组合式 Lab 模块文档
+
+[模块使用指南与文档提纲](labs/modules/README.md) 汇总已有说明，包含[对话](labs/modules/shared/dialogue/README.md)、[技能特效](labs/modules/shared/skill-effect/README.md)及两者联调步骤。
+
+## 组合式 Lab 技能特效
+
+技能特效测试入口为 [labs/composable/skill-effect-test-lab](labs/composable/skill-effect-test-lab/main.ts)，对应 config/labs/skill-effect-test-lab.json。独立 Lab 默认收起对象树，通过 skill-effect-stage 提供参考框和背景。[时间轴调试](labs/modules/shared/skill-effect/skillEffect.timeline.ts) 支持选中实例、按 60 帧定位和区间循环。[实例管理](labs/modules/shared/skill-effect/skillEffect.inspector.ts) 通过服务动作调用上下文区分地图、对话和面板来源。skillEffect.debug.ts 保留最近 50 条历史摘要和 8 条可复制的历史快照，副本使用独立测试组。skillEffect.keys.ts 通过 Lab 键盘路由注册调试快捷键。面板预览在创建播放计划时冻结共享入参，精确重播复用该计划。技能特效面板位于 labs/modules/shared/skill-effect/skillEffect.panel.ts，按需读入参数，通过公共服务的 skill-effect.panel 测试组播放。开发版可将 presetId 传给独立特效编辑器并直接打开对应预设。Lab 配置只持久化预设选择与倍速等模块设置，模拟参数不写回 TOML。
+
+[WebGL 状态镜像](core/skill-effect/webglStateMirror.js) 提供按上下文共享的 acquireWebGLStateMirror，跟踪七个写入入口对应的九项深度、剔除和混合状态。renderPass.js 在统一渲染路径中默认启用，按批次保存独立快照。普通失效后按批次自动同步。开启渲染诊断后定期对照真实状态，连续偏差进入安全回退。stateMirror: false 或安装失败时直接读取。codex-tools/verifySkillRendering.cjs 验证查询次数、状态恢复与像素一致性。
+
+[统一渲染状态](core/skill-effect/renderPass.js) 由共享播放器和特效资源池复用。组合式模块将同一帧的播放器绘制放进 pool.drawBatch，默认 WebGL2 画布共用一次状态保护和 Babylon 缓存清理，各片段保留独立投影。playback.js 跳过预热和空帧，有效片段即使发射点在视口外也照常提交绘制。状态保护与 GPU 计时延迟到首个有效提交。playback.js 按逻辑帧计算动态变换并按播放器复用采样结果，暂停重绘刷新实时输入。babylonRenderer.js 按上下文复用投影缓冲，effectPlan.js 按片段重置脚本作用域。验证入口为 codex-tools/verifySkillRendering.cjs。
+
+[压力测试与统计](labs/modules/shared/skill-effect/skillEffect.performance.ts) 复用特效运行时和宿主时钟，按批发射、按本轮实例 ID 清理，独立于实例历史。skillEffect.performancePanel.ts 提供参数、场景 FPS、分段 CPU 耗时、会话内回归对照及 JSON 报告。core/skill-effect/renderDiagnostics.js 仅在开启渲染诊断的同步特效批次内统计 WebGL 绘制调用，renderPass.js 在退出时恢复原方法。skillEffect.gpu.ts 通过可选 WebGL2 异步计时查询单独测量特效绘制，关闭统计后释放查询。运行时通过 summary() 发布计数，避免为每次状态变化构造实例列表。
+
+[skill-effect](labs/modules/shared/skill-effect/README.md) 注册 `LAB_SKILL_EFFECT` 服务与 `skill-effect.runtime` 共享摘要。地牢交互与对话测试 Lab 均已安装，默认不自动播放。直接获取服务需要声明 skill-effect 依赖。地图及对话的服务动作通过注册表调用 skill-effect.play 和 skill-effect.stop-group，校验见 core/skill-effect/actions.ts，共用表单位于 labs/standalone/shared/SkillEffectActionFields.tsx。模块按配置 ID 读取开发预设库或构建目录 config/skillEffects.json，复用 core/skill-effect 的播放计划与上下文资源池，使用宿主调度和场景渲染回调。运行时测试用 npm run test:skill-effect，Electron 测试用 npm run test:skill-effect-module-webgl。
+
 ## 组合式 Lab UI 展示模式
 
 调用 `ui-runtime.open()` 时可为每个覆盖层指定 `displayMode`。默认 `fit` 保留固定设计画布与等比适应，`viewport` 以游戏视口实际宽高求解锚点，按物理像素对齐节点和像素素材。预设的设计尺寸用于编辑和保存，运行时仅替换本次绘制的画布尺寸。地牢 HUD 示例、右上小地图和底部操作提示启用 `viewport`。地牢 HUD 示例的像素底栏按视口横向伸缩。
@@ -136,7 +156,7 @@ UI 布局编辑器的「视图设置 → 运行时视口预览」可切换模拟
 
 ## 组合式地牢 Lab 玩家外观
 
-Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-appearance`，默认显示 `public/resources/神彩怒放主角.png` 的四张静态方向帧。模块读取已提交的玩家位置、朝向与出生格尺寸，沿用俯视显示映射定位脚底，在镜头方向变化时按新的屏幕方向选择图集帧。切到绑定的第一人称时隐藏精灵。精灵复用 `core/sprite` 的图集平面，默认使用三线性采样，可在「玩家外观」面板选择 2×、4×、8× 或 16× 最近邻预放大后再三线性采样，随各自 Lab 配置保存。「玩家外观」面板实时调整脚底相对格面中心的东西和南北偏移，每轴为对应格面尺寸的 −50% 到 +50%，可拖动滑块或输入小数。偏移先应用于地图坐标，再经过俯视显示映射，随各自 Lab 配置保存。
+Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-appearance`，默认播放 `神彩怒放 主角 待机-Sheet.png` 和 `神彩怒放 主角 步行-Sheet.png` 的四方向动画。「玩家外观」面板可设置眨眼前的最少和最多普通待机轮数，默认 3 到 4 轮。每组随机取范围内的整数轮数，结束后接 1 轮眨眼。实际移动时播放步行，停止后重新开始待机。「玩家外观」面板可分别调整待机与步行帧率，默认 6 和 16 帧/秒，眨眼使用待机帧率。开启「移动时播放跑步动画」后，角色移动时按独立的跑步帧率（默认 16 帧/秒）循环播放步行图集中的帧，可选奇数帧、偶数帧或交叉播放（奇数帧一轮、偶数帧一轮）。步行图集按方向补偿透明留白，让步行和跑步的落脚基线对齐待机。模块读取已提交的玩家位置、朝向与出生格尺寸，沿用俯视显示映射定位脚底，在镜头方向变化时按新的屏幕方向选择图集帧。切到绑定的第一人称时隐藏精灵。精灵复用 `core/sprite` 的图集平面，默认使用三线性采样，可在「玩家外观」面板选择 2×、4×、8× 或 16× 最近邻预放大后再三线性采样，随各自 Lab 配置保存。「玩家外观」面板实时调整脚底相对格面中心的东西和南北偏移，每轴为对应格面尺寸的 −50% 到 +50%，可拖动滑块或输入小数。偏移先应用于地图坐标，再经过俯视显示映射，随各自 Lab 配置保存。
 
 「玩家外观」的「角色图对比」显示三套神彩怒放主角图，可切换角色右侧或左侧的三行四列，或左、右、上各一组四方向帧。三套图使用相同的面片高度与贴图采样，开关和布局随 Lab 配置保存。
 
@@ -168,7 +188,7 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 `dungeon_interaction_test` 的 (4,3) 有一个静止的可推动 Agent。从 (3,3) 向东走入其所在格，可以将它推到 (5,3)。 在 (3,3) 面向它按 E 也可以启动「对白头像」测试。对话依次展示测试图集的 14 种表情，在第二种之后插入一条无头像对白。「对白演出测试」由另一名 Agent「踏板巡逻员」触发，面向它按 E。它沿 (6,0) 到 (6,3) 巡逻，可在 (5,0) 面向东，等它在北端停下后交谈。测试依次展示气泡、顶部、居中、底部四组，每组三句，按无头像、左侧头像、右侧头像顺序排列。
 
-地图与对话编辑器共用「传送角色」和「让角色走一格」的动作配置，地图装载器通过 `dungeon:actor-control` 公开 `actor.teleport`、`actor.move-step`。两种动作和通用「触发服务」均由地图动作执行器调用同一服务。传送检查落点地形、碰撞、占位和预约，不产生走格事件；脚本走格等格步完成，不自动推动或换位。切图使未完成的请求失效；一次性地图规则在成功后使用。两个编辑器复用已知服务的参数表单，对话参考地图只提供编辑选项。
+地图与对话编辑器共用「传送角色」和「让角色走一格」的动作配置，地图装载器通过 `dungeon:actor-control` 公开 `actor.teleport`、`actor.move-step`。两种动作和通用「触发服务」均由地图动作执行器调用同一服务。传送检查落点碰撞、占位和预约，不产生走格事件；脚本走格等格步完成，不自动推动或换位。切图使未完成的请求失效；一次性地图规则在成功后使用。两个编辑器复用已知服务的参数表单，对话参考地图只提供编辑选项。
 
 主测试场 (2,4) 按 E 将可推动 Agent 传送到 (5,3)，(3,4) 的对话台让它向东走一格；(2,5) 按 E 将玩家传送至地图东侧的 (12,5)。
 
@@ -321,7 +341,7 @@ Python 新增 /api/lab-configs/<labId> GET/PUT，结构/版本/ID 校验、内�
 
 ## 2026-11-03：切图安全落点与角色重叠脱离
 
-`core/dungeon-player-spawn/dungeonPlayerArrival.ts` 在 Loader 恢复存档、应用入口及完成所有系统准备后、发布目标场景前决定玩家落点。原位安全则保持；否则按入口朝向优先、固定顺序在三步范围内搜索静态可达的安全空格，遵守地形、墙体、空间碰撞和地图循环拓扑，回退候选避开格子传送出口。无附近空位时保留静态合法的入口；静态落点完全不合法则拒绝提交候选场景。
+`core/dungeon-player-spawn/dungeonPlayerArrival.ts` 在 Loader 恢复存档、应用入口及完成所有系统准备后、发布目标场景前决定玩家落点。原位安全则保持；否则按入口朝向优先、固定顺序在三步范围内搜索静态可达的安全空格，遵守墙体、空间碰撞和地图循环拓扑，回退候选避开格子传送出口。无附近空位时保留静态合法的入口；静态落点完全不合法则拒绝提交候选场景。
 
 `DungeonSpatialWorld` 持有仅当前 Session 有效的角色对重叠豁免；只捕获同格且实际碰撞的玩家/Agent，对墙体和其他对象不生效。`DungeonActionEngine` 的普通移动、推移和换位轨迹共用脱离检查，目标占位和预约仍严格执行；双方逻辑占位和实际形状分离后清理，取消动作允许回退到原重叠位置，删除角色时清理。不写入地图、预设或运行时存档。
 
@@ -569,7 +589,7 @@ createLab 通过 labs/kit/labFrameClock.ts 消费前台帧时间：document.hidd
 
 新增 config/dungeonMapPresets/dungeon_push_test.json（推动测试场 · 极简城市），在同目录 index.json 注册，编辑器与组合式 Lab 通过现有目录加载。17×17、6单位格距、minimal-city 场景；出生(8,8)，道路上24个 movable/pushable/onPlayerPush=push 的静止测试实体，使用现有 dungeon-agent 标记呈现，stationary Controller 不自行移动或转向，无额外固定碰撞障碍或传送出口。场景建筑作为 minimal-city 的背景模型保留，未转换为空间 Body。四向出生对象、单体、相邻对及边界组覆盖成功/阻挡；空格供物体位移，不填满每个格子。真实运行验证加入 verifyAgentInteractionRuntime.cjs 的既有页面，检查24个权威 Body、场景、出生、玩家按钮推动及画面同步。
 
-换位的 Body.pose 沿双方连线平滑推进，仅双方互相忽略阻挡；双方间墙体、目标地形、第三方扫掠和动作预约仍检查。动作只锁定两个格子，完成时才原子交换逻辑锚点并触发一次玩家格步。中途取消连续返回原锚点，存档保存已提交锚点。推动仍在50%提交。
+换位的 Body.pose 沿双方连线平滑推进，仅双方互相忽略阻挡；双方间墙体、第三方扫掠和动作预约仍检查。动作只锁定两个格子，完成时才原子交换逻辑锚点并触发一次玩家格步。中途取消连续返回原锚点，存档保存已提交锚点。推动仍在50%提交。
 
 SpatialBody.presentationOffset 是动作派生的可清除表现偏移，不参与碰撞、占位或存档；默认最多0.12格正弦错身，贴墙/边界按0.12、0.06、0减小，不因视觉绕行拒绝合法换位。engine.swapPresentationOffset=0 可用于2D表现。projectBody、Agent 的派生 poseX/Y 和空间动作示例读取同一表现姿态，取消/瞬移/恢复清除偏移。最初换位单独按0.25秒推进；现已改为按发起者速度计时，详见上面的换位规则。真实 Agent Lab 与构建版空间动作 Lab 的验证均覆盖新行为；报告见 docs/dungeon-direct-swap-validation-2026-10-18.md。
 
@@ -1663,7 +1683,7 @@ V2 Store 额外提供 `replaceSpatialContainer()`，可将旧 Inspector 或批�
 
 `DungeonMapCanvasLab` 已切换为以 `DungeonMapDocumentStore` 为编辑期权威状态：启动、切换和重载均读取 V2 文档（旧文件只在入口迁移），Canvas 与 Inspector 都直接读取 V2 Query。单项编辑、批量事务、结构增删、Undo/Redo 与 dirty 状态现已统一走 Store；“保存全部地图预设”会写出 V2 Library，因此用户显式保存的旧预设会完成格式升级。
 
-新建地图以及插入行列只创建拓扑，不再为每个 Tile、Side、Edge、Point 自动创建默认 Entity。V2 编码保存时会保守识别旧编辑器生成的纯 `legacy-data + spatial-attachment` 占位壳，仅将格子地形属性并入正式 `terrain` 后删除这些壳；`terrain.default` 表达整张规则网格的默认地形，`terrain.overrides` 只保存少量不同格子。旧 `legacy.tileProperties` 会在读取时自动升级，下一次保存后消失。Side/Edge 的旧 `kind/passable/events` 不属于当前数据模型，读取时不参与渲染或游戏规则，保存时直接丢弃。墙、门、阻碍和交互均由挂载在对应空间目标上的正式 Entity/Component 表达；具有额外组件、未知字段或非标准身份的 Entity 不会被清理。
+新建地图以及插入行列只创建拓扑，不再为每个 Tile、Side、Edge、Point 自动创建默认 Entity。V2 编码保存时会保守识别旧编辑器生成的纯 `legacy-data + spatial-attachment` 占位壳并清理。读取旧存档时丢弃独立的地形字段和旧格子属性。Side/Edge 的旧 `kind/passable/events` 不属于当前数据模型，读取时不参与渲染或游戏规则，保存时直接丢弃。墙、门、阻碍和交互均由挂载在对应空间目标上的正式 Entity/Component 表达；具有额外组件、未知字段或非标准身份的 Entity 不会被清理。
 
 `dungeonMapDocument.structureEdit.ts` 提供原生 V2 行列插入/删除，不再把文档投影成 V1 后重新迁移。操作会保留未受影响 Tile/Side/Edge/Point 的稳定 ID，仅为新格与新接缝分配无冲突 ID；同步移动 Marker 坐标，并过滤失效空间挂载、孤儿 Entity/Component 与旧兼容属性；出生点随 tileId 保留归属，删除出生格时按孤儿挂载规则清理。Lab 六个结构按钮已直接调用这些命令，并通过 Store 将每次结构变化记录为一个可撤销步骤；旧 V1 结构算法仅作为旧调用方兼容层保留。
 
@@ -1675,17 +1695,17 @@ V2 Store 额外提供 `replaceSpatialContainer()`，可将旧 Inspector 或批�
 
 `DungeonMapCanvas` 使用拓扑底图与 Entity 数据覆盖两遍绘制：Grid 中始终存在的 Tile、Side、Edge、Point 分别以中心方块、四侧梯形、公用边长方形和交汇点正方形显示，并使用不同的低饱和结构色；只有实际挂载 Entity 的目标才在对应几何槽位上覆盖纹理与类型颜色。空拓扑目标同样参与点击、框选和 Inspector 命中，因此删除占位 Entity 不会让地图结构从编辑器消失。
 
-地图磁盘持久化升级为紧凑 V3：规则矩形网格只保存 width、height 和 topologyMode，不再写入可推导的 tileIds、tileSides、sides、edges、tilePoints、points 大表。地形使用独立 `terrain.default + terrain.overrides` 稀疏结构，保存边界按坐标重映射少量覆盖项；Repository 读取 V3 后立即生成完整 V2 运行时 Grid 并执行原有引用校验，因此 Canvas、Store、移动和传送暂时无需同时改造。旧 V1/V2 文件继续可读，编辑器下一次显式保存会写成 V3。
+地图磁盘持久化升级为紧凑 V3：规则矩形网格只保存 width、height 和 topologyMode，不再写入可推导的 tileIds、tileSides、sides、edges、tilePoints、points 大表。Repository 读取 V3 后保留规则网格，按坐标推导边、顶点和邻格，并校验实体挂载。显式 V2 和结构编辑继续支持稳定 ID，旧接口按需读取完整兼容表。旧 V1/V2 文件继续可读，编辑器下一次显式保存会写成 V3。
 
 地图 ECS 新增 `dungeon-agent` 动态行动实体定义，只允许挂载在 Tile；编辑器创建时自动装配 `grid-agent`、`agent-controller` 与 `faction`。`grid-agent` 保存初始朝向、占位、行动周期、冲突优先级与开放移动规则 ID，`agent-controller` 以开放 controllerId 和 JSON 参数引用后续行动规划器，`faction` 只保存开放阵营 ID。当前阶段这些字段仍是地图静态初始配置，运行时位置、AI 状态和同时行动结算将在 DungeonRuntime 动态层实现，不回写地图文档。
 
 `core/dungeon-agent/` 提供不依赖 Babylon 的地图扫描、运行时 Agent 表、带朝向的格步移动和原地转向。`dungeon-agent` Lab Module 在地图加载事件后从 V2 文档创建独立 Agent Runtime，通过 Service/Event 对其他模块公开，并以可关闭的圆锥身体、球形头部和朝向四棱锥 Debug 模型显示；Agent 会注册到 DungeonRuntime 共享的通行世界，不再在 Agent Runtime 中维护第二套 Tile 占位索引。`labs/composable/dungeon-agent-lab/` 在 Dungeon Transition Lab 的完整模块链路上追加该模块，用于同时验证地图切换、玩家移动和 Agent 生命周期。
 
-Agent Runtime 现通过开放 Controller 注册表按 `agent-controller.controllerId` 分派独立逻辑。首批 `random-after-player-step` 在玩家成功完成格步时按 `actionPeriod` 触发，`continuous-random-walk` 则维护每个 Agent 自己的秒级等待时钟；二者均使用按 Entity 与可选 seed 初始化的可复现随机序列，并复用统一移动、地形、动态阻碍和占位检查。旧 `random-walk` 暂兼容为玩家格步触发版本。Controller 只决定行动时机和候选方向，不拥有 Babylon 表现或地图静态文档。
+Agent Runtime 现通过开放 Controller 注册表按 `agent-controller.controllerId` 分派独立逻辑。首批 `random-after-player-step` 在玩家成功完成格步时按 `actionPeriod` 触发，`continuous-random-walk` 则维护每个 Agent 自己的秒级等待时钟；二者均使用按 Entity 与可选 seed 初始化的可复现随机序列，并复用统一移动、动态阻碍和占位检查。旧 `random-walk` 暂兼容为玩家格步触发版本。Controller 只决定行动时机和候选方向，不拥有 Babylon 表现或地图静态文档。
 
 Controller 定义现同时公开名称、说明和数值参数 Schema，默认注册表显式包含 `stationary`、玩家格步随机移动、连续随机移动及旧 ID 兼容项。`dungeon-agent` Lab 的 Agent 面板直接由注册表生成 Controller 下拉列表与参数表单；切换或调参会写入独立的 Runtime Override、重置该 Agent 的 Controller 状态，并可一键恢复地图初始配置，不会修改或保存地图文档。
 
-`core/dungeon-navigation/` 提供不依赖 Babylon 的运行时拓扑寻路。首版使用最低总代价搜索，并以调用方 seed 生成的稳定随机优先级打破等代价路径平局，因此不同 Agent 可选择不同的等长最短路线而不会无故绕远。Agent 实际格步与路径规划复用 `inspectDungeonAgentStepTraversal()`，统一遵守拓扑、不可行走地形、动态阻碍和阻挡型 Agent 占位。`move-to-tile`、`patrol-route` 与 `chase-player` Controller 分别支持固定目标、字符串坐标路线循环和按玩家当前格持续追踪；动态表单现支持 number、text、boolean 与 select 参数。
+`core/dungeon-navigation/` 提供不依赖 Babylon 的运行时拓扑寻路。首版使用最低总代价搜索，并以调用方 seed 生成的稳定随机优先级打破等代价路径平局，因此不同 Agent 可选择不同的等长最短路线而不会无故绕远。Agent 实际格步与路径规划复用 `inspectDungeonAgentStepTraversal()`，统一遵守拓扑、动态阻碍和阻挡型 Agent 占位。`move-to-tile`、`patrol-route` 与 `chase-player` Controller 分别支持固定目标、字符串坐标路线循环和按玩家当前格持续追踪；动态表单现支持 number、text、boolean 与 select 参数。
 
 `patrol-route` 的路线点只描述目标，不要求逐格录入。`routePlayback` 支持 loop、ping-pong、once 与随机目标；`pathPolicy` 支持 adaptive、locked 与 wait-then-repath。locked 会忽略临时 Agent 占位和预约生成一次带 seed 的最短巡逻段并缓存复用，实际下一格受阻时原地等待；adaptive 立即丢弃受阻路径；wait-then-repath 在 `blockedWaitSeconds` 到期后才重算。旧 `loop` 参数在缺少 `routePlayback` 时继续映射到 loop/once。
 
@@ -1693,7 +1713,7 @@ Controller 定义现同时公开名称、说明和数值参数 Schema，默认�
 
 规划路径作为 `DungeonRuntimeAgent.navigationPlan` 保存，不写入地图文档；Runtime 从所有 Agent 的剩余路线派生逐格预约表。路径搜索会为其他 Agent 已预约的格子增加拥挤代价，优先选择代价相近的分流路线，真正开始格步时仍由权威占位检查防止碰撞。目标变化、当前位置脱离路线或下一步受阻都会丢弃旧路线并使用新的规划序号和可复现随机序列重新规划；Lab Runtime JSON 同时展示路径计划和预约表。
 
-`core/dungeon-traversal/` 是玩家、Agent 与后续动态 Actor 共用的通行权威。`DungeonTraversalWorld` 统一查询规则拓扑、`terrain.walkable`、Tile/Side/Edge `movement-obstacle`、动态 Actor 占位和软路径预约，并拥有 Actor 注册、移动、注销与预约更新。DungeonRuntime 在创建时构造该世界并注册玩家，Dungeon Agent 装载时把每个 Agent 注册到同一实例；玩家与 Agent 因而能够双向阻挡。Controller 只提交目标与移动意图，Navigation 只消费 `inspectStep()` 和预约代价，不再由 Agent Lab 拼装静态阻碍回调。追踪玩家允许规划器把被占据的玩家格作为目标，但实际格步仍执行硬占位检查，并在配置停止距离处结束。
+`core/dungeon-traversal/` 是玩家、Agent 与后续动态 Actor 共用的通行权威。`DungeonTraversalWorld` 统一查询规则拓扑、Tile/Side/Edge `movement-obstacle`、动态 Actor 占位和软路径预约，并拥有 Actor 注册、移动、注销与预约更新。DungeonRuntime 在创建时构造该世界并注册玩家，Dungeon Agent 装载时把每个 Agent 注册到同一实例；玩家与 Agent 因而能够双向阻挡。Controller 只提交目标与移动意图，Navigation 只消费 `inspectStep()` 和预约代价，不再由 Agent Lab 拼装静态阻碍回调。追踪玩家允许规划器把被占据的玩家格作为目标，但实际格步仍执行硬占位检查，并在配置停止距离处结束。
 
 共享通行世界同时提供无副作用的方向查询：`inspectDirection(actorId, fromTileIndex, direction, steps)` 顺着编译拓扑检查连续 X 格，返回已通过格数、完整格子序列及首个阻挡原因；`getLegalDirections(...)` 返回能够完整走满 X 格的方向集合。随机移动 Controller 先查询一格合法方向，再从结果中随机抽取，不再打乱四个方向后逐个提交失败移动。冲刺、击退和其他多格动作可复用同一接口预检整段直线。
 

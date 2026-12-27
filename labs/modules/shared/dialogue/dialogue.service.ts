@@ -16,7 +16,7 @@ export type DialogueManagerState = {
 };
 export type DialogueMapContext = {
   loadId: number;
-  execute(action: ConcreteDialogueMapAction): void | Promise<void>;
+  execute(action: ConcreteDialogueMapAction, nodeId?: string): void | Promise<void>;
   readMemory(key: string, path: readonly string[]): DialogueScalar | undefined;
   readActorAnchor?(anchor: DialogueActorAnchor): { x: number; y: number } | undefined;
   addTomlInput?(action: DialogueTomlInputAddAction): string;

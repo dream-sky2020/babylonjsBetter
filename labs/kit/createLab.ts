@@ -133,7 +133,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   const executionMonitor = new LabExecutionMonitor(executionPlan);
 
   options.root.className = 'lab-host';
-  const workbench = new LabWorkbench(options.root, options.title, options.description);
+  const workbench = new LabWorkbench(options.root, options.title, options.description, options.initialWorkspace);
   const { stage, canvas, panels, status } = workbench;
   const home = document.createElement('a');
   home.className = 'lab-home-link';
@@ -278,7 +278,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   workbench.connectResize(() => engine.resize());
   objectEditor = new LabObjectEditor(scene, objects, keyboard, { isInputPaused: () => viewport.isBabylonInputPaused,
     cameraInput(suspended) { editingInput = suspended; syncCameraInput(); }, report: (message, error) => ui.setStatus(message, error) });
-  const transformPanel = ui.addPanel('object-transform', '对象变换', { category: 'modules' });
+  const transformPanel = ui.addPanel('object-transform', '对象变换', { category: 'modules', defaultCollapsed: options.initialWorkspace?.objectsOpen === false });
   const disposeTransformPanel = mountLabObjectEditorPanel(transformPanel.content, objectEditor);
   const disposeObjectTree = mountLabObjectTree(workbench.objects, objects, scene, cameraSystem.controller, keyboard, () => viewport.isBabylonInputPaused, objectEditor);
   const disposeMemoryPanel = createLabMemoryPanel(ui, viewport, memory, executionPlan.entries.map(entry => entry.module));

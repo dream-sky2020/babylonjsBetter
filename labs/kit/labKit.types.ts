@@ -72,6 +72,7 @@ export type CreateLabOptions = {
   labId?: string;
   /** Explicit document for embedded builds and isolated verification. */
   configDocument?: LabConfigDocument;
+  initialWorkspace?: Partial<import('./workbench/labWorkspace').LabWorkspace>;
   initialCamera?: Partial<CameraLabControllerState>;
   cameraPresets?: readonly CameraViewPreset[];
   root: HTMLElement;

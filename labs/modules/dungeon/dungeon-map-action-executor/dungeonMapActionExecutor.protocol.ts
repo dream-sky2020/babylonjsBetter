@@ -4,6 +4,7 @@ import type { SharedVariableValue } from '@/core/entity/components/shared-variab
 
 export type DungeonMapActionContext = {
   loadId: number; ruleId: string; sourceEntityId: string; actorId: string;
+  dialoguePresetKey?: string; dialogueNodeId?: string;
   inputs?: InteractionInputs;
   actorLabel?: string; variableTrace?: readonly string[];
 };

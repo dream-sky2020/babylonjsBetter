@@ -1,16 +1,77 @@
-# 对话管理模块（第一版）
+# 组合式 Lab 对话模块
 
-入口：`labs/composable/dialogue-test-lab/index.html`，首页“组合式 Lab → 对话测试 Lab”。
+[模块目录](../../README.md) · [对话画布编辑器](../../../standalone/dialogue-map-canvas-lab/README.md) · [技能特效模块](../skill-effect/README.md)
 
-操作面板选择对话预设、入口节点和 UI 预设，点击“开始测试对话”。默认配置位于 `config/labs/dialogue-test-lab.json`，使用 `dialogue_test` / `greeting` 和 `default_dialogue_ui`。支持逐句继续、选项分支、正常结束、主动取消与重复开始。Enter / Space 继续，1–9 选择对应选项，Esc 结束；长按不跳过多句。更多选项仍可在滚动列表中点击。
+`dialogue` 负责运行对话预设，处理对白推进、分支、条件、计算、事件和动作。要改剧情请打开对话画布编辑器，要验证玩家看到的界面和实际调用，请在组合式 Lab 中运行。
 
-对白、选项、条件与事件通过同一运行时推进。发布卡调用 Lab 通信；等待卡按协议、来源、关联 ID 和字段筛选下一次匹配，并可设置超时出口。允许移动的等待会隐藏对话并释放输入，命中后恢复界面；Esc、取消、切图和卸载会清理等待。执行动作卡由地牢适配层传入当前地图执行能力，独立对话测试 Lab 可运行对白及独立事件。地牢交互 Lab 在 (12,9) 的调查点使用 `village_gate` 验证任务事件、石障操作和踏板等待。
+## 第一次测试
+
+1. 启动开发服务器，打开[对话测试 Lab](http://127.0.0.1:1184/labs/composable/dialogue-test-lab/index.html)。如果端口不同，用终端显示的地址。
+2. 在面板选择 `dialogue_test`，入口选 `greeting`，UI 选 `default_dialogue_ui`，点击「开始测试对话」。应看到向导的对白。
+3. 按 Enter 或空格继续，出现选项时按 1–9 或直接点击。长按不会跳过多句，更多选项可在列表中滚动查看。
+4. 按 Esc 结束，再点「开始测试对话」可从入口重试。要测试地图调查、障碍物或实体写回，请切换到[地牢交互 Lab](../../../composable/dungeon-interaction-lab/main.ts)。
+
+## 在对白之间播放特效
+
+现成示例见[鸣雷宝箱](../../../../config/dialogueMapPresets/thunder_chest_demo.json)。在地牢交互 Lab 加载 `dungeon_interaction_test`，站在 (7,2) 面向北方，按 E 调查 (7,1) 的箱子。选择「触碰雷纹」后播放「落雷三连」，结束后显示收尾对白。也可在对话测试 Lab 选择 `thunder_chest_demo` 的 `intro` 入口单独测试。
+
+以「向导施法 → 护盾播完 → 下一句」为例。独立对话测试 Lab 和地牢交互 Lab 都已装配 `skill-effect`。
+
+1. 在对话画布编辑器里打开自己的预设，在两段对白之间插入动作节点，把前一段的出口接到动作节点，再把动作节点接到下一段。
+2. 选择「调用公开服务操作」→「播放特效」，选择「复苏护盾」（`demo_renew_guard`），勾选「等待播放结束」。只想让特效与下一句同时出现时，取消勾选。
+3. 保存对话预设，在对话测试 Lab 选中它和对应入口，开始测试。推进第一段后应看到护盾，播完才进入第二段。画布内的流程模拟不渲染特效。
+4. 如果要在后续节点提前结束特效，播放时填入分组 `guide.guard` 并取消等待，后续动作选择「停止分组特效」并填同一分组。等待期间无法推进到同一路径的停止节点。
+
+独立测试支持这两条特效指令。其他需要地图的动作仍由地图执行器处理。自建 Lab 需要把特效模块加入宿主，详见[服务动作与参数](../skill-effect/README.md#地图和对话中的服务动作)。
+
+## 配置与界面
+
+[测试 Lab 配置](../../../../config/labs/dialogue-test-lab.json) 的 `modules.dialogue` 支持以下字段。示例给出模块默认值。
+
+```json
+{
+  "preset": "dialogue_test",
+  "entry": "greeting",
+  "ui-preset": "default_dialogue_ui",
+  "display-mode": "viewport"
+}
+```
+
+`preset` 是对话预设 Key，`entry` 是该预设中的入口节点 ID。`ui-preset` 选择界面预设，`display-mode` 可填 `viewport`（铺满视口）或 `fit`（等比缩放）。
+
+对白、选项、条件与事件通过同一运行时推进。发布卡调用 Lab 通信；等待卡按协议、来源、关联 ID 和字段筛选下一次匹配，并可设置超时出口。允许移动的等待会隐藏对话并释放输入，命中后恢复界面；Esc、取消、切图和卸载会清理等待。地牢交互 Lab 在 (12,9) 的调查点使用 `village_gate` 验证任务事件、石障操作和踏板等待。
 
 「UI 预设」根据当前入口判断兼容性。所有界面需要可见正文绑定 `dialogue.text`；入口能走到选项时，还需要可见的「对话操作与选项」绑定 `dialogue.choices`。姓名、头像与继续按钮可按样式选用；纯对白可用键盘推进。地图可指定自己的 UI，留空沿用 Lab 的 `dialogue.ui-preset`。不兼容的配置会说明原因，运行不会打开对应的覆盖层。
 
-「UI 显示模式」可选「等比缩放」或「铺满视口」，默认铺满视口。选择在下次开始对话时生效，并随 Lab 配置保存。
+「UI 显示模式」在下次开始对话时生效，并随 Lab 配置保存。
 
-## 职责
+## 从其他模块启动对话
+
+宿主的 `catalog` 需要提供 `dialogueLabModule` 和它依赖的 `uiRuntimeLabModule`，可参考[测试入口](../../../composable/dialogue-test-lab/main.ts)。调用模块声明 `dependencies: ['dialogue']`，在 `setup(context)` 获取服务，在交互回调中启动。
+
+```ts
+import { LAB_DIALOGUE } from '@/labs/modules/shared/dialogue/dialogue.service';
+import type { LabContext } from '@/labs/kit/labKit.types';
+
+export function createGreeting(context: LabContext) {
+  const dialogue = context.services.get(LAB_DIALOGUE);
+  return async () => {
+    if (dialogue.inspect().busy) return;
+    await dialogue.start({
+      presetKey: 'dialogue_test',
+      entryNodeId: 'greeting',
+      uiPresetKey: 'default_dialogue_ui',
+    });
+  };
+}
+```
+
+- `await start()` 等待启动处理。要判断整段剧情是否结束，读取 `inspect().status` 或用 `subscribe` 监听 `ended`、`cancelled`、`error`，卸载时调用订阅返回的取消函数。启动失败也要捕获异常。
+- `next()` 继续，`choose(id)` 接收选项 ID，`cancel()` 取消。三者返回布尔值，表示本次请求是否被接受。
+- `inputs` 传入剧情参数，`seed` 可固定会话随机种子。需要地图执行能力时，由地牢接入层提供 `map`。参数、存档和状态结构见[服务类型](dialogue.service.ts)。
+- UI 按钮使用下文列出的 UI 操作。地图启动对话请选「开始对话」，无需手写 `dialogue.start` 服务指令。
+
+## 运行机制
 
 - `core/dialogue-runtime/DialogueSession.ts`：只读编译后的剧情快照，管理对白、选择、效果节点及流程推进；不依赖 DOM、Lab 或编辑器。
 - `dialogue.effects.ts`：对接 Lab 通信及地图适配层，执行效果并返回下一节点。
@@ -20,7 +81,7 @@
 
 一次开始请求捕获配置；播放期间改参数只影响下一次开始。保存 Lab 配置不启动、取消或重新加载当前对话。模块参数选择不是剧情进度，当前对话状态不写入配置或预设。
 
-调用方声明 `dialogue` 依赖后，可以通过 `context.services.get(LAB_DIALOGUE)` 调用 `start({ presetKey, entryNodeId, uiPresetKey })`、`next/choose/cancel` 和 `inspect/subscribe`。不带参数时采用当前 Lab 的配置。一个模块实例同时只运行一段对话，启动中再次请求会拒绝。
+调用 `start()` 时省略的参数沿用当前 Lab 的配置。一个模块实例同时只运行一段对话，启动中再次请求会拒绝。
 
 对话覆盖层使用 modal 模式阻止场景鼠标输入，键盘锁只放行对话消费者。完成、取消、UI 加载失败和卸载均释放锁。不会主动暂停其他游戏系统的模拟。取消或卸载时迟到的异步 UI 会立即销毁，不会重新打开。
 
@@ -58,6 +119,15 @@ UI 编辑器把底部对话、顶部对白、居中叙事和地图角色气泡�
 可选的 `presentation.kind` 为 `bottom`、`top`、`centered` 或 `actor-bubble`。省略后沿用启动时选定的界面。角色气泡的 `presentation.anchor.kind` 支持 `interaction-target`、`player` 和 `entity`，其中指定实体需要填写 `entityId`。交互目标由地图交互传入，标签字段仍用于文字显示。
 
 角色气泡跟随可见角色的实时投影。当前角色在画面外、地图没有提供锚点或找不到实体时，回退到该段对白选定的常规界面。居中叙事和气泡出现选项时使用底部选项布局。
+
+## 常见问题
+
+| 现象 | 检查方法 |
+| --- | --- |
+| 能看到正文，选项不显示 | 检查所选 UI 是否有可见的 `dialogue.choices` 绑定，确认当前入口确实能走到分支。 |
+| 一直停在等待节点 | 检查 `inspect().waiting`、事件来源、关联 ID 和筛选值。允许移动的等待会暂时隐藏界面。 |
+| 提示需要当前地牢地图 | 在地牢交互 Lab 通过地图事件启动。仅选择同一份对话预设不会自动提供地图上下文。 |
+| 再次启动提示对话正在播放 | 先结束当前会话或按 Esc。修改面板配置后要重新启动才生效。 |
 
 ## 验证
 

@@ -144,3 +144,22 @@ html, body, #root { height: 100%; overflow: hidden; }
   .map-workbench-splitter { display: none; }
   .map-workbench-document-bar .validation-command { display: none; }
 }
+
+.dungeon-map-workbench .map-scroll { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); position: relative; overflow: hidden; background: #191b1e; container-type: inline-size; }
+.dungeon-map-workbench .dungeon-lab__stage[data-expanded=true] { position: fixed; inset: 0; z-index: 100; }
+.map-workbench-viewport-toolbar .map-expand { margin-left: auto; white-space: nowrap; }
+.map-navigation {
+  width: 100%; display: flex; justify-content: flex-end; align-items: center;
+  background: var(--panel); border-top: 1px solid var(--line); padding: 3px 6px; gap: 2px; box-sizing: border-box;
+}
+.dungeon-map-workbench .map-navigation button, .dungeon-map-workbench .map-navigation input {
+  font: 12px 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #e1e5eb; height: 25px; min-height: 0;
+  padding: 0 7px; border-radius: 3px; background: transparent; border: 0; min-width: 24px;
+}
+.dungeon-map-workbench .map-navigation button:hover { background: #434951; }
+.dungeon-map-workbench .map-navigation button:disabled { opacity: .45; }
+.dungeon-map-workbench .map-navigation input { background: #191c20; width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.map-navigation span { margin-right: auto; color: #a6abb2; font-size: 11px; }
+@container (max-width: 460px) { .map-navigation span { display: none; } }
+.dungeon-map-workbench .dungeon-map-3d { min-height: 0; }

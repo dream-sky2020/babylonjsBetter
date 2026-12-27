@@ -2019,11 +2019,6 @@
       }
     ]
   },
-  "terrain": {
-    "default": {
-      "kind": "floor"
-    }
-  },
   "metadata": {
     "description": "所有测试实体均可推动，使用静止 Agent 标记显示；保留空格供物体移动。出生点四向推动、道路单体、双物体阻挡和边界推动测试。",
     "testPurpose": "player-push"

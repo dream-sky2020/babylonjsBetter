@@ -1,8 +1,10 @@
+import { sparseOccupants, sparseReservations, occupy, reserve, release, peekBucket, validSlot } from './sparseBuckets.ts';
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonObstacleBinding } from '../dungeon-obstacle/dungeonObstacle.ts';
 import { installSpatialDefinitions, spatialBodyFor, type SpatialState, type SpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
-import { indexSpatialBody, sweepSpatialBody, type SpatialPoint } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
+import { unindexSpatialBody, indexSpatialBody, sweepSpatialBody, type SpatialPoint } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import type { DungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts';
-import { getDungeonMapTerrainProperties, DUNGEON_MAP_DIRECTION_ORDER } from '../map-document/index.ts';
+import { DUNGEON_MAP_DIRECTION_ORDER } from '../map-document/index.ts';
 import type { DungeonMapDirection } from '../map/index.ts';
 import {
   blocksDungeonDiagonalCorner,
@@ -46,7 +48,6 @@ export type DungeonTraversalChange = Readonly<{
 export type DungeonTraversalBlockedReason =
   | 'direction-not-supported'
   | 'map-boundary'
-  | 'terrain'
   | 'movement-obstacle'
   | 'corner-blocked'
   | 'occupied';
@@ -63,7 +64,6 @@ export type DungeonTraversalInspectionOptions = Readonly<{
   ignoreBodyIds?: readonly string[];
   ignoreDynamicOccupancy?: boolean;
   allowOccupiedTileIndex?: number;
-  checkTerrain?: boolean;
   checkStaticObstacles?: boolean;
   /** 仅供斜向分解检查使用：最终目标格索引。 */
   diagonalTargetTileIndex?: number;
@@ -159,16 +159,18 @@ export class DungeonSpatialWorld {
   commitGroup(members: readonly { actorId: string; to: number }[]): void {
     const ids = new Set(members.map(member => member.actorId));
     for (const member of members) {
-      if (!this.occupantIdsByTile[member.to] || !this.body(member.actorId)) throw new Error('协同提交目标无效。');
-      if ([...(this.occupantIdsByTile[member.to] ?? [])].some(id => !ids.has(id) && this.body(id)?.enabled && this.body(id)?.blocksMovement)) throw new Error('协同提交目标被占用。');
+      if (!validSlot(this.occupantIdsByTile, member.to) || !this.body(member.actorId)) throw new Error('协同提交目标无效。');
+      if ([...(peekBucket(this.occupantIdsByTile, member.to) ?? [])].some(id => !ids.has(id) && this.body(id)?.enabled && this.body(id)?.blocksMovement)) throw new Error('协同提交目标被占用。');
     }
     const previous = members.map(member => ({...member, from: this.body(member.actorId)!.tileIndex}));
-    for (const member of previous) this.occupantIdsByTile[member.from]?.delete(member.actorId);
-    for (const member of previous) { this.body(member.actorId)!.tileIndex = member.to; this.occupantIdsByTile[member.to].add(member.actorId); }
+    for (const member of previous) release(this.occupantIdsByTile, member.from, member.actorId);
+    for (const member of previous) { this.body(member.actorId)!.tileIndex = member.to; occupy(this.occupantIdsByTile, member.to, member.actorId); }
     for (const member of previous) this.changed({ kind:'actor-moved',actorId:member.actorId,fromTileIndex:member.from,toTileIndex:member.to });
   }
   private staticAt(tileIndex: number): SpatialBody[] {
-    return [...(this.occupantIdsByTile[tileIndex] ?? [])].map(id => this.body(id)!)
+    const ids = peekBucket(this.occupantIdsByTile, tileIndex);
+    if (!ids?.size) return [];
+    return [...ids].map(id => this.body(id)!)
       .filter(body => body?.enabled && body.blocksMovement && body.source === 'map' && body.kind === 'dynamic');
   }
   private descriptor(body: SpatialBody): DungeonObstacleBinding {
@@ -227,8 +229,8 @@ export class DungeonSpatialWorld {
 
     this.storage = storage ?? {
       actors: new Map(), pathReservationTileIndicesByActor: new Map(),
-      occupantIdsByTile: Array.from({ length: map.topology.tileIds.length }, () => new Set()),
-      pathReservationsByTile: Array.from({ length: map.topology.tileIds.length }, () => new Map()),
+      occupantIdsByTile: sparseOccupants(map.width * map.height),
+      pathReservationsByTile: sparseReservations<number>(map.width * map.height),
     };
     this.spatial = Object.assign(this.storage, {
       width:map.width,height:map.height,wrapX:['loop','loop-horizontal'].includes(map.document.grid.topologyMode),
@@ -260,8 +262,8 @@ export class DungeonSpatialWorld {
       const body = this.body(binding.entity.id);
       if (body) { body.source = 'map'; body.mobility = 'fixed'; }
     }
-    if (this.occupantIdsByTile.length !== map.topology.tileIds.length
-      || this.pathReservationsByTile.length !== map.topology.tileIds.length) {
+    if (this.occupantIdsByTile.length !== map.width * map.height
+      || this.pathReservationsByTile.length !== map.width * map.height) {
       throw new RangeError('通行存储的占位表尺寸与地图不一致。');
     }
   }
@@ -272,7 +274,7 @@ export class DungeonSpatialWorld {
       existing.kind = actor.kind; existing.source = 'actor'; return;
     }
     if (this.actors.has(actor.id)) throw new Error(`通行 Actor ID 重复：“${actor.id}”。`);
-    if (!Number.isInteger(actor.tileIndex) || !this.occupantIdsByTile[actor.tileIndex]) {
+    if (!Number.isInteger(actor.tileIndex) || !validSlot(this.occupantIdsByTile, actor.tileIndex)) {
       throw new RangeError(`通行 Actor“${actor.id}”的格子索引无效。`);
     }
     if (actor.enabled && actor.blocksMovement) {
@@ -298,19 +300,18 @@ export class DungeonSpatialWorld {
       set:value=>{for(const id of stored.colliderIds){const c=this.spatial.colliders.get(id);if(c)c.response=value?'block':'trigger';}}});
     this.actors.set(stored.id, stored);
     indexSpatialBody(this.spatial, stored);
-    this.occupantIdsByTile[stored.tileIndex].add(stored.id);
+    occupy(this.occupantIdsByTile, stored.tileIndex, stored.id);
     this.changed({ kind: 'actor-registered', actorId: stored.id, toTileIndex: stored.tileIndex });
   }
 
   unregisterActor(actorId: string): void {
     const actor = this.actors.get(actorId);
     if (!actor) return;
-    this.occupantIdsByTile[actor.tileIndex]?.delete(actorId);
+    release(this.occupantIdsByTile, actor.tileIndex, actorId);
     this.clearReservations(actorId);
     this.actors.delete(actorId);
     const body = this.body(actorId); if (body) { body.colliderIds.forEach(id => this.spatial.colliders.delete(id));
-      for(const key of this.spatial.cellsByBody?.get(body.bodyId)??[])this.spatial.bodyIdsByCell?.get(key)?.delete(body.bodyId);
-      this.spatial.cellsByBody?.delete(body.bodyId);
+      unindexSpatialBody(this.spatial,body);
       this.spatial.bodies.delete(body.bodyId); this.spatial.bodyIdByEntity.delete(actorId); }
     this.refreshOverlapEscapes();
     this.changed({ kind: 'actor-unregistered', actorId, fromTileIndex: actor.tileIndex });
@@ -319,7 +320,7 @@ export class DungeonSpatialWorld {
   moveActor(actorId: string, toTileIndex: number, requestId?: string, options: { allowOutsideMap?: boolean; ignoreDynamicOccupancy?: boolean; preservePose?: boolean } = {}): void {
     const actor = this.actors.get(actorId);
     if (!actor) throw new Error(`不存在通行 Actor“${actorId}”。`);
-    if ((!Number.isInteger(toTileIndex) || !this.occupantIdsByTile[toTileIndex]) && !(options.allowOutsideMap && toTileIndex === -1)) {
+    if ((!Number.isInteger(toTileIndex) || !validSlot(this.occupantIdsByTile, toTileIndex)) && !(options.allowOutsideMap && toTileIndex === -1)) {
       throw new RangeError(`通行 Actor“${actorId}”的目标格子索引无效。`);
     }
     if (actor.enabled && actor.blocksMovement && !options.ignoreDynamicOccupancy) {
@@ -329,7 +330,7 @@ export class DungeonSpatialWorld {
       }
     }
     const fromTileIndex = actor.tileIndex;
-    this.occupantIdsByTile[fromTileIndex]?.delete(actorId);
+    release(this.occupantIdsByTile, fromTileIndex, actorId);
     actor.tileIndex = toTileIndex;
     const movedBody = this.body(actorId); if (movedBody) {
       movedBody.presentationOffset=undefined;
@@ -338,7 +339,7 @@ export class DungeonSpatialWorld {
         indexSpatialBody(this.spatial,movedBody);
       }
     }
-    this.occupantIdsByTile[toTileIndex]?.add(actorId);
+    occupy(this.occupantIdsByTile, toTileIndex, actorId);
     if (fromTileIndex !== toTileIndex) {
       this.changed({ kind: 'actor-moved', actorId, requestId, fromTileIndex, toTileIndex });
     }
@@ -351,13 +352,8 @@ export class DungeonSpatialWorld {
     options: DungeonTraversalInspectionOptions = {},
   ): DungeonTraversalInspection {
     const directionIndex = DUNGEON_MAP_DIRECTION_ORDER.indexOf(direction);
-    const toTileIndex = this.map.topology.neighborTileIndices[fromTileIndex * 4 + directionIndex];
+    const toTileIndex = regularGrid(this.map.document.grid)?.neighbor(fromTileIndex,directionIndex) ?? this.map.topology.neighborTileIndices[fromTileIndex * 4 + directionIndex];
     if (toTileIndex < 0) return { blockedReason: 'map-boundary', blockingEntityIds: [] };
-    const targetTileId = this.map.topology.tileIds[toTileIndex];
-    if ((options.checkTerrain ?? true)
-      && getDungeonMapTerrainProperties(this.map.document.terrain, targetTileId)?.walkable === false) {
-      return { toTileIndex, blockedReason: 'terrain', blockingEntityIds: [] };
-    }
     if (options.checkStaticObstacles ?? true) {
       const from = { tileX: fromTileIndex % this.map.width, tileY: Math.floor(fromTileIndex / this.map.width) };
       const to = { tileX: toTileIndex % this.map.width, tileY: Math.floor(toTileIndex / this.map.width) };
@@ -419,7 +415,7 @@ export class DungeonSpatialWorld {
     direction: DungeonMovementDirection,
     options: DungeonTraversalInspectionOptions = {},
   ): DungeonTraversalInspection {
-    if (!this.occupantIdsByTile[fromTileIndex]) return { blockedReason: 'map-boundary', blockingEntityIds: [] };
+    if (!validSlot(this.occupantIdsByTile, fromTileIndex)) return { blockedReason: 'map-boundary', blockingEntityIds: [] };
     const actor = this.actors.get(actorId);
     const profile = resolveDungeonMovementProfile(actor?.movementProfileId ?? 'ground');
     if (isDungeonDiagonalDirection(direction) && profile.directionMode !== 'eight-way' && !options.ignoreDirectionMode) {
@@ -431,6 +427,7 @@ export class DungeonSpatialWorld {
 
     const [horizontal, vertical] = getDungeonDiagonalAxes(direction);
     const neighbor = (tileIndex: number, cardinalDirection: DungeonMapDirection): number => (
+      regularGrid(this.map.document.grid)?.neighbor(tileIndex,DUNGEON_MAP_DIRECTION_ORDER.indexOf(cardinalDirection)) ??
       this.map.topology.neighborTileIndices[
         tileIndex * 4 + DUNGEON_MAP_DIRECTION_ORDER.indexOf(cardinalDirection)
       ]
@@ -442,15 +439,6 @@ export class DungeonSpatialWorld {
     const diagonalTargetTileIndex = rawHorizontalTarget >= 0 ? rawHorizontalTarget
       : rawVerticalTarget >= 0 ? rawVerticalTarget : undefined;
     if (diagonalTargetTileIndex !== undefined) {
-      const targetTileId = this.map.topology.tileIds[diagonalTargetTileIndex];
-      if ((options.checkTerrain ?? true)
-        && getDungeonMapTerrainProperties(this.map.document.terrain, targetTileId)?.walkable === false) {
-        return {
-          toTileIndex: diagonalTargetTileIndex,
-          blockedReason: 'terrain',
-          blockingEntityIds: [],
-        };
-      }
       if (options.checkStaticObstacles ?? true) {
         const targetX = diagonalTargetTileIndex % this.map.width;
         const targetY = Math.floor(diagonalTargetTileIndex / this.map.width);
@@ -571,7 +559,9 @@ export class DungeonSpatialWorld {
   }
 
   blockingOccupants(tileIndex: number, excludeActorId?: string): string[] {
-    return [...(this.occupantIdsByTile[tileIndex] ?? [])].filter((actorId) => {
+    const ids = peekBucket(this.occupantIdsByTile, tileIndex);
+    if (!ids?.size) return [];
+    return [...ids].filter((actorId) => {
       if (actorId === excludeActorId) return false;
       const actor = this.actors.get(actorId);
       const body = this.body(actorId);
@@ -582,7 +572,7 @@ export class DungeonSpatialWorld {
   clearReservations(actorId: string): void {
     const tileIndices = this.pathReservationTileIndicesByActor.get(actorId);
     if (!tileIndices) return;
-    tileIndices.forEach((tileIndex) => this.pathReservationsByTile[tileIndex]?.delete(actorId));
+    tileIndices.forEach((tileIndex) => release(this.pathReservationsByTile, tileIndex, actorId));
     this.pathReservationTileIndicesByActor.delete(actorId);
     this.changed({ kind: 'path-reservations-changed', actorId, tileIndices: [...tileIndices] });
   }
@@ -592,15 +582,15 @@ export class DungeonSpatialWorld {
     const next = new Map<number, number>();
     for (let index = startIndex; index < tileIndices.length; index += 1) {
       const tileIndex = tileIndices[index];
-      if (this.pathReservationsByTile[tileIndex]) next.set(tileIndex, index - startIndex + 1);
+      if (validSlot(this.pathReservationsByTile,tileIndex)) next.set(tileIndex, index - startIndex + 1);
     }
     if ((previous?.size ?? 0) === next.size
       && [...next].every(([tileIndex, distance]) => previous?.has(tileIndex)
-        && this.pathReservationsByTile[tileIndex].get(actorId) === distance)) return;
-    previous?.forEach((tileIndex) => this.pathReservationsByTile[tileIndex]?.delete(actorId));
+        && peekBucket(this.pathReservationsByTile,tileIndex)?.get(actorId) === distance)) return;
+    previous?.forEach((tileIndex) => { if (!next.has(tileIndex)) release(this.pathReservationsByTile, tileIndex, actorId); });
     this.pathReservationTileIndicesByActor.delete(actorId);
     const reservedTileIndices = new Set(next.keys());
-    next.forEach((distance, tileIndex) => this.pathReservationsByTile[tileIndex].set(actorId, distance));
+    next.forEach((distance, tileIndex) => reserve(this.pathReservationsByTile, tileIndex, actorId, distance));
     if (reservedTileIndices.size) this.pathReservationTileIndicesByActor.set(actorId, reservedTileIndices);
     if (previous?.size || reservedTileIndices.size) {
       this.changed({ kind: 'path-reservations-changed', actorId,
@@ -609,8 +599,9 @@ export class DungeonSpatialWorld {
   }
 
   reservationCount(tileIndex: number, excludeActorId?: string): number {
-    return [...(this.pathReservationsByTile[tileIndex]?.keys() ?? [])]
-      .filter((actorId) => actorId !== excludeActorId).length;
+    const reservations = peekBucket(this.pathReservationsByTile, tileIndex);
+    if (!reservations) return 0;
+    return reservations.size - (excludeActorId !== undefined && reservations.has(excludeActorId) ? 1 : 0);
   }
 }
 

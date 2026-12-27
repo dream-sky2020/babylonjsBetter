@@ -161,7 +161,6 @@ export type DungeonAgentStepTraversalResult = Readonly<{
   blockedReason?: Extract<DungeonAgentMovementResult['blockedReason'],
     | 'direction-not-supported'
     | 'map-boundary'
-    | 'terrain'
     | 'movement-obstacle'
     | 'corner-blocked'
     | 'occupied'>;

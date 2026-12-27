@@ -50,9 +50,7 @@ export type DungeonMapStoredPointSide = readonly [
 ];
 
 export type DungeonMapStoredTileProperties = {
-  kind?: string;
   label?: string;
-  walkable?: boolean;
   discovered?: boolean;
 };
 

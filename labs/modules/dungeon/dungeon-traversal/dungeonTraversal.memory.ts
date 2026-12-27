@@ -1,3 +1,4 @@
+import { sparseOccupants, sparseReservations, bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { defineLabMemoryType, defineLabSharedData } from '../../../kit/shared-memory/LabMemory.ts';
 import type { DungeonTraversalWorld } from '@/core/dungeon-traversal/dungeonTraversal';
 import type { DungeonTraversalStorage } from '@/core/dungeon-traversal/dungeonTraversal';
@@ -8,8 +9,8 @@ export type DungeonTraversalStateData = { loadId: number; presetKey: string } & 
 export type DungeonTraversalOwnedData = DungeonTraversalStateData & DungeonTraversalStorage;
 export const allocateDungeonTraversalStateData = (loadId: number, presetKey: string, tileCount: number): DungeonTraversalOwnedData => ({
   loadId, presetKey, bodies: new Map(), colliders: new Map(), bodyIdByEntity: new Map(), bodyIdsBySide: new Map(), bodyIdsByCell: new Map(), cellsByBody: new Map(), actors: new Map(), pathReservationTileIndicesByActor: new Map(),
-  occupantIdsByTile: Array.from({ length: tileCount }, () => new Set()),
-  pathReservationsByTile: Array.from({ length: tileCount }, () => new Map()),
+  occupantIdsByTile: sparseOccupants(tileCount),
+  pathReservationsByTile: sparseReservations<number>(tileCount),
 });
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const stateType = defineLabMemoryType<DungeonTraversalStateData | null>('DungeonTraversalStateData',
@@ -37,11 +38,11 @@ const stateType = defineLabMemoryType<DungeonTraversalStateData | null>('Dungeon
         || typeof actor.movementProfileId !== 'string'
         || (actor.spatialFootprint !== undefined && !['center', 'full-tile'].includes(actor.spatialFootprint as string))) return false;
     }
-    for (const ids of v.occupantIdsByTile) {
+    for (const [,ids] of bucketEntries(v.occupantIdsByTile)) {
       if (!(ids instanceof Set)) return false;
       for (const id of ids) if (typeof id !== 'string') return false;
     }
-    for (const ids of v.pathReservationsByTile) {
+    for (const [,ids] of bucketEntries(v.pathReservationsByTile)) {
       if (!(ids instanceof Map)) return false;
       for (const [id, distance] of ids) if (typeof id !== 'string' || !Number.isFinite(distance)) return false;
     }

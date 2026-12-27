@@ -151,15 +151,11 @@ const edgeProperties = (edge: {
 };
 
 const tileProperties = (tile: {
-  kind?: string;
   label?: string;
-  walkable?: boolean;
   discovered?: boolean;
 }): DungeonMapStoredTileProperties | undefined => {
   const properties: DungeonMapStoredTileProperties = {
-    ...(tile.kind !== undefined ? { kind: tile.kind } : {}),
     ...(tile.label !== undefined ? { label: tile.label } : {}),
-    ...(tile.walkable !== undefined ? { walkable: tile.walkable } : {}),
     ...(tile.discovered !== undefined ? { discovered: tile.discovered } : {}),
   };
   return Object.keys(properties).length ? properties : undefined;
@@ -299,7 +295,7 @@ export const decodeDungeonMapData = (stored: DungeonMapStoredData): DungeonMapDa
         instanceId: `tile:${position}`,
         defaultEntityName: `格子 ${position}`,
       }),
-      ...cloneJson(tilePropertyMap.get(tileIndex) ?? {}),
+      ...tileProperties(tilePropertyMap.get(tileIndex) ?? {}),
     };
   });
   const sharedEdges = stored.sharedEdges.map(([id, first, second, ref, properties]) => {

@@ -10,7 +10,6 @@ import type {
 } from './dungeonMap.types.ts';
 import { dungeonMapWrapsX, dungeonMapWrapsY, wrapDungeonMapCoordinate } from './dungeonMap.topology.ts';
 
-const DEFAULT_WALKABLE_KINDS = new Set(['floor', 'door', 'stairs-up', 'stairs-down']);
 const DIRECTION_VECTOR: Record<DungeonMapDirection, { x: number; y: number }> = {
   north: { x: 0, y: -1 },
   east: { x: 1, y: 0 },
@@ -29,11 +28,6 @@ export const isDungeonMapPositionInside = (map: DungeonMapData, x: number, y: nu
 export const getDungeonMapTile = (map: DungeonMapData, x: number, y: number): DungeonMapTile | undefined => {
   if (!isDungeonMapPositionInside(map, x, y)) return undefined;
   return map.tiles[y * map.width + x];
-};
-
-export const isDungeonMapTileWalkable = (tile: DungeonMapTile | undefined): boolean => {
-  if (!tile) return false;
-  return tile.walkable ?? (tile.kind ? DEFAULT_WALKABLE_KINDS.has(tile.kind) : false);
 };
 
 export const isDungeonMapEdgePassable = (edge: DungeonMapEdge | undefined): boolean => {
@@ -69,9 +63,6 @@ export const canTraverseDungeonMap = (
 ): boolean => {
   const traversal = getDungeonMapTraversalEdges(map, fromX, fromY, direction, destination);
   if (!traversal) return false;
-  const fromTile = getDungeonMapTile(map, fromX, fromY);
-  const toTile = getDungeonMapTile(map, traversal.entering.tileX, traversal.entering.tileY);
-  if (!isDungeonMapTileWalkable(fromTile) || !isDungeonMapTileWalkable(toTile)) return false;
   return isDungeonMapEdgePassable(traversal.leaving.edge) && isDungeonMapEdgePassable(traversal.entering.edge);
 };
 

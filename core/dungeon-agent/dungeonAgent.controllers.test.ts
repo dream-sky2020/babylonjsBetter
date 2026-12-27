@@ -58,10 +58,14 @@ const createRuntime = (controllerId: string, actionPeriod = 1, width = 2, height
       mode,
       createTileData: ({ x, y }) => x === 0 && y === 0
         ? createEntityContainer(agentEntity(controllerId, actionPeriod))
-        : undefined,
+        : blocked.includes(y * width + x)
+          ? createEntityContainer({
+            id: 'wall:' + x + ':' + y, entityType: 'obstacle',
+            components: [{ id: 'block:' + x + ':' + y, type: 'movement-obstacle', version: 1, activeByDefault: true }],
+          })
+          : undefined,
     }),
   }).document;
-  if (blocked.length) document.terrain = { default: { kind: 'floor' }, overrides: Object.fromEntries(blocked.map(index => [document.grid.tileIds[index], { kind: 'wall', walkable: false }])) };
   const map = createDungeonRuntimeMap(document);
   return { map, state: createDungeonAgentRuntimeState(map) };
 };

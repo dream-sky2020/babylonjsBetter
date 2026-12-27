@@ -1,7 +1,9 @@
+import { RegularGrid, cloneDocument, editorDocument } from '../../../core/map-document/dungeonMapDocument.regular.ts';
+import { viewportLookup, viewportGrid } from '../../../core/map-document/dungeonMapDocument.projection.ts';
 import { readDungeonActorAction, validateDungeonActorAction, validateDungeonActorReferences } from '@/core/dungeon-interaction/dungeonActorAction';
 import { prepareDungeonMapEditorDocument } from './dungeonMapEditorDocument';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { validateDungeonTransitionMap } from '@/core/dungeon-transition';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { validateDungeonTransitionMap, validateDungeonTransitionDocument } from '@/core/dungeon-transition';
 import { deleteDungeonMapDocumentColumn, deleteDungeonMapDocumentRow, insertDungeonMapDocumentColumn, insertDungeonMapDocumentRow } from '@/core/map';
 import { createDungeonMapData, compactGeneratedDungeonMapShells, createDungeonMapDocumentMutationPlan, encodeDungeonMapData, encodeDungeonMapDocumentLibraryV2, encodeDungeonMapDocumentLibraryV3, loadDungeonMapDocumentLibraryV2, loadDungeonMapDocumentV2, migrateDungeonMapToDocumentV2, projectDungeonMapDocumentToLegacyMap, validateDungeonMapData, DungeonMapDocumentQuery, DungeonMapDocumentStore, dungeonMapSpatialTargetKey, executeDungeonMapDocumentMutationPlan, type DungeonMapData, type DungeonMapDocumentStructureEditResult, type DungeonMapDocumentLibraryV2, type DungeonMapDocumentMutationPlan, type DungeonMapDocumentV2, type DungeonMapContainerCoordinates, type DungeonMapDirection, type DungeonMapEdge, type DungeonMapPreset, type DungeonMapPresetLibrary, type DungeonMapSharedEdge, type DungeonMapSharedPoint, type DungeonMapStructureDefaults, type DungeonMapTile, type DungeonMapTopologyMode, type DungeonMapSpatialTarget } from '@/core/map';
 import { createMutationPlan, dedupeBatchContainerTargets, listBatchComponentDefinitions, listBatchEntityDefinitions, normalizeEntityContainer, resolveBatchComponentGroups, resolveBatchEntityGroups, type BatchContainerTarget, type BatchEntityTarget, type MutationPlan, type ComponentFieldSchema, type EntityContainerKind, type IComponent, type IEntity, type IEntityContainer } from '@/core/entity';
@@ -74,17 +76,6 @@ const MAP_ROWS = [
   '#.....D.....#',
   '#############'
 ] as const;
-
-type DungeonMapTileTemplate = Omit<DungeonMapTile, 'x' | 'y' | 'coordinates' | 'edges'> & {
-  edges: Record<DungeonMapDirection, Omit<DungeonMapEdge, 'coordinates'>>;
-};
-
-const TILE_BY_CHARACTER: Record<string, DungeonMapTileTemplate> = {
-  '#': { kind: 'wall', edges: { north: { kind: 'wall' }, east: { kind: 'wall' }, south: { kind: 'wall' }, west: { kind: 'wall' } } },
-  '.': { kind: 'floor', edges: { north: { kind: 'open' }, east: { kind: 'open' }, south: { kind: 'open' }, west: { kind: 'open' } } },
-  D: { kind: 'floor', label: '门旁地面', edges: { north: { kind: 'open' }, east: { kind: 'open' }, south: { kind: 'open' }, west: { kind: 'open' } } },
-  '^': { kind: 'stairs-up', label: '上行楼梯', edges: { north: { kind: 'open' }, east: { kind: 'open' }, south: { kind: 'open' }, west: { kind: 'open' } } }
-};
 
 const EXPLICIT_DOOR_EDGES = new Set(['5,3,east', '6,3,west', '5,9,east', '6,9,west']);
 
@@ -172,8 +163,7 @@ const createEdge = (x: number, y: number, direction: DungeonMapDirection): Omit<
   return { kind: 'open' };
 };
 
-const BASE_TILES: DungeonMapTile[] = MAP_ROWS.flatMap((row, y) => [...row].map((character, x) => ({
-  ...(TILE_BY_CHARACTER[character] ?? TILE_BY_CHARACTER['#']),
+const BASE_TILES: DungeonMapTile[] = MAP_ROWS.flatMap((row, y) => [...row].map((_, x) => ({
   x,
   y,
   coordinates: { type: 'tile', x, y },
@@ -216,11 +206,18 @@ const createBlankPresetMap = (
 
 const STRUCTURE_EDIT_DEFAULTS: DungeonMapStructureDefaults = {};
 
-const presetFingerprint = (preset: DungeonMapPreset): string => JSON.stringify({
+const presetFingerprint = (preset: DungeonMapPreset): string => {
+  const view = viewportGrid(preset.map);
+  if (view) {
+    const {grid, ...data} = view.document;
+    return JSON.stringify([preset.presetKey,preset.name,grid.width,grid.height,grid.topologyMode,data]);
+  }
+  return JSON.stringify({
   presetKey: preset.presetKey,
   name: preset.name,
   map: encodeDungeonMapData(preset.map),
-});
+  });
+};
 
 const normalizedPresetLibrary = (value: unknown): DungeonMapPresetLibrary => {
   if (!value || typeof value !== 'object') return {};
@@ -231,7 +228,7 @@ const normalizedPresetLibrary = (value: unknown): DungeonMapPresetLibrary => {
     if (!rawMap || typeof rawMap.id !== 'string' || !Number.isInteger(rawMap.width) || !Number.isInteger(rawMap.height)
       || !Array.isArray(rawMap.tiles)) return [];
     const map = rawMap;
-    if (validateDungeonMapData(map).some((issue) => issue.code.includes('coordinates'))) return [];
+    if (!viewportGrid(map) && validateDungeonMapData(map).some((issue) => issue.code.includes('coordinates'))) return [];
     return [[key, {
       presetKey: key,
       name: typeof preset.name === 'string' && preset.name.trim() ? preset.name : key,
@@ -282,9 +279,9 @@ const [mapHeight, setMapHeight] = useState<number>(MAP_ROWS.length);
 
 const [topologyMode, setTopologyMode] = useState<DungeonMapTopologyMode>('bounded');
 
-const [draftMapWidth, setDraftMapWidth] = useState<number>(MAP_ROWS[0].length);
+const [draftMapWidth, setDraftMapWidth] = useState<number | ''>(MAP_ROWS[0].length);
 
-const [draftMapHeight, setDraftMapHeight] = useState<number>(MAP_ROWS.length);
+const [draftMapHeight, setDraftMapHeight] = useState<number | ''>(MAP_ROWS.length);
 
 const [draftTopologyMode, setDraftTopologyMode] = useState<DungeonMapTopologyMode>('bounded');
 
@@ -320,13 +317,6 @@ const [presetSaving, setPresetSaving] = useState(false);
 const [presetReloading, setPresetReloading] = useState(false);
 
 const [savedPresetFingerprints, setSavedPresetFingerprints] = useState<Record<string, string>>({});
-
-const [mapScale, setMapScale] = useState(1);
-
-const mapViewportRef = useRef<HTMLDivElement>(null);
-
-
-const [mapViewportSize, setMapViewportSize] = useState({ width: 0, height: 0 });
 
 const [showGrid, setShowGrid] = useState(true);
 
@@ -415,33 +405,8 @@ const [pendingMutationPlan, setPendingMutationPlan] = useState<LabMutationPlan>(
 const [collapsedPanelIds, setCollapsedPanelIds] = useState<Set<string>>(() => new Set(['selection-json', 'selection']));
 
 
-useEffect(() => {
-    const viewport = mapViewportRef.current;
-    if (!viewport) {
-      console.warn('[DungeonMapCanvasLab] View 缺少地图视口 ref。');
-      return;
-    }
-    const updateSize = () => setMapViewportSize({ width: viewport.clientWidth, height: viewport.clientHeight });
-    updateSize();
-    const observer = new ResizeObserver(updateSize);
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, []);
-
-const fittedMapScale = useMemo(() => {
-    const sharedThickness = Math.max(0, cellSize * sharedEdgeThicknessRatio);
-    const gap = sharedThickness;
-    const topologyMargin = sharedThickness > 0 ? gap : 0;
-    const naturalWidth = mapWidth * cellSize + Math.max(0, mapWidth - 1) * gap + topologyMargin * 2 + canvasOuterPadding * 2;
-    const naturalHeight = mapHeight * cellSize + Math.max(0, mapHeight - 1) * gap + topologyMargin * 2 + canvasOuterPadding * 2;
-    const width = Math.max(naturalWidth, minCanvasWidth);
-    const height = Math.max(naturalHeight, minCanvasHeight);
-    if (!mapViewportSize.width || !mapViewportSize.height) return 1;
-    return Math.max(0.05, Math.min(mapViewportSize.width / width, mapViewportSize.height / height));
-  }, [canvasOuterPadding, cellSize, mapHeight, mapViewportSize, mapWidth, minCanvasHeight, minCanvasWidth, sharedEdgeThicknessRatio]);
-
 const map = useMemo<DungeonMapData>(() => {
-    if (mapDocument) return projectDungeonMapDocumentToLegacyMap(mapDocument);
+    if (mapDocument) return projectDungeonMapDocumentToLegacyMap(mapDocument,true);
     if (presetBaseMap) {
       return {
         ...presetBaseMap,
@@ -472,11 +437,7 @@ const map = useMemo<DungeonMapData>(() => {
         { legacy: { name: '遗忘回廊', floor: 'B1' } },
         'map',
       ),
-      createTileData: ({ x, y }) => tileDataEdits[`${x},${y}`] ?? legacyEntityContainer(
-        `tile:${x},${y}:entity`, `格子 ${x},${y}`,
-        { legacy: { kind: MAP_ROWS[y]?.[x] === '#' ? 'wall' : 'floor' } },
-        'tile',
-      ),
+      createTileData: ({ x, y }) => tileDataEdits[`${x},${y}`],
       createTileEdgeData: ({ x, y, direction }) => tileEdgeDataEdits[`${x},${y},${direction}`] ?? legacyEntityContainer(
         `tile:${x},${y}:${direction}:entity`, `单格边 ${x},${y},${direction}`,
         { legacy: { kind: 'open' } },
@@ -529,17 +490,12 @@ const map = useMemo<DungeonMapData>(() => {
         const tile = baseTile;
         const x = index % MAP_ROWS[0].length;
         const y = Math.floor(index / MAP_ROWS[0].length);
-        const legacyTile = tile as DungeonMapTile & { data?: unknown };
         return {
           ...tile,
           x,
           y,
           discovered: isRevealed(x, y),
-          data: tileDataEdits[`${x},${y}`] ?? normalizeEntityContainer(
-            legacyTile.data ?? { legacy: { kind: tile.kind, label: tile.label, walkable: tile.walkable } },
-            `tile:${x},${y}:entity`, `格子 ${x},${y}`,
-            'tile',
-          ),
+          data: tileDataEdits[`${x},${y}`] ?? tile.data,
           edges: Object.fromEntries(DIRECTIONS.map((direction) => {
             const edge = tile.edges[direction] as DungeonMapEdge & { data?: unknown };
             return [direction, {
@@ -644,13 +600,13 @@ const clearMapEdits = () => {
   };
 
 const installDocumentStore = (document: DungeonMapDocumentV2) => {
-    const store = new DungeonMapDocumentStore(prepareDungeonMapEditorDocument(document));
+    const store = new DungeonMapDocumentStore(editorDocument(prepareDungeonMapEditorDocument(document)));
     setMapStore(store);
     setMapDocument(store.getDocument());
   };
 
 const loadDocumentIntoEditor = (document: DungeonMapDocumentV2) => {
-    const projectedMap = projectDungeonMapDocumentToLegacyMap(document);
+    const projectedMap = projectDungeonMapDocumentToLegacyMap(document,true);
     const nextMode = document.grid.topologyMode;
     clearMapEdits();
     installDocumentStore(document);
@@ -691,7 +647,7 @@ useEffect(() => {
         const library = normalizedPresetLibrary(Object.fromEntries(Object.entries(documents).map(([key, document]) => [key, {
           presetKey: key,
           name: document.identity.name,
-          map: projectDungeonMapDocumentToLegacyMap(document),
+          map: projectDungeonMapDocumentToLegacyMap(document,true),
         }])));
         setMapDocuments(documents);
         setMapPresets(library);
@@ -734,6 +690,16 @@ const selectMapPreset = (key: string) => {
   };
 
 const createMapPreset = () => {
+    const width = Number(draftMapWidth);
+    const height = Number(draftMapHeight);
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
+      setPresetMessage('地图 X 和 Y 必须是正整数。');
+      return;
+    }
+    if (width * height * 4 > 0xffffffff) {
+      setPresetMessage('格边总数超出 JavaScript 数组容量，请减小地图尺寸。');
+      return;
+    }
     const requestedKey = newPresetKey.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'dungeon_map';
     let key = requestedKey;
     let suffix = 2;
@@ -741,11 +707,15 @@ const createMapPreset = () => {
       key = `${requestedKey}_${suffix}`;
       suffix += 1;
     }
-    const nextMap = createBlankPresetMap(key, draftMapWidth, draftMapHeight, draftTopologyMode);
+    const name = newPresetName.trim() || '新地图预设';
+    // Migrate only the map-level defaults. Empty cells require no legacy records.
+    const document = migrateDungeonMapToDocumentV2({
+      presetKey:key, name, map:createBlankPresetMap(key,1,1,draftTopologyMode),
+    }).document;
+    document.grid = new RegularGrid({width,height,topologyMode:draftTopologyMode}).grid;
+    document.grid = editorDocument(document).grid;
     const preset: DungeonMapPreset = {
-      presetKey: key,
-      name: newPresetName.trim() || '新地图预设',
-      map: nextMap,
+      presetKey: key, name, map:projectDungeonMapDocumentToLegacyMap(document,true),
     };
     setMapPresets((current) => ({
       ...current,
@@ -754,7 +724,6 @@ const createMapPreset = () => {
         : {}),
       [key]: preset,
     }));
-    const document = migrateDungeonMapToDocumentV2(preset).document;
     setMapDocuments((current) => ({
       ...current,
       ...(activePresetKey && mapDocument ? { [activePresetKey]: mapDocument } : {}),
@@ -828,28 +797,14 @@ const duplicateMapPreset = () => {
       key = `${requestedKey}_${suffix}`;
       suffix += 1;
     }
-    const copiedMap = structuredClone(map);
-    copiedMap.id = `dungeon-map:${key}`;
-    const copiedPreset: DungeonMapPreset = {
-      presetKey: key,
-      name: `${sourcePreset.name} 副本`,
-      map: copiedMap,
-    };
-    setMapPresets((current) => ({
-      ...current,
-      [activePresetKey]: { ...sourcePreset, map },
-      [key]: copiedPreset,
-    }));
     const sourceDocument = mapDocument ?? migrateDungeonMapToDocumentV2(sourcePreset).document;
-    const copiedDocument: DungeonMapDocumentV2 = structuredClone({
-      ...sourceDocument,
-      identity: {
-        ...sourceDocument.identity,
-        id: copiedMap.id,
-        presetKey: key,
-        name: copiedPreset.name,
-      },
-    });
+    const name = `${sourcePreset.name} 副本`;
+    const copiedDocument = cloneDocument(sourceDocument);
+    copiedDocument.identity = {id:`dungeon-map:${key}`, presetKey:key, name};
+    const copiedPreset = {presetKey:key,name,map:projectDungeonMapDocumentToLegacyMap(copiedDocument,true)};
+    setMapPresets(current => ({
+      ...current, [activePresetKey]:{...sourcePreset,map}, [key]:copiedPreset,
+    }));
     setMapDocuments((current) => ({
       ...current,
       ...(activePresetKey && mapDocument ? { [activePresetKey]: mapDocument } : {}),
@@ -946,8 +901,8 @@ const saveMapPresets = async () => {
 
 const activePreset = activePresetKey ? mapPresets[activePresetKey] : undefined;
 
-const hasUnsavedCurrentPreset = !!activePreset && savedPresetFingerprints[activePresetKey]
-    !== presetFingerprint({ ...activePreset, map }) || Boolean(mapStore?.dirty);
+const currentFingerprint = useMemo(() => activePreset && presetFingerprint({ ...activePreset, map }), [activePreset,map]);
+const hasUnsavedCurrentPreset = !!activePreset && savedPresetFingerprints[activePresetKey] !== currentFingerprint || Boolean(mapStore?.dirty);
 
 const topologyShellCleanupPreview = useMemo(() => {
     if (!mapDocument) return { entityCount: 0, componentCount: 0 };
@@ -988,7 +943,7 @@ const reloadCurrentPreset = async () => {
       const loaded: DungeonMapPreset = {
         presetKey: loadedDocument.identity.presetKey,
         name: loadedDocument.identity.name,
-        map: projectDungeonMapDocumentToLegacyMap(loadedDocument),
+        map: projectDungeonMapDocumentToLegacyMap(loadedDocument,true),
       };
       setMapDocuments((current) => ({ ...current, [activePresetKey]: loadedDocument }));
       setMapPresets((current) => ({ ...current, [activePresetKey]: loaded }));
@@ -1051,7 +1006,7 @@ const commitStructureEdit = (
       setDraftMapHeight(nextDocument.grid.height);
       setCanvasSelections([{ mode: 'tile', x: selection.x, y: selection.y }]);
       if (activePresetKey && activePreset) {
-        const projectedMap = projectDungeonMapDocumentToLegacyMap(nextDocument);
+        const projectedMap = projectDungeonMapDocumentToLegacyMap(nextDocument,true);
         setMapPresets((current) => {
           const preset = current[activePresetKey];
           return preset ? {
@@ -1121,18 +1076,20 @@ const selectEntityAt = (entityId: string, location: DungeonMapSelection) => {
   setCanvasSelections([location]);
 };
 
-const validationIssues = useMemo(() => [
+const validationIssues = useMemo(() => mapDocument && viewportGrid(map) ? validateDungeonTransitionDocument(mapDocument) : [
     ...validateDungeonMapData(map),
     ...validateDungeonTransitionMap(map),
-  ], [map]);
+  ], [map,mapDocument]);
 
-const sharedEdgeById = useMemo(() => new Map(
-    (map.sharedEdges ?? []).map((edge) => [edge.id, edge]),
-  ), [map.sharedEdges]);
+const sharedEdgeById = useMemo(() => {
+    const r = viewportGrid(map)?.regular;
+    return viewportLookup(map.sharedEdges, r && (id=>r.edgeIndex(id)));
+  }, [map]);
 
-const sharedPointById = useMemo(() => new Map(
-    (map.sharedPoints ?? []).map((point) => [point.id, point]),
-  ), [map.sharedPoints]);
+const sharedPointById = useMemo(() => {
+    const r = viewportGrid(map)?.regular;
+    return viewportLookup(map.sharedPoints, r && (id=>r.pointIndex(id)));
+  }, [map]);
 
 const documentQuery = useMemo(
     () => mapDocument ? new DungeonMapDocumentQuery(mapDocument) : undefined,
@@ -1319,7 +1276,7 @@ const changeSelectionMode = (mode: DungeonMapSelectionMode) => {
       if (mode === 'point') return [{ mode, x: current.x, y: current.y }];
       const direction = current.direction ?? selectedDirection;
       if (mode === 'edge') return [{ mode, x: current.x, y: current.y, direction }];
-      const sharedEdge = map.sharedEdges?.find((edge) => edge.sides.some((side) =>
+      const sharedEdge = documentQuery ? documentQuery.getEdge(documentQuery.getTileIdAt(current.x,current.y) ?? "",direction) : map.sharedEdges?.find((edge) => edge.sides.some((side) =>
         side.x === current.x && side.y === current.y && side.direction === direction
       ));
       const next: DungeonMapSelection = {
@@ -1794,7 +1751,6 @@ return {
   effectiveBatchEntityTypeToCreate,
   effectiveEntityTypeToAdd,
   entityViewMode,
-  fittedMapScale,
   fogEnabled,
   handleCanvasSelectionsChange,
   handleEntityMove,
@@ -1802,11 +1758,10 @@ return {
   largeSelectionJsonRequiresConfirmation,
   map,
   mapDocument,
+  documentQuery,
   mapHeight,
   mapPresets,
-  mapScale,
   mapStore,
-  mapViewportRef,
   mapWidth,
   minCanvasHeight,
   minCanvasWidth,
@@ -1864,7 +1819,6 @@ return {
   setEntityViewMode,
   setFogEnabled,
   setMapPresets,
-  setMapScale,
   setMinCanvasHeight,
   setMinCanvasWidth,
   setNewPresetKey,

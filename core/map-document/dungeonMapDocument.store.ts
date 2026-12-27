@@ -1,6 +1,7 @@
+import { cloneDocument } from './dungeonMapDocument.regular.ts';
 import {
   dungeonMapSpatialTargetKey,
-  createDungeonMapDocumentIndexes,
+  createDungeonMapDocumentIndexes, registerIndexSnapshot, attachmentRow,
 } from './dungeonMapDocument.query.ts';
 import type {
   DungeonMapDocumentComponent,
@@ -93,9 +94,10 @@ export class DungeonMapDocumentStore {
   private activeTransaction: ActiveTransaction | null = null;
 
   constructor(document: DungeonMapDocumentV2, options: DungeonMapDocumentStoreOptions = {}) {
-    const initial = cloneRecord(document);
+    const initial = cloneDocument(document);
     const issues = validateDungeonMapDocumentV2(initial);
     if (issues.length > 0) throw new Error(`无法创建地图文档 Store：${issues[0].message}`);
+    registerIndexSnapshot(initial);
     this.document = initial;
     this.savedDocument = initial;
     this.maxHistory = Math.max(1, Math.floor(options.maxHistory ?? 100));
@@ -146,6 +148,7 @@ export class DungeonMapDocumentStore {
     const after = command.apply(before);
     if (after === before) return false;
     this.assertValid(after);
+    registerIndexSnapshot(after,before);
     this.document = after;
     if (this.activeTransaction) {
       this.activeTransaction.changed = true;
@@ -330,11 +333,11 @@ export class DungeonMapDocumentStore {
         const indexes = createDungeonMapDocumentIndexes(document);
         if (!indexes.entityById.has(entityId)) throw new Error(`Entity“${entityId}”不存在。`);
         const table = [...(document.components['spatial-attachment'] ?? [])] as DungeonMapSpatialAttachmentComponent[];
-        const index = table.findIndex((component) => component.entityId === entityId);
+        const index = attachmentRow(indexes, table, entityId);
         if (index >= 0) {
           const current = table[index];
           const key = dungeonMapSpatialTargetKey(target);
-          if (current.targets.some((candidate) => dungeonMapSpatialTargetKey(candidate) === key)) return document;
+          if (attachmentRow(indexes, table, entityId, key) >= 0) return document;
           table[index] = { ...current, targets: [...current.targets, cloneRecord(target)] };
         } else {
           let componentId = `${entityId}:spatial-attachment`;
@@ -361,7 +364,7 @@ export class DungeonMapDocumentStore {
       label,
       apply: (document) => {
         const table = [...(document.components['spatial-attachment'] ?? [])] as DungeonMapSpatialAttachmentComponent[];
-        const index = table.findIndex((component) => component.entityId === entityId);
+        const index = attachmentRow(createDungeonMapDocumentIndexes(document), table, entityId, dungeonMapSpatialTargetKey(target));
         if (index < 0) return document;
         const key = dungeonMapSpatialTargetKey(target);
         const targets = table[index].targets.filter((candidate) => dungeonMapSpatialTargetKey(candidate) !== key);
@@ -394,17 +397,15 @@ export class DungeonMapDocumentStore {
         const toKey = dungeonMapSpatialTargetKey(toTarget);
         if (fromKey === toKey) return document;
 
-        const attachments = [...(document.components['spatial-attachment'] ?? [])]
-          .map((component) => cloneRecord(component)) as DungeonMapSpatialAttachmentComponent[];
-        const attachmentIndex = attachments.findIndex((attachment) => attachment.entityId === entityId
-          && attachment.targets.some((target) => dungeonMapSpatialTargetKey(target) === fromKey));
+        const attachments = [...(document.components['spatial-attachment'] ?? [])] as DungeonMapSpatialAttachmentComponent[];
+        const attachmentIndex = attachmentRow(indexes, attachments, entityId, fromKey);
         if (attachmentIndex < 0) throw new Error(`Entity“${entityId}”没有挂载在源空间目标“${fromKey}”。`);
 
         const attachment = attachments[attachmentIndex];
         const withoutSource = attachment.targets.filter(
           (target) => dungeonMapSpatialTargetKey(target) !== fromKey,
         );
-        if (!withoutSource.some((target) => dungeonMapSpatialTargetKey(target) === toKey)) {
+        if (attachmentRow(indexes, attachments, entityId, toKey) < 0) {
           withoutSource.push(cloneRecord(toTarget));
         }
 
@@ -435,11 +436,10 @@ export class DungeonMapDocumentStore {
           ...(source.archetypeId !== undefined ? { archetypeId: source.archetypeId } : {}),
           ...(source.enabled !== undefined ? { enabled: source.enabled } : {}),
         };
-        const components = Object.fromEntries(Object.entries(document.components).map(
-          ([type, table]) => [type, [...table]],
-        )) as Record<string, DungeonMapDocumentComponent[]>;
+        const components = { ...document.components };
         source.components.filter(({ type }) => type !== 'spatial-attachment').forEach((component) => {
-          const table = components[component.type] ?? [];
+          const current = components[component.type];
+          const table = current === document.components[component.type] ? [...(current ?? [])] : current;
           const record = { ...cloneRecord(component), entityId: source.id } as DungeonMapDocumentComponent;
           if (record.type === 'spatial-collider') {
             if (target.kind === 'side' || target.kind === 'edge') record.shape = 'boundary';
@@ -455,7 +455,7 @@ export class DungeonMapDocumentStore {
           attachmentId = `${source.id}:spatial-attachment:${suffix}`;
           suffix += 1;
         }
-        const attachments = (components['spatial-attachment'] ?? []) as DungeonMapSpatialAttachmentComponent[];
+        const attachments = [...(components['spatial-attachment'] ?? [])] as DungeonMapSpatialAttachmentComponent[];
         attachments.push({
           id: attachmentId,
           entityId: source.id,
@@ -476,14 +476,18 @@ export class DungeonMapDocumentStore {
       apply: (document) => {
         const targetKey = dungeonMapSpatialTargetKey(target);
         const attachments = [...(document.components['spatial-attachment'] ?? [])] as DungeonMapSpatialAttachmentComponent[];
-        const index = attachments.findIndex((attachment) => attachment.entityId === entityId
-          && attachment.targets.some((candidate) => dungeonMapSpatialTargetKey(candidate) === targetKey));
+        const indexes = createDungeonMapDocumentIndexes(document);
+        const index = attachmentRow(indexes, attachments, entityId, targetKey);
         if (index < 0) return document;
         const remainingTargets = attachments[index].targets.filter(
           (candidate) => dungeonMapSpatialTargetKey(candidate) !== targetKey,
         );
         if (remainingTargets.length > 0) {
           attachments[index] = { ...attachments[index], targets: remainingTargets };
+          return withComponentTable(document, 'spatial-attachment', attachments);
+        }
+        if (Array.isArray(indexes.attachmentRows.get(entityId))) {
+          attachments.splice(index, 1);
           return withComponentTable(document, 'spatial-attachment', attachments);
         }
         const components = Object.fromEntries(Object.entries(document.components).flatMap(([type, table]) => {
@@ -524,9 +528,7 @@ export class DungeonMapDocumentStore {
         )) as Record<string, DungeonMapDocumentComponent[]>;
         const attachments = (componentTables['spatial-attachment'] ?? []) as DungeonMapSpatialAttachmentComponent[];
         componentTables['spatial-attachment'] = attachments;
-        const existingAtTarget = new Set(attachments.filter((attachment) => attachment.targets.some(
-          (candidate) => dungeonMapSpatialTargetKey(candidate) === targetKey,
-        )).map(({ entityId }) => entityId));
+        const existingAtTarget = createDungeonMapDocumentIndexes(document).entityIdsBySpatialTarget.get(targetKey) ?? [];
 
         for (const entityId of existingAtTarget) {
           if (desiredIds.has(entityId)) continue;

@@ -1,0 +1,87 @@
+.fx-panel { font-size: 11px; color: #bbcedc; }
+.fx-panel :is(.fx-line,.fx-grid,.fx-actions,.fx-options,.fx-instance) { display:grid; align-items:center; gap:5px; min-width:0; }
+.fx-panel .fx-line { grid-template-columns:minmax(0,1fr) auto; }
+.fx-panel .fx-actions { grid-template-columns:1.3fr 1fr 1fr 1fr; }
+.fx-panel .fx-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.fx-panel .fx-options { display:flex; flex-wrap:wrap; gap:5px 14px; }
+.fx-panel label { display:flex; align-items:center; gap:4px; min-width:0; white-space:nowrap; }
+.fx-panel :is(input:not([type=checkbox]),select,textarea) {
+  box-sizing:border-box; width:100%; min-width:0; min-height:28px; padding:4px 6px; font:inherit;
+  color:#ecf7ff; background:#0a141e; border:1px solid #395367; border-radius:3px;
+}
+.fx-panel input[type=checkbox] { accent-color:#6bd5c2; margin:3px 0; }
+.fx-panel .fx-line a { color:#90d5ff; text-decoration:none; padding:4px; }
+.fx-panel :is(.fx-meta,[data-fx=status],[data-fx=stats]) { color:#94b2c6; line-height:1.55; overflow-wrap:anywhere; }
+.fx-panel [data-fx=status] { color:#90d5cc; }
+.fx-panel [data-error=true] { color:#ffad95; }
+.lab-controls .fx-panel button { border-radius:3px; }
+.lab-controls .fx-panel [data-fx=play] { background:#68d4bd; border-color:#68d4bd; color:#0a2428; font-weight:700; }
+.lab-controls .fx-panel button:disabled { opacity:.45; cursor:default; }
+.fx-panel details { border-top:1px solid #2c4353; padding-top:5px; min-width:0; }
+.fx-panel summary { padding:3px 0; cursor:pointer; color:#d7ecf6; font-weight:600; }
+.fx-panel details>*+* { margin-top:6px; }
+.fx-panel .fx-inputs { display:grid; gap:8px; }
+.fx-panel .fx-inputs label { white-space:normal; flex-wrap:wrap; overflow-wrap:anywhere; }
+.fx-panel .fx-inputs textarea { resize:vertical; font:12px/1.45 Consolas,monospace; tab-size:2; }
+.fx-panel .fx-instance { grid-template-columns:minmax(0,1fr) auto auto; margin-bottom:4px; }
+.fx-instance span { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.fx-pick { position:absolute; inset:0; pointer-events:auto; cursor:crosshair; touch-action:none; }
+.fx-origin { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); border:1px solid #ffd489; border-radius:50%; filter:drop-shadow(0 0 2px #111); }
+.fx-origin::before,.fx-origin::after { content:""; position:absolute; background:#ffd489; }
+.fx-origin::before { width:24px; height:1px; top:50%; left:50%; transform:translateX(-50%); }
+.fx-origin::after { height:24px; width:1px; left:50%; top:50%; transform:translateY(-50%); }
+
+.fx-panel label[hidden], .fx-overlay [hidden] { display:none; }
+.fx-overlay, .fx-gridlines, .fx-axes, .fx-markers { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.fx-gridlines {
+  background-image:linear-gradient(to right,#bce6ff42 1px,transparent 1px),linear-gradient(to bottom,#bce6ff42 1px,transparent 1px);
+}
+.fx-axes {
+  background:linear-gradient(#74e7d8a6,#74e7d8a6) center/1px 100% no-repeat,
+             linear-gradient(#74e7d8a6,#74e7d8a6) center/100% 1px no-repeat;
+}
+.fx-frame { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); box-sizing:border-box; border:1px dashed #9be8ff; }
+.fx-markers span, .fx-cursor {
+  position:absolute; white-space:pre; color:#c9f4ff; background:#071928e6; font:11px/16px Consolas,monospace;
+  border-radius:3px; padding:1px 5px; transform:translate(10px,-26px);
+}
+.fx-markers span::before { content:""; position:absolute; left:-13px; top:23px; background:#89e9ff; width:6px; height:6px; border-radius:50%; }
+.fx-cursor { --dx:12px; --dy:14px; transform:translate(var(--dx),var(--dy)); color:#ffedc2; }
+.fx-cursor.fx-left { --dx:calc(-100% - 12px); }
+.fx-cursor.fx-up { --dy:-32px; }
+.fx-cursor::before, .fx-cursor::after { content:""; position:absolute; background:#ffe4ae; box-shadow:0 0 1px #000; }
+.fx-cursor::before { width:19px; height:1px; left:calc(-9px - var(--dx)); top:calc(0px - var(--dy)); }
+.fx-cursor::after { width:1px; height:19px; left:calc(0px - var(--dx)); top:calc(-9px - var(--dy)); }
+
+.fx-panel .fx-transport { display:grid; grid-template-columns:auto auto minmax(44px,1fr) auto auto; gap:5px; }
+.fx-panel .fx-endpoints { display:grid; grid-template-columns:auto 1fr 1fr; gap:5px; }
+.fx-panel .fx-transport button { padding:3px 5px; }
+.fx-panel .fx-rates { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+.fx-panel .fx-rates button { padding:3px 0; font-variant-numeric:tabular-nums; }
+.fx-panel [data-fx=time] { color:#90d5cc; font-weight:400; font-variant-numeric:tabular-nums; }
+.fx-panel input[data-fx=scrub] { padding:0; margin:0; cursor:ew-resize; accent-color:#68d4bd; }
+.fx-panel [data-fx=exact] { color:#9fefdf; }
+
+.fx-panel [data-fx=inspector] { display:grid; gap:6px; }
+.fx-panel [data-fx=inspector] [hidden] { display:none; }
+.fx-panel :is([data-fx=instances],[data-fx=history]) { max-height:225px; overflow:auto; }
+.fx-panel [data-fx=history] button { text-align:left; margin-bottom:3px; overflow-wrap:anywhere; }
+.fx-panel [data-fx=inspector] :is([data-selected=true],[aria-pressed=true]) { box-shadow:inset 3px 0 #70dec8; background:#1d424c; }
+.fx-instance span { cursor:pointer; padding:5px 4px 5px 7px; }
+.fx-instance span:hover { color:white; }
+.fx-panel :is([data-fx=summary],[data-fx=path],[data-fx=json]) { white-space:pre-wrap; line-height:1.6; overflow-wrap:anywhere; }
+.fx-panel [data-fx=path], .fx-panel [data-fx=open] { color:#99d7ff; }
+.fx-panel [data-fx=json] { max-height:240px; overflow:auto; background:#091720; padding:7px; }
+
+.fx-panel [data-fx=performance] { display:grid; gap:7px; font-variant-numeric:tabular-nums; }
+.fx-panel fieldset { border:0; padding:0; min-width:0; margin-inline:0; }
+.fx-panel fieldset .fx-options { margin-top:7px; }
+.fx-panel [data-fx=performance] progress { width:100%; height:7px; accent-color:#66d6bd; }
+.fx-panel :is([data-fx=metrics],[data-fx=stressResult],[data-fx=comparison],[data-fx=renderStats],[data-fx=mirrorStats]) { white-space:pre-line; line-height:1.7; overflow-wrap:anywhere; }
+.fx-panel [data-fx=metrics]::first-line { color:#92e4cc; font-weight:600; }
+.fx-panel [data-fx=meter] table { width:100%; border-collapse:collapse; text-align:right; font-size:11px; }
+.fx-panel [data-fx=meter] :is(td,th) { text-align:right; padding:4px; border-bottom:1px solid #29404f; }
+.fx-panel [data-fx=meter] :is(td,th):first-child { text-align:left; }
+.fx-panel [data-fx=meter] .fx-options button { width:auto; margin-left:auto; }
+
+.fx-panel .fx-mirror-warning { color:#ffc78d; }

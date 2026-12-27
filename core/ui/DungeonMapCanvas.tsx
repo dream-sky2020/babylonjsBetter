@@ -1,4 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { viewportLookup, viewportGrid } from '../map-document/dungeonMapDocument.projection.ts';
+import { ChunkCache, gridRange, spatialIndex, type Rect, type Grid } from './dungeonViewport';
+import { prepareCanvas, useDungeonViewport, type ViewportControls, type View } from './useDungeonViewport';
+import React, { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IEntityContainer } from '@/core/entity';
 import type {
   DungeonMapData,
@@ -17,7 +20,6 @@ import {
 } from './dungeon-map-canvas-view';
 import {
   layoutDungeonMapEntityStack,
-  visibleDungeonMapEntities,
   type DungeonMapEntityRegion,
 } from './dungeon-map-entity-stack';
 import {
@@ -89,6 +91,14 @@ type DungeonMapCanvasDataSource =
 export type DungeonMapCanvasProps = DungeonMapCanvasDataSource & {
   cellSize?: number;
   displayScale?: number;
+  viewportKey?: string;
+  controls?: ViewportControls;
+  spaceOpacity?: Partial<Record<DungeonMapSelection['mode'], number>>;
+  filterContainer?: (data: IEntityContainer) => IEntityContainer | undefined;
+  onPaint?: (phase: 'start' | 'move' | 'end' | 'cancel' | 'hover', cell?: { x:number; y:number }) => void;
+  canPick?: (item: DungeonMapSelection) => boolean;
+  paintDetails?: (ctx: CanvasRenderingContext2D, view: View, grid: Grid) => void;
+  onIsolate?: (item: DungeonMapSelection) => void;
   outerPadding?: number;
   minCanvasWidth?: number;
   minCanvasHeight?: number;
@@ -252,7 +262,7 @@ const drawSelection = (
   context.save();
   context.fillStyle = 'rgba(255, 209, 102, .34)';
   context.strokeStyle = '#ffd166';
-  context.lineWidth = 2;
+  context.lineWidth = 2 / Math.max(0.5, context.getTransform().a / Math.max(1, devicePixelRatio));
   context.lineJoin = 'miter';
 
   if (selection.mode === 'map') {
@@ -310,6 +320,8 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
   document,
   cellSize = 42,
   displayScale = 1,
+  viewportKey,
+  controls, spaceOpacity, filterContainer, canPick, paintDetails, onIsolate, onPaint,
   outerPadding = 0,
   minCanvasWidth = 0,
   minCanvasHeight = 0,
@@ -352,21 +364,23 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     endY: number;
     copy: boolean;
     target?: DungeonMapSelection;
-  }>();
+  } | undefined>(undefined);
+  const stroke = useRef<number | undefined>(undefined);
   const suppressClickRef = useRef(false);
-  const suppressContextMenuRef = useRef(false);
   const imagesRef = useRef<Record<string, HTMLImageElement>>({});
-  const dragBoxRef = useRef<DungeonMapDragBox>();
-  const dragFrameRef = useRef<number>();
+  const dragBoxRef = useRef<DungeonMapDragBox | undefined>(undefined);
+  const dragFrameRef = useRef<number | undefined>(undefined);
   const [entityDragTarget, setEntityDragTarget] = useState<DungeonMapSelection>();
   const [imageRevision, setImageRevision] = useState(0);
   const [tintCache] = useState(() => new DungeonMapSvgTintCache());
-  const sharedEdgeById = useMemo(() => new Map(
-    (map.sharedEdges ?? []).map((edge) => [edge.id, edge]),
-  ), [map.sharedEdges]);
-  const sharedPointById = useMemo(() => new Map(
-    (map.sharedPoints ?? []).map((point) => [point.id, point]),
-  ), [map.sharedPoints]);
+  const sharedEdgeById = useMemo(() => {
+    const r = viewportGrid(map)?.regular;
+    return viewportLookup(map.sharedEdges, r && (id=>r.edgeIndex(id)));
+  }, [map]);
+  const sharedPointById = useMemo(() => {
+    const r = viewportGrid(map)?.regular;
+    return viewportLookup(map.sharedPoints, r && (id=>r.pointIndex(id)));
+  }, [map]);
   const cell = Math.max(8, cellSize);
   const spaceMetrics = dungeonMapSpaceMetrics(cell, edgeThicknessRatio, sharedEdgeThicknessRatio);
   const { sharedThickness, edgeThickness, hasSharedLayer, gap, pointSize, pitch } = spaceMetrics;
@@ -383,6 +397,31 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
   const height = Math.max(naturalHeight, Math.max(0, minCanvasHeight));
   const originX = topologyMargin + canvasPadding + (width - naturalWidth) / 2;
   const originY = topologyMargin + canvasPadding + (height - naturalHeight) / 2;
+  const grid = useMemo(() => ({ originX, originY, pitch, cols: map.width, rows: map.height }),
+    [originX, originY, pitch, map.width, map.height]);
+  const nearby = useMemo(() => spatialIndex(map), [map]);
+  const cache = useMemo(() => new ChunkCache(), [grid, showGrid, showCoordinates, edgeThickness, cell,
+    entityTypeColors, patterns, patternRendering, imageRevision, spaceOpacity, filterContainer]);
+  const revision = useRef(0);
+  useLayoutEffect(() => { revision.current++; }, [map]);
+  const { host, view, paint, requestDraw, pan, space, busy } = useDungeonViewport(
+    viewportKey, width, height, displayScale, controls, () => {
+      const items = selections ?? (selection ? [selection] : []);
+      if (!items.length) return;
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const item of items) {
+        const dir = item.direction && directionVector[item.direction];
+        const offset = item.mode === 'shared' ? pitch / 2 : (cell - edgeThickness) / 2;
+        const axis = (i: number, origin: number, count: number, delta: number) =>
+          item.mode === 'point' ? origin + gridPointPosition(i, count, cell, gap, pitch)
+          : origin + i * pitch + cell / 2 + delta * offset;
+        const x = item.mode === 'map' ? width / 2 : axis(item.x, originX, map.width, dir ? dir.x : 0);
+        const y = item.mode === 'map' ? height / 2 : axis(item.y, originY, map.height, dir ? dir.y : 0);
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+      return { x: (left + right) / 2, y: (top + bottom) / 2, readScale: 128 / cell };
+    });
   const updateDragOverlay = useCallback(() => {
     const overlay = dragOverlayRef.current;
     if (!overlay) return;
@@ -397,13 +436,14 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     const boxHeight = Math.abs(dragBox.endY - dragBox.startY);
     const isDeselecting = dragBox.operation === 'deselect';
     overlay.style.display = 'block';
-    overlay.style.left = `${(left / width) * 100}%`;
-    overlay.style.top = `${(top / height) * 100}%`;
-    overlay.style.width = `${(boxWidth / width) * 100}%`;
-    overlay.style.height = `${(boxHeight / height) * 100}%`;
+    const v = view.current;
+    overlay.style.left = ((left - v.x) * v.scale + v.width / 2) + 'px';
+    overlay.style.top = ((top - v.y) * v.scale + v.height / 2) + 'px';
+    overlay.style.width = boxWidth * v.scale + 'px';
+    overlay.style.height = boxHeight * v.scale + 'px';
     overlay.style.background = isDeselecting ? 'rgba(255, 107, 122, .12)' : 'rgba(77, 208, 225, .12)';
     overlay.style.borderColor = isDeselecting ? '#ff6b7a' : '#4dd0e1';
-  }, [height, width]);
+  }, [view]);
   const scheduleDragOverlay = useCallback(() => {
     if (dragFrameRef.current !== undefined) return;
     dragFrameRef.current = window.requestAnimationFrame(() => {
@@ -452,41 +492,8 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     };
   }, [patternRendering, patterns]);
 
-  useEffect(() => {
-    if (patternRendering !== 'svg' || !entityTypeColors) return;
-    let active = true;
-    const requests = new Map<string, Promise<HTMLImageElement>>();
-    const requestTint = (data: unknown, source: string | undefined) => {
-      if (!source) return;
-      const appearance = resolveDungeonMapEntityAppearance(data, entityTypeColors);
-      if (!appearance) return;
-      const key = `${source}|${appearance.mixedColor}`;
-      if (!requests.has(key)) requests.set(key, tintCache.load(source, appearance.mixedColor));
-    };
-    const requestContainerTint = (data: IEntityContainer | undefined, source: string | undefined) => {
-      if (entityViewMode === 'entities') {
-        const entities = visibleDungeonMapEntities(data);
-        if (entities.length > 0) {
-          entities.forEach((entity) => requestTint({ entities: [entity] }, source));
-          return;
-        }
-      }
-      requestTint(data, source);
-    };
-    map.tiles.forEach((tile) => {
-      requestContainerTint(tile.data, patterns?.floor);
-      directions.forEach((direction) => requestContainerTint(tile.edges[direction].data, patterns?.[patternKey[direction]]));
-    });
-    map.sharedEdges?.forEach((edge) => requestContainerTint(edge.edge.data, patterns?.sharedEdge));
-    map.sharedPoints?.forEach((point) => requestContainerTint(point.point.data, patterns?.sharedPoint));
-    void Promise.allSettled(requests.values()).then(() => {
-      if (active && requests.size > 0) setImageRevision((value) => value + 1);
-    });
-    return () => {
-      active = false;
-    };
-  }, [entityTypeColors, entityViewMode, map, patternRendering, patterns, tintCache]);
-
+  // Only request tints for surfaces actually painted by a visible chunk.
+  const requestedTints = useMemo(() => new Set<string>(), [patterns, patternRendering, map]);
   useEffect(() => () => tintCache.clear(), [tintCache]);
 
   useEffect(() => {
@@ -499,19 +506,17 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     };
   }, [updateDragOverlay]);
 
-  useEffect(() => {
+  const drawMap = useCallback(() => {
     const canvas = mapCanvasRef.current;
-    if (!canvas) return;
-    const ratio = Math.max(1, devicePixelRatio || 1);
-    const pixelWidth = Math.ceil(width * ratio);
-    const pixelHeight = Math.ceil(height * ratio);
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.fillStyle = '#07100d';
-    context.fillRect(0, 0, width, height);
+    const v = view.current;
+    if (!canvas || !v.width || !v.height) return;
+    const target = prepareCanvas(canvas, v);
+    const rect = {
+      left: v.x - v.width / (2 * v.scale), top: v.y - v.height / (2 * v.scale),
+      right: v.x + v.width / (2 * v.scale), bottom: v.y + v.height / (2 * v.scale),
+    };
+    target.fillStyle = '#07100d';
+    target.fillRect(0, 0, width, height);
     const resolveAppearance = (data: unknown) => entityTypeColors
       ? resolveDungeonMapEntityAppearance(data, entityTypeColors)
       : undefined;
@@ -522,239 +527,379 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     ) => {
       if (patternRendering !== 'svg') return undefined;
       const appearance = resolveAppearance(data);
-      return appearance && source ? tintCache.get(source, appearance.mixedColor) ?? fallback : fallback;
+      if (!appearance || !source) return fallback;
+      const tinted = tintCache.get(source, appearance.mixedColor);
+      const key = source + '|' + appearance.mixedColor;
+      if (!tinted && !requestedTints.has(key)) {
+        requestedTints.add(key);
+        void tintCache.load(source, appearance.mixedColor).then(
+          () => setImageRevision(value => value + 1),
+          () => { /* retain the unmodified image */ },
+        );
+      }
+      return tinted ?? fallback;
     };
     const entityRegions: DungeonMapEntityRegion[] = [];
-    const drawContainerLayers = (
-      data: IEntityContainer | undefined,
-      location: DungeonMapSelection,
-      bounds: { x: number; y: number; width: number; height: number },
-      drawSurface: (surfaceData: IEntityContainer | undefined) => void,
-    ) => {
-      const regions = entityViewMode === 'entities'
-        ? layoutDungeonMapEntityStack(data, location, bounds)
-        : [];
-      if (regions.length === 0) {
-        drawSurface(data);
-        return;
-      }
-      for (const region of regions) {
-        entityRegions.push(region);
+    const drawTile = (context: CanvasRenderingContext2D, left: number, top: number) => {
+      context.save();
+      context.globalAlpha = spaceOpacity?.tile ?? 1;
+      context.fillStyle = topologyColors.background;
+      context.fillRect(left, top, cell, cell);
+      if (showGrid) {
         context.save();
-        context.translate(region.x - bounds.x, region.y - bounds.y);
-        if (entityDragRef.current?.entityId === region.entity.id) context.globalAlpha = 0.32;
-        drawSurface({ entities: [region.entity] });
+        const tileBodySize = Math.max(0, cell - edgeThickness * 2);
+        context.fillStyle = topologyColors.tile;
+        context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
+        context.strokeStyle = topologyColors.outline;
+        context.lineWidth = 0.75;
+        context.strokeRect(left + edgeThickness + 0.5, top + edgeThickness + 0.5, Math.max(0, tileBodySize - 1), Math.max(0, tileBodySize - 1));
+        context.globalAlpha = spaceOpacity?.edge ?? 1;
+        directions.forEach((direction) => {
+          context.save();
+          context.translate(left + cell / 2, top + cell / 2);
+          context.rotate(directionAngle[direction] + Math.PI / 2);
+          traceTileEdgeTrapezoid(context, cell, edgeThickness);
+          context.fillStyle = topologyColors.side;
+          context.fill();
+          context.stroke();
+          context.restore();
+        });
         context.restore();
       }
+      context.restore();
     };
+    // Reuse the identical tile geometry at overview scales, even on a cold cache.
+    const density = v.scale * Math.max(1, devicePixelRatio);
+    const level = 2 ** Math.ceil(Math.log2(density));
+    let stamp: HTMLCanvasElement | undefined;
+    if (entityViewMode === 'overview' && level * cell <= 32) {
+      stamp = cache.get('tile', 64, 0, () => 'tile', ctx => {
+        ctx.scale(64 / cell, 64 / cell);
+        drawTile(ctx, 0, 0);
+      });
+    }
+    const implicit = viewportGrid(map);
+    // At overview zoom the entire regular background is a repetition of one pitch.
+    // Use a single pattern fill instead of millions of drawImage and fillRect calls.
+    const repeatGrid = implicit && entityViewMode==='overview' && density*pitch<=8
+      ? cache.get('regular-grid',64,0,()=> 'grid',ctx=>{
+          ctx.scale(64/pitch,64/pitch);
+          drawTile(ctx,gap,gap);
+          if (!showGrid || !hasSharedLayer) return;
+          ctx.globalAlpha=spaceOpacity?.shared ?? 1;
+          ctx.fillStyle=topologyColors.sharedEdge;
+          ctx.fillRect(gap,0,cell,gap);
+          ctx.fillRect(0,gap,gap,cell);
+          ctx.globalAlpha=spaceOpacity?.point ?? 1;
+          ctx.fillStyle=topologyColors.point;
+          ctx.fillRect(0,0,gap,gap);
+        }) : undefined;
+    const render = (context: CanvasRenderingContext2D, area: Rect) => {
+      const range = gridRange(area, grid);
+      const { x0, x1, y0, y1 } = range;
+      const { edges, points } = nearby(range,true);
+      const drawContainerLayers = (
+        data: IEntityContainer | undefined,
+        location: DungeonMapSelection,
+        bounds: { x: number; y: number; width: number; height: number },
+        drawSurface: (surfaceData: IEntityContainer | undefined) => void,
+      ) => {
+        if (entityViewMode === 'overview' && data && (spaceOpacity || filterContainer)) {
+          const opacity = spaceOpacity?.[location.mode] ?? 1;
+          const visible = filterContainer ? filterContainer(data) : data;
+          if (!opacity || !visible) return;
+          context.save();
+          context.globalAlpha = opacity;
+          drawSurface(visible);
+          context.restore();
+          return;
+        }
+        const regions = entityViewMode === 'entities'
+          ? layoutDungeonMapEntityStack(data, location, bounds)
+          : [];
+        if (regions.length === 0) {
+          drawSurface(data);
+          return;
+        }
+        for (const region of regions) {
+          entityRegions.push(region);
+          context.save();
+          context.translate(region.x - bounds.x, region.y - bounds.y);
+          if (entityDragRef.current?.entityId === region.entity.id) context.globalAlpha = 0.32;
+          drawSurface({ entities: [region.entity] });
+          context.restore();
+        }
+      };
 
-    // Pass 1: topology structure. Every target gets a stable geometric slot:
-    // center square = Tile, trapezoids = Sides, rectangles = shared Edges,
-    // intersection squares = Points. Entity data is painted over these slots.
-    for (let y = 0; y < map.height; y += 1) {
-      for (let x = 0; x < map.width; x += 1) {
-        const left = originX + x * pitch;
-        const top = originY + y * pitch;
-        context.fillStyle = topologyColors.background;
-        context.fillRect(left, top, cell, cell);
+      const pattern = repeatGrid && context.createPattern(repeatGrid,'repeat');
+      if (pattern) {
+        context.save();
+        context.translate(originX-gap,originY-gap);
+        context.scale(pitch/64,pitch/64);
+        context.fillStyle=pattern;
+        context.fillRect(0,0,(contentWidth+2*gap)*64/pitch,(contentHeight+2*gap)*64/pitch);
+        context.restore();
+      } else {
+        // Pass 1: topology structure. Every target gets a stable geometric slot:
+        // center square = Tile, trapezoids = Sides, rectangles = shared Edges,
+        // intersection squares = Points. Entity data is painted over these slots.
+        for (let y = y0; y < y1; y += 1) {
+          for (let x = x0; x < x1; x += 1) {
+            const left = originX + x * pitch;
+            const top = originY + y * pitch;
+            if (stamp) context.drawImage(stamp, left, top, cell, cell);
+            else drawTile(context, left, top);
+          }
+        }
+
         if (showGrid) {
           context.save();
-          const tileBodySize = Math.max(0, cell - edgeThickness * 2);
-          context.fillStyle = topologyColors.tile;
-          context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
-          context.strokeStyle = topologyColors.outline;
-          context.lineWidth = 0.75;
-          context.strokeRect(left + edgeThickness + 0.5, top + edgeThickness + 0.5, Math.max(0, tileBodySize - 1), Math.max(0, tileBodySize - 1));
-          directions.forEach((direction) => {
-            context.save();
-            context.translate(left + cell / 2, top + cell / 2);
-            context.rotate(directionAngle[direction] + Math.PI / 2);
-            traceTileEdgeTrapezoid(context, cell, edgeThickness);
-            context.fillStyle = topologyColors.side;
-            context.fill();
-            context.stroke();
-            context.restore();
+          context.globalAlpha = spaceOpacity?.shared ?? 1;
+          if (hasSharedLayer && implicit) {
+            context.fillStyle = topologyColors.sharedEdge;
+            for (let y=y0; y<=y1; y++) for (let x=x0; x<=x1; x++) {
+              const left=originX+x*pitch, top=originY+y*pitch;
+              if (y<y1) context.fillRect(left-gap,top,gap,cell);
+              if (x<x1) context.fillRect(left,top-gap,cell,gap);
+            }
+            context.globalAlpha = spaceOpacity?.point ?? 1;
+            context.fillStyle = topologyColors.point;
+            for (let y=y0; y<=y1; y++) for (let x=x0; x<=x1; x++) {
+              context.fillRect(originX+x*pitch-gap/2-pointSize/2,originY+y*pitch-gap/2-pointSize/2,pointSize,pointSize);
+            }
+          }
+          if (hasSharedLayer && !implicit) edges.forEach((edge) => {
+            getSharedEdgeVisualSides(edge).forEach((side) => {
+              context.save();
+              context.translate(originX + side.x * pitch + cell / 2, originY + side.y * pitch + cell / 2);
+              context.rotate(directionAngle[side.direction] + Math.PI / 2);
+              context.fillStyle = topologyColors.sharedEdge;
+              context.fillRect(-cell / 2, -cell / 2 - gap, cell, sharedThickness);
+              context.restore();
+            });
+          });
+          context.globalAlpha = spaceOpacity?.point ?? 1;
+          if (hasSharedLayer && !implicit) points.forEach((point) => {
+            point.positions.forEach((position) => {
+              const centerX = originX + gridPointPosition(position.gridX, map.width, cell, gap, pitch);
+              const centerY = originY + gridPointPosition(position.gridY, map.height, cell, gap, pitch);
+              context.fillStyle = topologyColors.point;
+              context.fillRect(centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
+            });
           });
           context.restore();
         }
+
       }
-    }
-
-    if (showGrid) {
-      context.save();
-      if (hasSharedLayer) (map.sharedEdges ?? []).forEach((edge) => {
-        getSharedEdgeVisualSides(edge).forEach((side) => {
-          context.save();
-          context.translate(originX + side.x * pitch + cell / 2, originY + side.y * pitch + cell / 2);
-          context.rotate(directionAngle[side.direction] + Math.PI / 2);
-          context.fillStyle = topologyColors.sharedEdge;
-          context.fillRect(-cell / 2, -cell / 2 - gap, cell, sharedThickness);
-          context.restore();
-        });
-      });
-      if (hasSharedLayer) (map.sharedPoints ?? []).forEach((point) => {
-        point.positions.forEach((position) => {
-          const centerX = originX + gridPointPosition(position.gridX, map.width, cell, gap, pitch);
-          const centerY = originY + gridPointPosition(position.gridY, map.height, cell, gap, pitch);
-          context.fillStyle = topologyColors.point;
-          context.fillRect(centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
-        });
-      });
-      context.restore();
-    }
-
-    // Pass 2: Entity data. Only spatial targets with attached Entity data get
-    // filled geometry, patterns, and registry colors.
-    for (let y = 0; y < map.height; y += 1) {
-      for (let x = 0; x < map.width; x += 1) {
-        const tile = map.tiles[y * map.width + x];
-        if (!hasData(tile?.data)) continue;
-        const left = originX + x * pitch;
-        const top = originY + y * pitch;
-        const tileBodySize = Math.max(0, cell - edgeThickness * 2);
-        drawContainerLayers(tile.data, { mode: 'tile', x, y }, {
-          x: left + edgeThickness,
-          y: top + edgeThickness,
-          width: tileBodySize,
-          height: tileBodySize,
-        }, (surfaceData) => {
-          const appearance = resolveAppearance(surfaceData);
-          context.fillStyle = '#294c3f';
-          context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
-          if (patternRendering === 'svg' && imagesRef.current.floor) {
-            context.drawImage(
-              resolveImage(surfaceData, patterns?.floor, imagesRef.current.floor) ?? imagesRef.current.floor,
-              left + edgeThickness,
-              top + edgeThickness,
-              tileBodySize,
-              tileBodySize,
-            );
-          } else if (appearance) {
-            context.save();
-            context.globalAlpha = 0.42;
-            context.fillStyle = appearance.mixedColor;
-            context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
-            context.restore();
-          }
-        });
-      }
-    }
-
-    for (let y = 0; y < map.height; y += 1) {
-      for (let x = 0; x < map.width; x += 1) {
-        const tile = map.tiles[y * map.width + x];
-        directions.forEach((direction) => {
-          if (
-            !tile ||
-            !hasData(tile.edges[direction].data)
-          ) return;
-          const data = tile.edges[direction].data;
+      // Pass 2: Entity data. Only spatial targets with attached Entity data get
+      // filled geometry, patterns, and registry colors.
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          if (implicit && !implicit.attached.tiles.has(y*map.width+x)) continue;
+          const tile = map.tiles[y * map.width + x];
+          if (!hasData(tile?.data)) continue;
           const left = originX + x * pitch;
           const top = originY + y * pitch;
-          const bounds = direction === 'north'
-            ? { x: left, y: top, width: cell, height: edgeThickness }
-            : direction === 'east'
-              ? { x: left + cell - edgeThickness, y: top, width: edgeThickness, height: cell }
-              : direction === 'south'
-                ? { x: left, y: top + cell - edgeThickness, width: cell, height: edgeThickness }
-                : { x: left, y: top, width: edgeThickness, height: cell };
-          drawContainerLayers(data, { mode: 'edge', x, y, direction }, bounds, (surfaceData) => {
+          const tileBodySize = Math.max(0, cell - edgeThickness * 2);
+          drawContainerLayers(tile.data, { mode: 'tile', x, y }, {
+            x: left + edgeThickness,
+            y: top + edgeThickness,
+            width: tileBodySize,
+            height: tileBodySize,
+          }, (surfaceData) => {
             const appearance = resolveAppearance(surfaceData);
-            const source = patterns?.[patternKey[direction]];
-            const image = resolveImage(surfaceData, source, imagesRef.current[patternKey[direction]]);
+            context.fillStyle = '#294c3f';
+            context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
+            if (patternRendering === 'svg' && imagesRef.current.floor) {
+              context.drawImage(
+                resolveImage(surfaceData, patterns?.floor, imagesRef.current.floor) ?? imagesRef.current.floor,
+                left + edgeThickness,
+                top + edgeThickness,
+                tileBodySize,
+                tileBodySize,
+              );
+            } else if (appearance) {
+              context.save();
+              context.globalAlpha *= 0.42;
+              context.fillStyle = appearance.mixedColor;
+              context.fillRect(left + edgeThickness, top + edgeThickness, tileBodySize, tileBodySize);
+              context.restore();
+            }
+          });
+        }
+      }
+
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          if (implicit && !implicit.attached.tiles.has(y*map.width+x)) continue;
+          const tile = map.tiles[y * map.width + x];
+          directions.forEach((direction) => {
+            if (
+              !tile ||
+              !hasData(tile.edges[direction].data)
+            ) return;
+            const data = tile.edges[direction].data;
+            const left = originX + x * pitch;
+            const top = originY + y * pitch;
+            const bounds = direction === 'north'
+              ? { x: left, y: top, width: cell, height: edgeThickness }
+              : direction === 'east'
+                ? { x: left + cell - edgeThickness, y: top, width: edgeThickness, height: cell }
+                : direction === 'south'
+                  ? { x: left, y: top + cell - edgeThickness, width: cell, height: edgeThickness }
+                  : { x: left, y: top, width: edgeThickness, height: cell };
+            drawContainerLayers(data, { mode: 'edge', x, y, direction }, bounds, (surfaceData) => {
+              const appearance = resolveAppearance(surfaceData);
+              const source = patterns?.[patternKey[direction]];
+              const image = resolveImage(surfaceData, source, imagesRef.current[patternKey[direction]]);
+              context.save();
+              context.translate(left + cell / 2, top + cell / 2);
+              context.rotate(directionAngle[direction] + Math.PI / 2);
+              traceTileEdgeTrapezoid(context, cell, edgeThickness);
+              if (image) {
+                context.clip();
+                drawThreeSlice(context, image, -cell / 2, -cell / 2, cell, edgeThickness, edgeThickness);
+              } else {
+                context.fillStyle = appearance?.mixedColor ?? '#8fb9a8';
+                context.fill();
+              }
+              context.restore();
+            });
+          });
+        }
+      }
+
+      if (hasSharedLayer) edges.forEach((edge) => {
+        if (!hasData(edge.edge.data)) return;
+        getSharedEdgeVisualSides(edge).forEach((side) => {
+          const left = originX + side.x * pitch;
+          const top = originY + side.y * pitch;
+          const vector = directionVector[side.direction];
+          const centerX = left + cell / 2 + vector.x * (cell / 2 + gap / 2);
+          const centerY = top + cell / 2 + vector.y * (cell / 2 + gap / 2);
+          const horizontal = side.direction === 'north' || side.direction === 'south';
+          const bounds = {
+            x: centerX - (horizontal ? cell : sharedThickness) / 2,
+            y: centerY - (horizontal ? sharedThickness : cell) / 2,
+            width: horizontal ? cell : sharedThickness,
+            height: horizontal ? sharedThickness : cell,
+          };
+          drawContainerLayers(edge.edge.data, {
+            mode: 'shared',
+            x: side.x,
+            y: side.y,
+            direction: side.direction,
+            sharedEdgeId: edge.id,
+          }, bounds, (surfaceData) => {
+            const appearance = resolveAppearance(surfaceData);
+            const image = resolveImage(surfaceData, patterns?.sharedEdge, imagesRef.current.sharedEdge);
             context.save();
             context.translate(left + cell / 2, top + cell / 2);
-            context.rotate(directionAngle[direction] + Math.PI / 2);
-            traceTileEdgeTrapezoid(context, cell, edgeThickness);
+            context.rotate(directionAngle[side.direction] + Math.PI / 2);
+            const stripY = -cell / 2 - gap / 2 - sharedThickness / 2;
             if (image) {
-              context.clip();
-              drawThreeSlice(context, image, -cell / 2, -cell / 2, cell, edgeThickness, edgeThickness);
+              drawThreeSlice(context, image, -cell / 2, stripY, cell, sharedThickness, sharedThickness / 2);
             } else {
-              context.fillStyle = appearance?.mixedColor ?? '#8fb9a8';
-              context.fill();
+              context.fillStyle = appearance?.mixedColor ?? '#7ee8bb';
+              context.fillRect(-cell / 2, stripY, cell, sharedThickness);
             }
             context.restore();
           });
         });
+      });
+
+      if (hasSharedLayer) points.forEach((sharedPoint) => {
+        if (!hasData(sharedPoint.point.data)) return;
+        sharedPoint.positions.forEach((position) => {
+          const centerX = originX + gridPointPosition(position.gridX, map.width, cell, gap, pitch);
+          const centerY = originY + gridPointPosition(position.gridY, map.height, cell, gap, pitch);
+          drawContainerLayers(sharedPoint.point.data, {
+            mode: 'point',
+            x: position.gridX,
+            y: position.gridY,
+            sharedPointId: sharedPoint.id,
+          }, {
+            x: centerX - pointSize / 2,
+            y: centerY - pointSize / 2,
+            width: pointSize,
+            height: pointSize,
+          }, (surfaceData) => {
+            const appearance = resolveAppearance(surfaceData);
+            const image = resolveImage(surfaceData, patterns?.sharedPoint, imagesRef.current.sharedPoint);
+            if (image) {
+              context.drawImage(image, centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
+            } else {
+              context.fillStyle = appearance?.mixedColor ?? '#9af2cd';
+              context.fillRect(centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
+            }
+          });
+        });
+      });
+
+      if (showCoordinates) for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
+        context.fillStyle = '#d8ffea';
+        context.fillText(`${x},${y}`, originX + x * pitch + 3, originY + y * pitch + 11);
       }
-    }
 
-    if (hasSharedLayer) (map.sharedEdges ?? []).forEach((edge) => {
-      if (!hasData(edge.edge.data)) return;
-      getSharedEdgeVisualSides(edge).forEach((side) => {
-        const left = originX + side.x * pitch;
-        const top = originY + side.y * pitch;
-        const vector = directionVector[side.direction];
-        const centerX = left + cell / 2 + vector.x * (cell / 2 + gap / 2);
-        const centerY = top + cell / 2 + vector.y * (cell / 2 + gap / 2);
-        const horizontal = side.direction === 'north' || side.direction === 'south';
-        const bounds = {
-          x: centerX - (horizontal ? cell : sharedThickness) / 2,
-          y: centerY - (horizontal ? sharedThickness : cell) / 2,
-          width: horizontal ? cell : sharedThickness,
-          height: horizontal ? sharedThickness : cell,
+    };
+    // At close range only a handful of cells are visible. Keep these vector sharp.
+    if (repeatGrid || entityViewMode === 'entities' || density * pitch > 160) {
+      render(target, rect);
+    } else {
+      const span = Math.max(2, Math.min(32, Math.floor(640 / (level * pitch)))) * pitch;
+      const size = Math.ceil(span * level);
+      const baseX = originX - gap, baseY = originY - gap;
+      const endX = Math.min(rect.right, originX + contentWidth + gap);
+      const endY = Math.min(rect.bottom, originY + contentHeight + gap);
+      // Compare only visible chunks on document changes. The one-cell halo includes
+      // neighbouring shared slots, so both sides of an edited boundary invalidate.
+      const signature = (area: Rect) => {
+        const range = gridRange(area, grid);
+        const { edges, points } = nearby(range,true);
+        const color = (data: IEntityContainer | undefined) => {
+          const visible = data && filterContainer ? filterContainer(data) : data;
+          return hasData(visible) ? resolveAppearance(visible)?.mixedColor ?? '+' : '-';
         };
-        drawContainerLayers(edge.edge.data, {
-          mode: 'shared',
-          x: side.x,
-          y: side.y,
-          direction: side.direction,
-          sharedEdgeId: edge.id,
-        }, bounds, (surfaceData) => {
-          const appearance = resolveAppearance(surfaceData);
-          const image = resolveImage(surfaceData, patterns?.sharedEdge, imagesRef.current.sharedEdge);
-          context.save();
-          context.translate(left + cell / 2, top + cell / 2);
-          context.rotate(directionAngle[side.direction] + Math.PI / 2);
-          const stripY = -cell / 2 - gap / 2 - sharedThickness / 2;
-          if (image) {
-            drawThreeSlice(context, image, -cell / 2, stripY, cell, sharedThickness, sharedThickness / 2);
-          } else {
-            context.fillStyle = appearance?.mixedColor ?? '#7ee8bb';
-            context.fillRect(-cell / 2, stripY, cell, sharedThickness);
-          }
-          context.restore();
-        });
-      });
-    });
-
-    if (hasSharedLayer) (map.sharedPoints ?? []).forEach((sharedPoint) => {
-      if (!hasData(sharedPoint.point.data)) return;
-      sharedPoint.positions.forEach((position) => {
-        const centerX = originX + gridPointPosition(position.gridX, map.width, cell, gap, pitch);
-        const centerY = originY + gridPointPosition(position.gridY, map.height, cell, gap, pitch);
-        drawContainerLayers(sharedPoint.point.data, {
-          mode: 'point',
-          x: position.gridX,
-          y: position.gridY,
-          sharedPointId: sharedPoint.id,
-        }, {
-          x: centerX - pointSize / 2,
-          y: centerY - pointSize / 2,
-          width: pointSize,
-          height: pointSize,
-        }, (surfaceData) => {
-          const appearance = resolveAppearance(surfaceData);
-          const image = resolveImage(surfaceData, patterns?.sharedPoint, imagesRef.current.sharedPoint);
-          if (image) {
-            context.drawImage(image, centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
-          } else {
-            context.fillStyle = appearance?.mixedColor ?? '#9af2cd';
-            context.fillRect(centerX - pointSize / 2, centerY - pointSize / 2, pointSize, pointSize);
-          }
-        });
-      });
-    });
-
-    if (entityViewMode === 'entities') entityRegionsRef.current = entityRegions;
-    else entityRegionsRef.current = [];
-
-    if (showCoordinates) for (let y = 0; y < map.height; y += 1) for (let x = 0; x < map.width; x += 1) {
-      context.fillStyle = '#d8ffea';
-      context.fillText(`${x},${y}`, originX + x * pitch + 3, originY + y * pitch + 11);
+        let result = 'tiles';
+        for (let y = range.y0; y < range.y1; y++) for (let x = range.x0; x < range.x1; x++) {
+          if (implicit && !implicit.attached.tiles.has(y*map.width+x)) continue;
+          const tile = map.tiles[y * map.width + x];
+          if (implicit) result += (y*map.width+x)+":";
+          result += color(tile?.data);
+          for (const dir of directions) result += color(tile?.edges[dir].data);
+        }
+        for (const edge of edges) result += JSON.stringify(edge.sides) + color(edge.edge.data);
+        for (const point of points) result += JSON.stringify(point.positions) + color(point.point.data);
+        return result;
+      };
+      target.save();
+      target.beginPath();
+      target.rect(baseX, baseY, contentWidth + gap * 2, contentHeight + gap * 2);
+      target.clip();
+      // Round neighbouring boundaries to the same physical pixel to avoid seams.
+      const snap = (pos: number, offset: number) => (Math.round(pos * density + offset) - offset) / density;
+      const transform = target.getTransform();
+      for (let row = Math.max(0, Math.floor((rect.top - baseY) / span)); baseY + row * span < endY; row++) {
+        for (let col = Math.max(0, Math.floor((rect.left - baseX) / span)); baseX + col * span < endX; col++) {
+          const left = baseX + col * span, top = baseY + row * span;
+          const area = { left, top, right: left + span, bottom: top + span };
+          const bitmap = cache.get([level, col, row].join('/'), size, revision.current, () => signature(area), ctx => {
+            ctx.resetTransform();
+            ctx.fillStyle = '#07100d';
+            ctx.fillRect(0, 0, size, size);
+            ctx.scale(size / span, size / span);
+            ctx.translate(-left, -top);
+            render(ctx, area);
+          });
+          const x = snap(left, transform.e), y = snap(top, transform.f);
+          target.drawImage(bitmap, x, y, snap(area.right, transform.e) - x, snap(area.bottom, transform.f) - y);
+        }
+      }
+      target.restore();
     }
-
+    entityRegionsRef.current = entityRegions;
   }, [
+    grid, nearby, cache, view, contentWidth, contentHeight, spaceOpacity, filterContainer,
     map,
     cell,
     width,
@@ -775,23 +920,19 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     entityViewMode,
     patterns,
     patternRendering,
-    selectedEntityId,
+    requestedTints,
     tintCache,
   ]);
 
-  useEffect(() => {
+  const drawOverlay = useCallback(() => {
     const canvas = selectionCanvasRef.current;
-    if (!canvas) return;
-    const ratio = Math.max(1, devicePixelRatio || 1);
-    const pixelWidth = Math.ceil(width * ratio);
-    const pixelHeight = Math.ceil(height * ratio);
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.clearRect(0, 0, width, height);
-
+    if (!canvas || !view.current.width || !view.current.height) return;
+    const context = prepareCanvas(canvas, view.current);
+    if (paintDetails) {
+      context.save();
+      paintDetails(context, view.current, grid);
+      context.restore();
+    }
     const drawResolvedSelection = (item: DungeonMapSelection) => {
       let drawableSelection = !hasSharedLayer && (item.mode === 'shared' || item.mode === 'point') ? undefined : item;
       if (hasSharedLayer && item.mode === 'shared') {
@@ -865,6 +1006,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
       }
     }
   }, [
+    paintDetails, grid, view,
     selection,
     selections,
     cell,
@@ -888,12 +1030,37 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     map.width,
   ]);
 
+  useLayoutEffect(() => {
+    paint.current = () => {
+      drawMap();
+      drawOverlay();
+      updateDragOverlay();
+      controls?.scale(view.current.scale);
+    };
+  }, [paint, drawMap, drawOverlay, updateDragOverlay, controls, view]);
+  useLayoutEffect(requestDraw, [drawMap, requestDraw]);
+  useLayoutEffect(drawOverlay, [drawOverlay]);
+  useLayoutEffect(() => {
+    if (!controls) return;
+    controls.refreshOverlay = drawOverlay;
+    return () => { controls.refreshOverlay = undefined; };
+  }, [controls, drawOverlay]);
+
   const canvasPoint = (event: React.PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
+    const v = view.current;
     return {
-      x: ((event.clientX - bounds.left) / bounds.width) * width,
-      y: ((event.clientY - bounds.top) / bounds.height) * height,
+      x: v.x + (event.clientX - bounds.left - bounds.width / 2) / v.scale,
+      y: v.y + (event.clientY - bounds.top - bounds.height / 2) / v.scale,
     };
+  };
+
+  const combineSelections = (items: DungeonMapSelection[], append: boolean) => {
+    if (!append) return items;
+    const current = selections ?? (selection ? [selection] : []);
+    const merged = new Map(current.map(item => [selectionIdentity(item), item]));
+    for (const item of items) merged.set(selectionIdentity(item), item);
+    return [...merged.values()];
   };
 
   const selectionsInBox = (box: DungeonMapDragBox) => {
@@ -905,6 +1072,9 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     const intersects = (x: number, y: number, targetWidth: number, targetHeight: number) => (
       right >= x && left <= x + targetWidth && bottom >= y && top <= y + targetHeight
     );
+    const range = gridRange({ left, top, right, bottom }, grid);
+    const { x0, x1, y0, y1 } = range;
+    const { edges, points } = nearby(range);
     const result: DungeonMapSelection[] = [];
     const allow = (mode: DungeonMapSelection['mode']) => selectionMode === 'all' || selectionMode === mode;
     // The map container is global and must only be selected explicitly through
@@ -916,10 +1086,10 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         result.push({ mode: 'map', x: 0, y: 0 });
       }
     }
-    if (allow('tile')) for (let y = 0; y < map.height; y += 1) for (let x = 0; x < map.width; x += 1) {
+    if (allow('tile')) for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
       if (contains(originX + x * pitch + cell / 2, originY + y * pitch + cell / 2)) result.push({ mode: 'tile', x, y });
     }
-    if (allow('edge')) for (let y = 0; y < map.height; y += 1) for (let x = 0; x < map.width; x += 1) {
+    if (allow('edge')) for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) {
       directions.forEach((direction) => {
         const vector = directionVector[direction];
         const centerX = originX + x * pitch + cell / 2 + vector.x * (cell / 2 - edgeThickness / 2);
@@ -927,7 +1097,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         if (contains(centerX, centerY)) result.push({ mode: 'edge', x, y, direction });
       });
     }
-    if (allow('shared') && hasSharedLayer) (map.sharedEdges ?? []).forEach((edge) => {
+    if (allow('shared') && hasSharedLayer) edges.forEach((edge) => {
       const side = getSharedEdgeVisualSides(edge).find((candidate) => {
         const vector = directionVector[candidate.direction];
         return contains(
@@ -937,14 +1107,14 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
       });
       if (side) result.push({ mode: 'shared', x: side.x, y: side.y, direction: side.direction, sharedEdgeId: edge.id });
     });
-    if (allow('point') && hasSharedLayer) (map.sharedPoints ?? []).forEach((point) => {
+    if (allow('point') && hasSharedLayer) points.forEach((point) => {
       const position = point.positions.find((candidate) => contains(
         originX + gridPointPosition(candidate.gridX, map.width, cell, gap, pitch),
         originY + gridPointPosition(candidate.gridY, map.height, cell, gap, pitch),
       ));
       if (position) result.push({ mode: 'point', x: position.gridX, y: position.gridY, sharedPointId: point.id });
     });
-    return result;
+    return canPick ? result.filter(canPick) : result;
   };
 
   const selectionContainsPoint = (item: DungeonMapSelection, localX: number, localY: number): boolean => {
@@ -1025,7 +1195,10 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
       ['south', cell - offsetY],
       ['west', offsetX],
     ] as [DungeonMapDirection, number][]).sort((a, b) => a[1] - b[1])[0][0];
-    const sharedHit = (map.sharedEdges ?? [])
+    const { edges, points } = nearby(gridRange({
+      left: localX - 5, right: localX + 5, top: localY - 5, bottom: localY + 5,
+    }, grid));
+    const sharedHit = edges
       .filter(() => hasSharedLayer)
       .flatMap((edge) => getSharedEdgeVisualSides(edge).map((side) => {
         const vector = directionVector[side.direction];
@@ -1051,7 +1224,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     const sharedEdge = sharedHit && sharedHit.distance <= sharedThickness / 2 + 5
       ? sharedHit
       : undefined;
-    const sharedPointHit = (hasSharedLayer ? map.sharedPoints ?? [] : [])
+    const sharedPointHit = (hasSharedLayer ? points : [])
       .flatMap((point) => point.positions.map((position) => ({
         point,
         position,
@@ -1122,8 +1295,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     getSharedEdgeVisualSides,
     hasSharedLayer,
     map.height,
-    map.sharedEdges,
-    map.sharedPoints,
+    nearby, grid,
     map.width,
     originX,
     originY,
@@ -1133,12 +1305,54 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
     sharedThickness,
   ]);
 
+  const pick = (event: React.MouseEvent<HTMLElement>) => {
+    const { x, y } = canvasPoint(event);
+    if (x < originX - gap || y < originY - gap ||
+      x > originX + contentWidth + gap || y > originY + contentHeight + gap) return;
+    const item = selectionAtPoint(x, y);
+    if (canPick && !canPick(item)) return;
+    return item;
+  };
+
+  const paintCell = (event: React.PointerEvent<HTMLElement>) => {
+    const point = canvasPoint(event);
+    const x = Math.floor((point.x - originX + gap/2) / pitch);
+    const y = Math.floor((point.y - originY + gap/2) / pitch);
+    if (x >= 0 && x < map.width && y >= 0 && y < map.height) return { x, y };
+  };
+  const cancelStroke = useCallback(() => {
+    if (stroke.current === undefined) return;
+    stroke.current = undefined;
+    busy.current = false;
+    onPaint?.('cancel');
+  }, [onPaint,busy]);
+
   const clearEntityDrag = () => {
     entityDragRef.current = undefined;
     setEntityDragTarget(undefined);
     const overlay = entityDragOverlayRef.current;
     if (overlay) overlay.style.display = 'none';
   };
+
+  useEffect(() => {
+    const root = host.current!;
+    const cancel = () => {
+      cancelStroke();
+      if (!busy.current && !pan.current && !dragBoxRef.current && !entityDragRef.current) return;
+      busy.current = false;
+      pan.current = undefined;
+      root.style.cursor = space.current ? 'grab' : '';
+      suppressClickRef.current = true;
+      clearDragBox();
+      clearEntityDrag();
+    };
+    root.addEventListener('cancel-dungeon-drag', cancel);
+    window.addEventListener('blur', cancel);
+    return () => {
+      root.removeEventListener('cancel-dungeon-drag', cancel);
+      window.removeEventListener('blur', cancel);
+    };
+  }, [busy, host, pan, space, clearDragBox, cancelStroke]);
 
   const updateEntityDragOverlay = (point: { x: number; y: number }, entityId: string, copy: boolean) => {
     const overlay = entityDragOverlayRef.current;
@@ -1151,11 +1365,13 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
 
   return (
     <div
+      ref={host}
       className={className}
       style={{
         display: 'block',
-        width: width * displayScale,
-        height: height * displayScale,
+        width: viewportKey === undefined ? width * displayScale : '100%',
+        height: viewportKey === undefined ? height * displayScale : '100%',
+        overflow: 'hidden',
         maxWidth: 'none',
         flex: 'none',
         ...style,
@@ -1220,9 +1436,28 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
       />
       <div
       onPointerDown={(event) => {
+        if (viewportKey !== undefined && (event.button === 1 || (space.current && event.button === 0))) {
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pan.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+          host.current!.style.cursor = 'grabbing';
+          suppressClickRef.current = true;
+          return;
+        }
         if (event.button !== 0 && event.button !== 2) return;
+        if (onPaint && event.button === 0) {
+          const cell = paintCell(event);
+          suppressClickRef.current = true;
+          if (!cell) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          stroke.current = event.pointerId;
+          busy.current = true;
+          onPaint('start',cell);
+          return;
+        }
         // A drag does not consistently emit a trailing click in every browser.
         // Never let a stale suppression flag consume the user's next real click.
+        busy.current = true;
         suppressClickRef.current = false;
         const point = canvasPoint(event);
         if (entityViewMode === 'entities' && event.button === 0) {
@@ -1260,7 +1495,24 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         };
         scheduleDragOverlay();
       }}
+      onPointerLeave={() => { if (!busy.current) onPaint?.('hover'); }}
       onPointerMove={(event) => {
+        if (stroke.current === event.pointerId) {
+          onPaint?.('move', paintCell(event));
+          return;
+        }
+        if (!event.buttons) onPaint?.('hover', paintCell(event));
+        const start = pan.current;
+        if (start && start.id === event.pointerId) {
+          const v = view.current;
+          v.fit = false;
+          v.x -= (event.clientX - start.x) / v.scale;
+          v.y -= (event.clientY - start.y) / v.scale;
+          start.x = event.clientX;
+          start.y = event.clientY;
+          requestDraw();
+          return;
+        }
         const entityDrag = entityDragRef.current;
         if (entityDrag && event.currentTarget.hasPointerCapture(event.pointerId)) {
           const point = canvasPoint(event);
@@ -1279,11 +1531,27 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         dragBox.endY = point.y;
         scheduleDragOverlay();
       }}
+      onLostPointerCapture={() => {
+        cancelStroke();
+        busy.current = false;
+        pan.current = undefined;
+        host.current!.style.cursor = space.current ? 'grab' : '';
+        if (dragBoxRef.current) clearDragBox();
+        if (entityDragRef.current) clearEntityDrag();
+      }}
       onPointerCancel={() => {
+        cancelStroke();
         if (entityDragRef.current) clearEntityDrag();
         clearDragBox();
       }}
       onPointerUp={(event) => {
+        busy.current = false;
+        if (stroke.current === event.pointerId) {
+          stroke.current = undefined;
+          onPaint?.('end', paintCell(event));
+          return;
+        }
+        if (pan.current) return;
         const entityDrag = entityDragRef.current;
         if (entityDrag) {
           const point = canvasPoint(event);
@@ -1295,7 +1563,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
           window.setTimeout(() => {
             suppressClickRef.current = false;
           }, 0);
-          if (distance < 5) {
+          if (distance * view.current.scale < 5) {
             onEntitySelect?.(finished.entityId, finished.source);
             return;
           }
@@ -1314,11 +1582,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         const distance = Math.hypot(finished.endX - finished.startX, finished.endY - finished.startY);
         clearDragBox();
         if (finished.operation === 'deselect') {
-          suppressContextMenuRef.current = true;
-          window.setTimeout(() => {
-            suppressContextMenuRef.current = false;
-          }, 0);
-          if (distance < 5) {
+          if (distance * view.current.scale < 5) {
             deselectAtPoint(point.x, point.y);
             return;
           }
@@ -1331,136 +1595,33 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
           if (nextSelections[0]) onSelectionChange?.(nextSelections[0]);
           return;
         }
-        if (distance < 5) return;
+        if (distance * view.current.scale < 5) return;
         suppressClickRef.current = true;
         window.setTimeout(() => {
           suppressClickRef.current = false;
         }, 0);
-        const nextSelections = selectionsInBox(finished);
+        const nextSelections = combineSelections(selectionsInBox(finished), event.shiftKey);
         onSelectionsChange?.(nextSelections);
         if (nextSelections[0]) onSelectionChange?.(nextSelections[0]);
       }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        if (suppressContextMenuRef.current || dragBoxRef.current?.operation === 'deselect') return;
-        const point = canvasPoint(event);
-        deselectAtPoint(point.x, point.y);
+      onContextMenu={event => event.preventDefault()}
+      onDoubleClick={event => {
+        if (onPaint || !onIsolate || event.button !== 0 || event.shiftKey || space.current) return;
+        const item = pick(event);
+        if (item) onIsolate(item);
       }}
       onClick={(event) => {
         if (suppressClickRef.current) {
           suppressClickRef.current = false;
           return;
         }
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const localX = ((event.clientX - bounds.left) / bounds.width) * width;
-        const localY = ((event.clientY - bounds.top) / bounds.height) * height;
-        const contentX = localX - originX;
-        const contentY = localY - originY;
-        const x = Math.min(map.width - 1, Math.max(0, Math.floor(contentX / pitch)));
-        const y = Math.min(map.height - 1, Math.max(0, Math.floor(contentY / pitch)));
-        const offsetX = contentX - x * pitch;
-        const offsetY = contentY - y * pitch;
-        const direction = ([
-          ['north', offsetY],
-          ['east', cell - offsetX],
-          ['south', cell - offsetY],
-          ['west', offsetX],
-        ] as [DungeonMapDirection, number][]).sort((a, b) => a[1] - b[1])[0][0];
-        const sharedHit = (map.sharedEdges ?? [])
-          .filter(() => hasSharedLayer)
-          .flatMap((edge) => getSharedEdgeVisualSides(edge).map((side) => {
-            const vector = directionVector[side.direction];
-            const centerX = originX + side.x * pitch + cell / 2 + vector.x * (cell / 2 + gap / 2);
-            const centerY = originY + side.y * pitch + cell / 2 + vector.y * (cell / 2 + gap / 2);
-            const tangentX = -vector.y;
-            const tangentY = vector.x;
-            const halfLength = cell / 2;
-            return {
-              edge,
-              side,
-              distance: distanceToSegment(
-                localX,
-                localY,
-                centerX - tangentX * halfLength,
-                centerY - tangentY * halfLength,
-                centerX + tangentX * halfLength,
-                centerY + tangentY * halfLength,
-              ),
-            };
-          }))
-          .sort((left, right) => left.distance - right.distance)[0];
-        const sharedEdge = sharedHit && sharedHit.distance <= sharedThickness / 2 + 5
-          ? sharedHit
-          : undefined;
-        const sharedPointHit = (hasSharedLayer ? map.sharedPoints ?? [] : [])
-          .flatMap((point) => point.positions.map((position) => ({
-            point,
-            position,
-            distance: Math.hypot(
-              localX - (originX + gridPointPosition(position.gridX, map.width, cell, gap, pitch)),
-              localY - (originY + gridPointPosition(position.gridY, map.height, cell, gap, pitch)),
-            ),
-          })))
-          .sort((left, right) => left.distance - right.distance)[0];
-        const sharedPoint = sharedPointHit && sharedPointHit.distance <= pointSize / 2 + 5
-          ? sharedPointHit.point
-          : undefined;
-        const directionDistance = Math.max(0, Math.min(
-          direction === 'north' ? offsetY
-            : direction === 'east' ? cell - offsetX
-              : direction === 'south' ? cell - offsetY
-                : offsetX,
-          cell,
-        ));
-        const singleEdgeIsHit = edgeThickness > 0
-          && directionDistance <= edgeThickness + 5;
-        const automaticSelection: DungeonMapSelection = sharedPoint
-          ? {
-              mode: 'point',
-              x: sharedPointHit.position.gridX,
-              y: sharedPointHit.position.gridY,
-              sharedPointId: sharedPoint.id,
-            }
-          : sharedEdge
-            ? {
-                mode: 'shared',
-                x: sharedEdge.side.x,
-                y: sharedEdge.side.y,
-                direction: sharedEdge.side.direction,
-                sharedEdgeId: sharedEdge.edge.id,
-              }
-            : singleEdgeIsHit
-              ? { mode: 'edge', x, y, direction }
-              : { mode: 'tile', x, y };
-        const nextSelection: DungeonMapSelection =
-          selectionMode === 'all'
-            ? automaticSelection
-            : selectionMode === 'map'
-            ? { mode: 'map', x: 0, y: 0 }
-            : selectionMode === 'tile'
-            ? { mode: 'tile', x, y }
-            : selectionMode === 'shared'
-              ? sharedEdge
-                ? {
-                    mode: 'shared',
-                    x: sharedEdge.side.x,
-                    y: sharedEdge.side.y,
-                    direction: sharedEdge.side.direction,
-                    sharedEdgeId: sharedEdge.edge.id,
-                  }
-                : { mode: 'shared', x, y, direction }
-              : selectionMode === 'point'
-                ? sharedPoint
-                  ? {
-                      mode: 'point',
-                      x: sharedPointHit.position.gridX,
-                      y: sharedPointHit.position.gridY,
-                      sharedPointId: sharedPoint.id,
-                    }
-                  : { mode: 'point', x, y }
-                : { mode: 'edge', x, y, direction };
+        const nextSelection = pick(event);
+        if (!nextSelection) return;
+        const { x: localX, y: localY } = canvasPoint(event);
+        const x = Math.max(0, Math.min(map.width - 1, Math.floor((localX - originX) / pitch)));
+        const y = Math.max(0, Math.min(map.height - 1, Math.floor((localY - originY) / pitch)));
         onSelectionChange?.(nextSelection);
-        onSelectionsChange?.([nextSelection]);
+        onSelectionsChange?.(combineSelections([nextSelection], event.shiftKey));
         onTileClick?.(x, y, map.tiles[y * map.width + x]);
       }}
       style={{
@@ -1469,6 +1630,7 @@ const DungeonMapCanvasComponent: React.FC<DungeonMapCanvasProps> = ({
         display: 'block',
         width: '100%',
         height: '100%',
+        cursor: onPaint && !pan.current ? 'crosshair' : undefined,
         touchAction: 'none',
       }}
       />

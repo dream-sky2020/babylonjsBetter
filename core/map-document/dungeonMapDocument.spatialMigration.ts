@@ -1,3 +1,4 @@
+import { cloneDocument } from './dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentComponent, DungeonMapDocumentV2 } from './dungeonMapDocument.types.ts';
 import { validateDungeonMapDocumentV2 } from './dungeonMapDocument.validation.ts';
 import { compileSpatialDefinitions, type SpatialDefinitionIssue } from '../dungeon-spatial/dungeonSpatialDefinition.ts';
@@ -15,7 +16,7 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
   const changes: SpatialMigrationResult['changes'] = [];
   const notes: string[] = [];
   if (issues.length) return { issues, changes, notes };
-  const document = structuredClone(source);
+  const document = cloneDocument(source);
   const allIds = new Set(Object.values(document.components).flat().map(row => row.id));
   const allocateId = (sourceId: string, role: string) => {
     const base = `${sourceId}:${role}`;
@@ -24,6 +25,11 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
     allIds.add(candidate); return candidate;
   };
   const append = (row: DungeonMapDocumentComponent) => (document.components[row.type] ??= []).push(row);
+  const firstAttachment = new Map<string, DungeonMapDocumentComponent>();
+  if (document.components['movement-obstacle'] || document.components['grid-agent']) {
+    for (const row of document.components['spatial-attachment'] ?? [])
+      if (!firstAttachment.has(row.entityId)) firstAttachment.set(row.entityId,row);
+  }
   const owners = new Set((document.components['spatial-body'] ?? []).map(row => row.entityId));
   for (const type of ['movement-obstacle', 'grid-agent'] as const) {
     for (const row of document.components[type] ?? []) {
@@ -39,7 +45,7 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
       if (agent && (!Number.isInteger(row.actionPeriod) || (row.actionPeriod as number) < 1 || !Number.isInteger(row.priority) || typeof row.blocksMovement !== 'boolean')) {
         issues.push({ path, message: 'Agent 周期、优先级或阻挡值无效。' }); continue;
       }
-      const attachment = (document.components['spatial-attachment'] ?? []).find(item => item.entityId === row.entityId);
+      const attachment = firstAttachment.get(row.entityId);
       const target = (attachment?.targets as { kind: string }[] | undefined)?.[0];
       const bodyId = row.id; // Existing references remain attached to the same component identity.
       const colliderId = allocateId(row.id, 'collider');

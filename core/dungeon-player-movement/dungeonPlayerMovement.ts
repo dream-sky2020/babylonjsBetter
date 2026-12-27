@@ -1,3 +1,4 @@
+import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import type { DungeonMapDirection } from '../map';
 import { DEFAULT_SWAP_DURATION_SECONDS } from '../dungeon-actions/dungeonActionGroup.ts';
 import type {
@@ -7,7 +8,6 @@ import type {
 } from '../dungeon-runtime';
 import { getDungeonRuntimeNeighbor } from '../dungeon-runtime/dungeonRuntimeMap.ts';
 import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, type DungeonTraversalBlockedReason } from '../dungeon-traversal/index.ts';
-import { getDungeonMapTerrainProperties } from '../map-document/dungeonMapDocument.terrain.ts';
 import { createDungeonMovementAttemptId, isDungeonMovementArbitrationRejection, type DungeonMovementAttemptOutcome } from '../dungeon-movement/dungeonMovementAttempt.ts';
 import {
   getDungeonMovementDirectionCost,
@@ -41,7 +41,7 @@ export type DungeonPlayerMovementOptions = {
   onMovementAttemptResolved?: (attempt: DungeonPlayerMovementAttemptResolution) => void;
   /** 默认开启；开启后目标格超出地图尺寸时拒绝移动。 */
   restrictToMapBounds?: boolean;
-  /** 默认开启；关闭后忽略地形、静态阻碍、动态占位和移动预约。 */
+  /** 默认开启；关闭后忽略静态阻碍、动态占位和移动预约。 */
   restrictMovementObstacles?: boolean;
   /** 移动计时模式；默认按世界单位/秒。 */
   movementTimingMode?: DungeonPlayerMovementTimingMode;
@@ -125,7 +125,6 @@ const inspectBoundaryStep = (runtime: DungeonRuntime, direction: DungeonMovement
     const index = positionIndex(runtime, end);
     const ids = runtime.traversal.obstacleIndex.findStep(start, end, leg).map(binding => binding.entity.id);
     if (index >= 0) {
-      if (getDungeonMapTerrainProperties(runtime.map.document.terrain, runtime.map.topology.tileIds[index])?.walkable === false) ids.push('$terrain');
       ids.push(...runtime.traversal.blockingOccupants(index, DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID));
     }
     return ids;
@@ -158,7 +157,7 @@ export const inspectDungeonPlayerMovement = (
     DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
     fromTileIndex,
     direction,
-    { checkTerrain: restrictStatic, checkStaticObstacles: restrictStatic, ignoreDynamicOccupancy: !restrictStatic },
+    { checkStaticObstacles: restrictStatic, ignoreDynamicOccupancy: !restrictStatic },
   );
   const to = traversal.toTileIndex === undefined ? coordinateDestination : {
     tileX: traversal.toTileIndex % runtime.map.width,
@@ -309,7 +308,6 @@ const beginClearPlayerStep = (
     commitProgress: runtime.movementResolver.config.commitProgress,
     basePriority: runtime.movementResolver.config.playerBasePriority,
     progressWeight: runtime.movementResolver.config.progressWeight,
-    checkTerrain: options.restrictMovementObstacles ?? true,
     checkStaticObstacles: options.restrictMovementObstacles ?? true,
     ignoreDynamicOccupancy: options.restrictMovementObstacles === false,
     ...(!insideMap(runtime, from) || !insideMap(runtime, to) ? { outsideMapStep: { toTileIndex: positionIndex(runtime, to) } } : {}),
@@ -389,7 +387,7 @@ export const startDungeonPlayerMovement = (
   }
   if (inspection.blockedReason === 'movement-obstacle' && !contactResponse && !options.teleport) {
     const world = runtime.traversal;
-    const targets = [...(world.occupantIdsByTile[positionIndex(runtime, to)] ?? [])]
+    const targets = [...(peekBucket(world.occupantIdsByTile,positionIndex(runtime, to)) ?? [])]
       .map(id => world.body(id)).filter(body => body?.enabled && body.blocksMovement);
     const target = targets.length === 1 ? targets[0] : undefined;
     const actionKind = target?.onPlayerPush;
@@ -401,7 +399,7 @@ export const startDungeonPlayerMovement = (
         requestedTo: to, candidateDirection: direction, candidateTo };
     }
     if (target && (actionKind === 'swap' || actionKind === 'push' && !isDungeonDiagonalDirection(direction))) {
-      // Ignoring only the selected body must leave a legal step: walls, terrain and
+      // Ignoring only the selected body must leave a legal step: walls and
       // other blockers cannot be bypassed by choosing a push/swap response.
       const step = world.inspectStep(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, positionIndex(runtime, from), direction,
         { ignoreBodyIds: [target.id] });

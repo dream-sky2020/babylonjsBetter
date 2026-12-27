@@ -6,7 +6,8 @@
     "dialogue": {
       "entry": "greeting",
       "preset": "dialogue_test",
-      "ui-preset": "default_dialogue_ui"
+      "ui-preset": "default_dialogue_ui",
+      "display-mode": "viewport"
     },
     "dungeon-agent": {
       "controllers-enabled": true,
@@ -162,7 +163,14 @@
       "texture-sampling": "prescaled-8x",
       "debug-directions": false,
       "debug-compare-atlases": false,
-      "comparison-layout": "rows"
+      "comparison-layout": "rows",
+      "idle-fps": 4,
+      "walk-fps": 8,
+      "run-fps": 8,
+      "preview-run": false,
+      "run-frame-parity": "odd",
+      "blink-min-cycles": 3,
+      "blink-max-cycles": 4
     },
     "input-hints": {
       "visible": true,

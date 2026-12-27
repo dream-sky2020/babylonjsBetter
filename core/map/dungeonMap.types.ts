@@ -119,12 +119,10 @@ export type DungeonMapTileContainer<
   coordinates: DungeonMapTileCoordinates;
   /** 四条独立边容器 */
   edges: DungeonMapTileEdges<TEdgeData>;
-  /** 挂载在格子自身上的数据（如地形、物件、标记、事件等） */
+  /** 挂载在格子自身上的数据（如物件、标记、事件等） */
   data?: TTileData;
   /** 迁移期旧地图表现字段。 */
-  kind?: string;
   label?: string;
-  walkable?: boolean;
   discovered?: boolean;
 };
 

@@ -1,3 +1,5 @@
+import { type LabServiceScope } from '@/labs/kit/labServiceRegistry';
+import { isEffectAction } from '../../../../core/skill-effect/actions.ts';
 import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
 import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
 import { isDialogueSharedVariableReference, refreshDialogueTomlInput } from '@/core/dialogue-map/dialogueInputs';
@@ -39,7 +41,8 @@ function evaluateCondition(condition: DialogueCondition, request: DialogueStartO
   return condition.type === 'all' ? condition.conditions.every(matches) : condition.conditions.some(matches);
 }
 
-export function validateDialogueEffect(instruction: DialogueFlowInstruction, request: DialogueStartOptions): void {
+export function validateDialogueEffect(instruction: DialogueFlowInstruction, request: DialogueStartOptions, invoke?: LabServiceScope['invokeAction']): void {
+  if (invoke && instruction.kind === 'action' && instruction.action.type === 'service' && isEffectAction(instruction.action.commandId)) return;
   if (instruction.kind === 'action' && !request.map) throw new Error(`节点“${instruction.id}”需要当前地牢地图提供动作执行能力。`);
   if (instruction.kind === 'action' && instruction.action.type === 'toml-input-add' && !request.map?.addTomlInput) {
     throw new Error(`节点“${instruction.id}”需要可写入的实体 TOML 入参。`);
@@ -67,6 +70,7 @@ export async function runDialogueEffect(
   request: DialogueStartOptions,
   signal: AbortSignal,
   readMemory = request.map?.readMemory,
+  invoke?: LabServiceScope['invokeAction'],
 ): Promise<string | undefined> {
   if (instruction.kind === 'calculate') throw Error('计算节点由对话会话执行。');
   if (instruction.kind === 'action') {
@@ -81,7 +85,13 @@ export async function runDialogueEffect(
       if (!isDialogueSharedVariableReference(reference)) throw new Error(`对话入参「${input}」缺少共享变量引用。`);
       reference.read();
       await request.map!.execute({ ...operation, type: 'shared-variable', variableId: reference.variableId });
-    } else await request.map!.execute(action);
+    } else if (!request.map && action.type === 'service' && isEffectAction(action.commandId) && invoke) {
+      signal.throwIfAborted();
+      if (!await invoke(action.commandId, action.parameters ?? {}, { source: instruction.id, context: { dialoguePresetKey: request.presetKey, dialogueNodeId: instruction.id } })) {
+        throw Error('服务调用未完成 ' + action.commandId);
+      }
+    } else if (action.type === 'service') await request.map!.execute(action, instruction.id);
+    else await request.map!.execute(action);
     return instruction.next;
   }
   if (instruction.kind === 'condition') return resolveDialogueCondition(instruction, request, readMemory);

@@ -1,3 +1,4 @@
+import { sparseReservations, bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { defineLabMemoryType, defineLabSharedData } from '../../../kit/shared-memory/LabMemory.ts';
 import type { DungeonMovementResolver } from '@/core/dungeon-movement/dungeonMovementResolver';
 import type { DungeonMovementStorage } from '@/core/dungeon-movement/dungeonMovement.types';
@@ -11,11 +12,11 @@ export const allocateDungeonMovementStateData = (loadId: number, presetKey: stri
   loadId, presetKey, config: { progressWeight: 1, commitProgress: 0.5, playerBasePriority: 1000 },
   activeRequests: new Map(), activeRequestIdByActor: new Map(), nextRequestSequence: 1,
   samples: new Map(), groups: new Map(), tracks: new Map(), simulationSeconds: 0, timing:{pendingSeconds:0},
-  movementReservationsByTile: Array.from({ length: tileCount }, () => new Map()),
-  movementReservationsByPoint: Array.from({ length: pointCount }, () => new Map()),
+  movementReservationsByTile: sparseReservations<string>(tileCount),
+  movementReservationsByPoint: sparseReservations<string>(pointCount),
 });
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-const reservations = (v: unknown) => Array.isArray(v) && v.every(ids => {
+const reservations = (v: unknown) => Array.isArray(v) && [...bucketEntries(v)].every(([,ids]) => {
   if (!(ids instanceof Map)) return false;
   for (const [actor, request] of ids) if (typeof actor !== 'string' || typeof request !== 'string') return false;
   return true;

@@ -1,3 +1,4 @@
+import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import type { DungeonActionEngine } from './dungeonActionEngine.ts';
 import type { DungeonMovementDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
 import { DUNGEON_EIGHT_WAY_MOVEMENT_DIRECTIONS, getDungeonMovementDirectionVector } from '../dungeon-movement/dungeonMovement.direction.ts';
@@ -112,7 +113,7 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
     direction=target as DungeonMovementDirection;if(direction.includes('-'))return reject('cardinal-push-only');
     const step=world.inspectStep(actorId,actor.tileIndex,direction,{ignoreDynamicOccupancy:true,checkStaticObstacles:false});
     if(step.toTileIndex===undefined)return reject('map-boundary');
-    other=[...(world.occupantIdsByTile[step.toTileIndex]??[])].map(id=>world.body(id)).find(b=>b?.enabled&&b.blocksMovement);
+    other=[...(peekBucket(world.occupantIdsByTile,step.toTileIndex)??[])].map(id=>world.body(id)).find(b=>b?.enabled&&b.blocksMovement);
     if(!other?.pushable||other.mobility!=='movable')return reject('not-pushable',other?[other.id]:[]);
   } else {
     other=world.body(target);if(!other?.enabled||other.mobility!=='movable')return reject('target-not-movable');
@@ -186,7 +187,7 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
       if(clear){members.forEach((m,i)=>{m.sideOffset=offsets[i];});break;}
     }
   }
-  for(const cell of cells)if([...engine.movementReservationsByTile[cell]??[]].some(([owner])=>owner!==oldTargetMove?.actorId))return reject('reservation-conflict');
+  for(const cell of cells)if([...peekBucket(engine.movementReservationsByTile,cell)??[]].some(([owner])=>owner!==oldTargetMove?.actorId))return reject('reservation-conflict');
   for(const g of engine.storage.groups!.values())if(g.status==='running'&&g.cells.some(c=>cells.has(c)))return reject('reservation-conflict');
   const id=`${kind}:${engine.storage.nextRequestSequence++}`;
   const group:SpatialActionGroup={id,kind,elapsed:0,duration,committed:false,members,cells:[...cells],status:'running'};

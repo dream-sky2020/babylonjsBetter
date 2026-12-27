@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentV2 } from '../map-document/dungeonMapDocument.types.ts';
 import { DUNGEON_EIGHT_WAY_MOVEMENT_DIRECTIONS, type DungeonMovementDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
 
@@ -26,7 +27,7 @@ export function validateDungeonActorReferences(document: DungeonMapDocumentV2, a
     && !document.entities.some(entity => entity.id === action.targetEntityId && entity.entityType === 'dungeon-agent' && entity.enabled !== false)) {
     errors.push('当前地图没有可用的角色「' + action.targetEntityId + '」。');
   }
-  if (action.type === 'actor-teleport' && action.tileId && !document.grid.tileIds.includes(action.tileId)) {
+  if (action.type === 'actor-teleport' && action.tileId && !(regularGrid(document.grid)?.indexes.tileIndexById.has(action.tileId) ?? document.grid.tileIds.includes(action.tileId))) {
     errors.push('当前地图没有落点格「' + action.tileId + '」。');
   }
   return errors;

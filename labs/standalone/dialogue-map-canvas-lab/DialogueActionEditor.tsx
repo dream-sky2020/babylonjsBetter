@@ -1,7 +1,8 @@
+import { isEffectAction } from '@/core/skill-effect/actions';
 import { createDungeonActorAction, dungeonActorActionOptions } from '@/core/dungeon-interaction/dungeonActorAction';
 import { DialogueActionReferenceMap, DungeonActorActionFields, DungeonKnownServiceParameters, DungeonServiceIdField, isKnownDungeonService } from '../shared/DungeonActionFields';
 import { actionFields } from '@/core/dialogue-map/dialogueParameters';
-import { useState } from 'react';
+import { JsonParameters } from '../shared/JsonParameters';
 import type { DialogueEditorSelection, DialogueMapAction } from '@/core/dialogue-map';
 import { visualStateOperationOptions } from '@/core/entity/components/event.component';
 import { sharedVariableOperationOptions } from '@/core/entity/components/shared-variable.component';
@@ -18,19 +19,7 @@ const defaults: Record<DialogueMapAction['type'], DialogueMapAction> = {
   service: { type: 'service', commandId: 'obstacle.set-active', parameters: { entityId: '', active: false } },
 };
 
-function JsonParameters({ parameters, onChange }: { parameters?: Record<string, unknown>; onChange(value: Record<string, unknown>): void }) {
-  const [draft, setDraft] = useState<string>();
-  const [error, setError] = useState('');
-  return <label className="field"><span>参数（JSON 对象）</span><textarea value={draft ?? JSON.stringify(parameters ?? {}, null, 2)}
-    onChange={e => setDraft(e.target.value)} onBlur={() => {
-      if (draft === undefined) return;
-      try {
-        const value: unknown = JSON.parse(draft);
-        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
-        onChange(value as Record<string, unknown>); setDraft(undefined); setError('');
-      } catch { setError('请输入有效的 JSON 对象。'); }
-    }} />{error ? <span role="alert">{error}</span> : null}</label>;
-}
+
 
 export function DialogueActionEditor({ action, selection, bindings, onChange }: {
   action?: DialogueMapAction;
@@ -95,7 +84,7 @@ export function DialogueActionEditor({ action, selection, bindings, onChange }: 
       {map => <DungeonActorActionFields action={action} map={map} onChange={onChange} />}
     </DialogueActionReferenceMap> : null}
     {action?.type === 'service' ? <>
-      <DungeonServiceIdField value={action.commandId} onChange={commandId => onChange({ ...action, commandId })} />
+      <DungeonServiceIdField value={action.commandId} onChange={commandId => onChange({ ...action, commandId, parameters: isEffectAction(commandId) || isEffectAction(action.commandId) ? {} : action.parameters })} />
       {isKnownDungeonService(action.commandId) ? action.commandId.startsWith('actor.') ? <DialogueActionReferenceMap>
         {map => <DungeonKnownServiceParameters id={action.commandId} parameters={action.parameters} map={map}
           onChange={parameters => onChange({ ...action, parameters })} />}

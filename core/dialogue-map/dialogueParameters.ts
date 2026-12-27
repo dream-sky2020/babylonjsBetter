@@ -1,3 +1,4 @@
+import { isEffectAction, effectParameterType } from '../skill-effect/actions.ts';
 import type { DialogueEditorNode, DialogueMapAction, DialogueRuleCatalog, DialogueScalar, DialogueTextBindings } from './dialogueMap.types.ts';
 import { compileDialogueFormula, evaluateDialogueValue, type DialogueFormula } from './dialogueFormula.ts';
 import type { DialogueFlowInstruction } from '../dialogue-runtime/DialogueSession.ts';
@@ -64,7 +65,8 @@ export function actionForValidation(action: DialogueMapAction, bindings?: Dialog
 function expectedType(action: DialogueMapAction, field: string, bindings?: DialogueTextBindings) {
   if (field === 'amount' || field === 'minimum') return 'integer';
   if (field === 'durationSeconds') return 'number';
-  if (field.startsWith('parameters.')) return undefined;
+  if (field.startsWith('parameters.')) return action.type === 'service' && isEffectAction(action.commandId)
+    ? effectParameterType(field.slice(11)) : undefined;
   if (field === 'value' && (action.type === 'shared-variable' || action.type === 'shared-variable-input')) {
     const binding = action.type === 'shared-variable-input' ? bindings?.[action.input] : undefined;
     return action.variableOperation === 'add' ? 'integer' : binding?.source === 'input' ? binding.valueType : undefined;

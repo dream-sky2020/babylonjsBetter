@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import { getComponents } from '../entity/entity.utils.ts';
 import type { IActorSpawnComponent } from '../entity/components/actor-spawn.component.ts';
 import type { DungeonMapSpatialAttachmentComponent, DungeonMapDocumentV2 } from '../map-document/dungeonMapDocument.types.ts';
@@ -40,11 +41,12 @@ export const resolveDungeonDocumentPlayerSpawn = (
   if (owned.length !== 1 || owned[0].enabled === false || targets.length !== 1 || target?.kind !== 'tile') {
     throw new Error(`出生点“${spawnPointEntity.id}”必须具有唯一启用的 tile 空间挂载。`);
   }
-  const tileIndex = document.grid.tileIds.indexOf(target.tileId);
+  const regular = regularGrid(document.grid);
+  const tileIndex = regular?.tileIndex(target.tileId) ?? document.grid.tileIds.indexOf(target.tileId);
   if (!Number.isInteger(document.grid.width) || document.grid.width <= 0
     || !Number.isInteger(document.grid.height) || document.grid.height <= 0
     || !target.tileId || tileIndex < 0 || tileIndex >= document.grid.width * document.grid.height
-    || document.grid.tileIds.lastIndexOf(target.tileId) !== tileIndex) {
+    || (!regular && document.grid.tileIds.lastIndexOf(target.tileId) !== tileIndex)) {
     throw new Error(`出生点“${spawnPointEntity.id}”的格子挂载失效：${target.tileId}。`);
   }
   const tileX = tileIndex % document.grid.width;

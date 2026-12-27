@@ -1,3 +1,4 @@
+import { regularGrid } from '../../../../core/map-document/dungeonMapDocument.regular.ts';
 import { DUNGEON_INTERACTION_CONTROL, createDungeonInteractionControl } from '@/core/dungeon-interaction/dungeonInteractionControl';
 import { Color4 } from '@babylonjs/core';
 import {
@@ -661,9 +662,9 @@ export const dungeonMapLoaderLabModule: LabModule = {
             const runtime = assembly.create(liveDocument, spawn, {
               player: (binding, facing) => candidatePlayer = allocateDungeonPlayerStateData(loadId, presetKey, binding, facing),
               obstacles: bindings => candidateObstacles = allocateDungeonObstacleStateData(loadId, presetKey, bindings),
-              traversal: map => candidateTraversal = allocateDungeonTraversalStateData(loadId, presetKey, map.topology.tileIds.length),
+              traversal: map => candidateTraversal = allocateDungeonTraversalStateData(loadId, presetKey, map.width * map.height),
               movement: traversal => candidateMovement = allocateDungeonMovementStateData(loadId, presetKey,
-                traversal.occupantIdsByTile.length, traversal.map.topology.pointIds.length),
+                traversal.occupantIdsByTile.length, regularGrid(traversal.map.document.grid)?.pointCount ?? traversal.map.topology.pointIds.length),
             });
             if (runtime.installedSystems?.movement !== false) runtime.movementResolver.externallyDriven = true;
             const saved = (checkpoint ? checkpoint.runtime : runtimeSaves.current)[presetKey];

@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import { getComponents } from '../entity/entity.utils.ts';
 import type { IDungeonEntranceComponent } from '../entity/components/dungeon-entrance.component.ts';
 import {
@@ -258,7 +259,9 @@ const targetAt = (
   map: DungeonRuntimeMap,
   position: TilePosition,
 ): DungeonMapSpatialTarget | undefined => {
-  const tileId = map.topology.tileIds[position.tileY * map.width + position.tileX];
+  const index = position.tileY * map.width + position.tileX;
+  if (index < 0 || index >= map.width*map.height) return undefined;
+  const tileId = regularGrid(map.document.grid)?.tileId(index) ?? map.topology.tileIds[index];
   return tileId ? { kind: 'tile', tileId } : undefined;
 };
 
@@ -269,11 +272,12 @@ const sideAt = (
 ): Readonly<{ target: DungeonMapSpatialTarget; location: DungeonExitLocation; edgeId: string }> | undefined => {
   const directionIndex = DUNGEON_MAP_DIRECTION_ORDER.indexOf(direction);
   const tileIndex = position.tileY * map.width + position.tileX;
-  const sideIndex = map.topology.sideIndices[tileIndex * 4 + directionIndex];
-  const edgeIndex = map.topology.edgeIndices[tileIndex * 4 + directionIndex];
-  if (sideIndex < 0 || edgeIndex < 0) return undefined;
-  const sideId = map.topology.sideIds[sideIndex];
-  const edgeId = map.topology.edgeIds[edgeIndex];
+  const r = regularGrid(map.document.grid);
+  if (tileIndex < 0 || tileIndex >= map.width*map.height || directionIndex < 0) return undefined;
+  const slot = tileIndex*4+directionIndex;
+  const sideId = r ? r.sideId(slot) : map.topology.sideIds[map.topology.sideIndices[slot]];
+  const edgeId = r ? r.edgeId(r.edgeFor(tileIndex,directionIndex)) : map.topology.edgeIds[map.topology.edgeIndices[slot]];
+  if (!sideId || !edgeId) return undefined;
   return {
     target: { kind: 'side', sideId }, edgeId,
     location: { kind: 'tile-edge', ...position, direction, sideId, edgeId },

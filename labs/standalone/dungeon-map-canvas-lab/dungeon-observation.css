@@ -1,0 +1,49 @@
+.dungeon-map-workbench .map-surface { position:relative; width:100%; height:100%; min-height:0; min-width:0; overflow:hidden; }
+.observation-switches, .map-crumbs { display:flex; align-items:center; flex-wrap:wrap; gap:3px; }
+.dungeon-map-workbench :is(.observation-switches,.map-surface,.map-crumbs) :is(button,select) {
+  min-height:24px; font-size:11px; font-weight:400; color:#d4dce5; padding:3px 6px; border:1px solid #45494e;
+  background:#303338; border-radius:3px; line-height:16px; white-space:nowrap;
+}
+.dungeon-map-workbench .observation-switches select { width:auto; background:#1b1f24; }
+.dungeon-map-workbench :is(.observation-switches,.map-surface,.map-crumbs) button:is([aria-pressed=true],[aria-expanded=true],:hover) {
+  border-color:#557b95; background:#314b60; color:white;
+}
+.dungeon-map-workbench .map-surface button:disabled { opacity:.45; }
+.map-surface :is(.dungeon-mini,.observation-menu,.isolation-panel,.observation-note) {
+  position:absolute; z-index:4; padding:6px; color:#e2e7ef; background:#22262bf7; border:1px solid #464f5a;
+  box-shadow:0 4px 16px #0006; border-radius:5px; font-size:12px; max-height:calc(100% - 16px); overflow:auto;
+}
+.map-surface :is(.dungeon-mini,.observation-menu,.isolation-panel) header {
+  display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:4px; font-size:11px; color:#b6c8d8;
+}
+.map-surface .dungeon-mini { bottom:10px; right:10px; padding:4px 6px 6px; }
+.dungeon-map-workbench .dungeon-mini button { min-height:17px; padding:0 4px; border:0; }
+.mini-plane { position:relative; cursor:crosshair; overflow:hidden; touch-action:none; max-width:30cqw; }
+.mini-plane > * { pointer-events:none; }
+.mini-plane canvas { width:100%; height:100%; display:block; }
+.mini-plane .mini-rect { position:absolute; border:1px solid #cbecff; background:#a3cbee26; box-sizing:border-box; min-width:3px; min-height:3px; }
+.mini-plane i { position:absolute; width:7px; height:7px; transform:translate(-50%,-50%); border-radius:50%; background:#ffce69; border:1px solid #302412; }
+.map-surface .observation-menu { z-index:8; top:8px; right:8px; width:min(286px,calc(100% - 16px)); padding:10px; }
+.observation-menu header:not(:first-child) { margin:9px 0 4px; border-top:1px solid #444a50; padding-top:8px; }
+.layer-row { display:grid; grid-template-columns:76px minmax(20px,1fr) auto auto; gap:4px; align-items:center; padding:2px 0; }
+.layer-checks { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; }
+.observation-menu label { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+.dungeon-map-workbench .observation-menu input { accent-color:#81b8db; margin:0; min-width:0; padding:0; height:14px; }
+.dungeon-map-workbench .observation-menu input[type=checkbox] { width:14px; }
+.observation-menu small { display:block; color:#a4b4c1; margin-top:10px; }
+.map-surface .isolation-panel { top:10px; left:10px; width:min(232px,42%); display:grid; gap:5px; }
+.map-surface .isolation-row { display:grid; text-align:left; gap:2px; }
+.isolation-row small,.isolation-row strong { font-size:11px; overflow:hidden; text-overflow:ellipsis; }
+.isolation-row small { color:#bbcada; }
+.map-surface .observation-note { top:8px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+.map-surface .observation-note { pointer-events:none; font-size:11px; color:#b7cfde; }
+.map-crumbs { padding:5px; border-bottom:1px solid var(--line); }
+.dungeon-map-workbench .map-crumbs button { color:#b0d5ef; background:none; border:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; padding:2px 4px; }
+.dungeon-map-workbench .map-crumbs button:last-child { margin-left:auto; color:#b9c2cb; }
+.map-component-anchor[hidden] { display:none !important; }
+.map-component-filter { margin:3px 0 5px; width:100%; }
+
+.map-lock-notice, .mount-chooser { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; padding:5px 8px; background:#30363c; color:#c7d7e4; font-size:11px; }
+.map-lock-notice { color:#ffcf85; }
+.map-inspector-group > section[inert] { opacity:.65; }
+.mount-chooser select { width:100%; }

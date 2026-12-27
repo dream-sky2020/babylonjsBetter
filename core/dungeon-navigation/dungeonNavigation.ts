@@ -1,3 +1,4 @@
+import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import { DUNGEON_MAP_DIRECTION_ORDER } from '../map-document/index.ts';
 import type { DungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts';
 import {
@@ -143,7 +144,8 @@ const randomPriority = (seed: number, ...values: number[]): number => values.red
  */
 export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult => {
   const { map, fromTileIndex, toTileIndex } = request;
-  const tileCount = map.topology.tileIds.length;
+  const tileCount = map.width * map.height;
+  const regular = regularGrid(map.document.grid);
   
   const invalid = (reason: DungeonPathResult['reason']): DungeonPathResult => ({
     found: false,
@@ -188,7 +190,7 @@ export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult 
 
   const cardinalNeighbor = (tileIndex: number, direction: typeof DUNGEON_MAP_DIRECTION_ORDER[number]): number => {
     const directionIndex = DUNGEON_MAP_DIRECTION_ORDER.indexOf(direction);
-    return map.topology.neighborTileIndices[tileIndex * 4 + directionIndex];
+    return regular?.neighbor(tileIndex,directionIndex) ?? map.topology.neighborTileIndices[tileIndex * 4 + directionIndex];
   };
 
   const movementNeighbor = (tileIndex: number, direction: DungeonMovementDirection): number => {

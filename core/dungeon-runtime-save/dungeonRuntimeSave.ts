@@ -1,3 +1,4 @@
+import { release, occupy, peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import { createDungeonObstacleStatesFromBindings } from '../dungeon-obstacle/dungeonObstacle.ts';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
 import { setDungeonRuntimePlayerPosition } from '../dungeon-runtime/dungeonRuntime.ts';
@@ -87,7 +88,7 @@ export const applyDungeonRuntimeSaveState = (
     const owned = new Set(rows.map(item=>item.body.id));
     const targets = new Set<number>();
     const valid = !invalid && rows.every(item => !item.row.enabled || !item.body.blocksMovement || (!targets.has(item.to)
-      && (targets.add(item.to),true) && ![...(world.occupantIdsByTile[item.to]??[])].some(id=>!owned.has(id)&&world.body(id)?.enabled&&world.body(id)?.blocksMovement)));
+      && (targets.add(item.to),true) && ![...(peekBucket(world.occupantIdsByTile,item.to)??[])].some(id=>!owned.has(id)&&world.body(id)?.enabled&&world.body(id)?.blocksMovement)));
     const geometryValid = valid && rows.every((item,index) => !item.row.enabled || (
       !sweepSpatialBody(world.spatial,item.body,{x:item.row.tileX,y:item.row.tileY},{x:item.row.tileX,y:item.row.tileY},owned).length
       && rows.slice(index+1).every(other => !other.row.enabled || !sweepSpatialPair(world.spatial,item.body,
@@ -95,9 +96,9 @@ export const applyDungeonRuntimeSaveState = (
         {x:other.row.tileX,y:other.row.tileY},{x:other.row.tileX,y:other.row.tileY}))));
     if (!geometryValid) { restorePlayer = false; warnings.push('空间存档存在冲突，整组位置保持恢复前状态。'); }
     else {
-      for(const {body} of rows)world.occupantIdsByTile[body.tileIndex]?.delete(body.id);
+      for(const {body} of rows)release(world.occupantIdsByTile,body.tileIndex,body.id);
       for(const {body,row,to} of rows){body.tileIndex=to;body.enabled=row.enabled;body.facing=row.facing;
-        body.pose={x:row.tileX,y:row.tileY};world.occupantIdsByTile[to].add(body.id);indexSpatialBody(world.spatial,body);}
+        body.pose={x:row.tileX,y:row.tileY};occupy(world.occupantIdsByTile,to,body.id);indexSpatialBody(world.spatial,body);}
     }
   }
   if (saveState.playerPosition && restorePlayer) {

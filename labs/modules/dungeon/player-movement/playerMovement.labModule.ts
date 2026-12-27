@@ -74,7 +74,6 @@ const describeInteractionFailure = (result: import('@/core/dungeon-player-moveme
     'reservation-conflict': '路径已被其他动作占用',
     blocked: '目标后方无法通行',
     'movement-obstacle': '双方之间还有其他障碍',
-    terrain: '目标地形无法通行',
     'not-pushable': '目标未开启推动能力',
     'target-not-movable': '目标不是可移动物体',
   };
@@ -714,7 +713,7 @@ export const playerMovementLabModule: LabModule = {
             const inspection = playerSystem?.inspect(pending, {
               restrictToMapBounds: parameters['bounds'], restrictMovementObstacles: parameters['obstacles'],
             });
-            if (inspection?.blockedObstacleIds?.some(id => id !== '$terrain')) return;
+            if (inspection?.blockedObstacleIds?.length) return;
           }
           eightWayInitialMoveDeadline = null;
           const nextDirection = directionalInput.consume(now, 0, 'eight-way');

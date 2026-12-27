@@ -33,8 +33,8 @@ export const dialogueLabModule: LabModule = {
     const manager = createDialogueManager({ config,
       openVisuals: () => createDialogueVisualLayer(context.viewport),
       readMemory: context.memory.readScalar,
-      validateEffect: validateDialogueEffect,
-      runEffect: (instruction, request, signal) => runDialogueEffect(context.communication, instruction, request, signal, request.map?.readMemory ?? context.memory.readScalar),
+      validateEffect: (instruction, request) => validateDialogueEffect(instruction, request, context.services.invokeAction),
+      runEffect: (instruction, request, signal) => runDialogueEffect(context.communication, instruction, request, signal, request.map?.readMemory ?? context.memory.readScalar, context.services.invokeAction),
       async load(presetKey, entryNodeId) {
         const source = (await loadLibrary())[presetKey];
         if (!source) throw new Error(`对话预设不存在：${presetKey}`);

@@ -12,6 +12,12 @@ Git 忽略该目录。Vite 默认构建会复制 public 下的文件，公开发
 
 恢复时按清单将下载内容放进 `.asset-migration/skill-import/`，把 https://raw.githubusercontent.com/effekseer/EffekseerForWebGL/master/LICENSE 保存为该目录的 webgl-license.txt，解压 tool.zip。使用 Python 3.11 以上运行 `python codex-tools/importSkillSamples.py .asset-migration/skill-import .asset-migration/skill-import/Effekseer1.80.8Win/Tool/bin/Effekseer.exe`。原始工程保留，转换时清理 MAGICALxSPIRAL 八个工程中的无效图片引用及 NextSoft01 的 MagicWater 和 MagicFire1 中三个缺失的 WAV 引用，未补入任何声音或贴图。导入后可移除临时下载目录。
 
+运行 `npm run build:skill-effect-test` 后执行 `npm run test:skill-effect-test-webgl`，在离线构建中验证面板操作、参数、循环、点击定位、背景和实例控制，截图保存在 node_modules/.cache/skill-effect-panel.png。开发服务启动后使用 `node codex-tools/runElectronVerification.mjs codex-tools/verifySkillEffectTestDev.cjs` 验证配置记忆和跳转编辑器，拦截配置和存档写入。
+
+`npm run test:skill-effect-module-webgl` 使用 verifySkillEffectModule.cjs 测试组合式特效模块。它通过本地 Vite 服务和隔离的 Electron 发布构建分别读取预设，验证共享缓存、两个并发实例、宿主暂停、按组停止和卸载。构建输出位于 node_modules/.cache/skill-effect-probe。
+
+`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillRendering.cjs` 在独立 Babylon.js 场景中加载共享播放器，连续两次检查特效可见性、宿主画面恢复、视口和帧缓冲绑定。使用 WebGL2 与 SwiftShader，像素读回只用于测试。
+
 `node codex-tools/runElectronVerification.mjs codex-tools/verifySkillSamples.cjs` 逐个载入特效、抽帧绘制并解码音频，写入 node_modules/.cache/editor-samples.json。`node codex-tools/runElectronVerification.mjs codex-tools/verifySkillEditor.cjs` 在隔离目录测试 iwai-ume 完整播放、素材拖入、同轨排列、跨轨移动、特效倍速、裁切、分割、缩放、时码定位和配置读写，截图保存到 node_modules/.cache/ 下的 editor-stage.png、editor-long.png 和 editor-tracks.png。
 
 运行 `node codex-tools/runElectronVerification.mjs codex-tools/verifyBabylonSkills.cjs` 静音测试二维技能动画 Lab。独立 Vite 服务通过测试插件读取舞台，逐个推进 120 个特效、抽帧绘制，检查逐帧闪光强度、音效事件和运行时脚本依赖。截图保存在 `node_modules/.cache/skill2d-idle.png` 和 `skill2d-fire.png`。

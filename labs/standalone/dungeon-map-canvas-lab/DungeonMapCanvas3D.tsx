@@ -1,3 +1,4 @@
+import type { ViewportControls } from '@/core/ui/useDungeonViewport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -34,7 +35,8 @@ type Props = {
   cellSize: number;
   edgeThicknessRatio: number;
   sharedEdgeThicknessRatio: number;
-  zoom: number;
+  viewportKey: string;
+  controls: ViewportControls;
   onSelectionsChange: (selections: DungeonMapSelection[]) => void;
   onEntitySelect: (entityId: string, location: DungeonMapSelection) => void;
   onEntityMove: (move: DungeonMapEntityMove) => void;
@@ -179,7 +181,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
     sync: (inputs: SceneInputs) => void;
     highlight: (inputs: SceneInputs) => void;
     reset: () => void;
-    camera: THREE.OrthographicCamera;
+    invalidate: () => void;
   } | null>(null);
   const [hover, setHover] = useState('');
   const [error, setError] = useState('');
@@ -232,16 +234,61 @@ export const DungeonMapCanvas3D = (props: Props) => {
     controls.maxPolarAngle = 1.45;
     controls.minZoom = 0.35;
     controls.maxZoom = 6;
+    let frame = 0;
+    const invalidate = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        controls.update();
+        renderer.render(scene, camera);
+        props.controls.scale(camera.zoom);
+      });
+    };
+    controls.addEventListener('change', invalidate);
+    props.controls.navigate = action => {
+      if (action === 'locate' || action === 'focus') {
+        const current = latestRef.current;
+        const item = current.selections[0];
+        if (!item || !current.view) return;
+        const xy = locationXY(current.view, dungeonMapSpaceMetrics(1, current.edgeThicknessRatio, current.sharedEdgeThicknessRatio), item);
+        const shift = new THREE.Vector3(xy.x - controls.target.x, xy.y - controls.target.y, 0);
+        camera.position.add(shift);
+        controls.target.add(shift);
+        invalidate();
+        return;
+      }
+      const zoom = typeof action === 'number' ? action : action === 'in' ? camera.zoom * 1.25 : camera.zoom / 1.25;
+      camera.zoom = THREE.MathUtils.clamp(zoom, controls.minZoom, controls.maxZoom);
+      camera.updateProjectionMatrix();
+      invalidate();
+    };
     const reset = () => {
       camera.position.copy(initialPosition);
       controls.target.copy(initialTarget);
-      camera.zoom = latestRef.current.zoom;
+      camera.zoom = 1;
+      invalidate();
       camera.updateProjectionMatrix();
       controls.update();
     };
     reset();
+    const key = 'dungeon-map-canvas-lab:camera3d:v1:' + props.viewportKey;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+      if (Array.isArray(saved) && saved.length === 7 && saved.every(Number.isFinite)) {
+        camera.position.fromArray(saved);
+        controls.target.fromArray(saved, 3);
+        props.controls.navigate(saved[6]);
+        controls.update();
+      }
+    } catch { /* optional */ }
+    const save = () => {
+      try { sessionStorage.setItem(key, JSON.stringify([...camera.position.toArray(), ...controls.target.toArray(), camera.zoom])); }
+      catch { /* optional */ }
+    };
+    window.addEventListener('pagehide', save);
 
     const resize = () => {
+      invalidate();
       const width = Math.max(host.clientWidth, 1);
       const height = Math.max(host.clientHeight, 1);
       renderer.setSize(width, height, false);
@@ -610,6 +657,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
     };
     const pointerMove = (event: PointerEvent) => {
       if (dragging) {
+        invalidate();
         dragging.moved ||= Math.hypot(event.clientX - dragging.startX, event.clientY - dragging.startY) > 4;
         const target = pick(event, spaceMeshes);
         if (dragging.moved && target?.kind === 'space') {
@@ -629,6 +677,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
       setHover(entity?.kind === 'entity' ? `${entity.label} · ${entity.entityType} · ${entity.entityId}` : '');
     };
     const finishDrag = (event: PointerEvent, cancelled: boolean) => {
+      invalidate();
       const active = dragging;
       dragging = null;
       hidePreview();
@@ -653,16 +702,13 @@ export const DungeonMapCanvas3D = (props: Props) => {
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerCancel);
 
-    runtimeRef.current = { sync, highlight, reset, camera };
+    runtimeRef.current = { sync, highlight, reset, invalidate };
     sync(latestRef.current);
-    let frame = 0;
-    const render = () => {
-      frame = requestAnimationFrame(render);
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    render();
+    invalidate();
     return () => {
+      save();
+      window.removeEventListener('pagehide', save);
+      controls.removeEventListener('change', invalidate);
       cancelAnimationFrame(frame);
       canvas.removeEventListener('pointerdown', pointerDown, { capture: true });
       canvas.removeEventListener('pointermove', pointerMove);
@@ -683,18 +729,15 @@ export const DungeonMapCanvas3D = (props: Props) => {
 
   useEffect(() => {
     runtimeRef.current?.sync(latestRef.current);
+    runtimeRef.current?.invalidate();
   }, [view, props.document, props.map, props.entityTypeColors, props.showGrid, props.showCoordinates, props.cellSize, props.edgeThicknessRatio, props.sharedEdgeThicknessRatio]);
 
   useEffect(() => {
     runtimeRef.current?.highlight(latestRef.current);
+    runtimeRef.current?.invalidate();
   }, [props.selectedEntityId, props.selections]);
 
-  useEffect(() => {
-    const camera = runtimeRef.current?.camera;
-    if (!camera) return;
-    camera.zoom = props.zoom;
-    camera.updateProjectionMatrix();
-  }, [props.zoom]);
+
 
   return <div className="dungeon-map-3d" ref={hostRef}>
     <div className="dungeon-map-3d__help">左键拖动空白处旋转 · 右键平移 · 滚轮缩放 · 拖动实体移动 · Alt 拖动复制</div>

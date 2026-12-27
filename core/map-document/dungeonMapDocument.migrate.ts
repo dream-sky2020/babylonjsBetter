@@ -15,14 +15,12 @@ import {
   type DungeonMapDocumentComponent,
   type DungeonMapDocumentEdge,
   type DungeonMapDocumentEntity,
-  type DungeonMapTerrainProperties,
   type DungeonMapDocumentPoint,
   type DungeonMapDocumentSide,
   type DungeonMapDocumentV2,
   type DungeonMapSpatialAttachmentComponent,
   type DungeonMapSpatialTarget,
 } from './dungeonMapDocument.types.ts';
-import { compactDungeonMapTerrain } from './dungeonMapDocument.terrain.ts';
 
 export type MigrateDungeonMapToDocumentResult = {
   document: DungeonMapDocumentV2;
@@ -63,7 +61,6 @@ export const migrateDungeonMapToDocumentV2 = (
   const componentsById = new Map<string, DungeonMapDocumentComponent>();
   const componentTables = new Map<string, DungeonMapDocumentComponent[]>();
   const targetsByEntityId = new Map<string, DungeonMapSpatialTarget[]>();
-  const tileTerrainProperties: Record<string, DungeonMapTerrainProperties> = {};
 
   const addTarget = (entityId: string, target: DungeonMapSpatialTarget): void => {
     const targets = targetsByEntityId.get(entityId) ?? [];
@@ -117,8 +114,8 @@ export const migrateDungeonMapToDocumentV2 = (
 
   for (const sharedEdge of map.sharedEdges ?? []) {
     const sideIds = sharedEdge.sides.map((endpoint) => {
-      const tile = map.tiles.find(({ x, y }) => x === endpoint.x && y === endpoint.y);
-      const side = tile?.edges[endpoint.direction];
+      const tile = map.tiles[endpoint.y * map.width + endpoint.x];
+      const side = tile?.x === endpoint.x && tile.y === endpoint.y ? tile.edges[endpoint.direction] : undefined;
       return side?.id ?? `side:${endpoint.x},${endpoint.y}:${endpoint.direction}`;
     }) as [string] | [string, string];
     edges.push({ id: sharedEdge.id, sideIds });
@@ -146,10 +143,6 @@ export const migrateDungeonMapToDocumentV2 = (
       return id;
     }) as unknown as DungeonMapDirectionTuple<string>;
     tileSides.push(ids);
-    const { kind, label, walkable, discovered } = tile;
-    if (kind !== undefined || label !== undefined || walkable !== undefined || discovered !== undefined) {
-      tileTerrainProperties[tileId] = structuredClone({ kind, label, walkable, discovered });
-    }
     addContainer(tile.data, { kind: 'tile', tileId });
   }
 
@@ -208,7 +201,6 @@ export const migrateDungeonMapToDocumentV2 = (
   }
   if (attachmentTable.length > 0) componentTables.set('spatial-attachment', attachmentTable);
 
-  const terrain = compactDungeonMapTerrain(tileIds, tileTerrainProperties);
   return {
     document: migrateLegacyDungeonSpawnAttachments({
       schemaVersion: DUNGEON_MAP_DOCUMENT_SCHEMA_VERSION,
@@ -226,7 +218,6 @@ export const migrateDungeonMapToDocumentV2 = (
       },
       entities: [...entitiesById.values()],
       components: Object.fromEntries([...componentTables.entries()]),
-      ...(terrain ? { terrain } : {}),
       ...(map.metadata ? { metadata: structuredClone(map.metadata) } : {}),
       ...(
         map.markers !== undefined

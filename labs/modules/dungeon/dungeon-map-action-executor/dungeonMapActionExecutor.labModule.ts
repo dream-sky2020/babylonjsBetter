@@ -28,12 +28,26 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
     const variables = createDungeonSharedVariableRuntime(context.memory);
     const readActorAnchor = createDungeonDialogueActorAnchor(context);
     const channel = 'dungeon-interaction';
-    let activeMap: { loadId: number; document: DungeonMapDocumentV2 } | undefined;
+    let activeMap: { loadId: number; document: DungeonMapDocumentV2; sources: Map<string, { entityName?: string; tileId?: string }> } | undefined;
     const offPreparation = assembly.registerPreparation('dungeon-map-action-executor', runtime => ({
       document: runtime.map.document, variables: variables.prepare(runtime.map.document),
     }), (prepared, loadId) => {
       variables.commit(prepared.variables, loadId);
-      activeMap = { loadId, document: prepared.document };
+      const document = prepared.document;
+      const sources = new Map<string, { entityName?: string; tileId?: string }>();
+      for (const event of [...(document.components.event ?? []), ...(document.components['variable-trigger'] ?? [])]) {
+        sources.set(event.entityId, {});
+      }
+      for (const entity of document.entities) {
+        const source = sources.get(entity.id);
+        if (source) source.entityName = entity.name;
+      }
+      for (const attachment of document.components['spatial-attachment'] ?? []) {
+        const source = sources.get(attachment.entityId);
+        const targets = attachment.targets;
+        if (source && Array.isArray(targets) && targets.length === 1 && targets[0]?.kind === 'tile') source.tileId = targets[0].tileId;
+      }
+      activeMap = { loadId, document, sources };
     });
     const clearMessages = () => context.services.invoke(LAB_MESSAGE_BAR, 'clear', [channel]);
     let dialogueLoadId: number | undefined;
@@ -64,7 +78,11 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
             if (!accepted) throw new Error(`交互服务指令「${id}」拒绝执行。`);
             if (player.current?.loadId === input.loadId) showText(successMessage);
           };
-          const result = context.services.invokeAction(id, parameters, { ...origin, target });
+          const map = activeMap?.loadId === input.loadId ? activeMap : undefined;
+          const result = context.services.invokeAction(id, parameters, { ...origin, target, context: {
+            mapPresetKey: map?.document.identity.presetKey, ...map?.sources.get(input.sourceEntityId),
+            ruleId: input.ruleId, dialoguePresetKey: input.dialoguePresetKey, dialogueNodeId: input.dialogueNodeId,
+          } });
           if (typeof result === 'boolean') return complete(result);
           return result.then(complete);
         };
@@ -82,7 +100,8 @@ export const dungeonMapActionExecutorLabModule: LabModule = {
               presetKey: action.presetKey, entryNodeId: action.entryNodeId, uiPresetKey: action.uiPresetKey, inputs,
               map: {
                 loadId: input.loadId,
-                execute: next => executor.execute(next, { ...input, variableTrace: undefined }),
+                execute: (next, nodeId) => executor.execute(next, { ...input, variableTrace: undefined,
+                  dialoguePresetKey: action.presetKey, dialogueNodeId: nodeId }),
                 readMemory: context.memory.readScalar,
                 readActorAnchor: anchor => readActorAnchor(input.loadId, input.sourceEntityId, anchor),
                 addTomlInput: ({ input: name, path, amount }) => {

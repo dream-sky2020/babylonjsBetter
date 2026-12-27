@@ -15,8 +15,22 @@
   <button id="save" class="primary">保存到项目</button>
   <button id="open">导入 TOML</button><input hidden type="file" id="toml" accept=".toml">
   <button id="export">导出 TOML</button>
+  <div id="layoutTools" role="group" aria-label="工作区布局">
+    <button id="toggleLibrary" aria-label="素材库" title="显示或收起素材库"><span></span></button>
+    <button id="toggleInspector" aria-label="属性面板" title="显示或收起属性面板"><span></span></button>
+    <button id="maximizeStage" title="最大化预览，Esc 返回">最大化预览</button>
+    <button id="layoutButton" popovertarget="layoutPanel">布局 ▾</button>
+  </div>
+  <div id="layoutPanel" popover>
+    <h2>工作区尺寸</h2>
+    <div id="layoutFields"></div>
+    <small>拖动分隔线调整，双击恢复单项默认值。</small>
+    <button id="resetLayout">恢复默认布局</button>
+  </div>
 </header>
 <main>
+  <div data-split="library"></div>
+  <div data-split="inspector"></div>
   <aside>
     <h2><span id="libraryTitle">素材库</span> <small id="total"></small></h2>
     <div class="tabs"><button data-kind="effect" class="active">特效</button><button data-kind="sound">音效</button><button data-kind="preset">配置</button></div>
@@ -145,7 +159,7 @@
     </details>
   </article>
   <footer>
-    <div id="resize" title="拖动调整时间轴高度"></div>
+    <div id="resize" data-split="timeline"></div>
     <div class="tools">
       <h2>时间轴 <small id="clipCount"></small></h2>
       <select id="unit" aria-label="时间单位"><option value="clock">时码</option><option value="frames">帧</option></select>
@@ -162,11 +176,13 @@
         <button id="fit" title="完整显示时间轴">适配</button>
       </div>
     </div>
-    <div id="tracks"></div>
+    <div id="trackArea"><div id="tracks"></div><div data-split="labels"></div></div>
     <div class="tips"><span id="hint">60 FPS · 分:秒:帧</span><span>拖动两端裁切 · Alt 暂停吸附 · Ctrl + 滚轮缩放 · Shift + 滚轮平移</span></div>
   </footer>
 </main>
 <dialog id="scriptDialog">
+  <div data-split="scriptWidth"></div>
+  <div data-split="scriptHeight"></div>
   <h2 id="scriptTitle"></h2>
   <small id="scriptHelp"></small>
   <textarea id="scriptSource" aria-label="脚本或模拟数据" spellcheck="false"></textarea>

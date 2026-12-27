@@ -1,4 +1,4 @@
-import type { SpatialState, SpatialBody, SpatialCollider } from './dungeonSpatialState.ts';
+import type { CellKey, SpatialState, SpatialBody, SpatialCollider } from './dungeonSpatialState.ts';
 export type SpatialPoint = { x: number; y: number };
 export function bodySupport(state:SpatialState,body:SpatialBody,axis:SpatialPoint):number {
   return Math.max(0,...body.colliderIds.map(id=>{const c=state.colliders.get(id)!;if(c.response!=='block'||c.enabled===false)return 0;
@@ -19,19 +19,58 @@ export function sweepSpatialPair(state:SpatialState,a:SpatialBody,fromA:SpatialP
 const extents = (c: SpatialCollider) => c.shape === 'disc' || c.shape === 'point'
   ? { x: c.shape === 'point' ? 0 : c.radius, y: c.shape === 'point' ? 0 : c.radius }
   : { x: c.halfWidth, y: c.halfHeight };
-const cellKey=(state:SpatialState,x:number,y:number)=>`${state.wrapX?((x%state.width!)+state.width!)%state.width!:x},${state.wrapY?((y%state.height!)+state.height!)%state.height!:y}`;
-export function indexSpatialBody(state: SpatialState, body: SpatialBody) {
-  const cells = state.bodyIdsByCell ??= new Map(), reverse = state.cellsByBody ??= new Map();
-  for (const key of reverse.get(body.bodyId) ?? []) { const ids = cells.get(key); ids?.delete(body.bodyId); if (!ids?.size) cells.delete(key); }
-  const keys = new Set<string>();
-  for (const id of body.colliderIds) {
-    const c = state.colliders.get(id)!; const e = extents(c);
-    const bounds = body.boundaries?.length ? body.boundaries.map(s => ({ l: Math.min(s.ax,s.bx), r: Math.max(s.ax,s.bx), t: Math.min(s.ay,s.by), b: Math.max(s.ay,s.by) }))
-      : [{ l: body.pose.x+c.offsetX-e.x, r: body.pose.x+c.offsetX+e.x, t: body.pose.y+c.offsetY-e.y, b: body.pose.y+c.offsetY+e.y }];
-    for (const box of bounds) for(let x=Math.floor(box.l+.5);x<=Math.floor(box.r+.5);x++) for(let y=Math.floor(box.t+.5);y<=Math.floor(box.b+.5);y++) keys.add(cellKey(state,x,y));
+// Use row-major keys inside the grid. Debug movement outside a bounded map must
+// not alias a different row (e.g. (-1,1) and (width-1,0)).
+function cellKey(state: SpatialState, x: number, y: number): CellKey {
+  const { width, height } = state;
+  if (width && height) {
+    if (state.wrapX) x = ((x % width) + width) % width;
+    if (state.wrapY) y = ((y % height) + height) % height;
+    if (x >= 0 && x < width && y >= 0 && y < height) return y * width + x;
   }
-  for(const key of keys) { const ids=cells.get(key)??new Set();ids.add(body.bodyId);cells.set(key,ids); }
-  reverse.set(body.bodyId,[...keys]);
+  return x + ',' + y;
+}
+
+function removeCell(state: SpatialState, key: CellKey, id: string) {
+  const ids = state.bodyIdsByCell?.get(key);
+  if (ids?.delete(id) && !ids.size) state.bodyIdsByCell!.delete(key);
+}
+
+export function unindexSpatialBody(state: SpatialState, body: SpatialBody) {
+  for (const key of state.cellsByBody?.get(body.bodyId) ?? []) removeCell(state,key,body.bodyId);
+  state.cellsByBody?.delete(body.bodyId);
+  for (const key of body.indexedSides ?? []) {
+    const ids = state.bodyIdsBySide.get(key);
+    if (ids?.delete(body.bodyId) && !ids.size) state.bodyIdsBySide.delete(key);
+  }
+}
+
+export function indexSpatialBody(state: SpatialState, body: SpatialBody) {
+  const cells = state.bodyIdsByCell ??= new Map<CellKey, Set<string>>();
+  const reverse = state.cellsByBody ??= new Map<string, CellKey[]>();
+  const previous = reverse.get(body.bodyId);
+  const keys = new Set<CellKey>();
+  function cover(left: number, right: number, top: number, bottom: number) {
+    for (let x=Math.floor(left+.5); x<=Math.floor(right+.5); x++)
+      for (let y=Math.floor(top+.5); y<=Math.floor(bottom+.5); y++) keys.add(cellKey(state,x,y));
+  }
+  if (body.boundaries?.length && body.colliderIds.length) {
+    for (const s of body.boundaries) cover(Math.min(s.ax,s.bx),Math.max(s.ax,s.bx),Math.min(s.ay,s.by),Math.max(s.ay,s.by));
+  } else for (const id of body.colliderIds) {
+    const c = state.colliders.get(id)!;
+    const e = extents(c), x = body.pose.x + c.offsetX, y = body.pose.y + c.offsetY;
+    cover(x-e.x,x+e.x,y-e.y,y+e.y);
+  }
+  // Sub-cell animation normally leaves the covered cells unchanged.
+  if (previous?.length === keys.size && previous.every(key=>keys.has(key))) return;
+  for (const key of previous ?? []) if (!keys.has(key)) removeCell(state,key,body.bodyId);
+  for (const key of keys) {
+    let ids = cells.get(key);
+    if (!ids) cells.set(key, ids = new Set());
+    ids.add(body.bodyId);
+  }
+  if (keys.size) reverse.set(body.bodyId,[...keys]);
+  else reverse.delete(body.bodyId);
 }
 const segmentBox = (a: SpatialPoint,b: SpatialPoint,l:number,r:number,t:number,d:number) => {
   let lo=0,hi=1;

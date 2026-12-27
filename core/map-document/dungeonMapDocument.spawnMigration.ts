@@ -1,3 +1,4 @@
+import { regularGrid } from './dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentV2, DungeonMapSpatialAttachmentComponent } from './dungeonMapDocument.types.ts';
 
 /** 仅在格式边界迁移旧地图级出生点；已有 tile 挂载始终是位置权威。 */
@@ -21,7 +22,7 @@ export const migrateLegacyDungeonSpawnAttachments = (source: DungeonMapDocumentV
         || tileX < 0 || tileY < 0 || tileX >= source.grid.width || tileY >= source.grid.height) {
         return fail(`出生坐标 (${String(tileX)}, ${String(tileY)}) 缺失、非法或超出地图有效范围。`);
       }
-      const tileId = source.grid.tileIds[tileY * source.grid.width + tileX];
+      const tileId = regularGrid(source.grid)?.tileId(tileY * source.grid.width + tileX) ?? source.grid.tileIds[tileY * source.grid.width + tileX];
       if (!tileId) return fail('出生坐标没有对应的有效 Tile。');
       return tileId;
     });

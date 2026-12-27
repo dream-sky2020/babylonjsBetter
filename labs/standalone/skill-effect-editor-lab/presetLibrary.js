@@ -384,5 +384,10 @@ export function createLibrary(api){
   }
   search.oninput=tags.onchange=filter.onchange=reveal
   category.onchange=()=>{directory=category.value==='/'?'':category.value;reveal()}
-  return {reload,render,inspect,folderDirty:()=>pendingFolder!==null,detach(){requestId++;session++;pendingFolder=null;opened=null;selected='';directory='';render()}}
+  async function openById(id){
+    const item=items.find(entry=>entry.id===id)
+    if(!item)throw Error('未找到特效配置 '+id)
+    await open(item)
+  }
+  return {reload,openById,render,inspect,folderDirty:()=>pendingFolder!==null,detach(){requestId++;session++;pendingFolder=null;opened=null;selected='';directory='';render()}}
 }

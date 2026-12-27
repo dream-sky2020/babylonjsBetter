@@ -1,7 +1,6 @@
 import {MAX,clamp,end,timecode,nextGap} from './timeline.js'
 
 const $=id=>document.getElementById(id)
-const side=92
 const px=n=>n+'px'
 function node(parent,cls,text=''){
   const div=document.createElement('div')
@@ -37,6 +36,8 @@ function wave(container,c,buffer){
 
 export function createTracks(api){
   const box=$('tracks')
+  let side=parseFloat(getComputedStyle(box).getPropertyValue('--side'))
+  const elements=new Map()
   const sheet=node(box,'sheet')
   let scale=1, autoFit=true, ruler, needle, drag=null, scrollRAF, lastWidth=0
   const width=()=>Math.max(1,box.clientWidth-side-24)
@@ -104,21 +105,17 @@ export function createTracks(api){
     resizeFrame=requestAnimationFrame(resize)
   }).observe(box)
   function resize(){
-    if(lastWidth!==box.clientWidth && !drag){
-      lastWidth=box.clientWidth
-      if(autoFit)render()
-      else ticks()
-    }
-  }
-  $('resize').onpointerdown=e=>{
-    const grip=e.currentTarget
-    const start=grip.parentElement.offsetHeight
-    grip.setPointerCapture(e.pointerId)
-    grip.onpointermove=ev=>{
-      const h=clamp(start+e.clientY-ev.clientY,175,Math.max(200,innerHeight-400))
-      document.querySelector('main').style.setProperty('--timeline-height',px(h))
-    }
-    grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{grip.onpointermove=null}
+    if(!box.clientWidth){lastWidth=0;return}
+    if(drag || !ruler)return
+    const nextSide=parseFloat(getComputedStyle(box).getPropertyValue('--side'))
+    if(lastWidth===box.clientWidth && side===nextSide)return
+    lastWidth=box.clientWidth
+    side=nextSide
+    updateScale()
+    size(api.length)
+    if(autoFit)for(const [clip,element] of elements)layout(element,clip)
+    ticks()
+    moveHead()
   }
   function snap(n,skip,alt){
     if(!$('snap').checked||alt)return n
@@ -260,16 +257,22 @@ export function createTracks(api){
     window.addEventListener('blur',finish)
     clip.onpointercancel=clip.onlostpointercapture=finish
   }
+  function updateScale(){
+    if(autoFit && box.clientWidth)scale=Math.min(64,width()/api.length)
+    $('zoom').min=Math.log2(Math.min(width()/api.length,1/64))
+    $('zoom').value=Math.log2(scale)
+    $('zoom').title=Math.round(60*scale*100)/100+' px / 秒'
+    $('fit').classList.toggle('active',autoFit)
+  }
+  box.addEventListener('labelresize',resize)
   function render(){
     if(drag)return
     const {doc,selected}=api
     $('clipCount').textContent=doc.clips.length+' 片段'
     const top=box.scrollTop, left=box.scrollLeft
-    if(autoFit)scale=Math.min(64,width()/api.length)
-    $('zoom').min=Math.log2(Math.min(width()/api.length,1/64))
-    $('zoom').value=Math.log2(scale)
-    $('zoom').title=Math.round(60*scale*100)/100+' px / 秒'
-    $('fit').classList.toggle('active',autoFit)
+    lastWidth=box.clientWidth
+    updateScale()
+    elements.clear()
     sheet.replaceChildren()
     size(api.length)
     const row=node(sheet,'row ruler')
@@ -311,6 +314,7 @@ export function createTracks(api){
         right.dataset.edge='right'
         left.dataset.edge='left'
         clip.append(right,left)
+        elements.set(c,clip)
         layout(clip,c)
         clip.onpointerdown=e=>startDrag(e,clip,c,i)
         if(type==='sound' && asset)api.load(asset).then(b=>wave(clip,c,b)).catch(()=>{})
@@ -323,9 +327,10 @@ export function createTracks(api){
     box.scrollLeft=autoFit?0:left
     ticks()
     moveHead()
-    if(autoFit && Math.abs(width()-api.length*scale)>1 && scale<64){
+    if(box.clientWidth && autoFit && Math.abs(width()-api.length*scale)>1 && scale<64){
+      lastWidth=0
       cancelAnimationFrame(resizeFrame)
-      resizeFrame=requestAnimationFrame(render)
+      resizeFrame=requestAnimationFrame(resize)
     }
   }
   box.onpointerdown=e=>{
