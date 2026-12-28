@@ -66,7 +66,7 @@ TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态
 
 ## 战斗 HUD 预设
 
-`labs/composable/combat-ui-lab/` 装配 `combat-ui` 和 `ui-runtime`。独立模块 `labs/modules/combat/combat-ui/` 使用 `core/combat` 管理行动权与回合，按名单选择当前队内仍能行动的首名成员。界面布局使用 `config/uiPreviewPresets/combat_turns.json`。点击下一行动或开启自动推进，可在侧栏切换敌方先手。仅验证行动顺序，不进行技能、物品和伤害结算。
+`labs/composable/combat-ui-lab/` 装配队伍数据 `party-data`、其他队伍数据 `other-party-data`（可增删的队伍列表）和回合管理 `turn-manager`，通过 `objectTransforms: false` 关闭该页的对象变换工具。回合管理用 `turn-manager` 共享内存和检查点保存阶段、大回合数、队伍行动顺序、已行动队伍、未行动队伍、当前行动队伍和下个行动队伍，已行动与未行动队伍互斥，面板以最后一次选择为准，旧存档冲突时保留已行动。队伍选择器读取两个模块的名称和 ID，只把 ID 写入回合数据。初始行动顺序与未行动队伍按队伍列表填充。三份列表可拖动排序，已行动与未行动可跨列表拖动，Esc 取消。面板选择当前队伍或调整顺序时，按位置刷新已行动、未行动和只读的下个队伍，末位不循环。通过 `ui-runtime` 持有、显示或隐藏 `config/uiPreviewPresets/combat_turn_manager.json`，复用已有的 `combat-turn` 行动条。行动条绑定 `turn.round`、当前阶段中文名 `turn.phase`、`turn.currentTeamName`、`turn.nextTeamName` 和按未行动列表排列的 `turn.pendingTeamNames`，按 ID 查询队名。面板「下一阶段」调用 `turnFlow.ts` 手动推进，按配置顺序轮换仍存在的队伍。大回合结束后再点击才增加轮数并重置名单。
 
 `core/ui/prefabs/战斗/` 提供战斗界面组件，`config/uiPreviewPresets/combat_hud.json` 保存战斗 HUD 基础布局。React UI Layout Lab 的 `combatPreview.ts` 只负责预览联动，不参与 `core/combat/` 的实际结算。
 
@@ -172,7 +172,7 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 ## 组合式 Lab 检查点存档
 
-`labs/modules/shared/party-data/` 提供组合式 Lab 的队伍数据模块。地牢交互测试 Lab 装配它，使用 `party-data` 共享内存和 LabState 检查点保存字符串字段「名称」，初始值为 `party-data`。队伍数据随 Lab 存活。
+`labs/modules/shared/party-data/` 提供组合式 Lab 的队伍数据模块。地牢交互测试 Lab 装配它，使用 `party-data` 共享内存和 LabState 检查点保存固定 ID `player` 和可编辑的「名称」，默认名称为「玩家队伍」。队伍数据随 Lab 存活。
 
 `definePersistentLabData` 可从 `defaults` 对象或 `source` 的 JSON、TOML 文本声明共享数据。嵌套对象按字段补齐旧存档缺少的默认值，数组按整个列表恢复。
 

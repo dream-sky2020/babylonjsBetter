@@ -41,6 +41,8 @@ export function definePersistentLabData<T extends JsonRecord = JsonRecord>(optio
   key: string;
   label: string;
   typeId: string;
+  migrateSaved?: (saved: JsonRecord) => JsonRecord;
+  validateFields?: (value: Readonly<T>) => boolean;
 } & ({ defaults: T; source?: never } | { source: DataSource; defaults?: never })) {
   const initial = options.source ? parseDefaults(options.source) : options.defaults;
   if (!isRecord(initial) || !isLabStateJsonValue(initial)) {
@@ -51,7 +53,7 @@ export function definePersistentLabData<T extends JsonRecord = JsonRecord>(optio
   const project = (value: JsonRecord): T =>
     structuredClone(Object.fromEntries(fields.map(field => [field, value[field]]))) as T;
   const type = defineLabMemoryType<T>(options.typeId, (value): value is T =>
-    isRecord(value) && isLabStateJsonValue(value) && matchesDefaults(defaults, value));
+    isRecord(value) && isLabStateJsonValue(value) && matchesDefaults(defaults, value) && (options.validateFields?.(value as T) ?? true));
   const definition = defineLabSharedData({
     key: options.key, label: options.label, type,
     create: () => project(defaults),
@@ -74,7 +76,7 @@ export function definePersistentLabData<T extends JsonRecord = JsonRecord>(optio
         save: {
           serialize: ({ current }) => project(current),
           validate(saved, version) {
-            const restored = isRecord(saved) && isLabStateJsonValue(saved) ? fillDefaults(defaults, saved) : undefined;
+            const restored = isRecord(saved) && isLabStateJsonValue(saved) ? fillDefaults(defaults, options.migrateSaved?.(saved) ?? saved) : undefined;
             if (version !== type.version || !type.validate(restored)) {
               throw new Error(`「${definition.label}」的存档版本或字段类型无效。`);
             }
@@ -86,7 +88,7 @@ export function definePersistentLabData<T extends JsonRecord = JsonRecord>(optio
           },
         },
       });
-      return { data, unregister: state.unregister };
+      return { data, markChanged: state.markChanged, unregister: state.unregister };
     },
   });
 }

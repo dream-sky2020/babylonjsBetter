@@ -1,0 +1,58 @@
+.lab-card .team-data-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.lab-card .team-data-row button { height: 28px; padding: 0; }
+.lab-card .turn-team-list { color: #b0c4d5; font-size: 11px; min-width: 0; }
+.turn-team-list > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.turn-team-list select {
+  max-width: 46%; height: 23px; background: #152632; color: #92dfca;
+  border: 1px solid #35555e; font-size: 11px;
+}
+.turn-team-rows { display: grid; gap: 3px; margin-top: 3px; min-width: 0; }
+.turn-team-rows:empty::before {
+  content: '暂无队伍'; display: block; text-align: center; padding: 7px;
+  border: 1px dashed #3a5366; color: #91aabd;
+}
+.turn-team-list:not([data-list=turnOrder]) .turn-team-rows:empty::before { content: '拖动队伍到这里'; }
+.turn-team-rows:empty[data-insert]::before { border-color: #65dfbd; background: #193c39; }
+.turn-team-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 26px; align-items: center;
+  min-width: 0; border: 1px solid #2c4252; border-radius: 4px; background: #162534;
+}
+.turn-team-row.is-current { background: #163833; border-color: #3e9785; }
+.turn-team-row:hover { border-color: #6095ad; }
+.turn-team-row.is-moving { opacity: .5; }
+.turn-team-row[data-insert=before] { box-shadow: 0 -2px #60e8bc; }
+.turn-team-row[data-insert=after] { box-shadow: 0 2px #60e8bc; }
+.lab-controls .lab-card .turn-team-row button:not(.lab-card-collapse) {
+  background: transparent; border: 0; min-height: 26px; color: #e1ebf1; font-weight: 500;
+}
+.lab-card .turn-team-row .turn-team-handle {
+  display: flex; align-items: center; gap: 7px; cursor: grab; touch-action: none; user-select: none;
+}
+.turn-team-handle::before {
+  content: ''; flex: 0 0 8px; height: 12px;
+  background: radial-gradient(circle, #819aac 1px, transparent 1.3px) 0 0 / 4px 4px;
+}
+.turn-team-handle b { color: #82cfbc; font-variant-numeric: tabular-nums; }
+.turn-team-handle span, .turn-team-handle small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.turn-team-handle small { margin-left: auto; max-width: 40%; color: #98afc2; font: 10px monospace; }
+.lab-controls .lab-card .turn-team-row .turn-team-remove:hover { background: #71343c; }
+.turn-team-ghost {
+  position: fixed; inset: 0 auto auto 0; pointer-events: none; z-index: 2147483647;
+  background: #143c37; border: 1px solid #60e8bc; border-radius: 4px; color: #e1fff6;
+  padding: 6px 10px; font: 12px system-ui; box-shadow: 0 4px 12px #0006;
+}
+
+.lab-controls .turn-phase-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 6px;
+  align-items: center;
+}
+.lab-controls .turn-phase-row .lab-field { grid-template-columns: max-content minmax(0, 1fr); min-width: 0; }
+.lab-controls .turn-phase-row button { white-space: nowrap; }

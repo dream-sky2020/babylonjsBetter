@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "presetKey": "combat_turn_manager",
+  "name": "战斗 · 回合管理",
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "backgroundTop": "#191d22",
+    "backgroundBottom": "#191d22",
+    "gridSize": 8
+  },
+  "rootIds": ["turn"],
+  "nodes": {
+    "turn": {
+      "id": "turn",
+      "type": "combat-turn",
+      "definitionVersion": 1,
+      "name": "大回合与队伍行动进度",
+      "parentId": null,
+      "childIds": [],
+      "layout": { "mode": "absolute", "x": 280, "y": 24, "width": 720, "height": 126, "zIndex": 0 },
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "props": {
+        "round": 1,
+        "phase": "队伍自由行动",
+        "currentTeamName": "玩家队伍",
+        "nextTeamName": "敌方队伍",
+        "pendingTeamNames": "敌方队伍 → 中立队伍 → 友方队伍",
+        "accent": "#256757",
+        "fill": "#18232c"
+      },
+      "bindings": {
+        "round": { "source": "turn.round" },
+        "phase": { "source": "turn.phase" },
+        "currentTeamName": { "source": "turn.currentTeamName" },
+        "nextTeamName": { "source": "turn.nextTeamName" },
+        "pendingTeamNames": { "source": "turn.pendingTeamNames" }
+      }
+    }
+  }
+}

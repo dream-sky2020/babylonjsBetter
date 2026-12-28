@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { LabState } from '../../../kit/lab-state/LabState.ts';
+import { LabMemoryRegistry } from '../../../kit/shared-memory/LabMemory.ts';
+import { PARTY_DATA_MEMORY } from '../../shared/party-data/partyData.memory.ts';
+import { OTHER_PARTY_DATA_MEMORY } from './otherPartyData.memory.ts';
+import { TURN_MANAGER_MEMORY } from '../turn-manager/turnManager.memory.ts';
+
+test('team IDs survive renaming, checkpoints and legacy name-only snapshots', async () => {
+  const registry = new LabMemoryRegistry();
+  const labState = new LabState({ labId: 'combat-ui-lab' });
+  const register = definition => definition.register({ memory: registry.scope(definition.key), labState }).data;
+  const player = register(PARTY_DATA_MEMORY);
+  const others = register(OTHER_PARTY_DATA_MEMORY);
+  const turn = register(TURN_MANAGER_MEMORY);
+  const legacy = JSON.parse(JSON.stringify(await labState.captureCheckpoint()));
+  legacy.modules['party-data']['party-data'].data = { 名称: '主角' };
+  legacy.modules['other-party-data']['other-party-data'].data = { 名称: '巨龙' };
+  await labState.restoreCheckpoint(legacy);
+  assert.deepEqual(player.current, { id: 'player', 名称: '主角' });
+  const enemy = { id: 'enemy', 名称: '巨龙' };
+  assert.deepEqual(others.current.队伍, [enemy]);
+  assert.throws(() => others.replace({ 队伍: [enemy, enemy] }));
+  assert.throws(() => others.replace({ 队伍: [player.current] }));
+  others.replace({ 队伍: [enemy, { id: 'npc', 名称: '商人' }] });
+  turn.replace({ ...turn.current, turnOrder: ['player', 'npc', 'enemy'], currentTeam: 'npc' });
+  others.replace({ 队伍: [enemy, { id: 'npc', 名称: '旅商' }] });
+  const saved = JSON.parse(JSON.stringify(await labState.captureCheckpoint()));
+  await labState.restoreCheckpoint(legacy);
+  await labState.restoreCheckpoint(saved);
+  assert.deepEqual(turn.current.turnOrder, ['player', 'npc', 'enemy']);
+  assert.equal(others.current.队伍.find(t => t.id === turn.current.currentTeam).名称, '旅商');
+  labState.dispose();
+  registry.dispose();
+});

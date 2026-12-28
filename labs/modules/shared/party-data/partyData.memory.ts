@@ -1,5 +1,8 @@
 import { definePersistentLabData } from '../../../kit/shared-memory/definePersistentLabData.ts';
 
+export const PLAYER_TEAM_ID = 'player';
+export type TeamIdentity = { id: string; 名称: string };
+
 export const PARTY_DATA_MEMORY = definePersistentLabData({
   key: 'party-data',
   label: '队伍数据',
@@ -19,7 +22,8 @@ export const PARTY_DATA_MEMORY = definePersistentLabData({
   // "金币" = 0
   // `,
   // },
-  defaults: { 名称: 'party-data' },
+  defaults: { id: PLAYER_TEAM_ID, 名称: '玩家队伍' },
+  validateFields: team => team.id === PLAYER_TEAM_ID,
 });
 
 export type PartyData = Readonly<ReturnType<typeof PARTY_DATA_MEMORY.create>>;

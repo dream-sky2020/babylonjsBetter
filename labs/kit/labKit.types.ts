@@ -72,6 +72,8 @@ export type CreateLabOptions = {
   labId?: string;
   /** Explicit document for embedded builds and isolated verification. */
   configDocument?: LabConfigDocument;
+  /** Set false for labs without editable scene objects. */
+  objectTransforms?: boolean;
   initialWorkspace?: Partial<import('./workbench/labWorkspace').LabWorkspace>;
   initialCamera?: Partial<CameraLabControllerState>;
   cameraPresets?: readonly CameraViewPreset[];

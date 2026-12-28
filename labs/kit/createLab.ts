@@ -276,10 +276,15 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
     syncCameraInput();
   } }, () => engine.resize());
   workbench.connectResize(() => engine.resize());
-  objectEditor = new LabObjectEditor(scene, objects, keyboard, { isInputPaused: () => viewport.isBabylonInputPaused,
-    cameraInput(suspended) { editingInput = suspended; syncCameraInput(); }, report: (message, error) => ui.setStatus(message, error) });
-  const transformPanel = ui.addPanel('object-transform', '对象变换', { category: 'modules', defaultCollapsed: options.initialWorkspace?.objectsOpen === false });
-  const disposeTransformPanel = mountLabObjectEditorPanel(transformPanel.content, objectEditor);
+  let disposeTransforms: (() => void) | undefined;
+  if (options.objectTransforms !== false) {
+    const editor = new LabObjectEditor(scene, objects, keyboard, { isInputPaused: () => viewport.isBabylonInputPaused,
+      cameraInput(suspended) { editingInput = suspended; syncCameraInput(); }, report: (message, error) => ui.setStatus(message, error) });
+    objectEditor = editor;
+    const panel = ui.addPanel('object-transform', '对象变换', { category: 'modules', defaultCollapsed: options.initialWorkspace?.objectsOpen === false });
+    const unmount = mountLabObjectEditorPanel(panel.content, editor);
+    disposeTransforms = () => { unmount(); editor.dispose(); panel.root.remove(); };
+  }
   const disposeObjectTree = mountLabObjectTree(workbench.objects, objects, scene, cameraSystem.controller, keyboard, () => viewport.isBabylonInputPaused, objectEditor);
   const disposeMemoryPanel = createLabMemoryPanel(ui, viewport, memory, executionPlan.entries.map(entry => entry.module));
   const disposeServiceDiagnostics = createLabServiceDiagnosticsPanel(ui, viewport, services, executionPlan.entries.map(entry => entry.module));
@@ -464,7 +469,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
     disposeConfigToolbar(); ui.disposeConfig();
     disposeFrameClock();
     disposeObjectTree();
-    disposeTransformPanel(); objectEditor.dispose(); transformPanel.root.remove();
+    disposeTransforms?.();
     disposeSaveDirectory();
     const cleanupErrors = disposeModules();
     labStatePanel.dispose();
@@ -514,7 +519,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
       disposeConfigToolbar(); ui.disposeConfig();
       disposeFrameClock();
       disposeObjectTree();
-      disposeTransformPanel(); objectEditor.dispose(); transformPanel.root.remove();
+      disposeTransforms?.();
       disposeSaveDirectory();
       const cleanupErrors = disposeModules();
       performanceStats.stop(); finalPerformance = performanceStats.inspect();

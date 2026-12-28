@@ -9,17 +9,23 @@ export const partyDataLabModule: LabModule = {
     const label = doc.createElement('label');
     label.className = 'lab-field';
     const title = doc.createElement('span');
-    title.textContent = '名称';
+    title.textContent = '队伍名称';
     const name = doc.createElement('input');
     name.type = 'text';
-    const { data, unregister } = PARTY_DATA_MEMORY.register(context, saved => { name.value = saved.名称; });
+    const { data, markChanged, unregister } = PARTY_DATA_MEMORY.register(context, saved => { name.value = saved.名称; });
     name.value = data.current.名称;
     const updateName = () => {
-      if (name.value !== data.current.名称) data.replace({ ...data.current, 名称: name.value });
+      name.value = name.value.trim() || data.current.名称;
+      if (name.value === data.current.名称) return;
+      data.replace({ ...data.current, 名称: name.value });
+      markChanged();
     };
     name.addEventListener('change', updateName);
     label.append(title, name);
-    panel.content.append(label);
+    const id = doc.createElement('div');
+    id.className = 'lab-field';
+    id.textContent = '队伍 ID · ' + data.current.id;
+    panel.content.append(id, label);
 
     return () => {
       name.removeEventListener('change', updateName);
