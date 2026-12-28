@@ -66,7 +66,7 @@ TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态
 
 ## 战斗 HUD 预设
 
-`labs/composable/combat-ui-lab/` 装配队伍数据 `party-data`、其他队伍数据 `other-party-data`（可增删的队伍列表）和回合管理 `turn-manager`，通过 `objectTransforms: false` 关闭该页的对象变换工具。回合管理用 `turn-manager` 共享内存和检查点保存阶段、大回合数、队伍行动顺序、已行动队伍、未行动队伍、当前行动队伍和下个行动队伍，已行动与未行动队伍互斥，面板以最后一次选择为准，旧存档冲突时保留已行动。队伍选择器读取两个模块的名称和 ID，只把 ID 写入回合数据。初始行动顺序与未行动队伍按队伍列表填充。三份列表可拖动排序，已行动与未行动可跨列表拖动，Esc 取消。面板选择当前队伍或调整顺序时，按位置刷新已行动、未行动和只读的下个队伍，末位不循环。通过 `ui-runtime` 持有、显示或隐藏 `config/uiPreviewPresets/combat_turn_manager.json`，复用已有的 `combat-turn` 行动条。行动条绑定 `turn.round`、当前阶段中文名 `turn.phase`、`turn.currentTeamName`、`turn.nextTeamName` 和按未行动列表排列的 `turn.pendingTeamNames`，按 ID 查询队名。面板「下一阶段」调用 `turnFlow.ts` 手动推进，按配置顺序轮换仍存在的队伍。大回合结束后再点击才增加轮数并重置名单。
+`labs/composable/combat-ui-lab/` 装配队伍数据 `party-data`、其他队伍数据 `other-party-data`（可增删的队伍列表）和回合管理 `turn-manager`，通过 `objectTransforms: false` 关闭该页的对象变换工具。回合管理用 `turn-manager` 共享内存和检查点保存阶段、大回合数、队伍行动顺序、已行动队伍、未行动队伍、当前行动队伍和下个行动队伍，已行动与未行动队伍互斥，面板以最后一次选择为准，旧存档冲突时保留已行动。队伍选择器读取两个模块的名称和 ID，只把 ID 写入回合数据。初始行动顺序与未行动队伍按队伍列表填充。三份列表可拖动排序，已行动与未行动可跨列表拖动，Esc 取消。面板选择当前队伍或调整顺序时，按位置刷新已行动、未行动和只读的下个队伍，末位不循环。通过 `ui-runtime` 持有、显示或隐藏 `config/uiPreviewPresets/combat_turn_manager.json`，由 panel、group 与 label 组合回合、阶段、当前队伍、下个队伍和未行动队伍。行动条绑定显示用的 `turn.round`（至少两位的字符串，内存仍保存数字）、当前阶段中文名 `turn.phase`、`turn.currentTeamName`、`turn.nextTeamName` 和按未行动列表排列的 `turn.pendingTeamNames`，按 ID 查询队名。面板「下一阶段」调用 `turnFlow.ts` 手动推进，按配置顺序轮换仍存在的队伍。大回合结束后再点击才增加轮数并重置名单。
 
 `core/ui/prefabs/战斗/` 提供战斗界面组件，`config/uiPreviewPresets/combat_hud.json` 保存战斗 HUD 基础布局。React UI Layout Lab 的 `combatPreview.ts` 只负责预览联动，不参与 `core/combat/` 的实际结算。
 
@@ -510,6 +510,14 @@ UI Preview 手工搭建界面时可从空白画布或对话模板开始。图片
 core/ui-document/react/uiReactDefinitions.ts 将 React component 与属性字段/默认值/规范化一并注册；所有现有对话及整备类型都有 React 实现。UiDefinition 的 Canvas render 改为可选，新组件不必提供绘制适配。UiDocumentView 未注册 React 类型时显示 DOM 占位，绝不调用旧绘制函数；共享 Canvas renderer 仅保留供历史调用方使用。V2 布局格式、原预设 API、父子关系与锚点保持兼容。验证包含禁用 HTMLCanvasElement.getContext、真实指针编辑、同一树切换模式、组件 hooks 状态、元数据、保存形状和缺失 React 实现不回退。
 
 ## 2026-10-21：UI Preview 工作台首轮改版
+
+轻量级 UI Builder 位于 core/ui-document/builder/UiBuilder.ts，注入组件目录后在内存中构建 UI Document V2，复用现有布局、锚点和 CSS 规则。codex-tools/ui-builder/index.ts 提供 Node 入口。saveNewUI 通过 uiPreviewPresetStore 新建并同步索引。openUI 以原始文件为基线，changes.ts 比较 V2 快照并将变更合并到原始 JSON，局部保存不重写索引。示例和测试见同目录，验证命令 npm run test:ui-builder。
+
+UI 预设质量检查位于 codex-tools/ui-builder/validate.ts 与 check.ts。npm run ui:check 按索引检查原始 JSON、组件属性、绑定、列表预览和组合质量。Builder 保存前检查新增错误，保留未涉及的旧问题。npm run test:ui-quality 串联目录同步、Builder 测试及全部预设检查。
+
+[UI 制作规范与组件能力目录](codex-tools/ui-builder/README.md) 由 catalog.mjs 从 UI Lab 使用的 React 注册表生成组件元数据，再合并 guidance.mjs 的制作分类与组合建议。npm run test:ui-catalog 检查目录同步。该工具不参与运行时注册和预设加载。
+
+预制组件按 core/ui/prefabs/README.md 标注 data-ui-part 和重复条目的 data-ui-key，core/ui-document/uiParts.test.ts 检查 JSX 标记。节点 CSS 由 labs/standalone/ui-preview-canvas-lab/NodeCssEditor.tsx 编辑，UI Document V2 可选字段 cssText 保留原文。core/ui-document/uiNodeCss.ts 对声明与状态做白名单校验，UiDocumentView 按视图生成独立的视觉层规则，同类同样式节点共享规则。NodeDomSource.tsx 以只读 HTML 展示选中组件的实际 DOM。选择器可沿组件内部的后代、直接子元素向下定位。节点外框与独立子节点不参与选择。验证入口 codex-tools/verifyUiNodeCss.cjs。
 
 UI Preview Canvas Lab 使用 UiPreviewWorkbench.tsx 分离工作台外壳，对象层级与可搜索组件库切换显示，文档/画布/安全区与视图设置移入独立窗口；侧栏可调宽、隐藏，窄屏使用覆盖面板。uiPreviewWorkspace.ts 将宽度、显隐、浏览页和属性折叠偏好存入 ui-preview-canvas-lab:workspace:v1，不参与 UI 文档、保存或撤销。公共 InspectorSection 增加可选受控展开接口，保留旧调用兼容；UI Lab 用它显示布局/内容/外观/绑定/高级信息的折叠分组。多选提供共同操作与对齐，底部仅报告实际执行的缺失组件定义检查。Canvas/React 预览共用逻辑像素缩放，适应画布通过视口尺寸更新；现有 V2 预设 API 与保存语义保持不变。完整 React 编辑、插槽/V3、属性剪贴板及命令菜单仍按设计文档后续实施。
 

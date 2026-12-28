@@ -10,7 +10,7 @@ export default function OrderTrack(p: Props) {
   const progress = Math.min(100, Math.max(0, (current / total) * 100));
 
   return (
-    <div
+    <div data-ui-part="root"
       className="cb-order-track"
       style={{
         '--track-accent': String(v('accent')),
@@ -18,23 +18,23 @@ export default function OrderTrack(p: Props) {
       } as CSSProperties}
     >
       {/* 左侧紧凑回合标识 */}
-      <div className="cb-ot-round">
-        <small>ROUND</small>
-        <b>{String(round).padStart(2, '0')}</b>
+      <div data-ui-part="round" className="cb-ot-round">
+        <small data-ui-part="round-label">ROUND</small>
+        <b data-ui-part="round-number">{String(round).padStart(2, '0')}</b>
       </div>
 
       {/* 行动流逝轨道 */}
-      <div className="cb-ot-rail">
+      <div data-ui-part="rail" className="cb-ot-rail">
         {/* 已推进进度 */}
-        <div className="cb-ot-progress" style={{ width: `${progress}%` }} />
+        <div data-ui-part="progress" className="cb-ot-progress" style={{ width: `${progress}%` }} />
 
         {/* 当前行动游标 */}
-        <div className="cb-ot-cursor" style={{ left: `${progress}%` }} />
+        <div data-ui-part="cursor" className="cb-ot-cursor" style={{ left: `${progress}%` }} />
 
         {/* 下一回合分界刻度线（0 表示不显示） */}
         {splitRatio > 0 && splitRatio < 100 && (
-          <div className="cb-ot-split" style={{ left: `${splitRatio}%` }}>
-            <span>R{round + 1}</span>
+          <div data-ui-part="split" className="cb-ot-split" style={{ left: `${splitRatio}%` }}>
+            <span data-ui-part="next-round">R{round + 1}</span>
           </div>
         )}
       </div>

@@ -1,5 +1,11 @@
 # Codex 工具与资源处理档案
 
+## UI Builder 与组件能力目录
+
+[TypeScript 示例](ui-builder/example.ts) 在内存中创建带动态列表的队伍预设，直接运行只输出 JSON。使用 [Builder 入口](ui-builder/index.ts) 的 saveNewUI 新建预设，已有文件受同名保护。局部修改用 openUI 按 ID 编辑，核对 diff() 后调用 save()。保存前用 `ui.validate()` 查看问题。运行 `npm run ui:check -- <key>` 检查指定预设，`npm run test:ui-quality` 验证组件目录、Builder 和全部正式预设。
+
+[UI 制作规范](ui-builder/README.md) 与组件查询工具只供开发使用。运行 `npm run ui:catalog` 浏览分类，附加 `-- panel label` 查看具体类型。生成目录使用 Vite 在进程内加载真实组件注册表，不监听端口。
+
 ## 技能特效编辑器
 
 换机时从 Drive 下载整个 `SkillEffects` 文件夹并放到 `public/resources/` 下，与 `Model` 同级。确认 `public/resources/SkillEffects/` 直接包含 `catalog.json`、`CC0/`、`DreamsCircle/` 和 `runtime/` 后刷新编辑器，无需重新导入。旧工作区可将仓库根目录的 `skill-local/` 整体迁至该位置，TOML 中的相对路径无需修改。
@@ -47,6 +53,8 @@ Git 忽略该目录。Vite 默认构建会复制 public 下的文件，公开发
 `verifyLabWorkbench.cjs` 经 `npm run test:lab-workbench-webgl` 在隔离隐藏 Electron 验证共享组合式工作台：真实分隔条拖动、键盘调宽及刷新恢复、模块/诊断分类、对象树与怪物选择双向联动、显隐和锁定、增删及切图后的旧节点清理，并检查既有 Dungeon 场景加载 Lab。`labWorkbenchProbe.ts` 只读获取实际 Babylon 对象状态及投影坐标。阻止写请求，报告/截图位于 node_modules/.cache/lab-workbench-*。
 
 `buildMonsterVisualLab.mjs` 通过 `npm run build:monster-visual` 构建怪物组合式页及 11 个迁移后的独立 Lab，不复制 public。`verifyMonsterVisualLab.cjs` 经 `npm run test:monster-visual-webgl` 在隔离隐藏 Electron 中验证九个怪物模块的面板归属与公共顺序、唯一表现任务、真实 Host 集成和全部独立页面交互。monsterModuleAssemblyVerification.ts 检查七种最小模块组合的资源请求、命令隔离、参数恢复和旧存档；monsterVisualCapabilitiesVerification.ts 检查 Core 能力卸载、动作替换和异步销毁；monsterVisualPageProbe.ts 只读检查实际场景对象。阻止写请求，报告／截图在 node_modules/.cache/monster-visual-verification.*。
+
+`verifyUiNodeCss.cjs` 经 runElectronVerification.mjs 启动隔离的本地 Vite 和隐藏 Electron，验证节点 CSS 输入、错误定位、样式隔离、清空撤销、悬停预览、只读 HTML 同步和战斗行动条的内部选择器，拦截写请求。
 
 `verifyUiClipboard.cjs` 经 runElectronVerification.mjs 验证 UI Lab 的 Shift+方向键范围选择、过滤顺序、右键多选复制/剪切/粘贴/删除、完整子树、锁定保护、撤销重做及实际键盘快捷键；不写正式预设，报告在 node_modules/.cache/ui-clipboard-verification.json。
 

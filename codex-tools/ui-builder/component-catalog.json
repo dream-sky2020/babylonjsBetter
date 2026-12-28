@@ -1,0 +1,6418 @@
+{
+  "schemaVersion": 1,
+  "commonBindings": [
+    "visible",
+    "enabled",
+    "prop:<field>"
+  ],
+  "listProps": [
+    "listSource",
+    "listTemplate",
+    "listKey",
+    "listHideEmpty"
+  ],
+  "components": {
+    "bottom-pixel-panel": {
+      "type": "bottom-pixel-panel",
+      "label": "底部像素面板",
+      "role": "specialized",
+      "usage": "需要专用像素边框采样时使用，普通底板优先九宫格",
+      "exampleParts": [
+        "root",
+        "surface",
+        "fallback"
+      ],
+      "alternatives": [
+        "panel",
+        "image"
+      ],
+      "source": "core/ui/prefabs/基础/BottomPixelPanel.ui.tsx",
+      "menu": [
+        "基础",
+        "底部像素面板"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 960,
+        "height": 144
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [],
+      "defaultProps": {
+        "frame": "assembly",
+        "pixelScale": 1,
+        "sampling": "nearest"
+      },
+      "fields": [
+        {
+          "path": "frame",
+          "label": "边框样式",
+          "control": "select",
+          "group": "外观",
+          "options": [
+            {
+              "value": "assembly",
+              "label": "assembly"
+            },
+            {
+              "value": "bone_breakers",
+              "label": "bone_breakers"
+            },
+            {
+              "value": "frame_01",
+              "label": "frame_01"
+            },
+            {
+              "value": "frame_02",
+              "label": "frame_02"
+            },
+            {
+              "value": "frame_03",
+              "label": "frame_03"
+            },
+            {
+              "value": "frame_04",
+              "label": "frame_04"
+            },
+            {
+              "value": "frame_05",
+              "label": "frame_05"
+            },
+            {
+              "value": "frame_06",
+              "label": "frame_06"
+            },
+            {
+              "value": "northern_wastes",
+              "label": "northern_wastes"
+            },
+            {
+              "value": "polis_sanctuary",
+              "label": "polis_sanctuary"
+            },
+            {
+              "value": "simple",
+              "label": "simple"
+            },
+            {
+              "value": "simple2",
+              "label": "simple2"
+            },
+            {
+              "value": "spacing_guild",
+              "label": "spacing_guild"
+            },
+            {
+              "value": "spikecore",
+              "label": "spikecore"
+            },
+            {
+              "value": "star_fleet",
+              "label": "star_fleet"
+            },
+            {
+              "value": "thorny_growth",
+              "label": "thorny_growth"
+            },
+            {
+              "value": "weathered_temple",
+              "label": "weathered_temple"
+            },
+            {
+              "value": "ziggurat",
+              "label": "ziggurat"
+            },
+            {
+              "value": "atlas_01",
+              "label": "图集 01"
+            },
+            {
+              "value": "atlas_02",
+              "label": "图集 02"
+            },
+            {
+              "value": "atlas_03",
+              "label": "图集 03"
+            },
+            {
+              "value": "atlas_04",
+              "label": "图集 04"
+            },
+            {
+              "value": "atlas_05",
+              "label": "图集 05"
+            },
+            {
+              "value": "atlas_06",
+              "label": "图集 06"
+            },
+            {
+              "value": "atlas_07",
+              "label": "图集 07"
+            },
+            {
+              "value": "atlas_08",
+              "label": "图集 08"
+            },
+            {
+              "value": "atlas_09",
+              "label": "图集 09"
+            }
+          ]
+        },
+        {
+          "path": "pixelScale",
+          "label": "像素倍率",
+          "control": "number",
+          "group": "外观",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5
+        },
+        {
+          "path": "sampling",
+          "label": "贴图采样",
+          "control": "select",
+          "group": "外观",
+          "options": [
+            {
+              "value": "nearest",
+              "label": "最近邻",
+              "factor": 0
+            },
+            {
+              "value": "sharp-bilinear",
+              "label": "原图 1× + 锐化双线性",
+              "factor": 1,
+              "sharpen": true
+            },
+            {
+              "value": "sharp-bilinear-2x",
+              "label": "最近邻预放大 2× + 锐化双线性",
+              "factor": 2,
+              "sharpen": true
+            },
+            {
+              "value": "sharp-bilinear-3x",
+              "label": "最近邻预放大 3× + 锐化双线性",
+              "factor": 3,
+              "sharpen": true
+            },
+            {
+              "value": "sharp-bilinear-4x",
+              "label": "最近邻预放大 4× + 锐化双线性",
+              "factor": 4,
+              "sharpen": true
+            },
+            {
+              "value": "trilinear-1x",
+              "label": "原图 1× + 三线性",
+              "factor": 1
+            },
+            {
+              "value": "trilinear-2x",
+              "label": "最近邻预放大 2× + 三线性",
+              "factor": 2
+            },
+            {
+              "value": "trilinear-3x",
+              "label": "最近邻预放大 3× + 三线性",
+              "factor": 3
+            },
+            {
+              "value": "trilinear-4x",
+              "label": "最近邻预放大 4× + 三线性",
+              "factor": 4
+            },
+            {
+              "value": "trilinear-5x",
+              "label": "最近邻预放大 5× + 三线性",
+              "factor": 5
+            }
+          ]
+        }
+      ]
+    },
+    "button": {
+      "type": "button",
+      "label": "按钮",
+      "role": "control",
+      "usage": "标准文字按钮，绑定动作",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/基础/Button.ui.tsx",
+      "menu": [
+        "基础",
+        "按钮"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 48
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示文字",
+          "propertyPath": "content",
+          "valueType": "string"
+        },
+        {
+          "key": "fill",
+          "label": "背景",
+          "propertyPath": "fill",
+          "valueType": "string"
+        },
+        {
+          "key": "action",
+          "label": "按钮动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": "",
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "transition": "color",
+        "duration": 120,
+        "selected": false,
+        "normalImage": "",
+        "hoverColor": "#345471",
+        "pressedColor": "#101e30",
+        "selectedColor": "#315d79",
+        "disabledColor": "#444950",
+        "hoverImage": "",
+        "pressedImage": "",
+        "selectedImage": "",
+        "disabledImage": ""
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示文字",
+          "control": "text",
+          "group": "内容"
+        },
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "selected",
+          "label": "保持选中",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "transition",
+          "label": "状态表现",
+          "control": "select",
+          "group": "按钮状态",
+          "options": [
+            {
+              "value": "color",
+              "label": "颜色切换"
+            },
+            {
+              "value": "image",
+              "label": "图片切换"
+            },
+            {
+              "value": "none",
+              "label": "无"
+            }
+          ]
+        },
+        {
+          "path": "duration",
+          "label": "过渡毫秒",
+          "control": "number",
+          "group": "按钮状态",
+          "min": 0,
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "hoverColor",
+          "label": "悬停",
+          "control": "color",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "pressedColor",
+          "label": "按下",
+          "control": "color",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "selectedColor",
+          "label": "选中 / 聚焦",
+          "control": "color",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "disabledColor",
+          "label": "禁用",
+          "control": "color",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "normalImage",
+          "label": "普通",
+          "control": "image",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "hoverImage",
+          "label": "悬停",
+          "control": "image",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "pressedImage",
+          "label": "按下",
+          "control": "image",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "selectedImage",
+          "label": "选中 / 聚焦",
+          "control": "image",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "disabledImage",
+          "label": "禁用",
+          "control": "image",
+          "group": "按钮状态",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "预览动作",
+          "control": "text",
+          "group": "事件"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "click-area": {
+      "type": "click-area",
+      "label": "透明点击区",
+      "role": "control",
+      "usage": "自定义组合按钮的透明点击区域",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/click-area.ui.tsx",
+      "menu": [
+        "交互",
+        "透明点击区"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": ""
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "点击动作",
+          "control": "text",
+          "group": "交互"
+        }
+      ]
+    },
+    "combat-commands": {
+      "type": "combat-commands",
+      "label": "行动选择",
+      "role": "specialized",
+      "usage": "固定战斗菜单与确认事件",
+      "exampleParts": [
+        "command",
+        "label",
+        "cost",
+        "confirm"
+      ],
+      "alternatives": [
+        "group",
+        "button",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/Commands.ui.tsx",
+      "menu": [
+        "战斗",
+        "行动选择"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 818,
+        "height": 188
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "menu",
+          "propertyPath": "menu",
+          "label": "菜单 (main / skills / items)",
+          "valueType": "string"
+        },
+        {
+          "key": "selected",
+          "propertyPath": "selected",
+          "label": "选中项 ID",
+          "valueType": "string"
+        },
+        {
+          "key": "attack",
+          "propertyPath": "attack",
+          "label": "攻击",
+          "valueType": "string"
+        },
+        {
+          "key": "skills",
+          "propertyPath": "skills",
+          "label": "技能",
+          "valueType": "string"
+        },
+        {
+          "key": "items",
+          "propertyPath": "items",
+          "label": "物品",
+          "valueType": "string"
+        },
+        {
+          "key": "guard",
+          "propertyPath": "guard",
+          "label": "防御",
+          "valueType": "string"
+        },
+        {
+          "key": "escape",
+          "propertyPath": "escape",
+          "label": "逃跑",
+          "valueType": "string"
+        },
+        {
+          "key": "back",
+          "propertyPath": "back",
+          "label": "返回",
+          "valueType": "string"
+        },
+        {
+          "key": "sword",
+          "propertyPath": "sword",
+          "label": "技能一",
+          "valueType": "string"
+        },
+        {
+          "key": "swordCost",
+          "propertyPath": "swordCost",
+          "label": "说明一",
+          "valueType": "string"
+        },
+        {
+          "key": "swordReady",
+          "propertyPath": "swordReady",
+          "label": "可用一 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "thrust",
+          "propertyPath": "thrust",
+          "label": "技能二",
+          "valueType": "string"
+        },
+        {
+          "key": "thrustCost",
+          "propertyPath": "thrustCost",
+          "label": "说明二",
+          "valueType": "string"
+        },
+        {
+          "key": "thrustReady",
+          "propertyPath": "thrustReady",
+          "label": "可用二 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "fire",
+          "propertyPath": "fire",
+          "label": "技能三",
+          "valueType": "string"
+        },
+        {
+          "key": "fireCost",
+          "propertyPath": "fireCost",
+          "label": "说明三",
+          "valueType": "string"
+        },
+        {
+          "key": "fireReady",
+          "propertyPath": "fireReady",
+          "label": "可用三 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "potion",
+          "propertyPath": "potion",
+          "label": "物品一",
+          "valueType": "string"
+        },
+        {
+          "key": "potionCost",
+          "propertyPath": "potionCost",
+          "label": "数量一",
+          "valueType": "string"
+        },
+        {
+          "key": "potionReady",
+          "propertyPath": "potionReady",
+          "label": "药水可用 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "bottle",
+          "propertyPath": "bottle",
+          "label": "物品二",
+          "valueType": "string"
+        },
+        {
+          "key": "bottleCost",
+          "propertyPath": "bottleCost",
+          "label": "数量二",
+          "valueType": "string"
+        },
+        {
+          "key": "bottleReady",
+          "propertyPath": "bottleReady",
+          "label": "油脂瓶可用 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "subject",
+          "propertyPath": "subject",
+          "label": "行动目标",
+          "valueType": "string"
+        },
+        {
+          "key": "detail",
+          "propertyPath": "detail",
+          "label": "说明",
+          "valueType": "string"
+        },
+        {
+          "key": "confirm",
+          "propertyPath": "confirm",
+          "label": "确认按钮",
+          "valueType": "string"
+        },
+        {
+          "key": "locked",
+          "propertyPath": "locked",
+          "label": "锁定选择 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "canConfirm",
+          "propertyPath": "canConfirm",
+          "label": "允许确认 (0/1)",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "menu": "main",
+        "selected": "attack",
+        "attack": "攻击",
+        "skills": "技能",
+        "items": "物品",
+        "guard": "防御",
+        "escape": "逃跑",
+        "back": "返回",
+        "sword": "斩击",
+        "swordCost": "近战",
+        "swordReady": 1,
+        "thrust": "突刺",
+        "thrustCost": "穿透",
+        "thrustReady": 1,
+        "fire": "火球术",
+        "fireCost": "油脂 10",
+        "fireReady": 1,
+        "potion": "治疗药水",
+        "potionCost": "剩余 3",
+        "potionReady": 1,
+        "bottle": "油脂瓶",
+        "bottleCost": "剩余 2",
+        "bottleReady": 0,
+        "subject": "攻击 · 躯体",
+        "detail": "普通攻击选中的部位。",
+        "confirm": "确认行动",
+        "locked": 0,
+        "canConfirm": 1
+      },
+      "fields": [
+        {
+          "path": "menu",
+          "label": "菜单 (main / skills / items)",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "selected",
+          "label": "选中项 ID",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "attack",
+          "label": "攻击",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "skills",
+          "label": "技能",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "items",
+          "label": "物品",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "guard",
+          "label": "防御",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "escape",
+          "label": "逃跑",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "back",
+          "label": "返回",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "sword",
+          "label": "技能一",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "swordCost",
+          "label": "说明一",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "swordReady",
+          "label": "可用一 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "thrust",
+          "label": "技能二",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "thrustCost",
+          "label": "说明二",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "thrustReady",
+          "label": "可用二 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "fire",
+          "label": "技能三",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "fireCost",
+          "label": "说明三",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "fireReady",
+          "label": "可用三 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "potion",
+          "label": "物品一",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "potionCost",
+          "label": "数量一",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "potionReady",
+          "label": "药水可用 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "bottle",
+          "label": "物品二",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "bottleCost",
+          "label": "数量二",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "bottleReady",
+          "label": "油脂瓶可用 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "subject",
+          "label": "行动目标",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "detail",
+          "label": "说明",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "confirm",
+          "label": "确认按钮",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "locked",
+          "label": "锁定选择 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "canConfirm",
+          "label": "允许确认 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-log": {
+      "type": "combat-log",
+      "label": "战斗记录",
+      "role": "specialized",
+      "usage": "固定战斗记录",
+      "exampleParts": [
+        "title",
+        "previous",
+        "message"
+      ],
+      "alternatives": [
+        "panel",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/Log.ui.tsx",
+      "menu": [
+        "战斗",
+        "战斗记录"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 410,
+        "height": 106
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "title",
+          "propertyPath": "title",
+          "label": "标题",
+          "valueType": "string"
+        },
+        {
+          "key": "last",
+          "propertyPath": "last",
+          "label": "上一条",
+          "valueType": "string"
+        },
+        {
+          "key": "message",
+          "propertyPath": "message",
+          "label": "最新消息",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "title": "战斗记录",
+        "last": "战斗开始。",
+        "message": "轮到你了，选择行动与目标。"
+      },
+      "fields": [
+        {
+          "path": "title",
+          "label": "标题",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "last",
+          "label": "上一条",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "message",
+          "label": "最新消息",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-monster": {
+      "type": "combat-monster",
+      "label": "怪物显示",
+      "role": "specialized",
+      "usage": "固定怪物图片与说明",
+      "exampleParts": [
+        "image",
+        "caption"
+      ],
+      "alternatives": [
+        "image",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/Monster.ui.tsx",
+      "menu": [
+        "战斗",
+        "怪物显示"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 256,
+        "height": 244
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "name",
+          "propertyPath": "name",
+          "label": "名称",
+          "valueType": "string"
+        },
+        {
+          "key": "status",
+          "propertyPath": "status",
+          "label": "行动状态",
+          "valueType": "string"
+        },
+        {
+          "key": "active",
+          "propertyPath": "active",
+          "label": "当前行动 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "image",
+          "propertyPath": "image",
+          "label": "图片地址",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "name": "蜘蛛",
+        "status": "等待",
+        "active": 0,
+        "image": "resources/hexanys_monster_menagerie_0.3.0/Hexany's Monster Menagerie/Tiles/Transparent/creature_042.png"
+      },
+      "fields": [
+        {
+          "path": "name",
+          "label": "名称",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "status",
+          "label": "行动状态",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "active",
+          "label": "当前行动 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "image",
+          "label": "图片地址",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-order": {
+      "type": "combat-order",
+      "label": "行动序列轴",
+      "role": "specialized",
+      "usage": "固定双回合行动轴，队列数组可用动态列表",
+      "exampleParts": [
+        "track",
+        "unit",
+        "avatar",
+        "name",
+        "cursor"
+      ],
+      "alternatives": [
+        "group",
+        "image",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/Order.ui.tsx",
+      "menu": [
+        "战斗",
+        "行动序列轴"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 860,
+        "height": 84
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "round",
+          "propertyPath": "round",
+          "label": "当前回合",
+          "valueType": "number"
+        },
+        {
+          "key": "index",
+          "propertyPath": "index",
+          "label": "当前行动序号（从 0 开始）",
+          "valueType": "number"
+        },
+        {
+          "key": "order",
+          "propertyPath": "order",
+          "label": "本回合队列（id:名:ally/enemy:图）",
+          "valueType": "string"
+        },
+        {
+          "key": "nextOrder",
+          "propertyPath": "nextOrder",
+          "label": "下回合预览（格式同上）",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "round": 1,
+        "index": 0,
+        "order": "p1:角色 A:ally|p2:角色 B:ally|m1:蜘蛛:enemy|p3:角色 C:ally|m2:飞龙:enemy",
+        "nextOrder": "p1:角色 A:ally|m2:飞龙:enemy|p2:角色 B:ally|m1:蜘蛛:enemy"
+      },
+      "fields": [
+        {
+          "path": "round",
+          "label": "当前回合",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "index",
+          "label": "当前行动序号（从 0 开始）",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "order",
+          "label": "本回合队列（id:名:ally/enemy:图）",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "nextOrder",
+          "label": "下回合预览（格式同上）",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-order-track": {
+      "type": "combat-order-track",
+      "label": "行动顺序进度条",
+      "role": "specialized",
+      "usage": "战斗行动轨道和回合分界",
+      "exampleParts": [
+        "round-number",
+        "progress",
+        "cursor",
+        "split"
+      ],
+      "alternatives": [
+        "panel",
+        "image",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/OrderTrack.ui.tsx",
+      "menu": [
+        "战斗",
+        "行动顺序进度条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 860,
+        "height": 28
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "round",
+          "propertyPath": "round",
+          "label": "当前回合",
+          "valueType": "number"
+        },
+        {
+          "key": "current",
+          "propertyPath": "current",
+          "label": "当前行动索引",
+          "valueType": "number"
+        },
+        {
+          "key": "total",
+          "propertyPath": "total",
+          "label": "总行动槽位数",
+          "valueType": "number"
+        },
+        {
+          "key": "nextRoundSplit",
+          "propertyPath": "nextRoundSplit",
+          "label": "下回合分界百分比 (0~100)",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "round": 1,
+        "current": 1,
+        "total": 8,
+        "nextRoundSplit": 62
+      },
+      "fields": [
+        {
+          "path": "round",
+          "label": "当前回合",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "current",
+          "label": "当前行动索引",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "total",
+          "label": "总行动槽位数",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "nextRoundSplit",
+          "label": "下回合分界百分比 (0~100)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-player": {
+      "type": "combat-player",
+      "label": "玩家状态卡",
+      "role": "specialized",
+      "usage": "固定玩家状态卡",
+      "exampleParts": [
+        "portrait",
+        "name",
+        "meter",
+        "fill"
+      ],
+      "alternatives": [
+        "panel",
+        "image",
+        "label",
+        "resource-bar"
+      ],
+      "source": "core/ui/prefabs/战斗/Player.ui.tsx",
+      "menu": [
+        "战斗",
+        "玩家状态卡"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 390,
+        "height": 188
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "portraitText",
+          "propertyPath": "portraitText",
+          "label": "头像占位文字",
+          "valueType": "string"
+        },
+        {
+          "key": "name",
+          "propertyPath": "name",
+          "label": "角色名",
+          "valueType": "string"
+        },
+        {
+          "key": "status",
+          "propertyPath": "status",
+          "label": "状态",
+          "valueType": "string"
+        },
+        {
+          "key": "flesh",
+          "propertyPath": "flesh",
+          "label": "血肉总量",
+          "valueType": "number"
+        },
+        {
+          "key": "loss",
+          "propertyPath": "loss",
+          "label": "血肉损失",
+          "valueType": "number"
+        },
+        {
+          "key": "grease",
+          "propertyPath": "grease",
+          "label": "油脂",
+          "valueType": "number"
+        },
+        {
+          "key": "capacity",
+          "propertyPath": "capacity",
+          "label": "油脂上限",
+          "valueType": "number"
+        },
+        {
+          "key": "normal",
+          "propertyPath": "normal",
+          "label": "普通行动",
+          "valueType": "number"
+        },
+        {
+          "key": "extra",
+          "propertyPath": "extra",
+          "label": "额外行动",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "portraitText": "头像",
+        "name": "角色 A",
+        "status": "正常",
+        "flesh": 100,
+        "loss": 18,
+        "grease": 20,
+        "capacity": 20,
+        "normal": 1,
+        "extra": 1
+      },
+      "fields": [
+        {
+          "path": "portraitText",
+          "label": "头像占位文字",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "name",
+          "label": "角色名",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "status",
+          "label": "状态",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "flesh",
+          "label": "血肉总量",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "loss",
+          "label": "血肉损失",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "grease",
+          "label": "油脂",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "capacity",
+          "label": "油脂上限",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "normal",
+          "label": "普通行动",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "extra",
+          "label": "额外行动",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-portrait": {
+      "type": "combat-portrait",
+      "label": "战斗头像框",
+      "role": "specialized",
+      "usage": "战斗头像与行动状态",
+      "exampleParts": [
+        "avatar",
+        "tag",
+        "name"
+      ],
+      "alternatives": [
+        "image",
+        "label",
+        "click-area"
+      ],
+      "source": "core/ui/prefabs/战斗/OrderPortrait.ui.tsx",
+      "menu": [
+        "战斗",
+        "战斗头像框"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 72,
+        "height": 84
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "unitId",
+          "propertyPath": "unitId",
+          "label": "单位 ID",
+          "valueType": "string"
+        },
+        {
+          "key": "name",
+          "propertyPath": "name",
+          "label": "名称",
+          "valueType": "string"
+        },
+        {
+          "key": "image",
+          "propertyPath": "image",
+          "label": "头像图片地址",
+          "valueType": "string"
+        },
+        {
+          "key": "side",
+          "propertyPath": "side",
+          "label": "阵营 (ally / enemy)",
+          "valueType": "string"
+        },
+        {
+          "key": "state",
+          "propertyPath": "state",
+          "label": "状态 (normal / active / done / next)",
+          "valueType": "string"
+        },
+        {
+          "key": "tag",
+          "propertyPath": "tag",
+          "label": "角标文字（如 R2 / 意图）",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "unitId": "p1",
+        "name": "角色 A",
+        "image": "",
+        "side": "ally",
+        "state": "normal",
+        "tag": ""
+      },
+      "fields": [
+        {
+          "path": "unitId",
+          "label": "单位 ID",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "name",
+          "label": "名称",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "image",
+          "label": "头像图片地址",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "side",
+          "label": "阵营 (ally / enemy)",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "state",
+          "label": "状态 (normal / active / done / next)",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "tag",
+          "label": "角标文字（如 R2 / 意图）",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-stat-bar": {
+      "type": "combat-stat-bar",
+      "label": "属性资源条",
+      "role": "specialized",
+      "usage": "带危险阈值的战斗资源条",
+      "exampleParts": [
+        "fill",
+        "label",
+        "value"
+      ],
+      "alternatives": [
+        "resource-bar",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/StatBar.ui.tsx",
+      "menu": [
+        "战斗",
+        "属性资源条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 26
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "label",
+          "propertyPath": "label",
+          "label": "资源名称（血肉/油脂/部位）",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "propertyPath": "value",
+          "label": "当前数值",
+          "valueType": "number"
+        },
+        {
+          "key": "max",
+          "propertyPath": "max",
+          "label": "上限数值",
+          "valueType": "number"
+        },
+        {
+          "key": "dangerPct",
+          "propertyPath": "dangerPct",
+          "label": "低值警告阈值百分比 (0关闭)",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "label": "血肉",
+        "value": 82,
+        "max": 100,
+        "dangerPct": 25
+      },
+      "fields": [
+        {
+          "path": "label",
+          "label": "资源名称（血肉/油脂/部位）",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "value",
+          "label": "当前数值",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "max",
+          "label": "上限数值",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "dangerPct",
+          "label": "低值警告阈值百分比 (0关闭)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-targets": {
+      "type": "combat-targets",
+      "label": "部位目标选择",
+      "role": "specialized",
+      "usage": "固定部位选择与血量",
+      "exampleParts": [
+        "target",
+        "name",
+        "health-value",
+        "meter"
+      ],
+      "alternatives": [
+        "group",
+        "button",
+        "resource-bar"
+      ],
+      "source": "core/ui/prefabs/战斗/Targets.ui.tsx",
+      "menu": [
+        "战斗",
+        "部位目标选择"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 580,
+        "height": 76
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "headName",
+          "propertyPath": "headName",
+          "label": "目标一",
+          "valueType": "string"
+        },
+        {
+          "key": "head",
+          "propertyPath": "head",
+          "label": "剩余血肉",
+          "valueType": "number"
+        },
+        {
+          "key": "headMax",
+          "propertyPath": "headMax",
+          "label": "上限一",
+          "valueType": "number"
+        },
+        {
+          "key": "bodyName",
+          "propertyPath": "bodyName",
+          "label": "目标二",
+          "valueType": "string"
+        },
+        {
+          "key": "body",
+          "propertyPath": "body",
+          "label": "躯体血肉",
+          "valueType": "number"
+        },
+        {
+          "key": "bodyMax",
+          "propertyPath": "bodyMax",
+          "label": "上限二",
+          "valueType": "number"
+        },
+        {
+          "key": "tailName",
+          "propertyPath": "tailName",
+          "label": "目标三",
+          "valueType": "string"
+        },
+        {
+          "key": "tail",
+          "propertyPath": "tail",
+          "label": "龙尾血肉",
+          "valueType": "number"
+        },
+        {
+          "key": "tailMax",
+          "propertyPath": "tailMax",
+          "label": "上限三",
+          "valueType": "number"
+        },
+        {
+          "key": "target",
+          "propertyPath": "target",
+          "label": "选中序号（从 0 开始）",
+          "valueType": "number"
+        },
+        {
+          "key": "showTargets",
+          "propertyPath": "showTargets",
+          "label": "显示目标列表 (0/1)",
+          "valueType": "number"
+        },
+        {
+          "key": "locked",
+          "propertyPath": "locked",
+          "label": "锁定选择 (0/1)",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "headName": "龙首",
+        "head": 60,
+        "headMax": 60,
+        "bodyName": "躯体",
+        "body": 100,
+        "bodyMax": 100,
+        "tailName": "龙尾",
+        "tail": 50,
+        "tailMax": 50,
+        "target": 1,
+        "showTargets": 1,
+        "locked": 0
+      },
+      "fields": [
+        {
+          "path": "headName",
+          "label": "目标一",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "head",
+          "label": "剩余血肉",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "headMax",
+          "label": "上限一",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "bodyName",
+          "label": "目标二",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "body",
+          "label": "躯体血肉",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "bodyMax",
+          "label": "上限二",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "tailName",
+          "label": "目标三",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "tail",
+          "label": "龙尾血肉",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "tailMax",
+          "label": "上限三",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "target",
+          "label": "选中序号（从 0 开始）",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "showTargets",
+          "label": "显示目标列表 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "locked",
+          "label": "锁定选择 (0/1)",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "combat-turn": {
+      "type": "combat-turn",
+      "label": "行动条",
+      "role": "specialized",
+      "usage": "固定行动条。新回合管理界面拆为回合、阶段、队伍与待行动区",
+      "exampleParts": [
+        "round-number",
+        "phase-value",
+        "current-team",
+        "team-name",
+        "pending-list"
+      ],
+      "alternatives": [
+        "panel",
+        "group",
+        "label"
+      ],
+      "source": "core/ui/prefabs/战斗/Turn.ui.tsx",
+      "menu": [
+        "战斗",
+        "行动条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 620,
+        "height": 78
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "round",
+          "propertyPath": "round",
+          "label": "当前大回合",
+          "valueType": "number"
+        },
+        {
+          "key": "phase",
+          "propertyPath": "phase",
+          "label": "当前阶段",
+          "valueType": "string"
+        },
+        {
+          "key": "currentTeamName",
+          "propertyPath": "currentTeamName",
+          "label": "当前行动队伍",
+          "valueType": "string"
+        },
+        {
+          "key": "nextTeamName",
+          "propertyPath": "nextTeamName",
+          "label": "下个行动队伍",
+          "valueType": "string"
+        },
+        {
+          "key": "pendingTeamNames",
+          "propertyPath": "pendingTeamNames",
+          "label": "本回合未行动队伍",
+          "valueType": "string"
+        },
+        {
+          "key": "ally",
+          "propertyPath": "ally",
+          "label": "我方队名",
+          "valueType": "string"
+        },
+        {
+          "key": "enemy",
+          "propertyPath": "enemy",
+          "label": "敌方队名",
+          "valueType": "string"
+        },
+        {
+          "key": "current",
+          "propertyPath": "current",
+          "label": "行动方（0 我方 / 1 敌方）",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "accent": "#435469",
+        "fill": "#20242a",
+        "round": 1,
+        "phase": "",
+        "currentTeamName": "",
+        "nextTeamName": "",
+        "pendingTeamNames": "",
+        "ally": "我方",
+        "enemy": "敌方",
+        "current": 0
+      },
+      "fields": [
+        {
+          "path": "round",
+          "label": "当前大回合",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "phase",
+          "label": "当前阶段",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "currentTeamName",
+          "label": "当前行动队伍",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "nextTeamName",
+          "label": "下个行动队伍",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "pendingTeamNames",
+          "label": "本回合未行动队伍",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "ally",
+          "label": "我方队名",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "enemy",
+          "label": "敌方队名",
+          "group": "内容",
+          "control": "text"
+        },
+        {
+          "path": "current",
+          "label": "行动方（0 我方 / 1 敌方）",
+          "group": "内容",
+          "control": "number"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "外观"
+        }
+      ]
+    },
+    "dialogue-actions": {
+      "type": "dialogue-actions",
+      "label": "对话操作与选项",
+      "role": "specialized",
+      "usage": "现有对话选择与继续事件协议",
+      "exampleParts": [
+        "choice",
+        "footer",
+        "cancel",
+        "advance"
+      ],
+      "alternatives": [
+        "group",
+        "button"
+      ],
+      "source": "core/ui/prefabs/对话/DialogueActions.ui.tsx",
+      "menu": [
+        "对话",
+        "对话操作与选项"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 560,
+        "height": 250
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "继续按钮文字",
+          "propertyPath": "content",
+          "valueType": "string"
+        },
+        {
+          "key": "choices",
+          "label": "选项列表（JSON）",
+          "propertyPath": "content",
+          "valueType": "string"
+        },
+        {
+          "key": "canAdvance",
+          "label": "允许继续（0/1）",
+          "propertyPath": "content",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "content": "继续",
+        "fill": "#121a2d",
+        "stroke": "#7dd3fc",
+        "textColor": "#f8fafc",
+        "accent": "#f5c96a",
+        "fontSize": 24,
+        "cornerRadius": 12,
+        "strokeWidth": 3,
+        "icon": "continue",
+        "choicesAbove": 0,
+        "buttonPaddingY": 12
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "choicesAbove",
+          "label": "选项偏移（上正下负，像素）",
+          "control": "number",
+          "group": "布局"
+        },
+        {
+          "path": "buttonPaddingY",
+          "label": "操作按钮垂直内边距",
+          "control": "number",
+          "group": "布局",
+          "min": 0
+        }
+      ]
+    },
+    "dialogue-box": {
+      "type": "dialogue-box",
+      "label": "对话框",
+      "role": "specialized",
+      "usage": "固定对话正文框",
+      "exampleParts": [
+        "accent",
+        "content",
+        "text"
+      ],
+      "alternatives": [
+        "panel",
+        "label"
+      ],
+      "source": "core/ui/prefabs/对话/DialogueBox.ui.tsx",
+      "menu": [
+        "对话",
+        "对话框"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 760,
+        "height": 190
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "transparent",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#f5c96a",
+        "fontSize": 27,
+        "cornerRadius": 0,
+        "strokeWidth": 0,
+        "icon": "continue",
+        "verticalAlign": "top"
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "verticalAlign",
+          "label": "正文垂直对齐",
+          "control": "select",
+          "group": "布局",
+          "options": [
+            {
+              "value": "top",
+              "label": "靠上"
+            },
+            {
+              "value": "bottom",
+              "label": "靠下"
+            }
+          ]
+        }
+      ]
+    },
+    "dialogue-panel": {
+      "type": "dialogue-panel",
+      "label": "对话面板",
+      "role": "specialized",
+      "usage": "固定对话主题底板，普通背景用面板",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [
+        "panel"
+      ],
+      "source": "core/ui/prefabs/对话/DialoguePanel.ui.tsx",
+      "menu": [
+        "对话",
+        "对话面板"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 820,
+        "height": 240
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#f5c96a",
+        "fontSize": 30,
+        "cornerRadius": 0,
+        "strokeWidth": 1.5,
+        "icon": "continue",
+        "padding": 0
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "padding",
+          "label": "内边距",
+          "control": "number",
+          "group": "布局",
+          "min": 0
+        }
+      ]
+    },
+    "dropdown": {
+      "type": "dropdown",
+      "label": "下拉框",
+      "role": "control",
+      "usage": "固定选项下拉选择",
+      "exampleParts": [
+        "root",
+        "option"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/dropdown.ui.tsx",
+      "menu": [
+        "交互",
+        "下拉框"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "值",
+          "propertyPath": "value",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "options": "选项一\n选项二\n选项三",
+        "value": "选项一"
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "options",
+          "label": "选项（每行一项）",
+          "control": "textarea",
+          "group": "控件设置"
+        },
+        {
+          "path": "value",
+          "label": "默认值",
+          "control": "text",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "dungeon-minimap": {
+      "type": "dungeon-minimap",
+      "label": "地牢小地图",
+      "role": "specialized",
+      "usage": "需要实时绘制地牢图时使用，外框与说明独立组合",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [
+        "panel",
+        "label"
+      ],
+      "source": "core/ui/prefabs/地图/DungeonMinimap.ui.tsx",
+      "menu": [
+        "地图",
+        "地牢小地图"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 384,
+        "height": 384
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "model",
+          "label": "小地图数据（JSON）",
+          "propertyPath": "model",
+          "valueType": "string"
+        },
+        {
+          "key": "scalePercent",
+          "label": "显示比例（%）",
+          "propertyPath": "scalePercent",
+          "valueType": "number"
+        },
+        {
+          "key": "imageOnly",
+          "label": "仅显示图像（0 / 1）",
+          "propertyPath": "imageOnly",
+          "valueType": "number"
+        },
+        {
+          "key": "centered",
+          "label": "居中显示（0 / 1）",
+          "propertyPath": "centered",
+          "valueType": "number"
+        },
+        {
+          "key": "offsetX",
+          "label": "横向偏移（px）",
+          "propertyPath": "offsetX",
+          "valueType": "number"
+        },
+        {
+          "key": "offsetY",
+          "label": "纵向偏移（px）",
+          "propertyPath": "offsetY",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "fill": "#11171c",
+        "stroke": "#5b6a70",
+        "model": "",
+        "scalePercent": 100,
+        "imageOnly": false,
+        "centered": false,
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      "fields": [
+        {
+          "path": "imageOnly",
+          "label": "仅显示图像",
+          "control": "checkbox"
+        },
+        {
+          "path": "fill",
+          "label": "背景颜色",
+          "control": "color"
+        },
+        {
+          "path": "stroke",
+          "label": "外框颜色",
+          "control": "color"
+        }
+      ]
+    },
+    "group": {
+      "type": "group",
+      "label": "容器",
+      "role": "layout",
+      "usage": "无底板的层级、横排、竖排、网格、滚动或动态列表",
+      "exampleParts": [],
+      "alternatives": [],
+      "source": "core/ui/prefabs/布局/Group.ui.tsx",
+      "menu": [
+        "布局",
+        "容器"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 320,
+        "height": 180
+      },
+      "autoLayout": true,
+      "dynamicList": true,
+      "bindings": [],
+      "defaultProps": {
+        "flow": "free",
+        "gapX": 8,
+        "gapY": 8,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0,
+        "alignX": "start",
+        "alignY": "start",
+        "stretchCross": false,
+        "fitWidth": false,
+        "fitHeight": false,
+        "wrap": false,
+        "reverse": false,
+        "justify": "normal",
+        "baseline": false,
+        "autoColumns": false,
+        "fitCells": false,
+        "lastAlign": "start",
+        "columns": 3,
+        "cellWidth": 80,
+        "cellHeight": 80,
+        "viewport": "visible",
+        "editOverflow": false
+      },
+      "fields": [
+        {
+          "path": "flow",
+          "label": "排列方式",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "free",
+              "label": "自由定位"
+            },
+            {
+              "value": "horizontal",
+              "label": "横向"
+            },
+            {
+              "value": "vertical",
+              "label": "纵向"
+            },
+            {
+              "value": "grid",
+              "label": "网格"
+            }
+          ]
+        },
+        {
+          "path": "reverse",
+          "label": "反向排列",
+          "control": "checkbox",
+          "group": "子节点布局"
+        },
+        {
+          "path": "wrap",
+          "label": "自动换行",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "justify",
+          "label": "剩余空间",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "normal",
+              "label": "按对齐"
+            },
+            {
+              "value": "between",
+              "label": "两端对齐"
+            },
+            {
+              "value": "evenly",
+              "label": "均匀分布"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "baseline",
+          "label": "首行基线对齐（估算）",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "autoColumns",
+          "label": "按宽度自动列数",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitCells",
+          "label": "格子填满容器",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "lastAlign",
+          "label": "末行对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "左"
+            },
+            {
+              "value": "center",
+              "label": "中"
+            },
+            {
+              "value": "end",
+              "label": "右"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "columns",
+          "label": "列数",
+          "min": 1,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "cellWidth",
+          "label": "格宽",
+          "min": 8,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "cellHeight",
+          "label": "格高",
+          "min": 8,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "gapX",
+          "label": "水平间距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "gapY",
+          "label": "垂直间距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "stretchCross",
+          "label": "拉伸交叉轴",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "alignX",
+          "label": "水平对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "左"
+            },
+            {
+              "value": "center",
+              "label": "居中"
+            },
+            {
+              "value": "end",
+              "label": "右"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "alignY",
+          "label": "垂直对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "上"
+            },
+            {
+              "value": "center",
+              "label": "居中"
+            },
+            {
+              "value": "end",
+              "label": "下"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingLeft",
+          "label": "左内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingRight",
+          "label": "右内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingTop",
+          "label": "上内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingBottom",
+          "label": "下内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitWidth",
+          "label": "宽度适应内容",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitHeight",
+          "label": "高度适应内容",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "viewport",
+          "label": "溢出处理",
+          "control": "select",
+          "group": "裁剪与滚动",
+          "options": [
+            {
+              "value": "visible",
+              "label": "显示全部"
+            },
+            {
+              "value": "clip",
+              "label": "矩形裁剪"
+            },
+            {
+              "value": "scrollY",
+              "label": "纵向滚动"
+            },
+            {
+              "value": "scrollX",
+              "label": "横向滚动"
+            },
+            {
+              "value": "scrollBoth",
+              "label": "双向滚动"
+            }
+          ]
+        },
+        {
+          "path": "editOverflow",
+          "label": "编辑时展开内容",
+          "control": "checkbox",
+          "group": "裁剪与滚动",
+          "conditional": true,
+          "visibleByDefault": false
+        }
+      ]
+    },
+    "icon": {
+      "type": "icon",
+      "label": "图标",
+      "role": "specialized",
+      "usage": "对话内置符号，普通图标用图片",
+      "exampleParts": [
+        "arrow",
+        "speaker",
+        "symbol"
+      ],
+      "alternatives": [
+        "image",
+        "label"
+      ],
+      "source": "core/ui/prefabs/对话/Icon.ui.tsx",
+      "menu": [
+        "对话",
+        "图标"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 48,
+        "height": 48
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#f5c96a",
+        "fontSize": 20,
+        "cornerRadius": 0,
+        "strokeWidth": 1.5,
+        "icon": "continue"
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "icon",
+          "label": "图标",
+          "control": "select",
+          "group": "内容",
+          "options": [
+            {
+              "value": "continue",
+              "label": "continue"
+            },
+            {
+              "value": "auto",
+              "label": "auto"
+            },
+            {
+              "value": "voice",
+              "label": "voice"
+            },
+            {
+              "value": "skip",
+              "label": "skip"
+            },
+            {
+              "value": "log",
+              "label": "log"
+            }
+          ]
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "image": {
+      "type": "image",
+      "label": "图片",
+      "role": "basic",
+      "usage": "图标、装饰、九宫格和填充图片",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/基础/Image.ui.tsx",
+      "menu": [
+        "基础",
+        "图片"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 160,
+        "height": 160
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "src",
+          "label": "图片路径",
+          "propertyPath": "src",
+          "valueType": "string"
+        },
+        {
+          "key": "amount",
+          "label": "填充比例",
+          "propertyPath": "amount",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "sourceRect": null,
+        "spriteName": "",
+        "src": "",
+        "imageMode": "contain",
+        "pixelated": false,
+        "sliceTop": 12,
+        "sliceRight": 12,
+        "sliceBottom": 12,
+        "sliceLeft": 12,
+        "sliceScale": 1,
+        "centerFill": true,
+        "amount": 1,
+        "direction": "right",
+        "tileSize": 0
+      },
+      "fields": [
+        {
+          "path": "src",
+          "label": "图片资源",
+          "control": "image",
+          "group": "图片"
+        },
+        {
+          "path": "imageMode",
+          "label": "显示模式",
+          "control": "select",
+          "options": [
+            {
+              "value": "contain",
+              "label": "保持比例"
+            },
+            {
+              "value": "cover",
+              "label": "覆盖裁剪"
+            },
+            {
+              "value": "stretch",
+              "label": "拉伸"
+            },
+            {
+              "value": "sliced",
+              "label": "九宫格"
+            },
+            {
+              "value": "tiled",
+              "label": "平铺"
+            },
+            {
+              "value": "filled",
+              "label": "填充"
+            }
+          ],
+          "group": "图片"
+        },
+        {
+          "path": "pixelated",
+          "label": "像素采样",
+          "control": "checkbox",
+          "group": "图片"
+        },
+        {
+          "path": "sliceTop",
+          "label": "上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceRight",
+          "label": "右",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceBottom",
+          "label": "下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceLeft",
+          "label": "左",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceScale",
+          "label": "边框倍率",
+          "control": "number",
+          "min": 0.01,
+          "step": 0.1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "centerFill",
+          "label": "填充中心",
+          "control": "checkbox",
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "tileSize",
+          "label": "单块宽度（0 原图）",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "平铺",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "amount",
+          "label": "比例",
+          "control": "number",
+          "min": 0,
+          "step": 0.01,
+          "max": 1,
+          "group": "填充",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "direction",
+          "label": "方向",
+          "control": "select",
+          "options": [
+            {
+              "value": "right",
+              "label": "向右"
+            },
+            {
+              "value": "left",
+              "label": "向左"
+            },
+            {
+              "value": "up",
+              "label": "向上"
+            },
+            {
+              "value": "down",
+              "label": "向下"
+            },
+            {
+              "value": "radial",
+              "label": "顺时针"
+            }
+          ],
+          "group": "填充",
+          "conditional": true,
+          "visibleByDefault": false
+        }
+      ]
+    },
+    "input": {
+      "type": "input",
+      "label": "输入框",
+      "role": "control",
+      "usage": "文本输入",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/input.ui.tsx",
+      "menu": [
+        "交互",
+        "输入框"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "值",
+          "propertyPath": "value",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "placeholder": "请输入",
+        "maxLength": 0,
+        "password": false,
+        "value": ""
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "placeholder",
+          "label": "占位文字",
+          "control": "text",
+          "group": "控件设置"
+        },
+        {
+          "path": "maxLength",
+          "label": "字数限制（0 不限）",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "password",
+          "label": "密码模式",
+          "control": "checkbox",
+          "group": "控件设置"
+        },
+        {
+          "path": "value",
+          "label": "默认值",
+          "control": "text",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "input-hints": {
+      "type": "input-hints",
+      "label": "操作提示",
+      "role": "specialized",
+      "usage": "设备按键图集和按下态，静态操作提示可组合",
+      "exampleParts": [
+        "hint",
+        "key",
+        "label"
+      ],
+      "alternatives": [
+        "group",
+        "image",
+        "label"
+      ],
+      "source": "core/ui/prefabs/基础/InputHints.ui.tsx",
+      "menu": [
+        "基础",
+        "操作提示"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 1200,
+        "height": 80
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "rows",
+          "label": "操作提示（JSON）",
+          "propertyPath": "rows",
+          "valueType": "string"
+        },
+        {
+          "key": "plain",
+          "label": "仅显示文字和图标（0 / 1）",
+          "propertyPath": "plain",
+          "valueType": "number"
+        },
+        {
+          "key": "labelAlignment",
+          "label": "文字垂直对齐",
+          "propertyPath": "labelAlignment",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "fill": "#151d25",
+        "stroke": "#526474",
+        "textColor": "#edf3f8",
+        "accent": "#f3cb61",
+        "fontSize": 22,
+        "iconSize": 32,
+        "plain": false,
+        "labelAlignment": "center",
+        "rows": "[]"
+      },
+      "fields": [
+        {
+          "path": "plain",
+          "label": "仅显示文字和图标",
+          "control": "checkbox"
+        },
+        {
+          "path": "labelAlignment",
+          "label": "文字垂直对齐",
+          "control": "select",
+          "options": [
+            {
+              "value": "top",
+              "label": "靠顶部"
+            },
+            {
+              "value": "center",
+              "label": "垂直居中"
+            },
+            {
+              "value": "bottom",
+              "label": "靠底部"
+            }
+          ]
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color"
+        },
+        {
+          "path": "stroke",
+          "label": "边框",
+          "control": "color"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color"
+        },
+        {
+          "path": "accent",
+          "label": "按下高亮",
+          "control": "color"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "min": 12,
+          "max": 40
+        },
+        {
+          "path": "iconSize",
+          "label": "图标尺寸",
+          "control": "number",
+          "min": 16,
+          "max": 64
+        }
+      ]
+    },
+    "lab-save-list": {
+      "type": "lab-save-list",
+      "label": "Lab 存档列表",
+      "role": "specialized",
+      "usage": "已有存档槽协议与确认流程，普通列表用行模板",
+      "exampleParts": [
+        "records",
+        "row",
+        "name",
+        "actions",
+        "status"
+      ],
+      "alternatives": [
+        "panel",
+        "group",
+        "label",
+        "button"
+      ],
+      "source": "core/ui/prefabs/基础/LabSaveList.ui.tsx",
+      "menu": [
+        "基础",
+        "Lab 存档列表"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 860,
+        "height": 540
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "model",
+          "label": "存档菜单数据（JSON）",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": ""
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示文字",
+          "control": "text",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "label": {
+      "type": "label",
+      "label": "文本标签",
+      "role": "basic",
+      "usage": "独立文字、标题、数字和绑定文本",
+      "exampleParts": [
+        "root",
+        "text"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/基础/Label.ui.tsx",
+      "menu": [
+        "基础",
+        "文本标签"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 48
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示文字",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": "",
+        "shadow": false,
+        "shadowColor": "#00000080",
+        "shadowX": 1,
+        "shadowY": 2,
+        "blur": 3,
+        "fontFamily": "Microsoft YaHei",
+        "fontAsset": "",
+        "weight": 500,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "vertical": "center",
+        "letterSpacing": 0,
+        "lineHeight": 0,
+        "wrap": true,
+        "preserveLines": false,
+        "overflow": "hidden",
+        "maxLines": 0,
+        "outlineWidth": 0,
+        "outlineColor": "#000000",
+        "padTop": 0,
+        "padRight": 4,
+        "padBottom": 0,
+        "padLeft": 4,
+        "autoSize": false,
+        "minFontSize": 10
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示文字",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fontFamily",
+          "label": "系统字体",
+          "control": "text",
+          "group": "字体"
+        },
+        {
+          "path": "fontAsset",
+          "label": "字体资源（优先）",
+          "control": "font",
+          "group": "字体"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "min": 1,
+          "step": 1,
+          "group": "字体"
+        },
+        {
+          "path": "weight",
+          "label": "字重",
+          "control": "number",
+          "min": 100,
+          "step": 100,
+          "max": 900,
+          "group": "字体"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "字体"
+        },
+        {
+          "path": "italic",
+          "label": "斜体",
+          "control": "checkbox",
+          "group": "字体"
+        },
+        {
+          "path": "underline",
+          "label": "下划线",
+          "control": "checkbox",
+          "group": "字体"
+        },
+        {
+          "path": "strike",
+          "label": "删除线",
+          "control": "checkbox",
+          "group": "字体"
+        },
+        {
+          "path": "autoSize",
+          "label": "自动缩小",
+          "control": "checkbox",
+          "group": "字体"
+        },
+        {
+          "path": "minFontSize",
+          "label": "最小字号",
+          "control": "number",
+          "min": 1,
+          "step": 1,
+          "group": "字体",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "align",
+          "label": "水平对齐",
+          "control": "select",
+          "options": [
+            {
+              "value": "left",
+              "label": "左"
+            },
+            {
+              "value": "center",
+              "label": "中"
+            },
+            {
+              "value": "right",
+              "label": "右"
+            },
+            {
+              "value": "justify",
+              "label": "两端"
+            }
+          ],
+          "group": "排版"
+        },
+        {
+          "path": "vertical",
+          "label": "垂直对齐",
+          "control": "select",
+          "options": [
+            {
+              "value": "start",
+              "label": "上"
+            },
+            {
+              "value": "center",
+              "label": "中"
+            },
+            {
+              "value": "end",
+              "label": "下"
+            }
+          ],
+          "group": "排版"
+        },
+        {
+          "path": "letterSpacing",
+          "label": "字距",
+          "control": "number",
+          "min": -100,
+          "step": 0.5,
+          "group": "排版"
+        },
+        {
+          "path": "lineHeight",
+          "label": "行高（0 自动）",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "排版"
+        },
+        {
+          "path": "wrap",
+          "label": "自动换行",
+          "control": "checkbox",
+          "group": "排版"
+        },
+        {
+          "path": "preserveLines",
+          "label": "保留换行",
+          "control": "checkbox",
+          "group": "排版"
+        },
+        {
+          "path": "maxLines",
+          "label": "最多行数（0 不限）",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "排版"
+        },
+        {
+          "path": "overflow",
+          "label": "溢出",
+          "control": "select",
+          "options": [
+            {
+              "value": "hidden",
+              "label": "裁剪"
+            },
+            {
+              "value": "visible",
+              "label": "显示"
+            },
+            {
+              "value": "ellipsis",
+              "label": "省略号"
+            }
+          ],
+          "group": "排版"
+        },
+        {
+          "path": "padTop",
+          "label": "上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "内边距"
+        },
+        {
+          "path": "padRight",
+          "label": "右",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "内边距"
+        },
+        {
+          "path": "padBottom",
+          "label": "下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "内边距"
+        },
+        {
+          "path": "padLeft",
+          "label": "左",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "内边距"
+        },
+        {
+          "path": "outlineWidth",
+          "label": "宽度",
+          "control": "number",
+          "min": 0,
+          "step": 0.5,
+          "group": "文字描边"
+        },
+        {
+          "path": "outlineColor",
+          "label": "颜色",
+          "control": "color",
+          "group": "文字描边"
+        },
+        {
+          "path": "shadow",
+          "label": "启用阴影",
+          "control": "checkbox",
+          "group": "效果"
+        },
+        {
+          "path": "shadowColor",
+          "label": "颜色",
+          "control": "color",
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "shadowX",
+          "label": "偏移 X",
+          "control": "number",
+          "min": -999,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "shadowY",
+          "label": "偏移 Y",
+          "control": "number",
+          "min": -999,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "blur",
+          "label": "模糊",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        }
+      ]
+    },
+    "message-list": {
+      "type": "message-list",
+      "label": "消息列表",
+      "role": "specialized",
+      "usage": "已有消息栏协议，普通消息数组用动态列表",
+      "exampleParts": [
+        "root",
+        "message"
+      ],
+      "alternatives": [
+        "group",
+        "label"
+      ],
+      "source": "core/ui/prefabs/基础/MessageList.ui.tsx",
+      "menu": [
+        "基础",
+        "消息列表"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 360,
+        "height": 260
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "items",
+          "label": "消息列表（JSON）",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": ""
+      },
+      "fields": [
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "nameplate": {
+      "type": "nameplate",
+      "label": "姓名牌",
+      "role": "specialized",
+      "usage": "对话姓名牌和空值隐藏",
+      "exampleParts": [
+        "root",
+        "text"
+      ],
+      "alternatives": [
+        "panel",
+        "label"
+      ],
+      "source": "core/ui/prefabs/对话/Nameplate.ui.tsx",
+      "menu": [
+        "对话",
+        "姓名牌"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 226,
+        "height": 68
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#f5c96a",
+        "fontSize": 30,
+        "cornerRadius": 0,
+        "strokeWidth": 1.5,
+        "icon": "continue",
+        "singleLine": false,
+        "hideWhenEmpty": false
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "singleLine",
+          "label": "单行显示",
+          "control": "checkbox",
+          "group": "内容"
+        },
+        {
+          "path": "hideWhenEmpty",
+          "label": "无文字时隐藏",
+          "control": "checkbox",
+          "group": "内容"
+        }
+      ]
+    },
+    "number-input": {
+      "type": "number-input",
+      "label": "数值输入框",
+      "role": "control",
+      "usage": "带数值范围的输入",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/number-input.ui.tsx",
+      "menu": [
+        "交互",
+        "数值输入框"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "值",
+          "propertyPath": "value",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "value": 50
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "minimum",
+          "label": "最小值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "maximum",
+          "label": "最大值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "step",
+          "label": "步长",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "value",
+          "label": "默认值",
+          "control": "number",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "panel": {
+      "type": "panel",
+      "label": "面板",
+      "role": "layout",
+      "usage": "需要底板的容器，支持自动布局和动态列表",
+      "exampleParts": [
+        "root",
+        "background-image"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/基础/Panel.ui.tsx",
+      "menu": [
+        "基础",
+        "面板"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 360,
+        "height": 240
+      },
+      "autoLayout": true,
+      "dynamicList": true,
+      "bindings": [
+        {
+          "key": "fill",
+          "label": "背景",
+          "propertyPath": "fill",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": "",
+        "flow": "free",
+        "gapX": 8,
+        "gapY": 8,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0,
+        "alignX": "start",
+        "alignY": "start",
+        "stretchCross": false,
+        "fitWidth": false,
+        "fitHeight": false,
+        "wrap": false,
+        "reverse": false,
+        "justify": "normal",
+        "baseline": false,
+        "autoColumns": false,
+        "fitCells": false,
+        "lastAlign": "start",
+        "columns": 3,
+        "cellWidth": 80,
+        "cellHeight": 80,
+        "viewport": "visible",
+        "editOverflow": false,
+        "shadow": false,
+        "shadowColor": "#00000080",
+        "shadowX": 1,
+        "shadowY": 2,
+        "blur": 3,
+        "sourceRect": null,
+        "spriteName": "",
+        "src": "",
+        "imageMode": "contain",
+        "pixelated": false,
+        "sliceTop": 12,
+        "sliceRight": 12,
+        "sliceBottom": 12,
+        "sliceLeft": 12,
+        "sliceScale": 1,
+        "centerFill": true,
+        "amount": 1,
+        "direction": "right",
+        "tileSize": 0,
+        "backgroundMode": "solid",
+        "gradientEnd": "#00000000",
+        "angle": 180,
+        "borderStyle": "solid",
+        "separateEdges": false,
+        "edgeTop": 1,
+        "edgeRight": 1,
+        "edgeBottom": 1,
+        "edgeLeft": 1,
+        "separateCorners": false,
+        "topLeft": 8,
+        "topRight": 8,
+        "bottomLeft": 8,
+        "bottomRight": 8,
+        "inset": false,
+        "spread": 0,
+        "clipChildren": false
+      },
+      "fields": [
+        {
+          "path": "flow",
+          "label": "排列方式",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "free",
+              "label": "自由定位"
+            },
+            {
+              "value": "horizontal",
+              "label": "横向"
+            },
+            {
+              "value": "vertical",
+              "label": "纵向"
+            },
+            {
+              "value": "grid",
+              "label": "网格"
+            }
+          ]
+        },
+        {
+          "path": "reverse",
+          "label": "反向排列",
+          "control": "checkbox",
+          "group": "子节点布局"
+        },
+        {
+          "path": "wrap",
+          "label": "自动换行",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "justify",
+          "label": "剩余空间",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "normal",
+              "label": "按对齐"
+            },
+            {
+              "value": "between",
+              "label": "两端对齐"
+            },
+            {
+              "value": "evenly",
+              "label": "均匀分布"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "baseline",
+          "label": "首行基线对齐（估算）",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "autoColumns",
+          "label": "按宽度自动列数",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitCells",
+          "label": "格子填满容器",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "lastAlign",
+          "label": "末行对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "左"
+            },
+            {
+              "value": "center",
+              "label": "中"
+            },
+            {
+              "value": "end",
+              "label": "右"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "columns",
+          "label": "列数",
+          "min": 1,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "cellWidth",
+          "label": "格宽",
+          "min": 8,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "cellHeight",
+          "label": "格高",
+          "min": 8,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "gapX",
+          "label": "水平间距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "gapY",
+          "label": "垂直间距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "stretchCross",
+          "label": "拉伸交叉轴",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "alignX",
+          "label": "水平对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "左"
+            },
+            {
+              "value": "center",
+              "label": "居中"
+            },
+            {
+              "value": "end",
+              "label": "右"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "alignY",
+          "label": "垂直对齐",
+          "control": "select",
+          "group": "子节点布局",
+          "options": [
+            {
+              "value": "start",
+              "label": "上"
+            },
+            {
+              "value": "center",
+              "label": "居中"
+            },
+            {
+              "value": "end",
+              "label": "下"
+            }
+          ],
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingLeft",
+          "label": "左内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingRight",
+          "label": "右内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingTop",
+          "label": "上内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "paddingBottom",
+          "label": "下内边距",
+          "min": 0,
+          "control": "number",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitWidth",
+          "label": "宽度适应内容",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "fitHeight",
+          "label": "高度适应内容",
+          "control": "checkbox",
+          "group": "子节点布局",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "viewport",
+          "label": "溢出处理",
+          "control": "select",
+          "group": "裁剪与滚动",
+          "options": [
+            {
+              "value": "visible",
+              "label": "显示全部"
+            },
+            {
+              "value": "clip",
+              "label": "矩形裁剪"
+            },
+            {
+              "value": "scrollY",
+              "label": "纵向滚动"
+            },
+            {
+              "value": "scrollX",
+              "label": "横向滚动"
+            },
+            {
+              "value": "scrollBoth",
+              "label": "双向滚动"
+            }
+          ]
+        },
+        {
+          "path": "editOverflow",
+          "label": "编辑时展开内容",
+          "control": "checkbox",
+          "group": "裁剪与滚动",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "backgroundMode",
+          "label": "模式",
+          "control": "select",
+          "options": [
+            {
+              "value": "solid",
+              "label": "纯色"
+            },
+            {
+              "value": "gradient",
+              "label": "渐变"
+            },
+            {
+              "value": "image",
+              "label": "图片"
+            }
+          ],
+          "group": "背景"
+        },
+        {
+          "path": "fill",
+          "label": "底色",
+          "control": "color",
+          "group": "背景"
+        },
+        {
+          "path": "gradientEnd",
+          "label": "结束颜色",
+          "control": "color",
+          "group": "渐变",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "angle",
+          "label": "角度",
+          "control": "number",
+          "min": -360,
+          "step": 1,
+          "group": "渐变",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "src",
+          "label": "图片资源",
+          "control": "image",
+          "group": "图片",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "imageMode",
+          "label": "显示模式",
+          "control": "select",
+          "options": [
+            {
+              "value": "contain",
+              "label": "保持比例"
+            },
+            {
+              "value": "cover",
+              "label": "覆盖裁剪"
+            },
+            {
+              "value": "stretch",
+              "label": "拉伸"
+            },
+            {
+              "value": "sliced",
+              "label": "九宫格"
+            },
+            {
+              "value": "tiled",
+              "label": "平铺"
+            },
+            {
+              "value": "filled",
+              "label": "填充"
+            }
+          ],
+          "group": "图片",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "pixelated",
+          "label": "像素采样",
+          "control": "checkbox",
+          "group": "图片",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceTop",
+          "label": "上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceRight",
+          "label": "右",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceBottom",
+          "label": "下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceLeft",
+          "label": "左",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "sliceScale",
+          "label": "边框倍率",
+          "control": "number",
+          "min": 0.01,
+          "step": 0.1,
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "centerFill",
+          "label": "填充中心",
+          "control": "checkbox",
+          "group": "切片边距（像素）",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "tileSize",
+          "label": "单块宽度（0 原图）",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "平铺",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "amount",
+          "label": "比例",
+          "control": "number",
+          "min": 0,
+          "step": 0.01,
+          "max": 1,
+          "group": "填充",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "direction",
+          "label": "方向",
+          "control": "select",
+          "options": [
+            {
+              "value": "right",
+              "label": "向右"
+            },
+            {
+              "value": "left",
+              "label": "向左"
+            },
+            {
+              "value": "up",
+              "label": "向上"
+            },
+            {
+              "value": "down",
+              "label": "向下"
+            },
+            {
+              "value": "radial",
+              "label": "顺时针"
+            }
+          ],
+          "group": "填充",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "stroke",
+          "label": "颜色",
+          "control": "color",
+          "group": "边框"
+        },
+        {
+          "path": "borderStyle",
+          "label": "样式",
+          "control": "select",
+          "options": [
+            {
+              "value": "solid",
+              "label": "实线"
+            },
+            {
+              "value": "dashed",
+              "label": "虚线"
+            },
+            {
+              "value": "dotted",
+              "label": "点线"
+            },
+            {
+              "value": "none",
+              "label": "无"
+            }
+          ],
+          "group": "边框"
+        },
+        {
+          "path": "separateEdges",
+          "label": "独立边宽",
+          "control": "checkbox",
+          "group": "边框"
+        },
+        {
+          "path": "strokeWidth",
+          "label": "宽度",
+          "control": "number",
+          "min": 0,
+          "step": 0.5,
+          "group": "边框",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "edgeTop",
+          "label": "上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "边框",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "edgeRight",
+          "label": "右",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "边框",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "edgeBottom",
+          "label": "下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "边框",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "edgeLeft",
+          "label": "左",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "边框",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "separateCorners",
+          "label": "独立圆角",
+          "control": "checkbox",
+          "group": "圆角"
+        },
+        {
+          "path": "cornerRadius",
+          "label": "半径",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "圆角",
+          "conditional": true,
+          "visibleByDefault": true
+        },
+        {
+          "path": "topLeft",
+          "label": "左上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "圆角",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "topRight",
+          "label": "右上",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "圆角",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "bottomLeft",
+          "label": "左下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "圆角",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "bottomRight",
+          "label": "右下",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "圆角",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "shadow",
+          "label": "启用阴影",
+          "control": "checkbox",
+          "group": "效果"
+        },
+        {
+          "path": "shadowColor",
+          "label": "颜色",
+          "control": "color",
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "shadowX",
+          "label": "偏移 X",
+          "control": "number",
+          "min": -999,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "shadowY",
+          "label": "偏移 Y",
+          "control": "number",
+          "min": -999,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "blur",
+          "label": "模糊",
+          "control": "number",
+          "min": 0,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "inset",
+          "label": "内阴影",
+          "control": "checkbox",
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "spread",
+          "label": "扩散",
+          "control": "number",
+          "min": -999,
+          "step": 1,
+          "group": "阴影",
+          "conditional": true,
+          "visibleByDefault": false
+        }
+      ]
+    },
+    "portrait": {
+      "type": "portrait",
+      "label": "头像",
+      "role": "specialized",
+      "usage": "对话头像取图协议，普通头像用图片",
+      "exampleParts": [
+        "root",
+        "initials"
+      ],
+      "alternatives": [
+        "image"
+      ],
+      "source": "core/ui/prefabs/对话/Portrait.ui.tsx",
+      "menu": [
+        "对话",
+        "头像"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 390,
+        "height": 560
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        },
+        {
+          "key": "portrait",
+          "label": "对白头像（JSON）",
+          "propertyPath": "portrait",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "rgba(10, 12, 16, 0.85)",
+        "stroke": "#ffffff",
+        "textColor": "#ffffff",
+        "accent": "#ffffff",
+        "fontSize": 112,
+        "cornerRadius": 0,
+        "strokeWidth": 1.5,
+        "icon": "continue"
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "radio": {
+      "type": "radio",
+      "label": "互斥选项",
+      "role": "control",
+      "usage": "同组互斥选择",
+      "exampleParts": [
+        "root",
+        "control"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/radio.ui.tsx",
+      "menu": [
+        "交互",
+        "互斥选项"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "content": "互斥选项",
+        "checked": false,
+        "radioGroup": "group1"
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "content",
+          "label": "文字",
+          "control": "text",
+          "group": "控件设置"
+        },
+        {
+          "path": "checked",
+          "label": "默认勾选",
+          "control": "checkbox",
+          "group": "控件设置"
+        },
+        {
+          "path": "radioGroup",
+          "label": "互斥组名",
+          "control": "text",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "resource-bar": {
+      "type": "resource-bar",
+      "label": "资源条",
+      "role": "basic",
+      "usage": "通用数值条，标签、数值和填充需独立排版时拆为图片与标签",
+      "exampleParts": [
+        "root",
+        "label",
+        "value",
+        "fill"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/基础/ResourceBar.ui.tsx",
+      "menu": [
+        "基础",
+        "资源条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 48
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示文字",
+          "propertyPath": "content",
+          "valueType": "string"
+        },
+        {
+          "key": "fill",
+          "label": "背景",
+          "propertyPath": "fill",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "当前值",
+          "propertyPath": "value",
+          "valueType": "number"
+        },
+        {
+          "key": "maximum",
+          "label": "上限",
+          "propertyPath": "maximum",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#162337",
+        "stroke": "#30465c",
+        "textColor": "#e9f0f7",
+        "accent": "#71cdb5",
+        "fontSize": 20,
+        "cornerRadius": 8,
+        "strokeWidth": 1,
+        "value": 70,
+        "maximum": 100,
+        "action": ""
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示文字",
+          "control": "text",
+          "group": "内容"
+        },
+        {
+          "path": "value",
+          "label": "当前值",
+          "control": "number",
+          "group": "数值",
+          "min": 0
+        },
+        {
+          "path": "maximum",
+          "label": "上限",
+          "control": "number",
+          "group": "数值",
+          "min": 1
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "scrollbar": {
+      "type": "scrollbar",
+      "label": "滚动条",
+      "role": "control",
+      "usage": "联动滚动容器",
+      "exampleParts": [
+        "root",
+        "range",
+        "value"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/scrollbar.ui.tsx",
+      "menu": [
+        "交互",
+        "滚动条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 20
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "值",
+          "propertyPath": "value",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "value": 50,
+        "vertical": false,
+        "scrollTarget": ""
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "minimum",
+          "label": "最小值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "maximum",
+          "label": "最大值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "step",
+          "label": "步长",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "value",
+          "label": "默认值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "vertical",
+          "label": "纵向",
+          "control": "checkbox",
+          "group": "控件设置"
+        },
+        {
+          "path": "scrollTarget",
+          "label": "滚动目标",
+          "control": "select",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "slider": {
+      "type": "slider",
+      "label": "滑动条",
+      "role": "control",
+      "usage": "调节数值",
+      "exampleParts": [
+        "root",
+        "range",
+        "value"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/slider.ui.tsx",
+      "menu": [
+        "交互",
+        "滑动条"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        },
+        {
+          "key": "value",
+          "label": "值",
+          "propertyPath": "value",
+          "valueType": "number"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "minimum": 0,
+        "maximum": 100,
+        "step": 1,
+        "value": 50,
+        "vertical": false,
+        "showValue": true
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "minimum",
+          "label": "最小值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "maximum",
+          "label": "最大值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "step",
+          "label": "步长",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "value",
+          "label": "默认值",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "vertical",
+          "label": "纵向",
+          "control": "checkbox",
+          "group": "控件设置"
+        },
+        {
+          "path": "showValue",
+          "label": "显示数值",
+          "control": "checkbox",
+          "group": "控件设置"
+        }
+      ]
+    },
+    "text": {
+      "type": "text",
+      "label": "文字",
+      "role": "specialized",
+      "usage": "兼容对话文字，通用文字用 label",
+      "exampleParts": [
+        "root"
+      ],
+      "alternatives": [
+        "label"
+      ],
+      "source": "core/ui/prefabs/对话/Text.ui.tsx",
+      "menu": [
+        "对话",
+        "文字"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 360,
+        "height": 60
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "text",
+          "label": "显示内容",
+          "propertyPath": "content",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "content": "",
+        "fill": "#121a2d",
+        "stroke": "#7dd3fc",
+        "textColor": "#f8fafc",
+        "accent": "#f5c96a",
+        "fontSize": 30,
+        "cornerRadius": 20,
+        "strokeWidth": 3,
+        "icon": "continue"
+      },
+      "fields": [
+        {
+          "path": "content",
+          "label": "显示内容",
+          "control": "textarea",
+          "group": "内容"
+        },
+        {
+          "path": "fill",
+          "label": "背景",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "stroke",
+          "label": "描边",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "textColor",
+          "label": "文字颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "accent",
+          "label": "强调颜色",
+          "control": "color",
+          "group": "外观"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "外观",
+          "min": 8
+        },
+        {
+          "path": "cornerRadius",
+          "label": "圆角",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        },
+        {
+          "path": "strokeWidth",
+          "label": "描边宽度",
+          "control": "number",
+          "group": "外观",
+          "min": 0
+        }
+      ]
+    },
+    "toggle": {
+      "type": "toggle",
+      "label": "开关",
+      "role": "control",
+      "usage": "布尔开关",
+      "exampleParts": [
+        "root",
+        "control"
+      ],
+      "alternatives": [],
+      "source": "core/ui/prefabs/交互/toggle.ui.tsx",
+      "menu": [
+        "交互",
+        "开关"
+      ],
+      "definitionVersion": 1,
+      "defaultSize": {
+        "width": 240,
+        "height": 44
+      },
+      "autoLayout": false,
+      "dynamicList": false,
+      "bindings": [
+        {
+          "key": "action",
+          "label": "动作",
+          "propertyPath": "action",
+          "valueType": "string"
+        }
+      ],
+      "defaultProps": {
+        "interactable": true,
+        "navigation": "auto",
+        "navUp": "",
+        "navDown": "",
+        "navLeft": "",
+        "navRight": "",
+        "initialFocus": false,
+        "action": "",
+        "accent": "#5facdd",
+        "fontSize": 18,
+        "textColor": "#ffffff",
+        "fill": "#202b38",
+        "content": "开关",
+        "checked": false
+      },
+      "fields": [
+        {
+          "path": "interactable",
+          "label": "可交互",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "initialFocus",
+          "label": "默认焦点",
+          "control": "checkbox",
+          "group": "交互"
+        },
+        {
+          "path": "navigation",
+          "label": "方向导航",
+          "control": "select",
+          "group": "交互",
+          "options": [
+            {
+              "value": "auto",
+              "label": "按位置自动"
+            },
+            {
+              "value": "manual",
+              "label": "手动指定"
+            },
+            {
+              "value": "none",
+              "label": "关闭"
+            }
+          ]
+        },
+        {
+          "path": "navUp",
+          "label": "上方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navDown",
+          "label": "下方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navLeft",
+          "label": "左方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "navRight",
+          "label": "右方目标",
+          "control": "select",
+          "group": "交互",
+          "conditional": true,
+          "visibleByDefault": false
+        },
+        {
+          "path": "action",
+          "label": "变化动作（{value}）",
+          "control": "text",
+          "group": "交互"
+        },
+        {
+          "path": "accent",
+          "label": "强调色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fontSize",
+          "label": "字号",
+          "control": "number",
+          "group": "控件设置"
+        },
+        {
+          "path": "textColor",
+          "label": "文字色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "fill",
+          "label": "背景色",
+          "control": "color",
+          "group": "控件设置"
+        },
+        {
+          "path": "content",
+          "label": "文字",
+          "control": "text",
+          "group": "控件设置"
+        },
+        {
+          "path": "checked",
+          "label": "默认勾选",
+          "control": "checkbox",
+          "group": "控件设置"
+        }
+      ]
+    }
+  }
+}

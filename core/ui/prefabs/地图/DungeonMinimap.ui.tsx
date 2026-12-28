@@ -84,10 +84,10 @@ export default function DungeonMinimap({ node, runtime }: UiReactComponentProps)
     top: pixelAligned ? snapUiPixel(position.top, pixelRatio) : position.top,
     background: imageOnly ? 'transparent' : String(node.props.fill),
     boxShadow: imageOnly ? 'none' : `inset 0 0 0 1px ${node.props.stroke}` };
-  if (atlas === 'error') return <div role="status" style={{ ...panelStyle, display: 'grid', placeContent: 'center' }}>
-    图集加载失败<br />{DUNGEON_MINIMAP_ATLAS_PATH}
+  if (atlas === 'error') return <div data-ui-part="root" role="status" style={{ ...panelStyle, display: 'grid', placeContent: 'center' }}>
+    图集加载失败<br data-ui-part="line-break" />{DUNGEON_MINIMAP_ATLAS_PATH}
   </div>;
-  return <canvas ref={canvas} width={pixelWidth} height={pixelHeight} data-dungeon-minimap=""
+  return <canvas data-ui-part="root" ref={canvas} width={pixelWidth} height={pixelHeight} data-dungeon-minimap=""
     aria-label={model ? `地牢小地图，${model.blockedTiles.length} 个阻碍格` : '地牢小地图'}
     style={{ ...panelStyle, display: 'block', imageRendering: 'pixelated' }} />;
 }

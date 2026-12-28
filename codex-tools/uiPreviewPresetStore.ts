@@ -7,7 +7,7 @@ import { parseUiDocument, parseUiDocumentLibrary } from '../core/ui-document/uiD
 
 type Catalog = { version: 1; presets: Record<string, { presetKey: string; name: string; file: string }> };
 const queues = new Map<string, Promise<unknown>>();
-const validKey = (key: string) => /^[A-Za-z0-9_-]+$/.test(key) && !/^(index|__proto__|constructor|prototype|con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(key);
+export const validKey = (key: string) => /^[A-Za-z0-9_-]+$/.test(key) && !/^(index|__proto__|constructor|prototype|con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(key);
 async function safeFile(dir: string, file: string) {
   if (!/^[A-Za-z0-9_-]+\.json$/.test(file)) throw new Error('预设文件名无效');
   const target = path.join(dir, file);
@@ -26,14 +26,58 @@ async function catalog(dir: string): Promise<Catalog> {
   return value;
 }
 async function atomicJson(target: string, value: unknown) {
+  return atomicText(target,JSON.stringify(value,null,2)+'\n');
+}
+async function atomicText(target:string, bytes:string) {
   const temporary = `${target}.${randomUUID()}.tmp`;
-  try { await writeFile(temporary, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' }); await rename(temporary, target); }
+  try { await writeFile(temporary, bytes, { flag: 'wx' }); await rename(temporary, target); }
   finally { await rm(temporary, { force: true }); }
+}
+// Keep the original JSON available for diagnostics before parsing supplies defaults.
+export async function uiPresetSources(directory:string){
+  const dir=await realpath(directory);
+  const index=await catalog(dir);
+  return new Map(Object.entries(index.presets).map(([key,entry])=>[key,path.join(dir,entry.file)]));
 }
 export async function readUiPreviewPresets(directory: string) {
   const dir = await realpath(directory); const index = await catalog(dir);
   return Object.fromEntries(await Promise.all(Object.entries(index.presets).map(async ([key, entry]) => [key, parseUiDocument(JSON.parse(await readFile(await safeFile(dir, entry.file), 'utf8')), key)])));
 }
+// Existing presets do not need a catalog rewrite. Retain the original bytes
+// for conflict detection, including fields the V2 parser does not interpret.
+export async function openUiPresetFile(directory:string, key:string) {
+  const dir=await realpath(directory);
+  const index=await catalog(dir);
+  if(!validKey(key)||!Object.hasOwn(index.presets,key)) throw Error('预设不存在：'+key);
+  const file=index.presets[key].file;
+  const target=await safeFile(dir,file);
+  let original=await readFile(target,'utf8');
+  const raw=JSON.parse(original);
+  if(raw.schemaVersion!==2 || Array.isArray(raw.components)) throw Error('局部编辑只支持 V2 预设');
+  parseUiDocument(raw,key);
+  return {
+    raw,
+    async commit(next:unknown) {
+      parseUiDocument(next,key);
+      const expected=original;
+      const bytes=JSON.stringify(next,null,2)+'\n';
+      const previous=queues.get(dir) ?? Promise.resolve();
+      const operation=previous.catch(()=>{}).then(async()=>{
+        const current=await catalog(dir);
+        if(current.presets[key]?.file!==file ||
+          await readFile(await safeFile(dir,file),'utf8')!==expected)
+          throw Error('预设已在外部修改：'+key+'。本次未写入，请重新打开并核对变更。');
+        await atomicText(target,bytes);
+        original=bytes;
+        return 1;
+      });
+      queues.set(dir,operation);
+      try {return await operation}
+      finally {if(queues.get(dir)===operation)queues.delete(dir)}
+    },
+  };
+}
+
 export async function writeUiPreviewPresets(directory: string, raw: unknown, baseline?: Record<string,unknown>) {
   const dir = await realpath(directory);
   const previous = queues.get(dir) ?? Promise.resolve();

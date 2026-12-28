@@ -37,7 +37,7 @@ export default function Order(p: Props) {
   const nextUnits = parseUnits(String(v('nextOrder')), 'next');
 
   const renderCard = (unit: TimelineUnit, isCurrent: boolean, isDone: boolean, isNextRound: boolean) => (
-    <button
+    <button data-ui-part="unit" data-ui-key={unit.id}
       key={unit.id}
       type="button"
       className="cb-tl-card"
@@ -48,28 +48,28 @@ export default function Order(p: Props) {
       title={`${unit.name}${isNextRound ? '（下回合预览）' : ''}`}
       onClick={() => p.onAction?.(`combat:inspect:${unit.id}`)}
     >
-      <div className="cb-tl-avatar">
+      <div data-ui-part="avatar" className="cb-tl-avatar">
         {unit.avatar ? (
-          <img src={unit.avatar} alt={unit.name} />
+          <img data-ui-part="image" src={unit.avatar} alt={unit.name} />
         ) : (
-          <span>{unit.name.slice(0, 1)}</span>
+          <span data-ui-part="initials">{unit.name.slice(0, 1)}</span>
         )}
       </div>
-      <span className="cb-tl-name">{unit.name}</span>
-      {isCurrent && <i className="cb-tl-cursor" aria-hidden="true" />}
+      <span data-ui-part="name" className="cb-tl-name">{unit.name}</span>
+      {isCurrent && <i data-ui-part="cursor" className="cb-tl-cursor" aria-hidden="true" />}
     </button>
   );
 
   return (
     <Frame view={p} kind="order">
       {/* 左侧紧凑回合徽章 */}
-      <div className="cb-tl-round" aria-label={`第 ${round} 回合`}>
-        <small>ROUND</small>
-        <b>{String(round).padStart(2, '0')}</b>
+      <div data-ui-part="round" className="cb-tl-round" aria-label={`第 ${round} 回合`}>
+        <small data-ui-part="round-label">ROUND</small>
+        <b data-ui-part="round-number">{String(round).padStart(2, '0')}</b>
       </div>
 
       {/* 横向行动方框轨道 */}
-      <div className="cb-tl-track" role="list">
+      <div data-ui-part="track" className="cb-tl-track" role="list">
         {currentUnits.map((u, i) =>
           renderCard(u, i === current, i < current, false)
         )}
@@ -77,8 +77,8 @@ export default function Order(p: Props) {
         {/* 下一回合分割线与预览队列 */}
         {nextUnits.length > 0 && (
           <>
-            <div className="cb-tl-divider" title={`第 ${round + 1} 回合预测`}>
-              <span>R{round + 1}</span>
+            <div data-ui-part="divider" className="cb-tl-divider" title={`第 ${round + 1} 回合预测`}>
+              <span data-ui-part="next-round">R{round + 1}</span>
             </div>
             {nextUnits.map((u) => renderCard(u, false, false, true))}
           </>

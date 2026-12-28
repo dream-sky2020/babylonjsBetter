@@ -54,7 +54,7 @@ export default function MessageList({ node, runtime }: UiReactComponentProps) {
   };
 
   return (
-    <div
+    <div data-ui-part="root"
       role="log"
       aria-label="消息栏"
       className="lab-message-bar"
@@ -69,7 +69,7 @@ export default function MessageList({ node, runtime }: UiReactComponentProps) {
       }}
     >
       {messages.map((message) => (
-        <div key={message.id} className="lab-message-bar-item" style={itemStyle}>
+        <div data-ui-part="message" data-ui-key={message.id} key={message.id} className="lab-message-bar-item" style={itemStyle}>
           {message.text}
         </div>
       ))}

@@ -1,5 +1,27 @@
 # Repository guidance
 
+For game UI preset work, read `codex-tools/ui-builder/README.md` and use
+`npm run ui:catalog` to choose components. Plan independently editable nodes
+first. For new presets use createUI from codex-tools/ui-builder/index.ts,
+then build and saveNewUI. For existing presets use openUI, target stable node
+IDs, review diff() and save() only the intended edits. Prefer setStyle for
+individual declarations. On conflicts reopen and reconcile the changed document.
+Do not regenerate existing presets over manual edits.
+Review ui.validate() before saving and run `npm run ui:check -- <key>` after
+editing a preset. Review composition warnings and explain any retained
+specialized views. Run `npm run test:ui-quality` for Builder or catalog changes.
+Compose UI Document V2 presets from layout, basic and control nodes.
+Do not create or reuse a monolithic React widget just to shorten JSON or
+because its name matches the request. Keep specialized rendering or existing
+host protocols narrowly scoped and explain why they are needed. Preserve
+unrelated manual edits. When component metadata changes, update the catalog
+with `npm run ui:catalog -- --write` and run `npm run test:ui-catalog`.
+
+For UI Layout Lab components and shared UI renderers, follow the DOM part contract in
+`core/ui/prefabs/README.md`. Give each rendered HTML/SVG element a stable semantic
+data-ui-part and repeated entries a data-ui-key. Preserve these selectors when
+refactoring. Run node --experimental-strip-types --test core/ui-document/uiParts.test.ts.
+
 Before broad repository exploration or architecture changes, read `PROJECT_MAP.md` at the repository root.
 
 Keep `PROJECT_MAP.md` current when changing any of the following:

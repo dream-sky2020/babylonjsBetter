@@ -35,9 +35,9 @@ export function DialoguePortraitImage({ portrait, className, style, showIssues =
 
   if (!source) {
     if (!showIssues || !loaded) return null;
-    return <p role="status">{image ? '头像取图范围超出原图。' : '无法加载头像图片。'}</p>;
+    return <p data-ui-part="root" role="status">{image ? '头像取图范围超出原图。' : '无法加载头像图片。'}</p>;
   }
-  return <canvas ref={canvas} className={className} role="img" aria-label="对白头像"
+  return <canvas data-ui-part="root" ref={canvas} className={className} role="img" aria-label="对白头像"
     data-dialogue-portrait={portrait.src} data-portrait-crop={[source.x, source.y, source.width, source.height].join(',')}
     width={width} height={height} style={style} />;
 }

@@ -43,6 +43,7 @@ export type UiNode = {
   locked: boolean;
   opacity: number;
   props: Record<string, unknown>;
+  cssText?: string;
   bindings?: Record<string, UiBinding>;
 };
 

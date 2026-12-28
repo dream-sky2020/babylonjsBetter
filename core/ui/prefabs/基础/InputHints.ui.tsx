@@ -51,16 +51,16 @@ export default function InputHints({ node, runtime }: UiReactComponentProps) {
     color: String(p.textColor), backgroundColor: plain ? 'transparent' : String(p.fill),
     border: plain ? 'none' : `1px solid ${p.stroke}`, borderRadius: 6,
   };
-  return <div role="group" aria-label="操作提示" style={{
+  return <div data-ui-part="root" role="group" aria-label="操作提示" style={{
     display: 'flex', alignItems: 'flex-end', alignContent: 'flex-end', height: '100%', flexWrap: 'wrap', gap: 8, fontSize: Number(p.fontSize),
     fontWeight: 600, lineHeight: 1.15, pointerEvents: 'none',
   }}>
     {rows.map(row => {
       const atlas = inputHintAtlases[row.device];
-      return <div key={row.id} style={groupStyle}>
-        <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+      return <div data-ui-part="hint" data-ui-key={row.id} key={row.id} style={groupStyle}>
+        <span data-ui-part="keys" style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
           {groupInputHintKeys(row).map(({ directional, keys }, groupIndex) => (
-            <span key={groupIndex} style={directional
+            <span data-ui-part="key-group" data-ui-key={groupIndex} key={groupIndex} style={directional
               ? { display: 'inline-grid', gridTemplateColumns: `repeat(3, ${iconSize}px)`, gridTemplateRows: `repeat(2, ${iconSize}px)`, gap: 2 }
               : { display: 'inline-flex', gap: 2, alignItems: 'center' }}>
               {keys.map((code, index) => {
@@ -75,18 +75,18 @@ export default function InputHints({ node, runtime }: UiReactComponentProps) {
                   opacity: plain && active ? 0.65 : undefined,
                 };
                 return cell && loaded.has(row.device)
-                  ? <span key={code} role="img" aria-label={label} title={label} data-input-glyph={code}
+                  ? <span data-ui-part="key" data-ui-key={code} key={code} role="img" aria-label={label} title={label} data-input-glyph={code}
                       style={{ ...style, display: 'block', width: iconSize, imageRendering: 'pixelated',
                         backgroundImage: `url("${atlasUrls[row.device]}")`, backgroundRepeat: 'no-repeat',
                         backgroundSize: `${atlas.columns * iconSize}px ${atlas.rows * iconSize}px`,
                         backgroundPosition: `${-cell.x * iconSize}px ${-cell.y * iconSize}px` }} />
-                  : <kbd key={code} title={label} style={{ ...style, boxSizing: 'border-box', display: 'inline-grid',
+                  : <kbd data-ui-part="key" data-ui-key={code} key={code} title={label} style={{ ...style, boxSizing: 'border-box', display: 'inline-grid',
                       placeItems: 'center', padding: '0 5px', border: plain ? 'none' : `1px solid ${p.stroke}` }}>{label}</kbd>;
               })}
             </span>
           ))}
         </span>
-        <span style={{ display: 'inline-flex', alignSelf: labelAlignSelf, alignItems: 'center', minHeight: iconSize }}>{row.label}</span>
+        <span data-ui-part="label" style={{ display: 'inline-flex', alignSelf: labelAlignSelf, alignItems: 'center', minHeight: iconSize }}>{row.label}</span>
       </div>;
     })}
   </div>;

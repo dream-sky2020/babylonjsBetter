@@ -29,15 +29,15 @@ export default function DialogueActions({ node, runtime, onAction }: UiReactComp
   const choicesAbove = Number(p.choicesAbove);
   const separated = choicesAbove !== 0;
   const choicesOffset = choicesAbove < 0 ? { top: -choicesAbove } : { bottom: choicesAbove };
-  const choiceButtons = choices.map((choice, index) => <button key={choice.id} type="button" data-dialogue-choice={choice.id} style={button}
+  const choiceButtons = choices.map((choice, index) => <button data-ui-part="choice" data-ui-key={choice.id} key={choice.id} type="button" data-dialogue-choice={choice.id} style={button}
       onClick={event => { event.stopPropagation(); onAction?.(`dialogue.choose:${encodeURIComponent(choice.id)}`); }}>{index + 1}. {choice.text}</button>);
-  return <div aria-label="对话操作" style={{ position: 'relative', width: '100%', height: '100%', display: 'flex',
+  return <div data-ui-part="root" aria-label="对话操作" style={{ position: 'relative', width: '100%', height: '100%', display: 'flex',
     flexDirection: 'column', justifyContent: 'flex-end', gap: 10, overflowY: separated ? 'visible' : 'auto' }}>
-    {separated ? (choices.length > 0 && <div style={{ position: 'absolute', ...choicesOffset, right: 0, width: '100%',
+    {separated ? (choices.length > 0 && <div data-ui-part="choices" style={{ position: 'absolute', ...choicesOffset, right: 0, width: '100%',
       display: 'grid', gap: 8, maxHeight: 'min(360px, 45vh)', overflowY: 'auto' }}>{choiceButtons}</div>) : choiceButtons}
-    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-      <button type="button" data-dialogue-cancel="" style={{ ...footerButton, opacity: .8 }} onClick={event => { event.stopPropagation(); onAction?.('dialogue.cancel'); }}>结束对话</button>
-      {Number(bound('canAdvance', 1)) > 0 && <button type="button" data-dialogue-next="" style={footerButton}
+    <div data-ui-part="footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+      <button data-ui-part="cancel" type="button" data-dialogue-cancel="" style={{ ...footerButton, opacity: .8 }} onClick={event => { event.stopPropagation(); onAction?.('dialogue.cancel'); }}>结束对话</button>
+      {Number(bound('canAdvance', 1)) > 0 && <button data-ui-part="advance" type="button" data-dialogue-next="" style={footerButton}
         onClick={event => { event.stopPropagation(); onAction?.('dialogue.next'); }}>{String(bound('text', p.content) || '继续')} →</button>}
     </div>
   </div>;

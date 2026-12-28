@@ -2,6 +2,36 @@
 
 这里存放可复用的 React UI 预制组件。UI Layout Lab 自动扫描 `**/*.ui.tsx`，同时用于真实组件注册、属性编辑和右键“添加 UI”菜单。文件夹层级就是菜单层级，不读取 `category` 来拼菜单，不需要维护中央组件列表。
 
+制作游戏界面先看 [AI 制作规范与组件目录](../../../codex-tools/ui-builder/README.md)。菜单注册仍由文件扫描完成。新增或移除类型时同步维护制作分类，修改元数据后重新生成能力目录。
+
+## DOM 部件标识规范
+
+UI 文档中的 CSS 依赖这些标识。新增、重构预制件，或将渲染拆入共享组件时，都要保持以下约定。
+
+- 组件实际渲染的每个 HTML 和 SVG 元素都写 `data-ui-part`，包括布局盒、装饰、图标路径、空状态和错误分支。最外层统一用 `root`。无 DOM 的容器和 Fragment 无需添加包装。编辑器的定位框、滚动区域等宿主层不属于部件。
+- 使用简短、稳定的小写英文名，单词用短横线连接。按用途命名，如 `round-number`、`phase-label`。避免绑定到标签类型、颜色、显示文字、位置顺序或临时生成的 ID。独立换色的文字应有自己的元素。Canvas 只能标注画布元素，内部像素没有 DOM。
+- 同一父部件中用途不同的元素使用不同名称。不同父部件可复用 `label`、`value`、`fill` 等名称。使用父部件限定范围。内部辅助组件嵌入其他组件时使用业务名，如面板内的 `background-image`。
+- 列表行等重复单元共用部件名，行根另加 `data-ui-key`，优先使用稳定数据 ID。React 的 key 不会输出到 HTML。只有没有 ID 的固定槽位、纯文本选项等才可用下标，重排后下标对应的内容会变。跨回合重复的单位还可通过 `data-next` 区分。状态另用 `data-active`、`aria-pressed` 等属性表达。
+- 把已发布的部件名和键视为共享接口。调整标签、布局、类名时保留定位能力。确需变更时同步迁移引用它的预设、测试与文档。用只读 HTML 核对正常、空数据、选中和异常分支，验证目标元素单独命中。
+
+```tsx
+<div data-ui-part="root">
+  {teams.map(team => (
+    <div key={team.id} data-ui-part="team" data-ui-key={team.id}>
+      <span data-ui-part="name">{team.name}</span>
+    </div>
+  ))}
+</div>
+```
+
+```css
+& [data-ui-part="team"][data-ui-key="enemy"] [data-ui-part="name"] {
+  color: #ef8973;
+}
+```
+
+运行 `node --experimental-strip-types --test core/ui-document/uiParts.test.ts`。测试扫描预制件和共享渲染器中直接书写的 JSX 标签，并检查带 React key 的常规 map 列表。自定义渲染函数、动态名称和同级唯一性仍需核对实际输出。新增外部共享渲染文件时将其加入扫描范围。
+
 当前目录：
 
 ```text
@@ -20,7 +50,7 @@ import type { UiReactComponentProps } from '../../../ui-document/uiDocument.type
 import type { UiPrefabMetadata } from '../metadata';
 
 export default function Status({ node }: UiReactComponentProps) {
-  return <div style={{ width: '100%', height: '100%' }}>{String(node.props.content)}</div>;
+  return <div data-ui-part="root" style={{ width: '100%', height: '100%' }}>{String(node.props.content)}</div>;
 }
 // eslint-disable-next-line react-refresh/only-export-components
 export const ui: UiPrefabMetadata = {

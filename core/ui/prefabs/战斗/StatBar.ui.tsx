@@ -11,7 +11,7 @@ export default function StatBar(p: Props) {
   const isDanger = dangerThreshold > 0 && pct <= dangerThreshold;
 
   return (
-    <div
+    <div data-ui-part="root"
       className="cb-stat-bar"
       data-danger={isDanger ? '1' : '0'}
       style={{
@@ -19,10 +19,10 @@ export default function StatBar(p: Props) {
         '--ink': String(v('fill')),
       } as CSSProperties}
     >
-      <div className="cb-sb-fill" style={{ width: `${pct}%` }} />
-      <div className="cb-sb-content">
-        <span className="cb-sb-label">{label}</span>
-        <b className="cb-sb-val">
+      <div data-ui-part="fill" className="cb-sb-fill" style={{ width: `${pct}%` }} />
+      <div data-ui-part="content" className="cb-sb-content">
+        <span data-ui-part="label" className="cb-sb-label">{label}</span>
+        <b data-ui-part="value" className="cb-sb-val">
           {value} / {max}
         </b>
       </div>
