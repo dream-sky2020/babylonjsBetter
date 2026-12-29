@@ -3,9 +3,9 @@ import { prefab, read, type Props } from './hud';
 
 export default function Monster(p: Props) {
   const v = read(p);
-  return <div className="cb-monster" data-active={Number(v('active'))} style={{color:String(v('accent'))}}>
-    <img src={resolveAppAssetUrl(String(v('image')))} alt={String(v('name'))} />
-    <span style={{background:String(v('fill'))}}>{String(v('name'))}　{String(v('status'))}</span>
+  return <div data-ui-part="root" className="cb-monster" data-active={Number(v('active'))} style={{color:String(v('accent'))}}>
+    <img data-ui-part="image" src={resolveAppAssetUrl(String(v('image')))} alt={String(v('name'))} />
+    <span data-ui-part="caption" style={{background:String(v('fill'))}}>{String(v('name'))}　{String(v('status'))}</span>
   </div>;
 }
 // eslint-disable-next-line react-refresh/only-export-components

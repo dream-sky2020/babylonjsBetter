@@ -5,9 +5,9 @@ export default function Targets(p: Props) {
   return <Frame view={p} kind="targets">
     {['head','body','tail'].map((id,i) => {
       const hp = Number(v(id));
-      return <button key={id} disabled={hp<=0 || Boolean(Number(v('locked')))} aria-pressed={Number(v('target'))===i} onClick={()=>p.onAction?.('combat:target:'+i)}>
-        <span>{String(v(id+'Name'))}<b>{hp}</b></span>
-        <Meter value={hp} max={Number(v(id+'Max'))} color="#ed8b75"/>
+      return <button data-ui-part="target" data-ui-key={id} key={id} disabled={hp<=0 || Boolean(Number(v('locked')))} aria-pressed={Number(v('target'))===i} onClick={()=>p.onAction?.('combat:target:'+i)}>
+        <span data-ui-part="name">{String(v(id+'Name'))}<b data-ui-part="health-value">{hp}</b></span>
+        <Meter resource="health" value={hp} max={Number(v(id+'Max'))} color="#ed8b75"/>
       </button>;
     })}
   </Frame>;

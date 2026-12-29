@@ -1,4 +1,5 @@
 import {frameHint, presetSize, ratios, type Size} from '../shared/playerFrame';
+import { NodeCssEditor } from './NodeCssEditor';
 import {BackgroundPicker,type CanvasBackground} from './CanvasBackground';
 import {RuntimeFields} from './RuntimeFields';
 import {RuntimePanel,useLivePreview} from './RuntimePanel';
@@ -529,6 +530,10 @@ export const UiPreviewCanvasLab: React.FC = () => {
       <section className="inspector-title"><div><span>{definition?.label ?? '缺少 Definition'}</span><h2>{selected.name}</h2><p className="ui-parent-path">{selected.parentId ? preset.nodes[selected.parentId]?.name : preset.name} / {selected.name}</p></div><div className="tiny-actions"><button onClick={() => updateNode('切换可见性', (node) => { node.visible = !node.visible; })}>{selected.visible ? '隐藏' : '显示'}</button><button onClick={() => updateNode('切换锁定', (node) => { node.locked = !node.locked; })}>{selected.locked ? '解锁' : '锁定'}</button></div></section>
       </InspectorSection>
       {!definition ? <section className="panel"><h3>缺少组件定义</h3><p>类型 <code>{selected.type}</code> 当前未注册。原始参数会被保留，仍可移动或删除此节点。</p></section> : null}
+      <InspectorSection title="CSS 样式" subtitle={selected.cssText ? '局部覆盖' : '当前节点'} {...sectionProps('cssText',true)}>
+        <NodeCssEditor canvas={canvasShellRef} nodeId={selected.id} key={preset.presetKey + ':' + selected.id} value={selected.cssText ?? ''} locked={!!selectedResolved?.locked}
+          change={value => updateNode('编辑 CSS 样式', node => { if (value) node.cssText=value; else delete node.cssText; })} />
+      </InspectorSection>
       <RuntimeFields section={sectionProps} key={selected.id} doc={preset} node={selected} store={store} definition={definition} locked={!!selectedResolved?.locked}/>
       {(canConvertFlow(selected) || (selected.parentId && isFlow(preset.nodes[selected.parentId]))) && (
         <InspectorSection title="布局转换与约束" {...sectionProps('flow',false)}>

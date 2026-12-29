@@ -4,13 +4,13 @@ export default function Player(p: Props) {
   const max = Number(v('flesh'));
   const hp = Math.max(0, max - Number(v('loss')));
   return <Frame view={p} kind="player">
-    <div className="cb-face">{String(v('portraitText'))}</div>
-    <div className="cb-vitals">
-      <div><strong>{String(v('name'))}</strong><small>{String(v('status'))}</small></div>
-      <div>血肉 <b>{hp} / {max}</b></div><Meter value={hp} max={max} color="#69ad71"/>
-      <div>油脂 <b>{Number(v('grease'))} / {Number(v('capacity'))}</b></div>
-      <Meter value={Number(v('grease'))} max={Number(v('capacity'))} color="#6599cc"/>
-      <div className="cb-count">普通行动 {Number(v('normal'))}<span>额外行动 {Number(v('extra'))}</span></div>
+    <div data-ui-part="portrait" className="cb-face">{String(v('portraitText'))}</div>
+    <div data-ui-part="vitals" className="cb-vitals">
+      <div data-ui-part="identity"><strong data-ui-part="name">{String(v('name'))}</strong><small data-ui-part="status">{String(v('status'))}</small></div>
+      <div data-ui-part="health">血肉 <b data-ui-part="health-value">{hp} / {max}</b></div><Meter resource="health" value={hp} max={max} color="#69ad71"/>
+      <div data-ui-part="grease">油脂 <b data-ui-part="grease-value">{Number(v('grease'))} / {Number(v('capacity'))}</b></div>
+      <Meter resource="grease" value={Number(v('grease'))} max={Number(v('capacity'))} color="#6599cc"/>
+      <div data-ui-part="actions" className="cb-count">普通行动 {Number(v('normal'))}<span data-ui-part="extra-actions">额外行动 {Number(v('extra'))}</span></div>
     </div>
   </Frame>;
 }

@@ -53,7 +53,7 @@ function SampledFrame({ url, slice, scale, sampling, fallback }: {
 
   return <>
     {ready ? null : fallback}
-    <canvas ref={canvas} data-pixel-panel-sampling={ready ? (filtered ? value : 'nearest') : undefined}
+    <canvas data-ui-part="surface" ref={canvas} data-pixel-panel-sampling={ready ? (filtered ? value : 'nearest') : undefined}
       data-trilinear-factor={filtered && !sharpen ? factor : undefined} style={{
       position: 'absolute', inset: 0, width: '100%', height: '100%', visibility: ready ? 'visible' : 'hidden',
     }} />
@@ -65,7 +65,7 @@ export default function BottomPixelPanel({ node, runtime }: UiReactComponentProp
   const pixelScale = resolveUiTextureScale(normalizePixelPanelScale(node.props.pixelScale), runtime.pixelRatio);
   const sampling = getPixelPanelSampling(node.props.sampling);
   const url = getPixelPanelFrameUrl(frame);
-  const fallback = <div style={{
+  const fallback = <div data-ui-part="fallback" style={{
     position: 'absolute', inset: 0, imageRendering: 'pixelated',
     border: '1px solid transparent',
     borderImageSource: `url("${url}")`,
@@ -73,7 +73,7 @@ export default function BottomPixelPanel({ node, runtime }: UiReactComponentProp
     borderImageWidth: `${frame.slice * pixelScale}px`,
     borderImageRepeat: 'repeat',
   }} />;
-  return <div aria-hidden="true" data-pixel-panel-frame={frame.id} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+  return <div data-ui-part="root" aria-hidden="true" data-pixel-panel-frame={frame.id} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
     <SampledFrame key={`${frame.id}:${sampling.value}`} url={url} slice={frame.slice} scale={pixelScale}
       sampling={sampling} fallback={fallback} />
   </div>;

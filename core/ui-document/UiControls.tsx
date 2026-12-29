@@ -17,7 +17,7 @@ export function UiButton(props:UiReactComponentProps & {style:CSSProperties; con
   const state=!p.interactable?'disabled':interactive && pressed?'pressed':interactive && hover?'hover':
     p.selected || (interactive && focus)?'selected':'normal';
   const image=p[state+'Image'] || p.normalImage;
-  return <button data-ui-control={node.id} data-ui-state={state} type="button" aria-label={content || node.name}
+  return <button data-ui-part="root" data-ui-control={node.id} data-ui-state={state} type="button" aria-label={content || node.name}
     disabled={!p.interactable} tabIndex={interactive?0:-1}
     onPointerEnter={()=>setHover(true)} onPointerLeave={()=>{setHover(false);setPressed(false);}}
     onFocus={()=>setFocus(true)} onBlur={()=>{setFocus(false);setPressed(false);}}
@@ -75,25 +75,25 @@ export function UiControl(props:UiReactComponentProps) {
   const style:CSSProperties={width:'100%',height:'100%',boxSizing:'border-box',margin:0,border:0,
     background:String(p.fill),color:String(p.textColor),fontSize:Number(p.fontSize),accentColor:String(p.accent),
     opacity:disabled ? .5 : 1,padding:'0 8px',pointerEvents:edit?'none':undefined};
-  if(type==='click-area')return <button {...attrs} type="button" style={{width:'100%',height:'100%',border:edit?'1px dashed #79cbff':'none',
+  if(type==='click-area')return <button data-ui-part="root" {...attrs} type="button" style={{width:'100%',height:'100%',border:edit?'1px dashed #79cbff':'none',
     background:edit?'#79cbff15':'transparent',color:'#79cbff',cursor:disabled?'default':'pointer'}}
     onClick={e=>{e.stopPropagation();change('');}}>{edit?node.name:null}</button>;
-  if(type==='toggle'||type==='radio')return <label style={{...style,display:'flex',alignItems:'center',gap:8}}>
-    <input {...attrs} style={{width:'1em',height:'1em',fontSize:'inherit',accentColor:'inherit'}}
+  if(type==='toggle'||type==='radio')return <label data-ui-part="root" style={{...style,display:'flex',alignItems:'center',gap:8}}>
+    <input data-ui-part="control" {...attrs} style={{width:'1em',height:'1em',fontSize:'inherit',accentColor:'inherit'}}
       type={type==='toggle'?'checkbox':'radio'} name={type==='radio'?runtime.scope+'-'+String(p.radioGroup):undefined}
       defaultChecked={!!p.checked} key={String(p.checked)+runtime.mode}
       onChange={e=>change(type==='radio'?String(p.content):String(e.target.checked))}/>{String(p.content)}</label>;
-  if(type==='dropdown')return <select {...attrs} style={style} value={current} onChange={e=>change(e.target.value)}>
-    {String(p.options).split(/\r?\n/).filter(Boolean).map((option,i)=><option key={i} value={option}>{option}</option>)}
+  if(type==='dropdown')return <select data-ui-part="root" {...attrs} style={style} value={current} onChange={e=>change(e.target.value)}>
+    {String(p.options).split(/\r?\n/).filter(Boolean).map((option,i)=><option data-ui-part="option" data-ui-key={i} key={i} value={option}>{option}</option>)}
   </select>;
-  if(type==='slider'||type==='scrollbar')return <div style={{...style,display:'flex',alignItems:'center',gap:6,flexDirection:vertical?'column':'row',padding:2}}>
-    <input {...attrs} ref={range} type="range" min={minimum} max={maximum} step={step} value={current}
+  if(type==='slider'||type==='scrollbar')return <div data-ui-part="root" style={{...style,display:'flex',alignItems:'center',gap:6,flexDirection:vertical?'column':'row',padding:2}}>
+    <input data-ui-part="range" {...attrs} ref={range} type="range" min={minimum} max={maximum} step={step} value={current}
       style={{minWidth:0,minHeight:0,flex:1,margin:0,width:'100%',height:'100%',padding:0,accentColor:'inherit',writingMode:vertical?'vertical-lr':'horizontal-tb'}}
-      onChange={e=>change(e.target.value)}/>{!!p.showValue && <output>{current}</output>}
+      onChange={e=>change(e.target.value)}/>{!!p.showValue && <output data-ui-part="value">{current}</output>}
   </div>;
-  if(type==='number-input')return <input {...attrs} style={style} type="number" min={minimum} max={maximum} step={step}
+  if(type==='number-input')return <input data-ui-part="root" {...attrs} style={style} type="number" min={minimum} max={maximum} step={step}
     value={current} onChange={e=>{const v=e.target.value;if(v===''||+v<minimum||+v>maximum)setValue(v);else change(v);}}
     onBlur={()=>{const v=String(Math.max(minimum,Math.min(maximum,Number(current))));if(v!==current)change(v);}}/>;
-  return <input {...attrs} style={style} type={p.password?'password':'text'} value={current} maxLength={Number(p.maxLength)||undefined}
+  return <input data-ui-part="root" {...attrs} style={style} type={p.password?'password':'text'} value={current} maxLength={Number(p.maxLength)||undefined}
     placeholder={String(p.placeholder)} onChange={e=>change(e.target.value)}/>;
 }

@@ -2,7 +2,7 @@ import { Frame, prefab, read, type Props } from './hud';
 export default function Log(p: Props) {
   const v = read(p);
   return <Frame view={p} kind="log">
-    <small>{String(v('title'))}</small><span>{String(v('last'))}</span><strong>{String(v('message'))}</strong>
+    <small data-ui-part="title">{String(v('title'))}</small><span data-ui-part="previous">{String(v('last'))}</span><strong data-ui-part="message">{String(v('message'))}</strong>
   </Frame>;
 }
 // eslint-disable-next-line react-refresh/only-export-components

@@ -12,23 +12,23 @@ export default function Commands(p: Props) {
   const locked = Boolean(Number(v('locked')));
   const back = () => p.onAction?.('combat:menu:main');
   return <Frame view={p} kind="commands">
-    <div className="cb-list" role="group" aria-label={page === 'main' ? '行动列表' : String(v(page))+'列表'}
+    <div data-ui-part="commands" className="cb-list" role="group" aria-label={page === 'main' ? '行动列表' : String(v(page))+'列表'}
       onKeyDown={event => { if (event.key === 'Escape' && page !== 'main') back(); }}>
       {menus[page].map(key => {
         const selected = v('selected') === key;
         const folder = key === 'skills' || key === 'items';
-        return <button key={key} aria-pressed={selected} disabled={locked || v(key+'Ready') === 0}
+        return <button data-ui-part="command" data-ui-key={key} key={key} aria-pressed={selected} disabled={locked || v(key+'Ready') === 0}
           onClick={() => key === 'back' ? back() : p.onAction?.('combat:'+(folder ? 'menu:' : 'select:')+key)}>
-          <span aria-hidden="true">{selected ? '▶' : ''}</span>
-          <span>{String(v(key))}</span>
-          <small>{String(v(key+'Cost') ?? '')}</small>
+          <span data-ui-part="indicator" aria-hidden="true">{selected ? '▶' : ''}</span>
+          <span data-ui-part="label">{String(v(key))}</span>
+          <small data-ui-part="cost">{String(v(key+'Cost') ?? '')}</small>
         </button>;
       })}
     </div>
-    <div className="cb-confirm">
-      <strong>{String(v('subject'))}</strong>
-      <span>{String(v('detail'))}</span>
-      <button disabled={!Number(v('canConfirm'))} onClick={()=>p.onAction?.('combat:confirm')}>{String(v('confirm'))}</button>
+    <div data-ui-part="confirmation" className="cb-confirm">
+      <strong data-ui-part="subject">{String(v('subject'))}</strong>
+      <span data-ui-part="detail">{String(v('detail'))}</span>
+      <button data-ui-part="confirm" disabled={!Number(v('canConfirm'))} onClick={()=>p.onAction?.('combat:confirm')}>{String(v('confirm'))}</button>
     </div>
   </Frame>;
 }

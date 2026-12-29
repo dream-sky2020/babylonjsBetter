@@ -31,10 +31,10 @@ export function read({ node, runtime }: Props) {
   };
 }
 export function Frame({ view, children, kind }: { view: Props; children: ReactNode; kind: string }) {
-  return <div className={'cb-hud cb-' + kind} style={{ '--selection': view.node.props.accent, '--ink': view.node.props.fill } as CSSProperties}>
-    <div className="cb-inner">{children}</div>
+  return <div className={'cb-hud cb-' + kind} data-ui-part="root" style={{ '--selection': view.node.props.accent, '--ink': view.node.props.fill } as CSSProperties}>
+    <div data-ui-part="content" className="cb-inner">{children}</div>
   </div>;
 }
-export function Meter({ value, max, color }: { value: number; max: number; color: string }) {
-  return <div className="cb-meter"><i style={{ width: Math.min(100, Math.max(0, value / Math.max(1,max) * 100)) + '%', background: color }} /></div>;
+export function Meter({ value, max, color, resource }: { resource: 'health' | 'grease'; value: number; max: number; color: string }) {
+  return <div data-ui-part="meter" data-ui-key={resource} className="cb-meter"><i data-ui-part="fill" style={{ width: Math.min(100, Math.max(0, value / Math.max(1,max) * 100)) + '%', background: color }} /></div>;
 }

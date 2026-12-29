@@ -55,7 +55,7 @@ export const turnManagerLabModule: LabModule = {
       const roster = teams();
       const teamName = (id: string) => id ? roster.find(team => team.id === id)?.名称 || '未找到队伍' : '无';
       return {
-        'turn.round': value.round,
+        'turn.round': String(value.round).padStart(2, '0'),
         'turn.phase': TurnPhase[value.phase],
         'turn.currentTeamName': teamName(value.currentTeam),
         'turn.nextTeamName': teamName(value.nextTeam),

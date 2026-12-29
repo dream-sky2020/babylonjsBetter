@@ -10,7 +10,7 @@ export default function Portrait(p: Props) {
   const tag = String(v('tag'));
 
   return (
-    <button
+    <button data-ui-part="root"
       type="button"
       className="cb-portrait"
       data-side={side}
@@ -19,19 +19,19 @@ export default function Portrait(p: Props) {
       onClick={() => p.onAction?.(`combat:portrait:${v('unitId') || name}`)}
     >
       {/* 顶部角标（如 R2 下回合标记 / 速度值 / 意图） */}
-      {tag && <span className="cb-pt-tag">{tag}</span>}
+      {tag && <span data-ui-part="tag" className="cb-pt-tag">{tag}</span>}
 
       {/* 头像主体 */}
-      <div className="cb-pt-avatar">
+      <div data-ui-part="avatar" className="cb-pt-avatar">
         {image ? (
-          <img src={resolveAppAssetUrl(image)} alt={name} />
+          <img data-ui-part="image" src={resolveAppAssetUrl(image)} alt={name} />
         ) : (
-          <span>{name.slice(0, 1)}</span>
+          <span data-ui-part="initials">{name.slice(0, 1)}</span>
         )}
       </div>
 
       {/* 底部名称条 */}
-      <span className="cb-pt-name">{name}</span>
+      <span data-ui-part="name" className="cb-pt-name">{name}</span>
     </button>
   );
 }

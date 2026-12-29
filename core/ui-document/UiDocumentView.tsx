@@ -4,6 +4,7 @@ import { useUiNavigation } from './uiNavigation';
 import { isFlow, planFlow } from './uiAutoLayout';
 import { visualTransform } from './uiVisualTransform';
 import { UiLabel, UiPanel, panelRadius } from './UiVisuals';
+import { nodeCssRules } from './uiNodeCss.ts';
 import React, { type ComponentType, type CSSProperties } from 'react';
 import type { UiDefinitionRegistry } from './uiDefinition.registry.ts';
 import { resolveUiNodeLayout } from './uiDocument.layout.ts';
@@ -35,6 +36,9 @@ export const UiDocumentView = ({ itemScopes,hiddenVisuals, document, registry, c
     scope, mode, canvasSize: document.canvas, pixelRatio, assets: { getImage: () => undefined }, requestRender,
     resolveBinding: (path, fallback) => path ? (runtimeContext ?? document.previewContext)?.[path] ?? fallback : fallback,
   };
+  const skinScope = React.useMemo(() => Array.from(scope, ch => ch.codePointAt(0)!.toString(36)).join('-'), [scope]);
+  const skins = new Map<string,string>();
+  const rules: string[] = [];
   const ordered = (ids: string[]) => [...ids].sort((a, b) => document.nodes[a].layout.zIndex - document.nodes[b].layout.zIndex);
   const renderNode = (id: string, parentX = 0, parentY = 0): React.ReactNode => {
     const resolved = resolveUiNodeLayout(document, id); if (!resolved?.visible) return null;
@@ -56,10 +60,21 @@ export const UiDocumentView = ({ itemScopes,hiddenVisuals, document, registry, c
       ? String(source.props.viewport ?? (source.props.clipChildren ? 'clip' : 'visible')) : 'visible';
     const scroll = mode !== 'edit' && viewport.startsWith('scroll');
     const extent = scroll && isFlow(source) ? planFlow(document,source,node.layout).extent : undefined;
+    let skin: string | undefined;
+    if (source.cssText) {
+      const key = node.type + '\0' + source.cssText;
+      skin = skins.get(key);
+      if (!skin) {
+        // React's scope distinguishes simultaneous previews of the same preset.
+        skin = skinScope + '_' + skins.size;
+        skins.set(key,skin);
+        rules.push(nodeCssRules(source.cssText,skin,node.type));
+      }
+    }
     const children = ordered(source.childIds).map(childId => renderNode(childId,x,y));
     return <div key={id} data-ui-node={id} data-dialogue-layout-box={node.type==='dialogue-box'?'':undefined} style={{ position: 'absolute', left: x - parentX, top: y - parentY, width, height, zIndex, transform, transformOrigin, opacity: source.opacity, isolation: 'isolate', pointerEvents: 'none' }}>
-      <div data-ui-visual={id} style={{ display:hiddenVisuals?.has(id)?"none":undefined, position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
-        {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : dispatch} /> : <div data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
+      <div data-ui-visual={id} data-ui-skin={skin} style={{ display:hiddenVisuals?.has(id)?"none":undefined, position: 'absolute', inset: 0, pointerEvents: (node.type === 'group' && !(mode === 'edit' && (isFlow(source) || viewport !== 'visible'))) || (passthrough && !isControl && node.type !== 'button') || (source.props.clickThrough && mode !== 'edit') ? 'none' : 'auto' }}>
+        {Component ? <Component key={document.presetKey + (isControl ? mode : '')} node={componentNode} runtime={runtime} onAction={mode === 'edit' ? undefined : dispatch} /> : <div data-ui-part="root" data-ui-missing={node.type} style={{ width: '100%', height: '100%', padding: 8, overflow: 'hidden', color: '#fecaca', border: '1px dashed #f87171', background: '#7f1d1d' }}>未注册 React 组件：{node.type}</div>}
       </div>
       {viewport === 'visible' ? children : <div data-ui-viewport={viewport} key={mode}
         style={{ position:'absolute', inset:0, pointerEvents:scroll ? 'auto':'none', overscrollBehavior:'contain',
@@ -77,6 +92,7 @@ export const UiDocumentView = ({ itemScopes,hiddenVisuals, document, registry, c
   };
   return <div ref={root} data-ui-document={document.presetKey} style={{ position: 'relative', flexShrink: 0, width: document.canvas.width, height: document.canvas.height, overflow: 'hidden', background: `linear-gradient(${document.canvas.backgroundTop}, ${document.canvas.backgroundBottom})`, ...style }}>
     {ordered(document.rootIds).map(id => renderNode(id))}
+    {rules.length > 0 && <style>{rules.join('\n')}</style>}
   </div>;
 };
 
@@ -99,12 +115,12 @@ const BasicUiComponent = ({ node, runtime, onAction }: UiReactComponentProps) =>
   if (node.type === 'resource-bar') {
     const value = Number(bound('value', p.value)); const maximum = Number(bound('maximum', p.maximum));
     const ratio = Number.isFinite(value) && Number.isFinite(maximum) && maximum > 0 ? Math.max(0, Math.min(1, value / maximum)) : 0;
-    return <div style={style} role="progressbar" aria-label={content} aria-valuemin={0} aria-valuemax={Number.isFinite(maximum) ? Math.max(0, maximum) : 0} aria-valuenow={Number.isFinite(value) ? Math.max(0, Math.min(value, maximum || 0)) : 0}>
-      <span>{content}</span><span>{Number.isFinite(value) ? value : 0} / {Number.isFinite(maximum) ? maximum : 0}</span>
-      <div style={{ position: 'absolute', left: 0, bottom: 0, height: 8, width: `${ratio * 100}%`, background: String(p.accent) }} />
+    return <div data-ui-part="root" style={style} role="progressbar" aria-label={content} aria-valuemin={0} aria-valuemax={Number.isFinite(maximum) ? Math.max(0, maximum) : 0} aria-valuenow={Number.isFinite(value) ? Math.max(0, Math.min(value, maximum || 0)) : 0}>
+      <span data-ui-part="label">{content}</span><span data-ui-part="value">{Number.isFinite(value) ? value : 0} / {Number.isFinite(maximum) ? maximum : 0}</span>
+      <div data-ui-part="fill" style={{ position: 'absolute', left: 0, bottom: 0, height: 8, width: `${ratio * 100}%`, background: String(p.accent) }} />
     </div>;
   }
-  return <div style={style}>{content}</div>;
+  return <div data-ui-part="root" style={style}>{content}</div>;
 };
 
 // This registry is the public default component configuration, shared with custom hosts.

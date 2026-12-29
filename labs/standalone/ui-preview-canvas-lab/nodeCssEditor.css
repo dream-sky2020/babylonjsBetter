@@ -1,0 +1,43 @@
+.ui-node-css {
+  display: flex; flex-direction: column; gap: 7px; min-width: 0;
+  color: #b5c6d9; font: 12px/1.5 system-ui, sans-serif;
+}
+.ui-node-css .ui-css-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ui-css-tools span { flex: 1; color: #83d4c0; }
+.ui-node-css button {
+  color: #d0e0ed; background: #223245; border: 1px solid #415267;
+  border-radius: 4px; cursor: pointer; font: inherit; padding: 3px 7px;
+}
+.ui-node-css button:disabled { opacity: .45; cursor: default; }
+.ui-node-css button:hover:not(:disabled) { border-color: #79bce2; }
+.ui-node-css textarea {
+  box-sizing: border-box; width: 100%; height: 140px; min-height: 90px;
+  background: #101823; color: #d8edff; caret-color: #83d4c0;
+  border: 1px solid #35465b; border-radius: 5px; padding: 8px;
+  font: 13px/20px Consolas, monospace; tab-size: 2; resize: vertical;
+}
+.ui-node-css textarea:focus { outline: 1px solid #63a8dc; }
+.ui-node-css textarea::placeholder { color: #7990a5; }
+.ui-node-css small { font-size: 11px; }
+.ui-node-css .ui-css-issues button {
+  display: block; text-align: left; color: #ffc582; background: transparent;
+  border: 0; padding: 2px 0; white-space: normal; overflow-wrap: anywhere;
+}
+.ui-node-css .ui-css-issues button:hover { text-decoration: underline; }
+.ui-node-css-large {
+  position: fixed; z-index: 10000; top: 8vh; right: 2vw; width: min(520px, 94vw);
+  height: 70vh; min-width: min(280px, 94vw); max-width: 96vw; max-height: 90vh;
+  min-height: 240px; overflow: auto; resize: both; padding: 14px;
+  box-sizing: border-box; background: #192534; box-shadow: 0 8px 40px #0008;
+  border: 1px solid #43566c; border-radius: 8px;
+}
+.ui-node-css-large textarea { flex: 1; resize: none; font-size: 14px; }
+
+.ui-dom-source { min-height: 0; display: flex; flex-direction: column; gap: 5px; }
+.ui-node-css .ui-dom-source textarea {
+  background: #0c141c; color: #a3c8ce; font-size: 12px; height: 130px;
+  white-space: pre; overflow: auto; min-height: 64px;
+}
+.ui-node-css-large .ui-dom-source { flex: 1; min-height: 130px; }
+.ui-node-css-large .ui-dom-source textarea { flex: 1; font-size: 13px; }
+.ui-node-css code { white-space: normal; color: #abd7ed; }

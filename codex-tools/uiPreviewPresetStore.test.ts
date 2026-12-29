@@ -26,6 +26,11 @@ test('UI presets save separate files and catalog; new and edited presets survive
   assert.equal(loaded.other.name, 'other');
   assert.ok((await readdir(dir)).every(file => file.endsWith('.json')));
 }));
+test('UI node CSS survives preset storage without altering the source',async()=>fixture(async dir=>{
+  const cssText='color: gold;\n&:hover { color: white; }';
+  await writeUiPreviewPresets(dir,{styled:{...preset('styled'),rootIds:['a'],nodes:{a:{id:'a',type:'label',cssText}}}});
+  assert.equal((await readUiPreviewPresets(dir)).styled.nodes.a.cssText,cssText);
+}));
 test('invalid documents and unsafe keys are rejected before any preset is overwritten', async () => fixture(async dir => {
   await writeUiPreviewPresets(dir, { base: preset('base') });
   const before = await readFile(join(dir, 'base.json'), 'utf8');

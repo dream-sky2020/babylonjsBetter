@@ -28,7 +28,7 @@ export default function DialoguePanel({ node, children }: PropsWithChildren<UiRe
   };
 
   return (
-    <div aria-label="对话面板" style={panelStyle}>
+    <div data-ui-part="root" aria-label="对话面板" style={panelStyle}>
       {children}
     </div>
   );
