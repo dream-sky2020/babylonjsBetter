@@ -68,6 +68,10 @@ export function createPreviewScreens(){
         const current=surface={primary,owner,options,visible:true,context:options.context??{}};
         for(const s of screens)void project(s);
         return {
+          get scripts(){return current.owner.scripts;},
+          call(path,...args){return current.owner.call(path,...args);},
+          on(path,fn){return current.owner.on(path,fn);},
+          setInputs(values,id){current.owner.setInputs(values,id);for(const screen of screens)screen.overlay?.setInputs(values,id);},
           get nodes(){return current.owner.nodes;},
           update(data){
             if(surface!==current)return;

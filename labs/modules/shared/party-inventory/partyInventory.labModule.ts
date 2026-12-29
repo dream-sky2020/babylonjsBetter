@@ -1,7 +1,7 @@
 import { ATTRIBUTE_DEFINITIONS } from '../attribute-definitions/attributeDefinitions.labModule';
 import { bindOverlayVisibility } from '@/labs/modules/shared/ui-runtime/bindOverlayVisibility';
 import { ITEM_DEFINITIONS } from '../item-definitions/itemDefinitions.labModule';
-import { inventoryPage, PAGE_SIZE, VISIBLE_ROWS } from './inventoryPage.ts';
+import { PAGE_SIZE, VISIBLE_ROWS } from './inventoryPage.ts';
 import { createLabField, createLabSwitch, type LabModule } from '@/labs/kit';
 import { PARTY_DATA_MEMORY } from '../party-data/partyData.memory';
 import { LAB_UI_RUNTIME, type LabUiOverlay } from '../ui-runtime/uiRuntime.service';
@@ -31,29 +31,36 @@ export const partyInventoryLabModule: LabModule = {
     summary.setAttribute('role', 'status');
     const selection = document.createElement('output');
     selection.style.overflowWrap = 'anywhere';
-    panel.content.append(visible.row, createLabField('选中物品键', selection), createLabField('测试物品种类数', size), generate, summary);
+    panel.content.append(
+      visible.row,
+      createLabField('选中物品键', selection),
+      createLabField('测试物品种类数', size),
+      generate,
+      summary,
+    );
     let overlay: LabUiOverlay | undefined;
     let disposed = false;
-    let firstRow = 0;
-    let selectedItemKey = '';
-    function bindings() {
-      const current = inventoryPage(party.current.sharedInventory, firstRow, selectedItemKey, definitions.current, rules.current);
-      firstRow = current.firstRow;
-      selection.value = selectedItemKey || '无';
-      return current.bindings;
-    }
+    selection.value = '无';
+    const inputs = () => ({
+      inventory: party.current.sharedInventory,
+      definitions: definitions.current,
+      rules: rules.current,
+    });
     function updateSummary() {
-      summary.textContent = '当前 ' + Object.keys(party.current.sharedInventory).length + ' 种 · 每屏 ' + PAGE_SIZE + ' 格 · 输入 0 清空';
+      summary.textContent =
+        '当前 ' +
+        Object.keys(party.current.sharedInventory).length +
+        ' 种 · 每屏 ' +
+        PAGE_SIZE +
+        ' 格 · 输入 0 清空';
     }
     updateSummary();
     let inventory = party.current.sharedInventory;
     function refresh() {
       if (inventory === party.current.sharedInventory) return;
       inventory = party.current.sharedInventory;
-      firstRow = 0;
-      if (!Object.hasOwn(inventory, selectedItemKey)) selectedItemKey = '';
       updateSummary();
-      overlay?.update(bindings());
+      overlay?.setInputs(inputs());
     }
     const unsubscribe = context.labState.subscribe(refresh);
     function generateInventory() {
@@ -66,22 +73,27 @@ export const partyInventoryLabModule: LabModule = {
       refresh();
     }
     generate.addEventListener('click', generateInventory);
-    function moveRows(delta: number) {
-      firstRow += delta;
-      overlay?.update(bindings());
-    }
     const steps: Record<string, number> = {
-      KeyA: -VISIBLE_ROWS, ArrowLeft: -VISIBLE_ROWS,
-      KeyD: VISIBLE_ROWS, ArrowRight: VISIBLE_ROWS,
-      KeyW: -1, ArrowUp: -1,
-      KeyS: 1, ArrowDown: 1,
+      KeyA: -VISIBLE_ROWS,
+      ArrowLeft: -VISIBLE_ROWS,
+      KeyD: VISIBLE_ROWS,
+      ArrowRight: VISIBLE_ROWS,
+      KeyW: -1,
+      ArrowUp: -1,
+      KeyS: 1,
+      ArrowDown: 1,
     };
     const keyboard = context.keyboard.register({
-      id: 'party-inventory', label: '玩家队伍仓库', enabled: false,
-      keys: Object.keys(steps), allowWhenEditing: false, preventDefault: true, intercept: true,
+      id: 'party-inventory',
+      label: '玩家队伍仓库',
+      enabled: false,
+      keys: Object.keys(steps),
+      allowWhenEditing: false,
+      preventDefault: true,
+      intercept: true,
       onKeyDown(event) {
         if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !overlay) return 'ignored';
-        moveRows(steps[event.code]);
+        overlay.call('inventory.moveRows', steps[event.code]);
         return 'handled';
       },
     });
@@ -90,27 +102,27 @@ export const partyInventoryLabModule: LabModule = {
       if (visible.input.checked) overlay?.show();
       else overlay?.hide();
     }
-    const visibility = bindOverlayVisibility(context, 'party-inventory', '显示仓库 UI', visible.input, syncVisibility);
+    const visibility = bindOverlayVisibility(
+      context,
+      'party-inventory',
+      '显示仓库 UI',
+      visible.input,
+      syncVisibility,
+    );
     return {
       async start() {
         const layer = await ui.open({
-          id: 'party-inventory', presetKey: 'party_inventory', inputMode: 'passthrough', context: bindings(),
-          onAction(action, _value, item) {
-            switch (action) {
-              case 'inventory.select':
-                if (item?.listId !== 'items' || typeof item.key !== 'string' || !Object.hasOwn(inventory, item.key)) return;
-                selectedItemKey = item.key;
-                break;
-              case 'inventory.row-up': return moveRows(-1);
-              case 'inventory.row-down': return moveRows(1);
-              default: return;
-            }
-            overlay?.update(bindings());
-          },
+          id: 'party-inventory',
+          presetKey: 'party_inventory',
+          inputMode: 'passthrough',
+          inputs: inputs(),
         });
         if (disposed) return layer.dispose();
         overlay = layer;
-        layer.update(bindings());
+        layer.on<string>('inventory.selectionChanged', (key) => {
+          selection.value = key || '无';
+        });
+        layer.setInputs(inputs());
         syncVisibility();
       },
       dispose() {

@@ -1,11 +1,11 @@
+import {hintView} from '../../../../config/uiPreviewPresets/scripts/hud/hints.logic';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { resolvePublicResourceUrl } from '../../../resources/appAssetUrl';
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
 import { resolveUiTextureScale } from '../../../ui-document/uiDocument.presentation';
 import {
-  groupInputHintKeys, INPUT_HINTS_BINDING, INPUT_HINTS_LABEL_ALIGNMENT_BINDING, INPUT_HINTS_PLAIN_BINDING,
   INPUT_HINT_LABEL_ALIGNMENTS, INPUT_HINT_TILE_SIZE,
-  inputHintAtlases, inputHintKeyLabel, readInputHintRows, type InputHintDevice,
+  inputHintAtlases, type InputHintDevice,
 } from '../../inputHints';
 import type { UiPrefabMetadata } from '../metadata';
 
@@ -17,8 +17,7 @@ const atlasUrls = {
 };
 
 export default function InputHints({ node, runtime }: UiReactComponentProps) {
-  const binding = node.bindings?.rows;
-  const rows = readInputHintRows(runtime.resolveBinding(binding?.source ?? INPUT_HINTS_BINDING, binding?.fallback ?? node.props.rows));
+  const {rows,plain,labelAlignment} = hintView({node,runtime});
   const [loaded, setLoaded] = useState<ReadonlySet<InputHintDevice>>(() => new Set());
   useEffect(() => {
     const images = (['keyboard', 'controller'] as const).map(device => {
@@ -37,12 +36,6 @@ export default function InputHints({ node, runtime }: UiReactComponentProps) {
 
   if (!rows.length) return null;
   const p = node.props;
-  const plainBinding = node.bindings?.plain;
-  const plainValue = runtime.resolveBinding(plainBinding?.source ?? INPUT_HINTS_PLAIN_BINDING, plainBinding?.fallback ?? p.plain);
-  const plain = plainValue === true || plainValue === 1;
-  const labelBinding = node.bindings?.labelAlignment;
-  const labelAlignment = runtime.resolveBinding(labelBinding?.source ?? INPUT_HINTS_LABEL_ALIGNMENT_BINDING,
-    labelBinding?.fallback ?? p.labelAlignment);
   const labelAlignSelf = labelAlignment === 'top' || labelAlignment === 'bottom'
     ? labelAlignmentStyles[labelAlignment] : labelAlignmentStyles.center;
   const iconSize = INPUT_HINT_TILE_SIZE * resolveUiTextureScale(Number(p.iconSize) / INPUT_HINT_TILE_SIZE, runtime.pixelRatio);
@@ -59,15 +52,14 @@ export default function InputHints({ node, runtime }: UiReactComponentProps) {
       const atlas = inputHintAtlases[row.device];
       return <div data-ui-part="hint" data-ui-key={row.id} key={row.id} style={groupStyle}>
         <span data-ui-part="keys" style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-          {groupInputHintKeys(row).map(({ directional, keys }, groupIndex) => (
+          {row.groups.map(({ directional, keys }, groupIndex) => (
             <span data-ui-part="key-group" data-ui-key={groupIndex} key={groupIndex} style={directional
               ? { display: 'inline-grid', gridTemplateColumns: `repeat(3, ${iconSize}px)`, gridTemplateRows: `repeat(2, ${iconSize}px)`, gap: 2 }
               : { display: 'inline-flex', gap: 2, alignItems: 'center' }}>
-              {keys.map((code, index) => {
-                if (!code) return null;
+              {keys.map((key, index) => {
+                if (!key) return null;
+                const {code,label,active}=key;
                 const cell = atlas.cells.get(code);
-                const label = inputHintKeyLabel(code);
-                const active = row.pressed?.includes(code) === true;
                 const style: CSSProperties = { minWidth: iconSize, height: iconSize, borderRadius: 3,
                   gridColumn: directional ? (index === 0 ? 2 : index) : undefined,
                   gridRow: directional ? (index === 0 ? 1 : 2) : undefined,

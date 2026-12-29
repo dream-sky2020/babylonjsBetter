@@ -52,20 +52,12 @@ export const turnManagerLabModule: LabModule = {
     }
 
     let overlay: LabUiOverlay | undefined;
-    function turnBindings(value: TurnData) {
-      const roster = teams();
-      const teamName = (id: string) => id ? roster.find(team => team.id === id)?.名称 || '未找到队伍' : '无';
-      return {
-        'turn.round': String(value.round).padStart(2, '0'),
-        'turn.phase': TurnPhase[value.phase],
-        'turn.currentTeamName': teamName(value.currentTeam),
-        'turn.nextTeamName': teamName(value.nextTeam),
-        'turn.pendingTeamNames': value.pendingTeams.map(teamName).join(' → ') || '无',
-      };
+    function turnInputs(turn: TurnData) {
+      return { turn, roster: teams(), phases: TurnPhase };
     }
 
     function display(value: TurnData) {
-      overlay?.update(turnBindings(value));
+      overlay?.setInputs(turnInputs(value));
       phase.value = value.phase;
       advance.disabled = value.phase === 'Finished'
         || (value.phase === 'RoundEnd' && value.round === Number.MAX_SAFE_INTEGER);
@@ -118,12 +110,12 @@ export const turnManagerLabModule: LabModule = {
     return {
       async start() {
         const layer = await ui.open({
-          context: turnBindings(data.current),
+          inputs: turnInputs(data.current),
           id: TURN_MANAGER_MEMORY.key, presetKey: 'combat_turn_manager', inputMode: 'passthrough',
         });
         if (disposed) return layer.dispose();
         overlay = layer;
-        layer.update(turnBindings(data.current));
+        layer.setInputs(turnInputs(data.current));
         if (!visible.input.checked) layer.hide();
       },
       dispose() {

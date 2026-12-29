@@ -2,10 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { UiReactComponentProps } from './uiDocument.types';
 import { buttonDefaults } from '../ui/prefabs/interaction';
 
-function read({node,runtime}:UiReactComponentProps,key:string,fallback:unknown) {
-  const binding=node.bindings?.[key];
-  return binding ? runtime.resolveBinding(binding.source,binding.fallback ?? fallback) : fallback;
-}
+import {controlView} from '../../config/uiPreviewPresets/scripts/shared/controls.logic.ts'
+import {reader} from '../../config/uiPreviewPresets/scripts/shared/fields.logic.ts'
 
 export function UiButton(props:UiReactComponentProps & {style:CSSProperties; content:string}) {
   const {node,runtime,style,content,onAction}=props;
@@ -27,23 +25,17 @@ export function UiButton(props:UiReactComponentProps & {style:CSSProperties; con
       backgroundColor:p.transition==='color' && state!=='normal'?String(p[state+'Color']):style.backgroundColor,
       backgroundImage:p.transition==='image' && image?'url('+JSON.stringify(image)+')':'none',backgroundSize:'100% 100%',
       transition:p.transition==='color'?'background-color '+Number(p.duration)+'ms':'none'}}
-    onClick={event=>{event.stopPropagation();onAction?.(String(read(props,'action',p.action)));}}>{content}</button>;
+    onClick={event=>{event.stopPropagation();onAction?.(String(reader(props)('action',p.action)));}}>{content}</button>;
 }
 
 export function UiControl(props:UiReactComponentProps) {
   const {node,runtime,onAction}=props;
   const {type,props:p}=node;
-  const edit=runtime.mode==='edit';
-  const disabled=!p.interactable;
-  const initial=String(read(props,'value',p.value??''));
+  const {edit,disabled,initial,minimum,maximum,step,vertical,target,options,valid,clamp,actionFor}=controlView(props);
   const [value,setValue]=useState(initial);
   const range=useRef<HTMLInputElement>(null);
   useEffect(()=>setValue(initial),[initial,edit]);
   const current=edit?initial:value;
-  const minimum=Number(p.minimum), maximum=Math.max(minimum,Number(p.maximum));
-  const step=Math.max(.0001,Number(p.step));
-  const vertical=!!p.vertical;
-  const target=String(p.scrollTarget??'');
   const scrollElement=useRef<HTMLElement|null>(null);
   useEffect(()=>{
     if(edit||type!=='scrollbar'||!target)return;
@@ -68,8 +60,8 @@ export function UiControl(props:UiReactComponentProps) {
       if(vertical)el.scrollTop=ratio*(el.scrollHeight-el.clientHeight);
       else el.scrollLeft=ratio*(el.scrollWidth-el.clientWidth);
     }
-    const action=String(read(props,'action',p.action));
-    if(action)onAction?.(p.password ? action : action.replaceAll('{value}',()=>next),next);
+    const action=actionFor(next);
+    if(action)onAction?.(action,next);
   };
   const attrs={'data-ui-control':node.id,disabled,tabIndex:edit?-1:0,'aria-label':node.name};
   const style:CSSProperties={width:'100%',height:'100%',boxSizing:'border-box',margin:0,border:0,
@@ -84,7 +76,7 @@ export function UiControl(props:UiReactComponentProps) {
       defaultChecked={!!p.checked} key={String(p.checked)+runtime.mode}
       onChange={e=>change(type==='radio'?String(p.content):String(e.target.checked))}/>{String(p.content)}</label>;
   if(type==='dropdown')return <select data-ui-part="root" {...attrs} style={style} value={current} onChange={e=>change(e.target.value)}>
-    {String(p.options).split(/\r?\n/).filter(Boolean).map((option,i)=><option data-ui-part="option" data-ui-key={i} key={i} value={option}>{option}</option>)}
+    {options.map((option,i)=><option data-ui-part="option" data-ui-key={i} key={i} value={option}>{option}</option>)}
   </select>;
   if(type==='slider'||type==='scrollbar')return <div data-ui-part="root" style={{...style,display:'flex',alignItems:'center',gap:6,flexDirection:vertical?'column':'row',padding:2}}>
     <input data-ui-part="range" {...attrs} ref={range} type="range" min={minimum} max={maximum} step={step} value={current}
@@ -92,8 +84,8 @@ export function UiControl(props:UiReactComponentProps) {
       onChange={e=>change(e.target.value)}/>{!!p.showValue && <output data-ui-part="value">{current}</output>}
   </div>;
   if(type==='number-input')return <input data-ui-part="root" {...attrs} style={style} type="number" min={minimum} max={maximum} step={step}
-    value={current} onChange={e=>{const v=e.target.value;if(v===''||+v<minimum||+v>maximum)setValue(v);else change(v);}}
-    onBlur={()=>{const v=String(Math.max(minimum,Math.min(maximum,Number(current))));if(v!==current)change(v);}}/>;
+    value={current} onChange={e=>{const v=e.target.value;if(!valid(v))setValue(v);else change(v);}}
+    onBlur={()=>{const v=clamp(current);if(v!==current)change(v);}}/>;
   return <input data-ui-part="root" {...attrs} style={style} type={p.password?'password':'text'} value={current} maxLength={Number(p.maxLength)||undefined}
     placeholder={String(p.placeholder)} onChange={e=>change(e.target.value)}/>;
 }

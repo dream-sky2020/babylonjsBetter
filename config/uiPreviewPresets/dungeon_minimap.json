@@ -76,5 +76,13 @@
   },
   "previewContext": {
     "minimap.model": "{\"width\":14,\"height\":14,\"blockedTiles\":[16,17,18,19,20,21,30,35,44,49,58,59,63,77,91,92,93,94,108,122,136,137,75,117,174]}"
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "minimap",
+        "source": "hud/Minimap.ts"
+      }
+    ]
   }
 }

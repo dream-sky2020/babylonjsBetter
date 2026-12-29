@@ -77,9 +77,6 @@
 .ui-workbench-status, .ui-preview-session { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px; min-height: 29px; padding: 4px 12px; border-top: 1px solid var(--line); background: #22252a; font-size: 11px; color: #96a0ab; }
 .ui-workbench-status > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.ui-workbench-status > button { white-space: nowrap; padding: 5px; }
 .ui-preview-session { color: #b3c4ce; background: #202b33; }.ui-preview-session button { white-space: nowrap; padding: 5px; border: 1px solid #40515c; }
-.ui-workbench-issues { max-height: 190px; overflow: auto; flex-shrink: 0; padding: 10px 14px; background: #28292e; border-top: 1px solid var(--line); }
-.ui-workbench-issues header { display: flex; justify-content: space-between; margin-bottom: 8px; }.ui-workbench-issues > button { display: block; padding: 7px; color: #e9b87b; text-align: left; }
-.ui-workbench-issues p { color: #99a2ac; font-size: 12px; }
 .ui-panel-backdrop { display: none; }
 @media (max-width: 1049px) {
   .ui-workbench .ui-workbench-body { display: block; }

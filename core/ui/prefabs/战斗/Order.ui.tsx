@@ -1,62 +1,30 @@
+import {orderView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
 import { resolveAppAssetUrl } from '../../../resources/appAssetUrl';
-import { Frame, prefab, read, type Props } from './hud';
-
-interface TimelineUnit {
-  id: string;
-  name: string;
-  side: 'ally' | 'enemy';
-  avatar?: string;
-}
-
-/** 解析格式: "id:名称:ally|enemy:图片路径(可选)"，同时向下兼容纯文本 "角色 A|角色 B" */
-function parseUnits(raw: string, prefix: string): TimelineUnit[] {
-  if (!raw.trim()) return [];
-  return raw.split('|').map((item, i) => {
-    const parts = item.trim().split(':');
-    if (parts.length >= 2) {
-      return {
-        id: parts[0] || `${prefix}_${i}`,
-        name: parts[1] || '未知',
-        side: parts[2] === 'enemy' ? 'enemy' : 'ally',
-        avatar: parts[3] ? resolveAppAssetUrl(parts[3]) : undefined,
-      };
-    }
-    return {
-      id: `${prefix}_${i}`,
-      name: item.trim(),
-      side: i >= 3 ? 'enemy' : 'ally', // 兼容旧纯文本默认前3我方后敌方
-    };
-  });
-}
+import { Frame, prefab, type Props } from './hud';
 
 export default function Order(p: Props) {
-  const v = read(p);
-  const round = Number(v('round'));
-  const current = Number(v('index'));
-  const currentUnits = parseUnits(String(v('order')), 'cur');
-  const nextUnits = parseUnits(String(v('nextOrder')), 'next');
-
-  const renderCard = (unit: TimelineUnit, isCurrent: boolean, isDone: boolean, isNextRound: boolean) => (
+  const {round,currentUnits,nextUnits} = orderView(p);
+  const renderCard = (unit: typeof currentUnits[number]) => (
     <button data-ui-part="unit" data-ui-key={unit.id}
       key={unit.id}
       type="button"
       className="cb-tl-card"
       data-side={unit.side}
-      data-current={isCurrent ? '1' : '0'}
-      data-done={isDone ? '1' : '0'}
-      data-next={isNextRound ? '1' : '0'}
-      title={`${unit.name}${isNextRound ? '（下回合预览）' : ''}`}
-      onClick={() => p.onAction?.(`combat:inspect:${unit.id}`)}
+      data-current={unit.isCurrent ? '1' : '0'}
+      data-done={unit.isDone ? '1' : '0'}
+      data-next={unit.isNextRound ? '1' : '0'}
+      title={`${unit.name}${unit.isNextRound ? '（下回合预览）' : ''}`}
+      onClick={() => p.onAction?.(unit.action)}
     >
       <div data-ui-part="avatar" className="cb-tl-avatar">
         {unit.avatar ? (
-          <img data-ui-part="image" src={unit.avatar} alt={unit.name} />
+          <img data-ui-part="image" src={resolveAppAssetUrl(unit.avatar)} alt={unit.name} />
         ) : (
           <span data-ui-part="initials">{unit.name.slice(0, 1)}</span>
         )}
       </div>
       <span data-ui-part="name" className="cb-tl-name">{unit.name}</span>
-      {isCurrent && <i data-ui-part="cursor" className="cb-tl-cursor" aria-hidden="true" />}
+      {unit.isCurrent && <i data-ui-part="cursor" className="cb-tl-cursor" aria-hidden="true" />}
     </button>
   );
 
@@ -70,9 +38,7 @@ export default function Order(p: Props) {
 
       {/* 横向行动方框轨道 */}
       <div data-ui-part="track" className="cb-tl-track" role="list">
-        {currentUnits.map((u, i) =>
-          renderCard(u, i === current, i < current, false)
-        )}
+        {currentUnits.map(renderCard)}
 
         {/* 下一回合分割线与预览队列 */}
         {nextUnits.length > 0 && (
@@ -80,7 +46,7 @@ export default function Order(p: Props) {
             <div data-ui-part="divider" className="cb-tl-divider" title={`第 ${round + 1} 回合预测`}>
               <span data-ui-part="next-round">R{round + 1}</span>
             </div>
-            {nextUnits.map((u) => renderCard(u, false, false, true))}
+            {nextUnits.map(renderCard)}
           </>
         )}
       </div>

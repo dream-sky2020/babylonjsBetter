@@ -163,5 +163,18 @@
   "previewContext": {
     "dialogue.text": "石碑上的字已经磨损。\n最后一行仍然清晰可见。\n「钟响三次之后，请勿回头。」",
     "dialogue.canAdvance": 1
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "dialogue",
+        "source": "dialogue/Dialogue.ts"
+      },
+      {
+        "id": "preview",
+        "source": "dialogue/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

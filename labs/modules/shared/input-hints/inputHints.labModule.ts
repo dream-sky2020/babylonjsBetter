@@ -1,5 +1,5 @@
 import {
-  INPUT_HINTS_BINDING, INPUT_HINTS_LABEL_ALIGNMENT_BINDING, INPUT_HINTS_PLAIN_BINDING, INPUT_HINT_LABEL_ALIGNMENTS,
+  INPUT_HINTS_BINDING, INPUT_HINT_LABEL_ALIGNMENTS,
 } from '@/core/ui/inputHints';
 import { controlSetting, createLabField, createLabStatus, createLabSwitch, type LabModule } from '@/labs/kit';
 import { LAB_UI_RUNTIME, type LabUiOverlay } from '../ui-runtime/uiRuntime.service';
@@ -35,11 +35,7 @@ export const inputHintsLabModule: LabModule = {
         serialized = next;
         appliedPlain = plainMode;
         appliedLabelAlignment = alignment;
-        overlay.update({
-          [INPUT_HINTS_BINDING]: next,
-          [INPUT_HINTS_PLAIN_BINDING]: Number(plainMode),
-          [INPUT_HINTS_LABEL_ALIGNMENT_BINDING]: alignment,
-        });
+        overlay.setInputs({ rows, plain: plainMode, alignment });
       }
       status.textContent = rows.length ? `当前显示 ${rows.length} 项键盘操作。` : '当前没有可显示的操作。';
     };

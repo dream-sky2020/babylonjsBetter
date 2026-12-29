@@ -46,7 +46,7 @@ export function RuntimeFields({
               数组来源
               <input
                 placeholder="player.inventory"
-                value={String(p.listSource ?? '')}
+                list="script-fields" value={String(p.listSource ?? '')}
                 onChange={(e) => {
                   const source = e.target.value;
                   store.updateNode(node.id, '设置列表来源', (n) => {
@@ -103,7 +103,7 @@ export function RuntimeFields({
           {Object.entries({ visible: '显示条件', enabled: '交互条件' }).map(([key, label]) => (
             <label key={key} className="text-field">
               {label}
-              <input value={node.bindings?.[key]?.source ?? ''} onChange={(e) => bind(key, e.target.value)} />
+              <input list="script-fields" value={node.bindings?.[key]?.source ?? ''} onChange={(e) => bind(key, e.target.value)} />
             </label>
           ))}
           <label className="select-field">
@@ -126,7 +126,7 @@ export function RuntimeFields({
             <label key={k} className="text-field">
               {k.slice(5)}
               <input
-                placeholder="$item.color"
+                list="script-fields" placeholder="$item.color"
                 value={node.bindings?.[k]?.source ?? ''}
                 onChange={(e) => bind(k, e.target.value)}
               />

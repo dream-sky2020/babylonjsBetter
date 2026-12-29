@@ -1,14 +1,10 @@
+import {orderPortraitView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
 import { resolveAppAssetUrl } from '../../../resources/appAssetUrl';
 import { prefab, read, type Props } from './hud';
 
 export default function Portrait(p: Props) {
+  const {name,image,side,state,tag,action} = orderPortraitView(p);
   const v = read(p);
-  const name = String(v('name'));
-  const image = String(v('image'));
-  const side = String(v('side')) === 'enemy' ? 'enemy' : 'ally';
-  const state = String(v('state')); // normal | active | done | next
-  const tag = String(v('tag'));
-
   return (
     <button data-ui-part="root"
       type="button"
@@ -16,7 +12,7 @@ export default function Portrait(p: Props) {
       data-side={side}
       data-state={state}
       style={{ '--selection': String(v('accent')), '--ink': String(v('fill')) } as React.CSSProperties}
-      onClick={() => p.onAction?.(`combat:portrait:${v('unitId') || name}`)}
+      onClick={() => p.onAction?.(action)}
     >
       {/* 顶部角标（如 R2 下回合标记 / 速度值 / 意图） */}
       {tag && <span data-ui-part="tag" className="cb-pt-tag">{tag}</span>}

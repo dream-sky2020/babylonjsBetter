@@ -49,6 +49,7 @@ const copyDir = async (srcDir: string, destDir: string): Promise<void> => {
   const entries = await fsp.readdir(srcDir, { withFileTypes: true })
   await Promise.all(entries.map(async (entry) => {
     const srcPath = path.join(srcDir, entry.name)
+    if (srcPath === path.join(UI_PREVIEW_PRESETS_DIR, 'scripts')) return // bundled by the script registry
     const destPath = path.join(destDir, entry.name)
     if (entry.isDirectory()) {
       await copyDir(srcPath, destPath)
@@ -116,6 +117,8 @@ const sharedConfigPlugin = (): Plugin => ({
         || changedPath.startsWith(`${DIALOGUE_MAP_PRESETS_DIR}${path.sep}`)) return []
       if (changedPath === CARD_CONSOLE_PRESETS_DIR
         || changedPath.startsWith(`${CARD_CONSOLE_PRESETS_DIR}${path.sep}`)) return []
+      // Static component helpers must propagate to their React importers.
+      if (changedPath.startsWith(path.join(UI_PREVIEW_PRESETS_DIR, 'scripts') + path.sep) && changedPath.endsWith('.logic.ts')) return
       if (changedPath.startsWith(`${UI_PREVIEW_PRESETS_DIR}${path.sep}`)) return []
       if (changedPath === SKILL_PRESETS || changedPath.startsWith(SKILL_PRESETS + path.sep)) return []
       return undefined
@@ -125,6 +128,10 @@ const sharedConfigPlugin = (): Plugin => ({
     server.middlewares.use((req, res, next) => {
       const url = req.url ?? ''
       const pathname = url.split('?')[0]
+      if (pathname === '/api/ui-scripts') {
+        void import('./codex-tools/uiScriptStore.ts').then(({uiScriptStore})=>uiScriptStore(req,res,path.join(UI_PREVIEW_PRESETS_DIR,'scripts')))
+        return
+      }
       if (pathname === '/api/skill-effects') {
         void skillPresetRequest(req, res, SKILL_PRESETS)
         return
@@ -224,7 +231,7 @@ const sharedConfigPlugin = (): Plugin => ({
       // `/config/name.json?import` 请求 JSON 模块。此类请求必须继续交给
       // Vite 的 JSON 插件转换成 JavaScript；这里只处理普通资源读取。
       const query = url.includes('?') ? new URL(url, 'http://localhost').searchParams : null
-      if (query?.has('import')) {
+      if (query?.has('import') || (pathname.startsWith('/config/uiPreviewPresets/scripts/') && pathname.endsWith('.ts'))) {
         next()
         return
       }
@@ -287,7 +294,20 @@ export default defineConfig({
   // Each Lab is a real HTML entry. Missing pages must not silently serve the homepage.
   appType: 'mpa',
   define: { 'import.meta.env.VITE_SAME_ORIGIN_DEV_BACKEND': true },
-  plugins: [isolateDevCache, react(), labNavigationPlugin(), sharedConfigPlugin()],
+  plugins: [isolateDevCache, {
+    name: 'ui-script-decorators',
+    enforce: 'pre',
+    async transform(code,id) {
+      const file = id.split('?')[0]
+      if (!file.includes('/config/uiPreviewPresets/scripts/') || !file.endsWith('.ts') || id.includes('?raw')) return
+      // Lower standard TS decorators before the browser sees them, including dev mode.
+      const ts = await import('typescript')
+      const result = ts.transpileModule(code, { fileName:file, compilerOptions:{
+        target:ts.ScriptTarget.ES2022, module:ts.ModuleKind.ESNext, sourceMap:true, inlineSources:true
+      }})
+      return {code:result.outputText,map:JSON.parse(result.sourceMapText!)}
+    }
+  }, react(), labNavigationPlugin(), sharedConfigPlugin()],
   server: {
     // Use the same loopback address as verification clients. Separate ::1/127.0.0.1
     // listeners can otherwise share port 1184 and corrupt each other's optimizer cache.

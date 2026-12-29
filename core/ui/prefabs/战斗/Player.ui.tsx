@@ -1,8 +1,8 @@
+import {playerView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
 import { Frame, Meter, prefab, read, type Props } from './hud';
 export default function Player(p: Props) {
+  const {max,hp} = playerView(p);
   const v = read(p);
-  const max = Number(v('flesh'));
-  const hp = Math.max(0, max - Number(v('loss')));
   return <Frame view={p} kind="player">
     <div data-ui-part="portrait" className="cb-face">{String(v('portraitText'))}</div>
     <div data-ui-part="vitals" className="cb-vitals">

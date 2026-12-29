@@ -1796,5 +1796,18 @@
         "listKey": "id"
       }
     }
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "attributes",
+        "source": "party_attributes/PartyAttributes.ts"
+      },
+      {
+        "id": "preview",
+        "source": "party_attributes/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

@@ -128,7 +128,7 @@ app.whenReady().then(async () => {
     report.prefabs = { discovered, rootAtPointer:true, hierarchyChild:true, lockedParentBlocked:true, undoRedo:true };
     // Keep the same DOM/component instance mounted when changing modes.
     await page(`window.__headingElement=document.querySelector('[data-ui-node="heading"]');void 0`);
-    await click('预览');
+    await click('运行');
     await wait(`document.querySelector('.ui-react-editor').dataset.uiEditorMode==='preview'`);
     assert.equal(await page(`document.querySelector('.ui-react-workspace').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:600,clientY:400}))`), true);
     assert.equal(await page(`Boolean(document.querySelector('.command-menu-layer'))`), false);
@@ -211,7 +211,7 @@ app.whenReady().then(async () => {
     await assertPureReact();
     report.preview = { sameMountedTree: true, blankDragPan: true, spaceDragPan: true, middleDragPan: true, panSuppressesAction: true, layoutUnchanged: true, actorSwitch: true, equip: true, unequip: true };
     console.log('React UI verification: native preview passed');
-    await click('编辑模式');
+    await click('停止');
     await page(`document.querySelector('[data-object-id="actor-0"]').click();void 0`);
     const before = await box('[data-ui-node="actor-0"]');
     await page(`const section=document.querySelector('#ui-inspector-node > button');if(section.getAttribute('aria-expanded')==='false')section.click();void 0`);

@@ -2,7 +2,7 @@ import type { UiDocument, UiLayout, UiNode } from './uiDocument.types.ts';
 import { cloneUiDocument } from './uiDocument.ts';
 import { retargetUiControls } from './uiDocument.hierarchy.ts';
 import { resolveUiNodeLayout, setUiNodeWorldRect } from './uiDocument.layout.ts';
-import { runtimeView, type UiValues, type RuntimeView } from './uiRuntimeView.ts';
+import { lookup, runtimeView, type UiValues, type RuntimeView } from './uiRuntimeView.ts';
 
 type CreateNode = Pick<UiNode, 'id' | 'type'> & Partial<Omit<UiNode, 'childIds' | 'id' | 'type'>>;
 type CopyOptions = { id: string; parentId?: string | null };
@@ -106,12 +106,53 @@ export class UiRuntimeTree {
     } finally {
       this.#draft = undefined;
     }
+    for (const [key, s] of this.#suspended) if (d.removed.has(s.id)) this.#suspended.delete(key);
     for (const id of [...this.#cleanup.keys()]) if (d.removed.has(id) || !this.hasNode(id)) this.#release(id);
     this.#listeners.forEach((fn) => fn());
   }
+  // Suspend only the written slot until its source actually changes.
+  #suspended = new Map<
+    string,
+    { id: string; slot: string; binding: NonNullable<UiNode['bindings']>[string]; value: unknown }
+  >();
+  writeField(id: string, field: string, value: unknown, slot = field) {
+    const binding = this.#require(id).bindings?.[slot];
+    this.batch(() => {
+      const node = this.#edit(id);
+      if (binding) delete node.bindings?.[slot];
+      if (field === 'visible') node.visible = Boolean(value);
+      else if (field === 'opacity') node.opacity = Number(value);
+      else if (field === 'name') node.name = String(value);
+      else node.props[field] = value;
+    });
+    if (binding)
+      this.#suspended.set(JSON.stringify([id, slot]), {
+        id,
+        slot,
+        binding,
+        value: lookup(this.#view.values, binding.source),
+      });
+    return binding;
+  }
+  setBinding(id: string, slot: string, source?: string) {
+    this.#suspended.delete(JSON.stringify([id, slot]));
+    this.batch(() => {
+      const node = this.#edit(id);
+      if (source) (node.bindings ??= {})[slot] = { source };
+      else delete node.bindings?.[slot];
+    });
+  }
   update(values: UiValues) {
     this.#alive();
+    if (this.#suspended.size && !this.#draft) return this.batch(() => this.update(values));
     if (this.#draft) {
+      for (const [key, s] of this.#suspended) {
+        if (!this.hasNode(s.id)) this.#suspended.delete(key);
+        else if (!Object.is(lookup(values, s.binding.source), s.value)) {
+          (this.#edit(s.id).bindings ??= {})[s.slot] = s.binding;
+          this.#suspended.delete(key);
+        }
+      }
       this.#draft.values = values;
       return;
     }
@@ -201,6 +242,14 @@ export class UiRuntimeTree {
       n.props = { ...n.props, ...structuredClone(props) };
     });
   }
+  resize(id: string, width: number, height: number) {
+    this.batch(() => {
+      const n = this.#edit(id),
+        doc = this.#source();
+      const l = resolveUiNodeLayout(doc, n)?.layout;
+      if (l) setUiNodeWorldRect(doc, n, { ...l, width, height });
+    });
+  }
   setLayout(id: string, layout: UiLayout) {
     this.batch(() => {
       this.#edit(id).layout = structuredClone(layout);
@@ -217,7 +266,8 @@ export class UiRuntimeTree {
     this.batch(() => {
       const n = this.#edit(id),
         doc = this.#source();
-      for (let p = parentId; p !== null; p = this.#require(p).parentId) if (p === id) throw Error('不能形成循环层级');
+      for (let p = parentId; p !== null; p = this.#require(p).parentId)
+        if (p === id) throw Error('不能形成循环层级');
       if (n.parentId === parentId) return;
       const rect = keepWorld ? resolveUiNodeLayout(doc, n)?.layout : undefined,
         old = this.#siblings(n.parentId);

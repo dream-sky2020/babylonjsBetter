@@ -1,9 +1,10 @@
+import { dialogueText } from '../../../config/uiPreviewPresets/scripts/dialogue/dialogue.logic.ts';
 import type { CSSProperties } from 'react';
 import type { UiReactComponentProps } from '../uiDocument.types';
 
 export function UiDialogueComponent({ node, runtime }: UiReactComponentProps) {
   const p = node.props;
-  const content = String(runtime.resolveBinding(node.bindings?.text?.source ?? '', node.bindings?.text?.fallback ?? p.content) ?? '');
+  const {content,hidden}=dialogueText({node,runtime});
   const style: CSSProperties = {
     boxSizing: 'border-box', position: 'relative', width: '100%', height: '100%', overflow: 'hidden',
     background: String(p.fill), color: String(p.textColor), border: `${p.strokeWidth}px solid ${p.stroke}`,
@@ -28,7 +29,7 @@ export function UiDialogueComponent({ node, runtime }: UiReactComponentProps) {
         : <span data-ui-part="symbol" style={{ color: String(p.accent), fontWeight: 700 }}>{content || String(p.icon ?? '').toUpperCase()}</span>}
   </div>;
   if (node.type === 'nameplate') {
-    if (p.hideWhenEmpty === true && !content.trim()) return null;
+    if (hidden) return null;
     if (p.singleLine === true) return <div data-ui-part="root" style={{ ...style, fontWeight: 700 }}>
       <span data-ui-part="text" title={content || node.name} style={{ boxSizing: 'border-box', maxWidth: '100%',
         paddingInline: 6, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{content || node.name}</span>

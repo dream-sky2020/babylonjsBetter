@@ -1,9 +1,10 @@
+import {pasteScripts,subtreeScripts} from './scriptReferences.ts'
 import { retargetUiControls } from './uiDocument.hierarchy.ts';
 import type { UiDocument, UiNode } from './uiDocument.types.ts';
 import { resolveUiNodeLayout, setUiNodeWorldRect } from './uiDocument.layout.ts';
 
 type Rect = { x: number; y: number; width: number; height: number };
-export type UiNodeClipboard = { roots: string[]; nodes: Record<string, UiNode>; rects: Record<string, Rect>; bounds: Rect };
+export type UiNodeClipboard = { scripts?:ReturnType<typeof subtreeScripts>; roots: string[]; nodes: Record<string, UiNode>; rects: Record<string, Rect>; bounds: Rect };
 export function uiSelectionRoots(document: UiDocument, ids: readonly string[]): string[] {
   const selected = new Set(ids.filter(id => Boolean(document.nodes[id])));
   return [...selected].filter(id => {
@@ -21,7 +22,8 @@ export function copyUiNodes(document: UiDocument, ids: readonly string[]): UiNod
   const rects = Object.fromEntries(roots.map(id => [id, { ...resolveUiNodeLayout(document, id)!.layout }]));
   const x = Math.min(...roots.map(id => rects[id].x)); const y = Math.min(...roots.map(id => rects[id].y));
   const right = Math.max(...roots.map(id => rects[id].x + rects[id].width)); const bottom = Math.max(...roots.map(id => rects[id].y + rects[id].height));
-  return { roots, rects, bounds: { x, y, width: right - x, height: bottom - y }, nodes: Object.fromEntries(descendants(document, roots).map(id => [id, structuredClone(document.nodes[id])])) };
+  const scripts=subtreeScripts(document,new Set(descendants(document,roots)));
+  return { ...(scripts.length?{scripts}:{}), roots, rects, bounds: { x, y, width: right - x, height: bottom - y }, nodes: Object.fromEntries(descendants(document, roots).map(id => [id, structuredClone(document.nodes[id])])) };
 }
 export function canRemoveUiNodes(document: UiDocument, ids: readonly string[]): boolean {
   const roots = uiSelectionRoots(document, ids);
@@ -36,6 +38,7 @@ export function removeUiNodes(document: UiDocument, ids: readonly string[]): voi
     if (node.parentId) document.nodes[node.parentId].childIds = document.nodes[node.parentId].childIds.filter(child => child !== id);
     else document.rootIds = document.rootIds.filter(root => root !== id);
   }
+  if(Array.isArray(document.metadata?.scripts))document.metadata.scripts=document.metadata.scripts.filter(m=>!removed.includes(m?.node));
   removed.forEach(id => { delete document.nodes[id]; });
 }
 export function canPasteUiNodes(document: UiDocument, parentId: string | null): boolean {
@@ -69,5 +72,6 @@ export function pasteUiNodes(document: UiDocument, clipboard: UiNodeClipboard, p
     return id;
   });
   retargetUiControls(document,ids);
+  pasteScripts(document,ids,clipboard.scripts??[]);
   return roots;
 }

@@ -24,12 +24,7 @@ export function prefab(type: string, label: string, width: number, height: numbe
     },
   };
 }
-export function read({ node, runtime }: Props) {
-  return (key: string) => {
-    const b = node.bindings?.[key];
-    return runtime.resolveBinding(b?.source ?? '', b?.fallback ?? node.props[key]) ?? node.props[key];
-  };
-}
+export {reader as read} from '../../../../config/uiPreviewPresets/scripts/shared/fields.logic';
 export function Frame({ view, children, kind }: { view: Props; children: ReactNode; kind: string }) {
   return <div className={'cb-hud cb-' + kind} data-ui-part="root" style={{ '--selection': view.node.props.accent, '--ink': view.node.props.fill } as CSSProperties}>
     <div data-ui-part="content" className="cb-inner">{children}</div>

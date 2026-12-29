@@ -221,6 +221,9 @@ export function editUiBuilder<T extends string>(catalog:Record<T,Component>, doc
   }
 
   return {
+    setMetadata(key:string,value:unknown){
+      doc.metadata = {...doc.metadata,[key]:structuredClone(value)};
+    },
     find(id:string){return wrap(lookup(id))},
     findAllByType(type:T){return Object.values(doc.nodes).filter(n=>n.type===type).map(n=>wrap(n))},
     move(id:string,parentId:string|null,keepWorldPosition=true){

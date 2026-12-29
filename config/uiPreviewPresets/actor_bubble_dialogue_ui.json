@@ -140,5 +140,18 @@
   "previewContext": {
     "dialogue.text": "你听，机关开始转动了。",
     "dialogue.canAdvance": 1
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "dialogue",
+        "source": "dialogue/Dialogue.ts"
+      },
+      {
+        "id": "preview",
+        "source": "dialogue/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

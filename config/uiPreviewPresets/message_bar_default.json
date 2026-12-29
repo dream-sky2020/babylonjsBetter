@@ -41,5 +41,13 @@
   },
   "previewContext": {
     "message-bar.items": "[{\"id\":\"1\",\"text\":\"探路守卫 · 前方道路受阻。\"},{\"id\":\"2\",\"text\":\"值班操作员 · 已检查消息感应格。\"}]"
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "messages",
+        "source": "hud/Messages.ts"
+      }
+    ]
   }
 }

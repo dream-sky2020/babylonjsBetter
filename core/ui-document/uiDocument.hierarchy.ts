@@ -1,3 +1,4 @@
+import {pasteScripts,subtreeScripts} from './scriptReferences.ts'
 import type { UiDocument } from './uiDocument.types.ts';
 import { resolveUiNodeLayout, setUiNodeWorldRect } from './uiDocument.layout.ts';
 
@@ -53,6 +54,7 @@ export const duplicateUiSubtree = (document: UiDocument, nodeId: string): string
   };
   const id = copy(nodeId, source.parentId); const node = document.nodes[id];
   retargetUiControls(document,ids);
+  pasteScripts(document,ids,subtreeScripts(document,new Set(ids.keys())));
   const siblings = source.parentId ? document.nodes[source.parentId].childIds : document.rootIds;
   siblings.splice(siblings.indexOf(nodeId) + 1, 0, id);
   if (node.layout.mode === 'absolute') { node.layout.x += 24; node.layout.y += 24; }

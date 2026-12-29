@@ -1014,5 +1014,18 @@
         }
       }
     }
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "turn",
+        "source": "combat/TurnManager.ts"
+      },
+      {
+        "id": "preview",
+        "source": "combat/TurnPreview.ts",
+        "preview": true
+      }
+    ]
   }
 }

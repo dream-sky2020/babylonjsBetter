@@ -1178,6 +1178,17 @@
     }
   },
   "metadata": {
-    "runtime": "combat-preview"
+    "runtime": "combat-preview",
+    "scripts": [
+      {
+        "id": "combat",
+        "source": "shared/InteractiveSurface.ts"
+      },
+      {
+        "id": "preview",
+        "source": "demos/CombatPreview.ts",
+        "preview": true
+      }
+    ]
   }
 }

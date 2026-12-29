@@ -1,9 +1,10 @@
+import { mounts } from '@/core/ui-script';
 import bundledPreset from '@/config/uiPreviewPresets/lab_save_default.json';
 import { parseDialoguePreviewPreset } from '@/core/dialogue-preview/dialoguePreview';
 import { loadDialoguePreviewPresetLibrary } from '@/core/dialogue-preview/dialoguePreviewPresetRepository';
 import { resolveUiNodeLayout } from '@/core/ui-document/uiDocument.layout';
 import type { UiDocument } from '@/core/ui-document/uiDocument.types';
-import type { LabSaveListModel } from '@/core/ui/prefabs/基础/LabSaveList.ui';
+import type { LabSaveListModel } from '@/config/uiPreviewPresets/scripts/save/save.logic';
 import { createLabField, createLabStatus, type LabContext } from '@/labs/kit';
 import { summarizeLabSave, type LabSaveSummary } from '@/runtime/labSaveFile.mjs';
 import { LAB_UI_RUNTIME, type LabUiOverlay } from '../ui-runtime/uiRuntime.service';
@@ -87,7 +88,8 @@ export function mountLabSaveDirectory(element: HTMLElement, context: LabContext)
       rows, directory: directory.label, directoryReady: directory.ready, canChooseDirectory: storage.canChooseDirectory,
       selected, busy, message,
     };
-    overlay?.update({ [binding]: JSON.stringify(model) });
+    if (overlay?.scripts?.scripts.has('save')) overlay.setInputs({ data: model }, 'save');
+    else overlay?.update({ [binding]: JSON.stringify(model) });
   };
   const close = () => {
     overlay?.dispose();
@@ -199,7 +201,9 @@ export function mountLabSaveDirectory(element: HTMLElement, context: LabContext)
         ui = ownedRuntime.service;
       }
       const handle = await ui.open({
-        id: 'lab-save-slots', presetKey: document.presetKey, presetDocument: document, inputMode: 'modal', onAction,
+        id: 'lab-save-slots', presetKey: document.presetKey, presetDocument: mounts(document).some(s=>s.id==='save') ? document : {
+          ...document,metadata:{...document.metadata,scripts:[...mounts(document),{id:'save',source:'save/SaveMenu.ts'}]}
+        }, inputMode: 'modal', onAction,
         validatePreset(document) { if (!isCompatible(document)) throw new Error('预设缺少已绑定的存档列表组件。'); },
       });
       if (disposed) { handle.dispose(); return; }

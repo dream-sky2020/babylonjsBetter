@@ -1,4 +1,4 @@
-import { DUNGEON_MINIMAP_SCALE_PERCENT, flipDungeonMinimap, projectDungeonMinimap, type DungeonMinimapModel } from '@/core/dungeon-minimap/dungeonMinimap';
+import { DUNGEON_MINIMAP_SCALE_PERCENT, projectDungeonMinimap, type DungeonMinimapModel } from '@/core/dungeon-minimap/dungeonMinimap';
 import { DUNGEON_MINIMAP_OFFSET_LIMIT, isDungeonMinimapOffset } from '@/core/dungeon-minimap/dungeonMinimapPlacement';
 import { controlSetting, createLabField, createLabStatus, createLabSwitch, type LabModule } from '@/labs/kit';
 import { LAB_UI_RUNTIME, type LabUiOverlay } from '@/labs/modules/shared/ui-runtime/uiRuntime.service';
@@ -61,18 +61,15 @@ export const dungeonMinimapLabModule: LabModule = {
       const visible = visibility.input.checked;
       const horizontal = flipHorizontal.input.checked;
       const vertical = flipVertical.input.checked;
-      const serialized = applied && applied.sourceModel === sourceModel && applied.horizontal === horizontal && applied.vertical === vertical
-        ? applied.bindings['minimap.model']
-        : sourceModel ? JSON.stringify(flipDungeonMinimap(sourceModel, { horizontal, vertical })) : '';
       const bindings = {
-        'minimap.model': serialized,
         'minimap.scalePercent': readNumber(scale, 'minimap.scalePercent', validScale, normal),
         'minimap.imageOnly': imageOnly.input.checked ? 1 : 0,
         'minimap.centered': centered.input.checked ? 1 : 0,
         'minimap.offsetX': readNumber(offsetX, 'minimap.offsetX', isDungeonMinimapOffset, 0),
         'minimap.offsetY': readNumber(offsetY, 'minimap.offsetY', isDungeonMinimapOffset, 0),
       };
-      if (Object.entries(bindings).some(([key, value]) => applied?.bindings[key] !== value)) overlay.update(bindings);
+      if (applied?.sourceModel !== sourceModel || applied?.horizontal !== horizontal || applied?.vertical !== vertical ||
+          Object.entries(bindings).some(([key, value]) => applied?.bindings[key] !== value)) overlay.setInputs({ sourceModel, horizontal, vertical, settings: bindings });
       if (applied?.visible !== visible) {
         if (visible) overlay.show();
         else overlay.hide();

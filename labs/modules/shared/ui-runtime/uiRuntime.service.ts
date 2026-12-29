@@ -5,6 +5,10 @@ import type { UiDocument } from '@/core/ui-document/uiDocument.types';
 import type { UiDisplayMode } from '@/core/ui-document/uiDocument.presentation';
 
 export type LabUiOverlay = {
+  readonly scripts?: import('@/core/ui-script/runtime').ScriptRuntime;
+  setInputs(values:Record<string,unknown>,id?:string):void;
+  call(path:string,...args:unknown[]):unknown;
+  on<T>(path:string,listener:(v:T)=>void):()=>void;
   readonly nodes: UiRuntimeTree;
   update(context: Record<string, unknown>): void;
   show(): void;
@@ -22,6 +26,7 @@ export type LabUiOverlayOptions = {
   presetKey: string;
   /** Ready-to-render document when the caller has already resolved the selected preset. */
   presetDocument?: UiDocument;
+  inputs?:Record<string,unknown>;
   context?: Record<string, unknown>;
   followAnchor?: LabUiFollowAnchor;
   onAction?(action: string,value?:string,item?:UiItemScope): void | Promise<void>;
