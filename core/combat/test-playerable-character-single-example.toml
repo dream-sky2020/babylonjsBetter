@@ -1,3 +1,4 @@
+#Team-Based IGOUGO 基于队伍的阵营回合制
 # 每回合开始时，Combat 为每名角色分配 1 次普通行动和 0 次额外行动。
 # 库存用物品 ID 作为键，数值表示数量。
 [[teams]]
@@ -28,8 +29,11 @@ potion = 3
 antidote = 1
 
 
+# 异常值槽位：血肉损失
 [teams.statuses.A.fleshLoss]
-value = 0 # 初始血肉损失。超过无法行动阈值时，角色无法行动。
+value = 0        # 实际累积的血肉损失（超过阈值无法行动，超过 flesh 灰飞烟灭）
+shield = 10      # 常驻血肉护盾：不会随时间消失，直到被打穿
+tempShield = 0   # 临时血肉护盾：1 回合后自动清零，优先消耗
 
 [teams.attributes.A]
 defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。

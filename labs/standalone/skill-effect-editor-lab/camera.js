@@ -2,8 +2,8 @@ import {stage} from '../../../core/skill-effect/projection.js'
 export * from '../../../core/skill-effect/projection.js'
 const clampZoom = z => Math.max(0.05, Math.min(16, z))
 
-export function fit(width, height) {
-  return {width, height, zoom: clampZoom(Math.min((width-36)/stage.width, (height-36)/stage.height)),
+export function fit(width, height, frame=stage) {
+  return {width, height, zoom: clampZoom(Math.min((width-36)/frame.width, (height-36)/frame.height)),
     x:0, y:0, auto:true}
 }
 export function world(view, point) {

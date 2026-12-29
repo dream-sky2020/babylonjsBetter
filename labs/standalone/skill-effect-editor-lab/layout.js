@@ -194,7 +194,7 @@ export function setupLayout(){
   $('maximizeStage').onclick=()=>{maximized=!maximized;commit()}
   $('resetLayout').onclick=()=>{prefs={};maximized=false;panel.hidePopover();commit()}
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape' && maximized && !document.querySelector('dialog[open],:popover-open')){
+    if(e.key==='Escape' && maximized && !document.getElementById("viewport")?.hasAttribute("data-resizing-frame") && !document.querySelector('dialog[open],:popover-open')){
       e.preventDefault()
       e.stopPropagation()
       maximized=false

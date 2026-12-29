@@ -1,3 +1,5 @@
+import {edges, label, resizeFrame, type Size} from '../shared/playerFrame';
+import '../shared/playerFrame.css';
 import {backgroundStyle,type CanvasBackground} from './CanvasBackground';
 import type {UiItemScope} from '@/core/ui-document';
 import { Anchors, Measure, Guides } from './CanvasTools';
@@ -40,14 +42,15 @@ export function UiReactEditor({
   smart,
   anchors,
   store,
-  document,
+  document: source,
+  adjusting=false, onFrameChange, onFrameReset,
   registry,
   selectedIds,
   editMode,
   showGrid,
   showReferenceFrame = true,
   snapToGrid,
-  viewport,
+  viewport: camera,
   runtimePreview,
   runtimeContext,
   onViewportChange,
@@ -63,6 +66,9 @@ export function UiReactEditor({
   anchors: boolean;
   store: UiDocumentStore;
   document: UiDocument;
+  adjusting?: boolean;
+  onFrameChange?(size: Size): void;
+  onFrameReset?(): void;
   registry: UiDefinitionRegistry;
   selectedIds: string[];
   editMode: boolean;
@@ -78,6 +84,36 @@ export function UiReactEditor({
   onAction(action: string,value?:string,item?:UiItemScope): void;
   onAddMenu?(clientX: number, clientY: number, parentId: string | null, point: { x: number; y: number }): void;
 }) {
+  const frameDrag = useRef<{id:number; edge:string; x:number; y:number; start:Size; zoom:number} | null>(null);
+  const [draft,setDraft] = useState<ReturnType<typeof resizeFrame> | null>(null);
+  const document = draft ? {...source,canvas:{...source.canvas,...draft.size}} : source;
+  const viewport = draft ? {...camera,panX:camera.panX+draft.x*camera.zoom,panY:camera.panY+draft.y*camera.zoom} : camera;
+  function cancelFrame() {
+    frameDrag.current=null;
+    setDraft(null);
+  }
+  function frameAt(event: PointerEvent) {
+    const d=frameDrag.current;
+    if(!d || d.id!==event.pointerId)return;
+    return resizeFrame(d.start,d.edge,(event.clientX-d.x)/d.zoom,(event.clientY-d.y)/d.zoom,event.altKey,event.shiftKey);
+  }
+  useEffect(()=>{
+    if(!adjusting){cancelFrame();return;}
+    const key=(e:KeyboardEvent)=>{
+      if(!frameDrag.current)return;
+      if(e.key==='Escape')cancelFrame();
+      if(e.key!=='Shift' && e.key!=='Alt'){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown',key,true);
+    window.addEventListener('blur',cancelFrame);
+    return ()=>{
+      window.removeEventListener('keydown',key,true);
+      window.removeEventListener('blur',cancelFrame);
+    };
+  },[adjusting]);
   const root = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
   const interaction = useRef<Interaction | null>(null);
@@ -232,12 +268,14 @@ export function UiReactEditor({
         suppressPanClick.current = false;
       }}
       onDoubleClickCapture={(event) => {
+        if(adjusting && (event.target as Element).closest('[data-frame-edge]'))onFrameReset?.();
         if (editMode) {
           event.preventDefault();
           event.stopPropagation();
         }
       }}
       onContextMenuCapture={(event) => {
+        if(adjusting){event.preventDefault();return;}
         if (!editMode || !onAddMenu) return;
         event.preventDefault();
         event.stopPropagation();
@@ -252,6 +290,7 @@ export function UiReactEditor({
         });
       }}
       onWheel={(event) => {
+        if(frameDrag.current)return;
         if ((event.target as Element).closest('[data-canvas-tool]')) return;
         if (event.defaultPrevented || event.deltaY === 0) return;
         if (!editMode && event.target instanceof Element && event.target.closest('[data-ui-viewport^="scroll"]'))
@@ -270,6 +309,7 @@ export function UiReactEditor({
       onPointerDownCapture={(event) => {
         const element = event.target instanceof Element ? event.target : null;
         if (element?.closest('[data-canvas-tool]')) return;
+        if(frameDrag.current)return;
         suppressPanClick.current = false;
         if (
           event.button === 1 ||
@@ -287,6 +327,17 @@ export function UiReactEditor({
           return;
         }
         if (!editMode || event.button !== 0 || interaction.current) return;
+        if(adjusting){
+          const edge=element?.closest<HTMLElement>('[data-frame-edge]')?.dataset.frameEdge;
+          event.preventDefault();
+          event.stopPropagation();
+          if(edge && element){
+            frameDrag.current={id:event.pointerId,edge,x:event.clientX,y:event.clientY,start:source.canvas,zoom:camera.zoom};
+            element.setPointerCapture(event.pointerId);
+            event.currentTarget.focus({preventScroll:true});
+          }
+          return;
+        }
         const p = point(event);
         const handle = element?.closest<HTMLElement>('[data-ui-resize]');
         if (handle) {
@@ -351,6 +402,11 @@ export function UiReactEditor({
         capture(event);
       }}
       onPointerMoveCapture={(event) => {
+        if(adjusting && !interaction.current){
+          const result=frameAt(event);
+          if(result)setDraft(result);
+          return;
+        }
         const current = interaction.current;
         if (!current) {
           if (!editMode || !single || window.document.querySelector('input[name=gap]')) return;
@@ -496,13 +552,23 @@ export function UiReactEditor({
         onChanged();
       }}
       onPointerUpCapture={(event) => {
+        const result=frameAt(event);
+        if(result){
+          cancelFrame();
+          if(result.size.width!==source.canvas.width || result.size.height!==source.canvas.height){
+            onViewportChange({...camera,panX:camera.panX+result.x*camera.zoom,panY:camera.panY+result.y*camera.zoom});
+            onFrameChange?.(result.size);
+          }
+          return;
+        }
         if (!interaction.current) return;
         finish();
         if (event.currentTarget.hasPointerCapture(event.pointerId))
           event.currentTarget.releasePointerCapture(event.pointerId);
       }}
-      onPointerCancelCapture={() => finish(true)}
+      onPointerCancelCapture={() => {cancelFrame();finish(true);}}
       onLostPointerCapture={() => {
+        if(frameDrag.current)cancelFrame();
         if (interaction.current) finish(true);
       }}
     >
@@ -541,7 +607,10 @@ export function UiReactEditor({
               : { overflow: 'visible', background: 'transparent' }
           }
         />
-        {showReferenceFrame && (
+        {adjusting && <div className="player-frame-tools" style={{'--unit':1/viewport.zoom} as React.CSSProperties}>
+          {edges.map(edge=><span key={edge} data-frame-edge={edge}/>)}
+        </div>}
+        {(adjusting || showReferenceFrame) && (
           <div
             className="ui-player-reference"
             data-ui-reference-frame
@@ -555,7 +624,7 @@ export function UiReactEditor({
                 left: 5 / viewport.zoom,
               }}
             >
-              玩家可视区域 · {frame.width} × {frame.height}
+              玩家可视区域 · {label(frame)}
             </span>
           </div>
         )}
@@ -563,11 +632,11 @@ export function UiReactEditor({
           <>
             <CanvasOverlay
               {...{ document, viewport, safe, box }}
-              selectedIds={selectedIds.filter((id) => !hidden.has(id))}
+              selectedIds={adjusting ? [] : selectedIds.filter((id) => !hidden.has(id))}
             />
             <div className="ui-edit-overlay">
               <Guides guides={guides} z={viewport.zoom} />
-              {single &&
+              {!adjusting && single &&
                 resolveUiNode(document, single)?.visible &&
                 (alt ? (
                   <Measure

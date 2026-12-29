@@ -7,6 +7,13 @@ tags = ["mental", "ritual"]
 # ==========================================
 # 视觉样式、动态角标与倒计时表现 (Visual & Dispel Rule)
 # ==========================================
+
+[statuses.fleshCompressionSurgery.visual]
+displayMode = "hidden"       # 展示模式：
+                             # "always" = 始终显示在战斗状态栏（默认，适合普通 Buff/异常）
+                             # "hidden" = 仅在角色详情页/装备面板显示，不占战斗状态栏
+                             # "whenActive" = 平时隐藏，仅当 stacks > 0 或冷却中或是其他规定好的一些事情的时候临时亮出图标
+
 [statuses.ritualEmpower.visual]
 icon = "icon_ritual_empower" # 图标资源 ID
 bgColor = "red"              # 底色：gray(灰色) | red(红色) | blue(蓝色) | green(绿色) | rainbow(彩色)

@@ -1,0 +1,18 @@
+.player-frame-tools { position:absolute; inset:0; pointer-events:none; z-index:2147483647; user-select:none; }
+.player-frame-tools [data-frame-edge] {
+  position:absolute; pointer-events:auto; touch-action:none; display:grid; place-items:center;
+  width:calc(16px * var(--unit)); height:calc(16px * var(--unit)); transform:translate(-50%,-50%);
+}
+.player-frame-tools [data-frame-edge]::after {
+  content:""; width:calc(8px * var(--unit)); height:calc(8px * var(--unit));
+  background:#b4ffda; outline:calc(1px * var(--unit)) solid #0a5038;
+}
+.player-frame-tools [data-frame-edge]:hover::after { background:white; }
+.player-frame-tools [data-frame-edge^=s] { top:100% }
+.player-frame-tools [data-frame-edge$=e] { left:100% }
+.player-frame-tools :is([data-frame-edge=n],[data-frame-edge=s]) { left:50%; width:100%; cursor:ns-resize }
+.player-frame-tools :is([data-frame-edge=w],[data-frame-edge=e]) { top:50%; height:100%; cursor:ew-resize }
+.player-frame-tools :is([data-frame-edge=nw],[data-frame-edge=se]) { cursor:nwse-resize }
+.player-frame-tools :is([data-frame-edge=ne],[data-frame-edge=sw]) { cursor:nesw-resize }
+.player-frame-tools [data-frame-edge^=n] { top:0 }
+.player-frame-tools [data-frame-edge$=w] { left:0 }

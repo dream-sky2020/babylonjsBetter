@@ -1,3 +1,4 @@
+import {frameHint, presetSize, ratios, type Size} from '../shared/playerFrame';
 import {BackgroundPicker,type CanvasBackground} from './CanvasBackground';
 import {RuntimeFields} from './RuntimeFields';
 import {RuntimePanel,useLivePreview} from './RuntimePanel';
@@ -110,6 +111,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const canvasShellRef = useRef<HTMLDivElement>(null);
   const menuFrame = useRef<number | null>(null);
   const clipboard = useRef<{ content: UiNodeClipboard; cut: boolean } | null>(null);
+  const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(true);
   const [combat, setCombat] = useState(createCombatPreview);
   const [equipment, setEquipment] = useState(createEquipmentPreview);
@@ -139,6 +141,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const [template, setTemplate] = useState('blank');
   const [size, setSize] = useState({ width:1920, height:1080 });
   useEffect(() => {
+    setAdjusting(false);
     closeCommandMenu();
     return () => { closeCommandMenu(); if (menuFrame.current !== null) cancelAnimationFrame(menuFrame.current); };
   }, [activeKey, editMode]);
@@ -209,6 +212,12 @@ export const UiPreviewCanvasLab: React.FC = () => {
       let handled = false;
       if(modified&&key==='p'){setTool('library');handled=true;}
       else if(!editMode)return;
+      else if(!modified&&!event.altKey&&!event.shiftKey&&key==='v'){
+        if(!event.repeat)setAdjusting(value=>!value);
+        handled=true;
+      }
+      else if(adjusting && key==='escape'){setAdjusting(false);handled=true;}
+      else if(adjusting && !(undo||redo))return;
       else if(key==='escape'&&scope){exitIsolation();handled=true;}
       else if (key==='f2' && editMode && selectedId && !resolveUiNode(activeStore.getDocument(),selectedId)?.locked) {setRenameId(selectedId);handled=true;}
       else if (modified && key==='f'){window.document.querySelector<HTMLInputElement>('.editor-hierarchy-search input')?.focus();handled=true;}
@@ -221,7 +230,12 @@ export const UiPreviewCanvasLab: React.FC = () => {
       if (handled) { event.preventDefault(); closeCommandMenu(); refresh(); }
     };
     window.addEventListener('keydown', onKeyDown); return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitIsolation,scope,activeKey, refresh, stores, selectedIds,editMode,selectedId, copySelection, removeSelection, pasteSelection]);
+  }, [adjusting,exitIsolation,scope,activeKey, refresh, stores, selectedIds,editMode,selectedId, copySelection, removeSelection, pasteSelection]);
+  const changeFrame = ({width,height}: Size) => {
+    if (!store || !preset || (width===preset.canvas.width && height===preset.canvas.height)) return;
+    store.mutate('调整玩家可视区域',draft=>{draft.canvas.width=width;draft.canvas.height=height;});
+    refresh();
+  };
   const updateNode = (label: string, mutation: (node: UiNode) => void) => { if (!store || !selected) return; store.updateNode(selected.id, label, mutation); refresh(); };
   const updateMargin = (side: 'left' | 'right' | 'top' | 'bottom', value: number) => {
     if (!store || !selected) return; store.mutate(`修改${side}边距`, (draft) => { const node = draft.nodes[selected.id]; if (!node) return; const resolved = resolveUiNode(draft, node); const parent = getUiLayoutParentRect(draft, node); if (!resolved || !parent) return; const rect = { ...resolved.layout };
@@ -636,7 +650,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
         onDragOver={e=>{if(editMode&&e.dataTransfer.types.includes('application/x-ui-image'))e.preventDefault();}}
         onDrop={e=>{
           const src=e.dataTransfer.getData('application/x-ui-image');
-          if(!src||!editMode||!publicPaths.has(normalizedPath(src)))return;
+          if(adjusting||!src||!editMode||!publicPaths.has(normalizedPath(src)))return;
           e.preventDefault();setTool('');
           const id=(e.target as Element).closest<HTMLElement>('[data-ui-node]')?.dataset.uiNode;
           if(id&&preset.nodes[id]?.type==='image'&&!resolveUiNode(preset,id)?.locked&&!e.shiftKey){
@@ -649,12 +663,24 @@ export const UiPreviewCanvasLab: React.FC = () => {
         }}>
         {missingTypes.length > 0 && <MissingPrefabWarning key={JSON.stringify([activeKey, missingTypes])} types={missingTypes} />}
         <div className="viewport-toolbar"><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom / 1.2, .1, 3) })); }}>−</button><button onClick={() => { setAutoFit(false); setViewport({ zoom: 1, panX: 0, panY: 0 }); }}>{Math.round(viewport.zoom * 100)}%</button><button onClick={() => { setAutoFit(false); setViewport((current) => ({ ...current, zoom: clamp(current.zoom * 1.2, .1, 3) })); }}>＋</button><button aria-pressed={autoFit} onClick={() => setAutoFit(true)}>适应参考框</button><button onClick={showActualResolution} title="按屏幕实际像素显示参考框，自动补偿系统和浏览器缩放；超出工作区时可拖动查看。">按实际分辨率</button>
-        <BackgroundPicker value={background} change={next=>{setBackground(next);setMessage(next.mode==='custom'?'预览背景 · '+next.image?.name:'已切换画布背景');setIsError(false)}} warn={message=>{setMessage(message);setIsError(true)}}/>
-        {editMode&&selectedIds.length>0&&<button onClick={()=>setTool('arrange')}>对齐与分布</button>}
+        {editMode && <button aria-pressed={adjusting} title="调整玩家可视区域 (V)" onClick={()=>setAdjusting(!adjusting)}>
+          {adjusting?'完成调整':'调整可视区域'}
+        </button>}
+        {adjusting && editMode && <select aria-label="可视区比例" value="" onChange={e=>{
+          if(e.target.value){changeFrame(presetSize(preset.canvas,e.target.value));setAutoFit(true);}
+          e.target.blur();
+        }}>
+          <option value="">自由 / 自定义</option>
+          {ratios.map(r=><option key={r}>{r}</option>)}
+        </select>}
+        {!adjusting && <BackgroundPicker value={background} change={next=>{setBackground(next);setMessage(next.mode==='custom'?'预览背景 · '+next.image?.name:'已切换画布背景');setIsError(false)}} warn={message=>{setMessage(message);setIsError(true)}}/>}
+        {editMode&&!adjusting&&selectedIds.length>0&&<button onClick={()=>setTool('arrange')}>对齐与分布</button>}
  {editMode&&selectedIds.length>1&&<button onClick={()=>groupSelection()}>成组</button>}
  {editMode&&muted.length>0&&<button onClick={()=>toggleHidden([],null)}>恢复暂隐 ({muted.length})</button>}
  {scope&&<button title='Esc 返回上一级' onClick={exitIsolation}>退出隔离 · {preset.nodes[scope]?.name}</button>}
- {editMode&&selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor background={background} key={activeKey+'-'+generation} hidden={hidden} smart={smart} anchors={anchors} onAddMenu={openAddMenu} store={store} document={live?.view.document??preset} itemScopes={live?.view.items} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={live?.view.values??runtimeContext} onAction={(action,_value,item) => {
+ {editMode&&selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor adjusting={adjusting&&editMode} onFrameChange={changeFrame}
+          onFrameReset={()=>{changeFrame(baseline.current.get(activeKey)?.canvas??size);setAutoFit(true);}}
+          background={background} key={activeKey+'-'+generation} hidden={hidden} smart={smart} anchors={anchors} onAddMenu={openAddMenu} store={store} document={live?.view.document??preset} itemScopes={live?.view.items} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={live?.view.values??runtimeContext} onAction={(action,_value,item) => {
           if (action) { setMessage('预览动作 · '+action); setIsError(false); }
           if(live) {
             try {if(exampleAction(live.tree,action,item))return;}
@@ -662,6 +688,6 @@ export const UiPreviewCanvasLab: React.FC = () => {
           }
           if (isCombat) setCombat(previous => runCombatPreview(previous,action));
           else setEquipment(previous => runEquipmentPreview(previous,action));
-        }} /><div className="canvas-caption"><span>{editMode ? 'Alt 测距 · Shift 暂停吸附 · 右键隔离 / 暂隐' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
+        }} /><div className="canvas-caption"><span>{adjusting ? frameHint : editMode ? 'Alt 测距 · Shift 暂停吸附 · 右键隔离 / 暂隐' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
     </main></UiPreviewWorkbench>;
 };

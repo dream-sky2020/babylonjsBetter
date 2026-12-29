@@ -2,7 +2,7 @@ import {stage} from './camera.js'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Camera } from '@babylonjs/core/Cameras/camera'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
@@ -20,8 +20,9 @@ const vertexSource = `
 const checkerSource = `
   precision highp float;
   varying vec2 texCoord;
+  uniform vec2 frameSize;
   void main(){
-    vec2 cell=floor(vec2(texCoord.x,1.-texCoord.y)*vec2(816.,624.)/24.);
+    vec2 cell=floor(vec2(texCoord.x,1.-texCoord.y)*frameSize/24.);
     float shade=mix(0.19,0.27,mod(cell.x+cell.y,2.));
     gl_FragColor=vec4(vec3(shade),1.);
   }`
@@ -48,7 +49,7 @@ export async function createBackdrop(engine, redraw) {
     mesh.material=new ShaderMaterial(name,scene,{
       vertexSource,fragmentSource:checker?checkerSource:imageSource
     },{
-      attributes:['position','uv'], uniforms:['worldViewProjection'],
+      attributes:['position','uv'], uniforms:['worldViewProjection','frameSize'],
       samplers:checker?[]:['picture'], needAlphaBlending:!checker
     })
     mesh.material.disableDepthWrite=true
@@ -56,7 +57,12 @@ export async function createBackdrop(engine, redraw) {
     return mesh
   }
   const checker=plane('checker',0,true)
-  checker.scaling.set(stage.width,stage.height,1)
+  let currentFrame
+  function fitBackground(frame){
+    const {width,height}=textures.background.getBaseSize()
+    const scale=Math.max(frame.width/width,frame.height/height)
+    layers.background.scaling.set(width*scale,height*scale,1)
+  }
   const layers={background:plane('background',1),actor:plane('actor',2)}
   const textures={}, revisions={background:0,actor:0}
   let mode='checker'
@@ -86,12 +92,13 @@ export async function createBackdrop(engine, redraw) {
     if(id!==revisions[key]) {texture.dispose();return false}
     texture.wrapU=texture.wrapV=Texture.CLAMP_ADDRESSMODE
     const {width,height}=texture.getBaseSize()
-    const scale=key==='background'?Math.max(816/width,624/height):Math.min(1,816/width,624/height)
+    const scale=Math.min(1,stage.width/width,stage.height/height)
     const mesh=layers[key]
     mesh.scaling.set(width*scale,height*scale,1)
     mesh.material.setTexture('picture',texture)
     textures[key]?.dispose()
     textures[key]=texture
+    if(key==='background')fitBackground(currentFrame??stage)
     mesh.setEnabled(key==='actor'||mode==='custom')
     await mesh.material.forceCompilationAsync(mesh)
     if(id!==revisions[key])return false
@@ -102,6 +109,13 @@ export async function createBackdrop(engine, redraw) {
     background,loadImage,
     showActor(visible){layers.actor.setEnabled(visible && !!textures.actor);redraw()},
     render(view){
+      const frame=view.frame??stage
+      if(currentFrame!==frame){
+        currentFrame=frame
+        checker.scaling.set(frame.width,frame.height,1)
+        checker.material.setVector2('frameSize',new Vector2(frame.width,frame.height))
+        if(textures.background)fitBackground(frame)
+      }
       const halfW=view.width/(2*view.zoom), halfH=view.height/(2*view.zoom)
       camera.orthoLeft=view.x-halfW
       camera.orthoRight=view.x+halfW

@@ -32,7 +32,7 @@ V6 对话预设使用 JSON 外层，`textVariables` 只存一份 TOML 原文，�
 
 ## 技能特效编辑器 Lab
 
-`labs/standalone/skill-effect-editor-lab/camera.js` 统一换算工作区、游戏坐标与 Effekseer 投影，`viewport.js` 负责观察和选中，`stageTools.js` 处理手柄变换。816 × 624 是游戏参考框，渲染缓冲区随工作区变化。相机与辅助显示只在当前页面生效，手柄修改仍写入原有片段的 x、y、rotation、scale。操作见[特效编辑器说明](labs/standalone/skill-effect-editor-lab/README.md)。
+`labs/standalone/skill-effect-editor-lab/camera.js` 统一换算工作区、游戏坐标与 Effekseer 投影，`viewport.js` 负责观察和选中，`stageTools.js` 处理手柄变换。816 × 624 是默认游戏参考框，渲染缓冲区随工作区变化。相机与辅助显示只在当前页面生效，手柄修改仍写入原有片段的 x、y、rotation、scale。操作见[特效编辑器说明](labs/standalone/skill-effect-editor-lab/README.md)。
 
 技能特效 V2 由同目录的 `effectPlan.js` 按具名输入绑定 TOML、JSON 和标量，`effectScript.js` 使用 Acorn 解析并解释受限脚本。编辑器和 `player.prepareEffect` 共用实例生成计划，`scriptEditor.js` 管理文本草稿和临时试播输入。仅源片段、默认输入和脚本写入 TOML，V1 配置兼容。`effectRandom.js` 按播放种子派生输入、片段、实例和帧的随机序列，连续噪声按坐标采样。预览种子与锁定开关存于本地，游戏可向播放计划传入 seed。示例在 `config/skillEffects/演示示例/参数化/` 与 `config/skillEffects/演示示例/随机与噪声/`。
 
@@ -487,7 +487,7 @@ UiPreviewWorkbench 将文档设置与视图设置改为右侧默认展开的两�
 
 ## 2026-10-21：React UI 开放工作区与玩家可视参考框
 
-UiReactEditor 将接收输入的工作区与逻辑坐标平面拆开；整个视口均可开始框选、平移、缩放，节点仍按原文档局部坐标和锚点解算。文档 canvas.width/height 作为玩家可视尺寸及根锚点参考，不再裁切编辑器中的 UI；编辑和预览均显示框外节点，绿色参考框严格对应该尺寸并穿透鼠标。参考框显隐保存在独立 workspace:v1 偏好，旧值缺字段默认显示；“适应参考框”保留框外工作留白。UiDocumentView 的其他运行宿主仍保留默认裁切，只有编辑器通过 style 显式开放溢出。验证覆盖负坐标节点的实际 DOM 命中/拖动、框外空白平移和框选、显隐刷新恢复及零 Canvas。
+UiReactEditor 将接收输入的工作区与逻辑坐标平面拆开；整个视口均可开始框选、平移、缩放，节点仍按原文档局部坐标和锚点解算。文档 canvas.width/height 作为玩家可视尺寸及根锚点参考，不再裁切编辑器中的 UI；编辑和预览均显示框外节点，绿色参考框严格对应该尺寸，普通模式下穿透鼠标。两个编辑器共用 `labs/standalone/shared/playerFrame.ts` 的尺寸计算，按 V 进入调整模式。UI 编辑器松手后提交文档宽高，特效编辑器只更新页面预览范围并独立撤销。参考框显隐保存在独立 workspace:v1 偏好，旧值缺字段默认显示；“适应参考框”保留框外工作留白。UiDocumentView 的其他运行宿主仍保留默认裁切，只有编辑器通过 style 显式开放溢出。验证覆盖负坐标节点的实际 DOM 命中/拖动、框外空白平移和框选、显隐刷新恢复及零 Canvas。
 
 ## 2026-10-21：修正为纯 React 组件布局编辑器
 

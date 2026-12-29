@@ -5,6 +5,7 @@
     "strict": true
   },
   "include": [
+    "core/resources/virtual-modules.d.ts",
     "core/ui/prefabs/**/*.tsx",
     "labs/standalone/bottom-pixel-panel-test-lab/**/*.tsx",
     "labs/standalone/ui-preview-canvas-lab/**/*.ts",

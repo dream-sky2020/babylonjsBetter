@@ -84,6 +84,13 @@
         <button data-tool="scale" title="缩放特效 (R) · 双击手柄恢复 100%">缩放</button>
       </div>
       <div class="stage-navigation">
+        <button id="resizeFrame" aria-pressed="false" title="调整玩家可视区域 (V)">调整可视区域</button>
+        <div id="frameOptions" hidden>
+          <select id="frameRatio" aria-label="可视区比例"><option value="">自由 / 自定义</option></select>
+          <button id="frameUndo" title="撤销尺寸 Ctrl+Z">撤销尺寸</button>
+          <button id="frameRedo" title="重做尺寸 Ctrl+Y">重做尺寸</button>
+          <output id="frameSize"></output>
+        </div>
         <button id="fitStage" title="适应参考框 (Shift+F) · 双击中键">适应</button>
         <button id="focusEffect" title="居中选中特效原点 (F)">聚焦</button>
         <button id="actualStage" title="100% (1)">1:1</button>
