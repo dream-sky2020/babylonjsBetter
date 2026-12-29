@@ -30,12 +30,6 @@ field = []
 slotTypes = ["hand"]         # 允许装入的槽位类型（对齐角色表 equipmentSlots.type，如 "hand" | "ring"）
 slotCount = 1                # 占用槽位数量（单手武器填 1，双手巨杖填 2）
 
-# 穿戴硬性门槛（默认读取 caster.attributes.*，全部满足才允许装入）
-[items.standardRitualStaff.equipment.requirements]
-strength = 8                 # 最低力量要求
-# bud = 1                    # 示例：最低花蕾（等级）要求
-# customCondition = "statuses.fleshLoss.value < 50" # 进阶：支持任意异常值/属性条件表达式
-
 # ==========================================
 # 3. 装备期间的常驻属性修正 (Modifiers)
 # 完全复用 statuses 的 modifiers 规范！仅在装备且槽位 canActivate = true 时生效，卸下自动失效

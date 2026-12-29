@@ -25,6 +25,8 @@ export type LabUiOverlayOptions = {
   context?: Record<string, unknown>;
   followAnchor?: LabUiFollowAnchor;
   onAction?(action: string,value?:string,item?:UiItemScope): void | Promise<void>;
+  /** Preview a list entry on pointer hover or keyboard focus, without activating it. */
+  onItemFocus?(item?: UiItemScope): void;
   /** Modal captures the viewport and pauses scene input; HUD passes empty space through. */
   inputMode?: 'passthrough' | 'modal';
   /** Defaults to fit. Viewport mode resolves anchors against the available space. */

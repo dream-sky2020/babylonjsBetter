@@ -6,20 +6,74 @@
 # 只有一项时直接使用，多项时由玩家选择其中一项。
 # consume 为选中该项时消耗的当前物品数量，默认 0。
 # paySkillCost 默认 false。仅设为 true 时检查并扣除技能 cost，不影响 consume。
+# 太虚幻境的东西无法带到现实，现实中的东西无法带到太虚幻境，除非有二元性
+# 同一场景下，同一界面下，应当作用唯一，别人打开你的菜单已经很辛苦了，这边就不要整什么幺蛾子了
+# 重要的物品可以加入选择警告，但是这就够了
+
+# ==========================================
+# 位面定义 (Realms) 
+# ==========================================
+
+[realms.reality]
+name = "现实"
+icon = "icons/realms/ic_reality.png"
+
+[realms.hell]
+name = "地狱"
+icon = "icons/realms/ic_hell.png"
+
+[realms.illusory_realm]
+name = "太虚幻境"
+icon = "icons/realms/ic_illusory_realm.png"
+
+[realms.transcendence]
+name = "超越"              # 核心特殊状态：可跨界携带！
+icon = "icons/realms/ic_transcendence.png"
+
+
+
+[[categories]]
+id = "cat_all"
+name = "全部"
+icon = "icons/categories/ic_all.png"
+
+[[categories]]
+id = "cat_equipment"
+name = "装备"
+icon = "icons/categories/ic_equipment.png"
+
+[[categories]]
+id = "cat_consumable"
+name = "消耗品"
+icon = "icons/categories/ic_consumable.png"
+
+[[categories]]
+id = "cat_misc"
+name = "其他"
+icon = "icons/categories/ic_misc.png"
+
+[[categories]]
+id = "cat_key_item"
+name = "关键物品"
+icon = "icons/categories/ic_key_item.png"
 
 [items.potion]
 name = "治疗药水"
 description = "恢复血肉的药水。"
+category = "consumable"           # 单选，强约束，对应 [categories.consumable]
 tags = ["potion", "liquid"]
+realm = "reality"
 
 [items.potion.use]
 battle = [{ id = "heal", level = 1, consume = 1, paySkillCost = false }]
 field = [{ id = "heal", level = 3, consume = 1, paySkillCost = false }]
 
+
 [items.antidote]
 name = "解毒药"
 description = "解除中毒状态的药物。"
 tags = ["medicine"]
+realm = "reality"
 
 [items.antidote.use]
 battle = [{ id = "removePoison", level = 1, consume = 1, paySkillCost = false }]
@@ -48,7 +102,7 @@ description = "一枚刻有诅咒符文的金币。"
 tags = ["coin", "curse"]
 
 # slotTypes 列出可选的栏位类型，slotCount 表示同时占用的栏位数。
-# requirements 为最低属性要求。attributes 和 combat 为固定加值，未填写的加值为 0。
+# attributes 和 combat 为固定加值，未填写的加值为 0。
 
 [items.ironSword]
 name = "铁剑"
@@ -65,9 +119,6 @@ field = [{ id = "inspectSword", level = 1, consume = 0, paySkillCost = false }]
 [items.ironSword.equipment]
 slotTypes = ["hand"]
 slotCount = 1
-
-[items.ironSword.equipment.requirements]
-strength = 8
 
 [items.ironSword.equipment.attributes]
 strength = 2
@@ -92,9 +143,6 @@ tags = ["weapon", "sword", "metal", "heavy"]
 [items.greatSword.equipment]
 slotTypes = ["hand"]
 slotCount = 2
-
-[items.greatSword.equipment.requirements]
-strength = 10
 
 [items.greatSword.equipment.combat.fleshLoss]
 attack = 30
@@ -129,3 +177,83 @@ penetration = 20
 
 [items.dragonHorn.equipment.skills]
 hornStrike = 1
+
+# 玩家队伍的换装测试。
+[items.siegeMaul]
+name = "破城巨锤"
+description = "双手挥动的攻城重锤，威力惊人，但难以瞄准。"
+tags = ["weapon", "hammer", "heavy"]
+[items.siegeMaul.equipment]
+slotTypes = ["hand"]
+slotCount = 2
+attributes = { speed = -4 }
+combat.fleshLoss = { attack = 55, penetration = 22, accuracy = -10 }
+
+[items.guardBlade]
+name = "禁卫重刃"
+description = "厚实的单手重刃，适合体魄强健的近卫。"
+tags = ["weapon", "sword", "heavy"]
+[items.guardBlade.equipment]
+slotTypes = ["hand"]
+slotCount = 1
+attributes = { speed = -1 }
+combat.fleshLoss = { attack = 24, defense = 6 }
+
+[items.duelistRapier]
+name = "决斗刺剑"
+description = "剑尖极细，只有控制精准才能刺穿甲隙。"
+tags = ["weapon", "sword"]
+[items.duelistRapier.equipment]
+slotTypes = ["hand"]
+slotCount = 1
+combat.fleshLoss = { attack = 13, penetration = 12, accuracy = 6 }
+combat.baseCritical = { attack = 8 }
+
+[items.starStaff]
+name = "星轨法杖"
+description = "将记忆中的星图投映为光刃，施展时消耗大量心力。"
+tags = ["weapon", "staff", "magic"]
+[items.starStaff.equipment]
+slotTypes = ["hand"]
+slotCount = 1
+attributes = { inspiration = 6, grease = 4 }
+combat.fleshLoss = { attack = 18, accuracy = 4 }
+
+[items.titanBand]
+name = "巨力指环"
+description = "镶有重力石的指环，能大幅提升佩戴者的力量。"
+tags = ["accessory", "magic"]
+[items.titanBand.equipment]
+slotTypes = ["ring", "finger"]
+slotCount = 1
+attributes = { strength = 10, precision = -2 }
+
+[items.focusRing]
+name = "凝神戒指"
+description = "让手指和视线保持稳定，提升精密与命中。"
+tags = ["accessory", "magic"]
+[items.focusRing.equipment]
+slotTypes = ["ring", "finger"]
+slotCount = 1
+attributes = { precision = 3 }
+combat.fleshLoss = { accuracy = 5 }
+
+[items.bastionPlate]
+name = "堡垒重甲"
+description = "层叠的钢板能抵御重击，但穿戴者的行动会变慢。"
+tags = ["armor", "metal", "heavy"]
+[items.bastionPlate.equipment]
+slotTypes = ["body"]
+slotCount = 1
+attributes = { speed = -3, flesh = 30 }
+combat.fleshLoss = { defense = 24, evasion = -4 }
+
+[items.oracleCrown]
+name = "先知冠冕"
+description = "冠上的刻文记录着失落的预言。"
+tags = ["armor", "magic"]
+[items.oracleCrown.equipment]
+slotTypes = ["head"]
+slotCount = 1
+attributes = { destiny = 6, grease = 8 }
+combat.baseCritical = { resistance = 10 }

@@ -45,9 +45,15 @@ function describe(visual:Element) {
 
 export type DomTarget = {canvas:RefObject<HTMLDivElement|null>; nodeId:string};
 
-export function NodeDomSource({canvas,nodeId}:DomTarget) {
+export function findVisual(shell:Element, nodeId:string) {
+  return shell.querySelector('.ui-react-editor[data-ui-editor-mode="edit"] [data-ui-visual="'+CSS.escape(nodeId)+'"]');
+}
+
+export function NodeDomSource({canvas,nodeId,onVisual,expanded}:DomTarget & {expanded:boolean;onVisual?:(visual:Element|null)=>void}) {
   const [html,setHtml]=useState('');
   const [copied,setCopied]=useState(false);
+  const [shown,setOpen]=useState(false);
+  const open=expanded || shown;
   const field=useRef<HTMLTextAreaElement>(null);
   useEffect(()=>{
     const shell=canvas.current;
@@ -55,7 +61,7 @@ export function NodeDomSource({canvas,nodeId}:DomTarget) {
     let frame=0;
     let visual:Element|null=null;
     const observer=new MutationObserver(records=>{
-      if(records.every(m=>m.type==='attributes' && m.attributeName==='style'))return;
+      if(!onVisual && records.every(m=>m.type==='attributes' && m.attributeName==='style'))return;
       if(!frame)frame=requestAnimationFrame(refresh);
     });
     function refresh(){
@@ -63,7 +69,7 @@ export function NodeDomSource({canvas,nodeId}:DomTarget) {
       if(!shell)return;
       if(!visual || !shell.contains(visual) || visual.getAttribute('data-ui-visual')!==nodeId){
         observer.disconnect();
-        visual=shell.querySelector('.ui-react-editor[data-ui-editor-mode="edit"] [data-ui-visual="'+CSS.escape(nodeId)+'"]');
+        visual=findVisual(shell,nodeId);
         if(visual){
           observer.observe(visual,{attributes:true,childList:true,characterData:true,subtree:true});
           // Detect hiding, reparenting or replacing the selected node without
@@ -73,10 +79,11 @@ export function NodeDomSource({canvas,nodeId}:DomTarget) {
         observer.observe(shell,{childList:true,subtree:!visual});
       }
       setHtml(visual?describe(visual):'');
+      onVisual?.(visual);
     }
     refresh();
     return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
-  },[canvas,nodeId]);
+  },[canvas,nodeId,onVisual]);
   useEffect(()=>{
     if(!copied)return;
     const timer=setTimeout(()=>setCopied(false),1200);
@@ -84,15 +91,14 @@ export function NodeDomSource({canvas,nodeId}:DomTarget) {
   },[copied]);
   async function copy(){
     try {await navigator.clipboard.writeText(html);setCopied(true)}
-    catch {field.current?.focus();field.current?.select()}
+    catch {setOpen(true);requestAnimationFrame(()=>{field.current?.focus();field.current?.select()})}
   }
-  return <div className="ui-dom-source">
+  return <div className="ui-dom-source" data-open={open}>
     <div className="ui-css-tools">
-      <span>组件 DOM 结构 · 只读</span>
-      <button type="button" disabled={!html} onClick={copy}>{copied?'已复制':'复制 HTML'}</button>
+      {expanded?<strong>DOM 结构 · 只读</strong>:<button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'▾':'▸'} DOM 结构</button>}
+      {open && <button type="button" disabled={!html} onClick={copy}>{copied?'已复制':'复制 HTML'}</button>}
     </div>
-    <textarea ref={field} aria-label="组件 DOM 结构" readOnly spellCheck={false} wrap="off"
-      placeholder="当前节点未渲染可查看的元素" value={html}/>
-    <small>保留类名、ID 和状态等属性，省略内联样式与独立子节点。</small>
+    {open && <textarea ref={field} aria-label="组件 DOM 结构" readOnly spellCheck={false} wrap="soft"
+      placeholder="当前节点未渲染可查看的元素" value={html}/>}
   </div>;
 }

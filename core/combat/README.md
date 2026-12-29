@@ -1,12 +1,14 @@
 # Combat 测试数据规范
 
 修改 TOML 字段、默认值或引用关系时，同步更新本文和对应示例。
-当前 [index.ts](index.ts) 负责回合顺序和行动次数。下文的物品菜单、装备生效和消耗结算是数据约定，尚未接入运行时。
+当前 [index.ts](index.ts) 负责回合顺序和行动次数。战斗 UI Lab 已在玩家队伍中计算装备的固定属性加成。物品使用和消耗仍是数据约定。
 
 ## 文件与 ID
 
 | 文件 | 内容 | 引用方式 |
 | --- | --- | --- |
+| [test-attributes.toml](test-attributes.toml) | 属性显示规则 | 通过完整路径匹配角色属性与装备加成 |
+| [test-characters.toml](test-characters.toml) | 战斗 UI Lab 的角色模板 | `characters.A` 对应玩家队伍的角色 ID `A` |
 | [test-teams.toml](test-teams.toml) | 队伍、角色属性与状态、共享库存、装备栏 | `sharedInventory.potion = 3` 表示队伍持有 3 瓶治疗药水 |
 | [test-playerable-character-single-example.toml](test-playerable-character-single-example.toml) | 单角色我方队伍，含 A 的属性、状态、共享库存与装备栏 | 使用与 test-teams.toml 相同的队伍结构 |
 | [test-emeny-character-single-normal-example.toml](test-emeny-character-single-normal-example.toml) | 单个普通敌人 D，含属性、状态、个人库存与装备栏 | 使用与 test-teams.toml 相同的队伍结构 |
@@ -33,7 +35,7 @@ ID 区分大小写。库存用物品 ID，技能引用用技能 ID，显示名�
 两种 `skills` 表都按 `技能ID = 等级` 填写。直接使用菜单只读取 `use`。
 
 装备的 `slotTypes` 列出可接受的栏位类型，对应角色栏位的 `type`。`slotCount` 是同时占用的栏位数。例如力量戒指可选一个 `ring` 或 `finger` 栏位。
-`requirements` 填最低属性要求，`attributes` 和 `combat.<类别>` 填固定加值，负值表示降低，缺省为 0。
+拥有装备且栏位匹配、允许装入时即可穿戴，不检查角色属性。`attributes` 和 `combat.<类别>` 填固定加值，负值表示降低，缺省为 0。
 角色栏位的 `canEquip`、`canUnequip`、`canActivate` 分别控制装入、卸下和生效。
 
 ## 直接使用与物品消耗
@@ -146,3 +148,20 @@ removeAtZeroUses = true
 1. 解析所有 TOML，核对库存、装备、物品使用选项引用的 ID。
 2. 检查等级、消耗数量与 `paySkillCost` 的类型和取值。
 3. 核对技能和状态说明与使用场景、触发时机及文档示例是否一致。
+
+## 战斗 UI Lab 角色属性
+
+在 `test-characters.toml` 中用 `[characters.<ID>.attributes]` 声明任意数值属性。支持嵌套表，例如 `combat.fleshLoss.attack`。状态和护盾放在 `statuses` 中。队伍按 ID 初始化角色，存档后保留各自的基础值。单角色示例和独立战斗测试仍使用原有的队伍内嵌格式。
+
+玩家队伍的 `getAttributes(id)` 返回基础值与当前装备加成之和。用 `readAttribute(values, 'combat', 'fleshLoss', 'attack')` 读取单项，缺失路径返回 0。装备的 `equipment.attributes` 加到普通属性，`equipment.combat` 加到同名战斗分组。多格装备要求全部占用格允许生效，只计算一次。同款装备独立穿戴时分别计算。
+
+B 的基础属性没有 `precision`。装备铁剑后该属性为 1，卸下后不再列出，读取结果为 0。
+
+## 属性显示规则
+
+`attribute-definitions` 读取 [test-attributes.toml](test-attributes.toml)。修改显示规则不影响属性计算或角色存档。
+
+- `[groups]` 定义分组。组的 `section` 选择现有的 `general` 或 `combat` 页，组名作为分组标题。没有可见属性的组自动隐藏。组内属性名省略与标题相同的“组名·”前缀。
+- `[attributes]` 以属性路径为键。嵌套路径要加引号，如 `"combat.fleshLoss.attack"`。每项填写显示名 `name`、分组 `group`、组内顺序 `order`、`visible` 和 `showWhenZero`。
+- 先按组的 `order`，再按组内的 `order` 升序排列。同序的组或属性按键名排序。
+- 未登记或 `visible = false` 的属性不展示。角色面板对 `showWhenZero = true` 的缺失属性也显示 0。装备和仓库仅列出有加成或换装发生变化的可见属性。

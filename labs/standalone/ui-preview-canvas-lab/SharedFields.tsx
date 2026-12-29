@@ -8,7 +8,26 @@ let clip:{group:boolean;items:{path:string;control:string;value:unknown}[]}|unde
 
 export type InspectorSections = (id:string,open:boolean)=>{open:boolean;id:string;onOpenChange(open:boolean):void};
 
-export function SharedFields({isBound,nodes,groups,defaults,set,patch,section,render,extra,disabled}:{
+type FieldArea = 'content' | 'legacy' | 'layout' | 'settings';
+type FieldSlots = Record<FieldArea, ReactNode> & { contentMenu(e:MouseEvent):void };
+
+const appearanceGroups = new Set(['外观','样式','内边距','文字描边','效果','阴影','背景','渐变','边框','圆角','按钮状态']);
+const appearancePaths = new Set(['fill','stroke','textColor','accent','fontSize','iconSize','cornerRadius','strokeWidth','pixelated']);
+const contentPaths = new Set(['content','src','placeholder','options','value','maximum','minimum','checked']);
+
+// This only routes existing controls. Field definitions, visibility and setters stay in the registry.
+function areaOf(group: string, field: Field): FieldArea {
+  if (['布局','子节点布局'].includes(group)) return 'layout';
+  if (group === '字体') return ['fontAsset','autoSize','minFontSize'].includes(field.path) ? 'settings' : 'legacy';
+  if (group === '排版') return ['vertical','maxLines','overflow','wrap','preserveLines'].includes(field.path) ? 'settings' : 'legacy';
+  if (group === '图片' && field.path === 'imageMode') return 'settings';
+  if (appearanceGroups.has(group) || appearancePaths.has(field.path) || field.control === 'color') return 'legacy';
+  if (group === '内容' || group === '数值' || contentPaths.has(field.path)) return 'content';
+  return 'settings';
+}
+
+export function SharedFields({children,isBound,nodes,groups,defaults,set,patch,section,render,extra,disabled}:{
+  children(slots: FieldSlots): ReactNode;
   isBound(n:UiNode,f:Field):boolean;nodes:UiNode[];groups:Map<string,Field[]>;defaults(n:UiNode):Record<string,unknown>;
   set(n:UiNode,path:string,v:unknown):void;patch(fn:(n:UiNode)=>void):void;
   section:InspectorSections;
@@ -19,11 +38,6 @@ export function SharedFields({isBound,nodes,groups,defaults,set,patch,section,re
   const [changed,onlyChanged]=useState(false);
   const [bound,onlyBound]=useState(false);
   const filtering=!!query.trim()||changed||bound;
-  const [results,setResults]=useState<Record<string,boolean>>({});
-  const groupSection=(group:string)=>{
-    const settings=section('props-'+group,group!=='样式'&&group!=='外观');
-    return filtering ? {...settings,open:results[group]??true,onOpenChange:(open:boolean)=>setResults(prev=>({...prev,[group]:open}))} : settings;
-  };
   const source=nodes[nodes.length-1];
   const read=(n:UiNode,f:Field)=>getValue(n.props,f.path)??getValue(defaults(n),f.path);
   const mixed=(f:Field)=>nodes.some(n=>!Object.is(read(n,f),read(source,f)));
@@ -44,22 +58,22 @@ export function SharedFields({isBound,nodes,groups,defaults,set,patch,section,re
       {id:'copy-path',label:'复制属性路径',action:()=>{void navigator.clipboard.writeText(fields.map(f=>'props.'+f.path).join('\n'));}},
     ],group?fields[0].group??'属性组':fields[0].label);
   };
-  return <>
-    <InspectorSection title="属性搜索与筛选" subtitle={filtering?'筛选中':undefined} {...section('filter',false)}>
-    <div className="prop-filter"><input type="search" placeholder="搜索属性或路径" value={query} onChange={e=>{setResults({});setQuery(e.target.value)}}/>
-      {[true,false].map(open=><button key={String(open)} onClick={()=>groups.forEach((_,g)=>groupSection(g).onOpenChange(open))}>{open?'展开':'折叠'}</button>)}
-    </div>
-    <div className="ui-wrap-actions"><button aria-pressed={changed} onClick={()=>{setResults({});onlyChanged(!changed)}}>仅非默认值</button>
-      <button aria-pressed={bound} onClick={()=>{setResults({});onlyBound(!bound)}}>仅绑定项</button></div>
-    <small className="hint">右键属性或组标题可复制、粘贴和还原</small>
-    </InspectorSection>
-    {[...groups].map(([group,all])=>{
-      const fields=all.filter(f=>(!changed||nodes.some(n=>!Object.is(read(n,f),getValue(defaults(n),f.path))))&&
-        (!bound||nodes.some(n=>isBound(n,f)))&&[group,f.label,f.path].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-      if(!fields.length)return null;
-      const settings=groupSection(group);
-      return <div key={group} onContextMenu={e=>{if((e.target as Element).closest('.editor-inspector-section-heading'))menu(e,all,true);}}>
-        <InspectorSection title={group} subtitle={fields.length+' 项 · ⋯'} {...settings}>
+  const areas: Record<FieldArea, ReactNode[]> = { content: [], legacy: [], layout: [], settings: [] };
+  const matches: ReactNode[] = [];
+  for (const [group, all] of groups) {
+    const parts = new Map<FieldArea, Field[]>();
+    for (const field of all) {
+      const area = areaOf(group, field);
+      if (!parts.has(area)) parts.set(area, []);
+      parts.get(area)!.push(field);
+    }
+    for (const [area, subset] of parts) {
+      const fields = subset.filter(f => (!changed || nodes.some(n => !Object.is(read(n,f),getValue(defaults(n),f.path)))) &&
+        (!bound || nodes.some(n => isBound(n,f))) &&
+        [group,f.label,f.path].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+      if (!fields.length) continue;
+      const id = area + '-' + group;
+      const body = <>
           {group==='切片边距（像素）' && !disabled && nodes.length===1 && extra}
           <fieldset disabled={disabled} className="control-grid ui-shared">
           {fields.map(f=><div key={f.path} onContextMenu={e=>menu(e,[f],false)} title={f.path}>
@@ -70,8 +84,36 @@ export function SharedFields({isBound,nodes,groups,defaults,set,patch,section,re
             }))}
           </div>)}
           </fieldset>
+      </>;
+      const heading = group === '布局' ? '容器布局' : group;
+      const block = <div key={id} onContextMenu={e=>{
+        if ((e.target as Element).closest('.editor-inspector-section-heading')) menu(e,subset,true);
+      }}>
+        <InspectorSection title={heading} subtitle={fields.length+' 项'} {...(filtering ? {} : section(id,true))}>
+          {body}
         </InspectorSection>
       </div>;
+      if (filtering) matches.push(block);
+      else areas[area].push(area === 'content' && group === '内容' ? <div key={id}>{body}</div> : block);
+    }
+  }
+  const reset = () => { setQuery(''); onlyChanged(false); onlyBound(false); };
+  return <>
+    <div className="ui-field-search">
+      <input type="search" aria-label="搜索属性或路径" placeholder="搜索属性或路径" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <button type="button" aria-pressed={changed} onClick={()=>onlyChanged(!changed)}>非默认</button>
+      <button type="button" aria-pressed={bound} onClick={()=>onlyBound(!bound)}>已绑定</button>
+      {filtering && <button type="button" onClick={reset} aria-label="清除筛选">×</button>}
+    </div>
+    {filtering ? (matches.length ? matches : <p className="hint">没有匹配的属性</p>) : children({
+      contentMenu: e => {
+        const fields = groups.get('内容');
+        if (fields?.length && (e.target as Element).closest('.editor-inspector-section-heading')) menu(e,fields,true);
+      },
+      content: areas.content.length ? areas.content : null,
+      layout: areas.layout.length ? areas.layout : null,
+      settings: areas.settings.length ? areas.settings : null,
+      legacy: areas.legacy.length ? areas.legacy : null,
     })}
   </>;
 }

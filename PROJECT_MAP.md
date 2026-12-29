@@ -172,7 +172,13 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 ## 组合式 Lab 检查点存档
 
-`labs/modules/shared/party-data/` 提供组合式 Lab 的队伍数据模块。地牢交互测试 Lab 装配它，使用 `party-data` 共享内存和 LabState 检查点保存固定 ID `player` 和可编辑的「名称」，默认名称为「玩家队伍」。队伍数据随 Lab 存活。
+战斗 UI Lab 的 `attribute-definitions` 读取 `core/combat/test-attributes.toml`，为角色属性、装备详情和仓库详情提供名称、分组、排序和显示规则，不写入队伍存档。
+
+战斗 UI Lab 的 `party-attributes` 使用独立预设 `party_attributes`，按选中角色 ID 调用 `LAB_PARTY_DATA.getAttributes`，按属性定义的分组、页签和顺序显示最终值。常规和战斗页签共用角色选择，切换角色保留当前页。
+
+战斗 UI Lab 的 `character-definitions` 从 `core/combat/test-characters.toml` 读取角色模板。玩家队伍按角色 ID 初始化名称、基础属性和状态，角色名单、装备格和初始共享库存由 `test-teams.toml` 的玩家队伍指定。检查点保存角色基础值，旧角色缺少整张属性表或状态表时初始化对应表。`LAB_PARTY_DATA.getAttributes(id)` 按当前装备计算有效属性，`readAttribute` 按路径读取，缺省返回 0。
+
+`labs/modules/shared/party-data/` 为地牢交互和战斗 UI Lab 提供玩家队伍数据。共享内存和检查点保存固定 ID `player`、名称、角色列表和 `sharedInventory`（物品键到数量的映射）。战斗 UI Lab 从 `core/combat/test-teams.toml` 初始化玩家角色及装备格，通过 `party-equipment` 装配可切换角色的装备预设。点击装备格可以从共享库存筛选并装备物品。角色用装备格 ID 保存物品键，多格装备额外保存附属格到主格的关系，更换时整件退回共享库存。战斗 UI Lab 装配 `party-inventory`，通过 `ui-runtime` 显示 `party_inventory` 固定两列五行的仓库，按一行或五行移动。首行和选中物品键由仓库模块临时维护。仓库模块从玩家队伍读取库存，通过 `item-definitions` 查询物品名称，未定义时显示物品键。`item-definitions` 直接加载 `core/combat/test-items.toml`，在 Lab 共享内存中提供物品表，不写入检查点。
 
 `definePersistentLabData` 可从 `defaults` 对象或 `source` 的 JSON、TOML 文本声明共享数据。嵌套对象按字段补齐旧存档缺少的默认值，数组按整个列表恢复。
 

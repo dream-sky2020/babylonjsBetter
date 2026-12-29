@@ -17,7 +17,7 @@ test('team IDs survive renaming, checkpoints and legacy name-only snapshots', as
   legacy.modules['party-data']['party-data'].data = { 名称: '主角' };
   legacy.modules['other-party-data']['other-party-data'].data = { 名称: '巨龙' };
   await labState.restoreCheckpoint(legacy);
-  assert.deepEqual(player.current, { id: 'player', 名称: '主角' });
+  assert.deepEqual(player.current, { id: 'player', 名称: '主角', sharedInventory: {}, characters: [] });
   const enemy = { id: 'enemy', 名称: '巨龙' };
   assert.deepEqual(others.current.队伍, [enemy]);
   assert.throws(() => others.replace({ 队伍: [enemy, enemy] }));

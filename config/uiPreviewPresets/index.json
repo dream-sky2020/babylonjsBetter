@@ -150,6 +150,21 @@
       "presetKey": "runtime_demo_roster",
       "name": "运行时示例 03 · 出战阵容 · 条件绑定",
       "file": "runtime_demo_roster.json"
+    },
+    "party_inventory": {
+      "presetKey": "party_inventory",
+      "name": "玩家队伍 · 共享仓库",
+      "file": "party_inventory.json"
+    },
+    "party_equipment": {
+      "presetKey": "party_equipment",
+      "name": "玩家队伍 · 角色装备",
+      "file": "party_equipment.json"
+    },
+    "party_attributes": {
+      "presetKey": "party_attributes",
+      "name": "玩家队伍角色属性",
+      "file": "party_attributes.json"
     }
   }
 }

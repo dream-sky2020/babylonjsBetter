@@ -19,7 +19,7 @@ test('party-data shares one name within each Lab and restores it through checkpo
         return { root, content: root.firstElementChild };
       },
     };
-    const unregister = partyDataLabModule.setup({ memory: memory.scope(partyDataLabModule.id), labState, ui });
+    const unregister = partyDataLabModule.setup({ memory: memory.scope(partyDataLabModule.id), labState, ui, services: new Map() });
     t.after(() => {
       unregister();
       assert.deepEqual(labState.inspect(), []);
@@ -34,18 +34,26 @@ test('party-data shares one name within each Lab and restores it through checkpo
 
   const original = mount();
   const reload = mount();
-  assert.deepEqual(original.memory.inspectValue('party-data'), { id: 'player', 名称: '玩家队伍' });
+  assert.deepEqual(original.memory.inspectValue('party-data'), { id: 'player', 名称: '玩家队伍', sharedInventory: { potion: 3, antidote: 1 }, characters: [] });
   assert.equal(original.name.value, '玩家队伍');
   original.name.value = '远征队';
   original.name.dispatchEvent(new original.window.Event('change'));
   assert.equal(original.data.current.名称, '远征队');
   const checkpoint = JSON.parse(JSON.stringify(await original.labState.captureCheckpoint()));
-  assert.deepEqual(checkpoint.modules['party-data']['party-data'].data, { id: 'player', 名称: '远征队' });
+  assert.deepEqual(checkpoint.modules['party-data']['party-data'].data, { id: 'player', 名称: '远征队', sharedInventory: { potion: 3, antidote: 1 }, characters: [] });
   assert.equal(reload.data.current.名称, '玩家队伍');
   await reload.labState.restoreCheckpoint(checkpoint);
   assert.equal(reload.data.current.名称, '远征队');
   assert.equal(reload.name.value, '远征队');
-  assert.deepEqual(reload.memory.inspectValue('party-data'), { id: 'player', 名称: '远征队' });
+  assert.deepEqual(reload.memory.inspectValue('party-data'), { id: 'player', 名称: '远征队', sharedInventory: { potion: 3, antidote: 1 }, characters: [] });
+  for (const sharedInventory of [{ elixir: 7 }, {}]) {
+    original.data.replace({ ...original.data.current, sharedInventory });
+    await reload.labState.restoreCheckpoint(await original.labState.captureCheckpoint());
+    assert.deepEqual(reload.data.current.sharedInventory, sharedInventory);
+  }
+  for (const count of [-1, 1.5, '3']) {
+    assert.throws(() => original.data.replace({ ...original.data.current, sharedInventory: { potion: count } }));
+  }
   checkpoint.modules['party-data']['party-data'].data.名称 = 123;
   await assert.rejects(reload.labState.restoreCheckpoint(checkpoint), /存档版本或字段类型无效/);
   assert.equal(reload.data.current.名称, '远征队');

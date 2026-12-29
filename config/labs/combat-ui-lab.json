@@ -2,5 +2,26 @@
   "format": "lab-config",
   "version": 1,
   "labId": "combat-ui-lab",
-  "modules": {}
+  "modules": {
+    "system-keyboard-input": {
+      "global-enabled": true
+    },
+    "system-camera": {
+      "floating-panel": false,
+      "pointer-input": true,
+      "keyboard-input": false,
+      "priority": 50,
+      "intercept": true,
+      "prevent-default": true
+    },
+    "turn-manager": {
+      "visible": true
+    },
+    "party-inventory": {
+      "visible": false
+    },
+    "party-equipment": {
+      "visible": true
+    }
+  }
 }

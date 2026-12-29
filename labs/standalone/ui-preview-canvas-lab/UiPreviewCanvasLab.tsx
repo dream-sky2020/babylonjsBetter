@@ -1,5 +1,6 @@
 import {frameHint, presetSize, ratios, type Size} from '../shared/playerFrame';
-import { NodeCssEditor } from './NodeCssEditor';
+import { NodeCssEditor, type CssCursor } from './NodeCssEditor';
+import { CssEditorWindow } from './CssEditorWindow';
 import {BackgroundPicker,type CanvasBackground} from './CanvasBackground';
 import {RuntimeFields} from './RuntimeFields';
 import {RuntimePanel,useLivePreview} from './RuntimePanel';
@@ -151,6 +152,15 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const preset = useMemo(() => { void revision; return store?.getDocument(); }, [store, revision]);
   const history = useMemo(() => { void revision; return { canUndo: store?.canUndo ?? false, canRedo: store?.canRedo ?? false }; }, [store, revision]);
   const selected = preset?.nodes[selectedId]; const definition = selected ? registry.get(selected.type) : undefined;
+  const [cssWindow,setCssWindow]=useState<{preset:string;pin:string}|null>(null);
+  const cssCursor=useRef<CssCursor|null>(null);
+  const cssOpen=editMode && cssWindow?.preset===activeKey;
+  const pinned=cssOpen && cssWindow.pin && preset?.nodes[cssWindow.pin];
+  const cssTarget=pinned || (selectedIds.length===1 ? selected : undefined);
+  useEffect(()=>{
+    if(!cssOpen){setCssWindow(null);cssCursor.current=null}
+    else if(cssWindow.pin && !pinned)setCssWindow({preset:activeKey,pin:''});
+  },[cssOpen,cssWindow,pinned,activeKey]);
   const {scope,hidden,muted,exitIsolation,resetVisibility,toggleHidden,enterIsolation}=useIsolation(preset,editMode,selectedIds,setSelectedIds,viewport,setViewport,autoFit,setAutoFit,canvasShellRef);
   const isCombat = preset?.metadata?.runtime === 'combat-preview';
   const runtimeContext = useMemo(() => isCombat && !editMode ? combatPreviewContext(combat) : useEquipmentDemo && preset?.metadata?.runtime === 'equipment-preview' ? equipmentPreviewContext(equipment) : undefined, [equipment, preset?.metadata?.runtime, useEquipmentDemo, isCombat, combat, editMode]);
@@ -491,16 +501,22 @@ export const UiPreviewCanvasLab: React.FC = () => {
     || Object.values(node.bindings ?? {}).some(binding => binding.source.startsWith('dialogue.')));
   const dialogueIssues = hasDialogueNodes ? getDialogueUiIssues(preset, true) : [];
   const dialogueStatus = hasDialogueNodes ? (dialogueIssues.join('；') || '对话 UI 支持正文和选项') : '';
-  const properties=selected&&<SharedFields key={activeKey+selectedIds.join('|')} nodes={chosenNodes} groups={groups}
-    disabled={chosenNodes.every(n=>resolveUiNode(preset,n)?.locked)} patch={patchSelection} set={setProp}
-    isBound={(n,f)=>!!registry.get(n.type)?.bindableFields?.some(b=>b.propertyPath===f.path&&n.bindings?.[b.key])}
-    defaults={n=>registry.get(n.type)?.createDefaultProps()??{}} section={sectionProps}
-    extra={<SliceEditor src={String(values.src??'')} values={values} apply={cuts=>patchSelection(n=>Object.assign(n.props,cuts))}/>}
-    render={(field,mixed,update,relative)=><>
-      <PropertyControl defaults={definition?.createDefaultProps()??{}} field={field} node={selected} mixed={mixed} update={update} relative={relative}/>
-      {chosenNodes.some(n=>registry.get(n.type)?.bindableFields?.some(f=>f.propertyPath===field.path&&n.bindings?.[f.key]))&&<small className="ui-binding-hint">已绑定，预览优先显示绑定值</small>}
-    </>}/>;
-  return <UiPreviewWorkbench workspace={workspace} onWorkspaceChange={setWorkspace}
+  function changeCss(id:string,value:string){
+    if(!store || !preset?.nodes[id] || resolveUiNode(preset,id)?.locked)return;
+    store.updateNode(id,'编辑 CSS 样式',node=>{
+      if(value)node.cssText=value;
+      else delete node.cssText;
+    });
+    refresh();
+  }
+  function closeCssWindow(){
+    const field=document.querySelector<HTMLTextAreaElement>('.ui-node-css-large .ui-node-css > textarea');
+    if(field && selected && selected===cssTarget && selectedIds.length===1){
+      cssCursor.current={nodeId:selected.id,start:field.selectionStart,end:field.selectionEnd,scroll:field.scrollTop};
+    }
+    setCssWindow(null);
+  }
+  return <><UiPreviewWorkbench workspace={workspace} onWorkspaceChange={setWorkspace}
     documentBar={<>
       <button onClick={()=>setTool('history')}>历史</button>
       <button onClick={()=>setTool('compare')}>多分辨率{Object.keys(mock[activeKey]??{}).length?' · 模拟中':''}</button>
@@ -522,19 +538,56 @@ export const UiPreviewCanvasLab: React.FC = () => {
         renderRowMetadata={id => { const node = preset.nodes[id]; const resolved = resolveUiNode(preset, id); return <>{problems.has(id)&&<b style={{color:'#ffba68'}} title={problems.get(id)?.join('\n')}>⚠</b>}{node.note&&<span title={node.note}>✎</span>}<small title={node.type}>{registry.get(node.type)?.label ?? node.type}</small><button className="ui-row-action" title={node.visible ? '隐藏对象' : '显示对象'} aria-label={`${node.name}：${node.visible ? '隐藏' : '显示'}`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换可见性', item => { item.visible = !item.visible; }); }}>{node.visible ? '◉' : '○'}</button><button className="ui-row-action" title={resolved?.locked && !node.locked ? '继承父级锁定' : node.locked ? '解锁对象' : '锁定对象'} aria-label={`${node.name}：锁定`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换锁定', item => { item.locked = !item.locked; }); }}>{resolved?.locked ? '◆' : '◇'}</button></>; }}
         footer={<><span>{Object.keys(preset.nodes).length} 个对象</span><span>Shift＋↑↓ 连选 · Ctrl 多选</span></>}
       /></div>}
-    inspectorKey={selectedIds.join('|')} inspector={editMode&&chosenNodes.length > 0 && <div style={{display:'contents'}} onContextMenu={e=>{
+    inspectorKey={selectedIds.join('|')} inspector={editMode && <div style={{display:'contents'}} onContextMenu={e=>{
       const target=(e.target as Element).closest('.editor-inspector-section-heading')?.querySelector('strong')?.textContent;
+      if(target==='条件与数据绑定')geometryMenu(e,'数据绑定',chosenNodes,patchSelection);
       if(target==='布局'||target==='变换'||target==='数据绑定')geometryMenu(e,target,chosenNodes,patchSelection);
-    }}><InspectorPanel className="preview-inspector" eyebrow="INSPECTOR" title={selected ? definition?.label ?? selected.type : '对象属性'} action={<button aria-label="收起属性面板" onClick={() => setWorkspace(current => ({ ...current, rightOpen: false }))}>›</button>} status={selected ? (selectedResolved?.locked ? '已锁定' : '可编辑') : undefined}>{chosenNodes.length > 1 ? <><InspectorSection title="多选操作与共同属性" subtitle={chosenNodes.length+' 个对象'} {...sectionProps('multi',true)}><div className="ui-multi-inspector"><p className="hint">共同操作仅影响未锁定对象。</p><div className="ui-wrap-actions">{([['left', '左对齐'], ['center-x', '水平居中'], ['right', '右对齐'], ['top', '顶对齐'], ['center-y', '垂直居中'], ['bottom', '底对齐']] as const).map(([mode, label]) => <button key={mode} onClick={() => alignSelection(mode)}>{label}</button>)}<button onClick={()=>groupSelection()}>成组</button></div><MultiGeometry nodes={chosenNodes} store={store}/><div className="ui-wrap-actions"><button onClick={() => patchSelection(node => { node.visible = true; })}>显示选区</button><button onClick={() => patchSelection(node => { node.visible = false; })}>隐藏选区</button></div><NumberField label="透明度（多个值时留空）" value={commonOpacity} min={0} max={1} step={.05} onChange={value => patchSelection(node => { node.opacity = clamp(value, 0, 1); })} relative={s=>patchSelection(n=>{n.opacity=clamp(expression(s,n.opacity)??n.opacity,0,1);})}/></div></InspectorSection>{properties}</> : selected ? <>
-      <InspectorSection title="节点概览" subtitle={selected.name} {...sectionProps('overview', false)}>
+    }}><InspectorPanel className="preview-inspector" eyebrow="INSPECTOR" title={selected ? definition?.label ?? selected.type : '对象属性'} action={<button aria-label="收起属性面板" onClick={() => setWorkspace(current => ({ ...current, rightOpen: false }))}>›</button>} status={selected ? (selectedResolved?.locked ? '已锁定' : '可编辑') : undefined}>{selected ? (
+      <SharedFields key={activeKey+selectedIds.join('|')} nodes={chosenNodes} groups={groups}
+    disabled={chosenNodes.every(n=>resolveUiNode(preset,n)?.locked)} patch={patchSelection} set={setProp}
+    isBound={(n,f)=>!!registry.get(n.type)?.bindableFields?.some(b=>b.propertyPath===f.path&&n.bindings?.[b.key])}
+    defaults={n=>registry.get(n.type)?.createDefaultProps()??{}} section={sectionProps}
+    extra={<SliceEditor src={String(values.src??'')} values={values} apply={cuts=>patchSelection(n=>Object.assign(n.props,cuts))}/>}
+    render={(field,mixed,update,relative)=><>
+      <PropertyControl defaults={definition?.createDefaultProps()??{}} field={field} node={selected} mixed={mixed} update={update} relative={relative}/>
+      {chosenNodes.some(n=>registry.get(n.type)?.bindableFields?.some(f=>f.propertyPath===field.path&&n.bindings?.[f.key]))&&<small className="ui-binding-hint">已绑定，预览优先显示绑定值</small>}
+    </>}>
+    {({content, legacy, layout, settings, contentMenu}) => chosenNodes.length > 1 ? (
+ <><InspectorSection title="多选操作与共同属性" subtitle={chosenNodes.length+' 个对象'} {...sectionProps('multi',true)}><div className="ui-multi-inspector"><p className="hint">共同操作仅影响未锁定对象。</p><div className="ui-wrap-actions">{([['left', '左对齐'], ['center-x', '水平居中'], ['right', '右对齐'], ['top', '顶对齐'], ['center-y', '垂直居中'], ['bottom', '底对齐']] as const).map(([mode, label]) => <button key={mode} onClick={() => alignSelection(mode)}>{label}</button>)}<button onClick={()=>groupSelection()}>成组</button></div><MultiGeometry nodes={chosenNodes} store={store}/><div className="ui-wrap-actions"><button onClick={() => patchSelection(node => { node.visible = true; })}>显示选区</button><button onClick={() => patchSelection(node => { node.visible = false; })}>隐藏选区</button></div><NumberField label="透明度（多个值时留空）" value={commonOpacity} min={0} max={1} step={.05} onChange={value => patchSelection(node => { node.opacity = clamp(value, 0, 1); })} relative={s=>patchSelection(n=>{n.opacity=clamp(expression(s,n.opacity)??n.opacity,0,1);})}/></div></InspectorSection>
+      {content && <div onContextMenu={contentMenu}><InspectorSection title="内容" {...sectionProps("content",true)}>{content}</InspectorSection></div>}
+      {layout && <InspectorSection title="布局" {...sectionProps("layout",true)}>{layout}</InspectorSection>}
+      {settings && <InspectorSection title="组件设置" {...sectionProps("settings",false)}>{settings}</InspectorSection>}
+      {legacy && <InspectorSection title="传统样式" defaultOpen={false}>{legacy}</InspectorSection>}
+    </>) : <>
+      <InspectorSection title="节点信息" subtitle={selected.name} {...sectionProps('nodeInfo', false)}>
       <section className="inspector-title"><div><span>{definition?.label ?? '缺少 Definition'}</span><h2>{selected.name}</h2><p className="ui-parent-path">{selected.parentId ? preset.nodes[selected.parentId]?.name : preset.name} / {selected.name}</p></div><div className="tiny-actions"><button onClick={() => updateNode('切换可见性', (node) => { node.visible = !node.visible; })}>{selected.visible ? '隐藏' : '显示'}</button><button onClick={() => updateNode('切换锁定', (node) => { node.locked = !node.locked; })}>{selected.locked ? '解锁' : '锁定'}</button></div></section>
+<label className="text-field"><span>节点名称</span><input value={selected.name} onChange={(event) => updateNode('重命名节点', (node) => { node.name = event.target.value; })} /></label><label className="select-field"><span>父节点</span><select aria-label="父节点" value={selected.parentId ?? ''} disabled={selectedResolved?.locked} onChange={event => {
+        const parentId = event.target.value || null;
+        store.mutate('修改父节点', draft => reparentUiNode(draft, selected.id, parentId, keepWorldPosition));
+        if (parentId) setExpandedUiIds(current => new Set([...current, parentId])); refresh();
+      }}><option value="">画布根节点</option>{Object.values(preset.nodes).filter(node => node.id === selected.parentId || canReparentUiNode(preset, selected.id, node.id)).map(node => <option key={node.id} value={node.id}>{node.name} · {node.id}</option>)}</select></label><label className="checkbox-field"><input type="checkbox" checked={keepWorldPosition} onChange={event => setKeepWorldPosition(event.target.checked)} />换父级时保持画布位置</label><p className="hint">坐标相对于父节点；父节点移动时子节点跟随，调整父节点尺寸时按子节点锚点布局。</p>
+        <label className="text-field"><span>节点注释</span>
+          <textarea aria-label="节点注释" rows={2} value={selected.note ?? ''}
+            onChange={event => updateNode('修改节点备注', node => { node.note = event.target.value; })}/>
+        </label>
+<label className="text-field"><span>节点 ID</span><input value={selected.id} readOnly /></label><label className="text-field"><span>组件类型</span><input value={selected.type} readOnly /></label><p className="hint">组件版本 {selected.definitionVersion} · UI Document V2</p>
+      <section className="danger-row"><button onClick={() => {
+        let id = ''; store.mutate('复制节点及子树', draft => { id = duplicateUiSubtree(draft, selected.id); }); setSelectedIds([id]); refresh();
+      }}>复制节点及子树</button><button className="danger" disabled={!canRemoveUiNodes(preset, [selected.id])} onClick={() => { removeSelection([selected.id]); }}>删除节点</button></section>
       </InspectorSection>
+      {problems.get(selected.id)?.map(msg=><p className="hint" key={msg}>{msg}</p>)}
       {!definition ? <section className="panel"><h3>缺少组件定义</h3><p>类型 <code>{selected.type}</code> 当前未注册。原始参数会被保留，仍可移动或删除此节点。</p></section> : null}
+      {content && <div onContextMenu={contentMenu}><InspectorSection title="内容" {...sectionProps("content",true)}>{content}</InspectorSection></div>}
       <InspectorSection title="CSS 样式" subtitle={selected.cssText ? '局部覆盖' : '当前节点'} {...sectionProps('cssText',true)}>
-        <NodeCssEditor canvas={canvasShellRef} nodeId={selected.id} key={preset.presetKey + ':' + selected.id} value={selected.cssText ?? ''} locked={!!selectedResolved?.locked}
-          change={value => updateNode('编辑 CSS 样式', node => { if (value) node.cssText=value; else delete node.cssText; })} />
+        {cssOpen ? <div className="ui-css-summary">
+          <span>{pinned?'浮窗已固定 · '+pinned.name:'正在浮窗中编辑'}</span>
+          <button type="button" onClick={closeCssWindow}>返回侧栏</button>
+        </div> : <NodeCssEditor canvas={canvasShellRef} nodeId={selected.id} key={preset.presetKey + ':' + selected.id}
+          value={selected.cssText ?? ''} locked={!!selectedResolved?.locked} cursor={cssCursor}
+          expand={()=>setCssWindow({preset:activeKey,pin:''})} change={value=>changeCss(selected.id,value)}/>}
+        {legacy && <InspectorSection title="传统样式" subtitle="组件原有外观属性" defaultOpen={false}>{legacy}</InspectorSection>}
       </InspectorSection>
-      <RuntimeFields section={sectionProps} key={selected.id} doc={preset} node={selected} store={store} definition={definition} locked={!!selectedResolved?.locked}/>
+      <InspectorSection title="布局" subtitle={selectedResolved ? `${Math.round(selectedResolved.layout.width)} × ${Math.round(selectedResolved.layout.height)} · ${selected.layout.mode === 'absolute' ? '父级相对' : '锚点布局'}` : undefined} {...sectionProps('layout', true)}>
       {(canConvertFlow(selected) || (selected.parentId && isFlow(preset.nodes[selected.parentId]))) && (
         <InspectorSection title="布局转换与约束" {...sectionProps('flow',false)}>
       <FlowInspector node={selected} store={store} grid={flowParent?.props.flow==='grid'} managed={!!flowParent} locked={!!selectedResolved?.locked}/>
@@ -545,7 +598,6 @@ export const UiPreviewCanvasLab: React.FC = () => {
       </section>}
         </InspectorSection>
       )}
-      <InspectorSection title="布局" subtitle={selectedResolved ? `${Math.round(selectedResolved.layout.width)} × ${Math.round(selectedResolved.layout.height)} · ${selected.layout.mode === 'absolute' ? '父级相对' : '锚点布局'}` : undefined} {...sectionProps('layout', true)}>
         {flowParent && selectedResolved ? <div className="control-grid">
           {flowParent.props.flow !== 'grid' && <>
             {!(flowParent.props.flow === 'vertical' && flowParent.props.stretchCross) && !selected.props.fitWidth &&
@@ -577,10 +629,11 @@ export const UiPreviewCanvasLab: React.FC = () => {
         </>}
         </>}
         <div className="control-grid"><NumberField label="层级" value={selected.layout.zIndex} onChange={(value) => updateNode('修改层级', (node) => { node.layout.zIndex = value; })} /><NumberField label="透明度" value={selected.opacity} min={0} max={1} step={.05} onChange={(value) => updateNode('修改透明度', (node) => { node.opacity = clamp(value, 0, 1); })} /></div>
-      </InspectorSection>
+        {layout}
       {selected.props.viewport && String(selected.props.viewport).startsWith('scroll') &&
         ((selected.props.fitHeight && selected.props.viewport !== 'scrollX') || (selected.props.fitWidth && selected.props.viewport !== 'scrollY')) ?
         <p className="hint">滚动方向开启了内容自适应。若要在固定窗口内滚动，请关闭对应方向的自适应。</p> : null}
+      </InspectorSection>
       <InspectorSection title="变换" {...sectionProps('transform', false)}>
         <div className="control-grid">
           <NumberField label="旋转（度）" value={Number(selected.props.uiRotation ?? 0)} onChange={v => updateNode('旋转',n => { n.props.uiRotation = v; })} />
@@ -589,27 +642,12 @@ export const UiPreviewCanvasLab: React.FC = () => {
             <label key={key} className="checkbox-field"><input type="checkbox" checked={!!selected.props[key]} onChange={e => updateNode(label,n => { n.props[key] = e.target.checked; })}/>{label}</label>)}
         </div>
       </InspectorSection>
-      <InspectorSection title="节点注释" subtitle={selected.id} {...sectionProps('note', false)}>
-        <label className="text-field">
-          <textarea aria-label="节点注释" rows={2} value={selected.note ?? ''}
-            onChange={event => updateNode('修改节点备注', node => { node.note = event.target.value; })}/>
-        </label>
-      </InspectorSection>
-      {problems.get(selected.id)?.map(msg=><p className="hint" key={msg}>{msg}</p>)}
-      <InspectorSection title="节点与父级" subtitle={selected.parentId ? preset.nodes[selected.parentId]?.name : '画布根节点'} {...sectionProps('node', false)}><label className="text-field"><span>节点名称</span><input value={selected.name} onChange={(event) => updateNode('重命名节点', (node) => { node.name = event.target.value; })} /></label><label className="select-field"><span>父节点</span><select aria-label="父节点" value={selected.parentId ?? ''} disabled={selectedResolved?.locked} onChange={event => {
-        const parentId = event.target.value || null;
-        store.mutate('修改父节点', draft => reparentUiNode(draft, selected.id, parentId, keepWorldPosition));
-        if (parentId) setExpandedUiIds(current => new Set([...current, parentId])); refresh();
-      }}><option value="">画布根节点</option>{Object.values(preset.nodes).filter(node => node.id === selected.parentId || canReparentUiNode(preset, selected.id, node.id)).map(node => <option key={node.id} value={node.id}>{node.name} · {node.id}</option>)}</select></label><label className="checkbox-field"><input type="checkbox" checked={keepWorldPosition} onChange={event => setKeepWorldPosition(event.target.checked)} />换父级时保持画布位置</label><p className="hint">坐标相对于父节点；父节点移动时子节点跟随，调整父节点尺寸时按子节点锚点布局。</p></InspectorSection>
-      {properties}
-      <InspectorSection title="数据绑定" subtitle={`${Object.keys(selected.bindings ?? {}).length} 项`} {...sectionProps('bindings', true)}>{preset.metadata?.runtime === 'equipment-preview' && <label className="checkbox-field"><input type="checkbox" checked={useEquipmentDemo} onChange={event => setUseEquipmentDemo(event.target.checked)} />使用整备演示数据</label>}<UiBindingEditor store={store} document={preset} node={selected} definition={definition} runtimeContext={runtimeContext} onChanged={refresh} /></InspectorSection>
-      <InspectorSection title="高级信息" subtitle={selected.type} {...sectionProps('advanced', false)}><label className="text-field"><span>节点 ID</span><input value={selected.id} readOnly /></label><label className="text-field"><span>组件类型</span><input value={selected.type} readOnly /></label><p className="hint">组件版本 {selected.definitionVersion} · UI Document V2</p></InspectorSection>
-      <InspectorSection title="节点操作" subtitle="复制 · 删除" {...sectionProps('actions',false)}>
-      <section className="danger-row"><button onClick={() => {
-        let id = ''; store.mutate('复制节点及子树', draft => { id = duplicateUiSubtree(draft, selected.id); }); setSelectedIds([id]); refresh();
-      }}>复制节点及子树</button><button className="danger" disabled={!canRemoveUiNodes(preset, [selected.id])} onClick={() => { removeSelection([selected.id]); }}>删除节点</button></section>
-      </InspectorSection>
-    </> : <section className="panel empty-inspector"><strong>未选择节点</strong><p>{preset.name} · {Object.keys(preset.nodes).length} 个节点<br />{preset.canvas.width} × {preset.canvas.height}<br />点击画面或对象树开始编辑；可视区域尺寸与安全区在下方“文档设置”。</p></section>}</InspectorPanel></div>}
+      {settings && <InspectorSection title="组件设置" {...sectionProps("settings",false)}>{settings}</InspectorSection>}
+      <InspectorSection title="条件与数据绑定" subtitle={`${Object.keys(selected.bindings ?? {}).length} 项`} {...sectionProps('bindings', true)}>
+      <RuntimeFields section={sectionProps} key={selected.id} doc={preset} node={selected} store={store} definition={definition} locked={!!selectedResolved?.locked}/>
+{preset.metadata?.runtime === 'equipment-preview' && <label className="checkbox-field"><input type="checkbox" checked={useEquipmentDemo} onChange={event => setUseEquipmentDemo(event.target.checked)} />使用整备演示数据</label>}<UiBindingEditor store={store} document={preset} node={selected} definition={definition} runtimeContext={runtimeContext} onChanged={refresh} /></InspectorSection>
+    </>}
+    </SharedFields>) : <section className="panel empty-inspector"><strong>未选择节点</strong><p>{preset.name} · {Object.keys(preset.nodes).length} 个节点<br />{preset.canvas.width} × {preset.canvas.height}<br />点击画面或对象树开始编辑；可视区域尺寸与安全区在“文档设置”标签页。</p></section>}</InspectorPanel></div>}
     documentSettings={<>      <section className="panel"><div className="panel-heading"><span>界面预设</span><strong>{stores.size}</strong></div><p className="hint">“保存全部”写入 config/uiPreviewPresets/，每个预设独立保存为 JSON 文件。</p>
 
         <label className="select-field"><span>当前预设</span><select aria-label="当前预设" value={activeKey} onChange={event => switchPreset(event.target.value)}>{[...stores].filter(([key,item])=>key===activeKey||!item.getDocument().metadata?.archived).map(([key, item]) => <option key={key} value={key}>{item.getDocument().name} · {key}{item.dirty ? ' · 未保存' : ''}</option>)}</select></label>
@@ -647,7 +685,7 @@ export const UiPreviewCanvasLab: React.FC = () => {
  <h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section></>}
     previewStatus={isCombat ? <button onClick={() => setCombat(createCombatPreview())}>重置战斗演示</button> : runtimeContext && <><span aria-label="整备演示状态">{String(runtimeContext['actor.name'])} · {String(runtimeContext['selection.name'])} · {equipment.message}</span><button onClick={() => setEquipment(createEquipmentPreview())}>重置演示</button></>}
     status={<span className={isError ? 'is-error' : ''}>{message} · {chosenNodes.length} 项选择 · {preset.canvas.width} × {preset.canvas.height}{dialogueStatus && ` · ${dialogueStatus}`}</span>}
-    issues={live?[...issues,...live.view.warnings.map(message=>({nodeId:'',message}))]:issues} onIssueSelect={issue => { if(!issue.nodeId)return;setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, advanced: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-advanced')?.scrollIntoView({ block: 'nearest' })); }}
+    issues={live?[...issues,...live.view.warnings.map(message=>({nodeId:'',message}))]:issues} onIssueSelect={issue => { if(!issue.nodeId)return;setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, nodeInfo: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-nodeInfo')?.scrollIntoView({ block: 'nearest' })); }}
   >    <main className="preview-stage"><div className="stage-toolbar"><div><strong>{preset.name}</strong><span>{preset.presetKey}</span>{dirty ? <em>● 未保存</em> : <em className="is-saved">✓ 已保存</em>}</div><div className="toolbar-actions">
       <button disabled={!editMode||!history.canUndo} onClick={() => { store.undo(); refresh(); }}>撤销</button><button disabled={!editMode||!history.canRedo} onClick={() => { store.redo(); refresh(); }}>重做</button><button className={editMode ? 'is-active' : ''} onClick={() => setEditMode(true)}>编辑模式</button><button className={!editMode ? 'is-active' : ''} onClick={() => {setEditMode(false);if(preset.metadata?.runtime==='dynamic-demo')setWorkspace(w=>({...w,leftOpen:true}))}}>预览</button><button title="Ctrl+S" disabled={saving||!store.dirty} onClick={()=>void save(true)}>保存当前</button><button title="Ctrl+Shift+S" className="save-button" disabled={saving} onClick={() => void save()}>{saving ? '保存中…' : '保存全部'}</button>
     </div></div>
@@ -694,5 +732,14 @@ export const UiPreviewCanvasLab: React.FC = () => {
           if (isCombat) setCombat(previous => runCombatPreview(previous,action));
           else setEquipment(previous => runEquipmentPreview(previous,action));
         }} /><div className="canvas-caption"><span>{adjusting ? frameHint : editMode ? 'Alt 测距 · Shift 暂停吸附 · 右键隔离 / 暂隐' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
-    </main></UiPreviewWorkbench>;
+    </main></UiPreviewWorkbench>
+    {cssOpen && <CssEditorWindow title={cssTarget?cssTarget.name+' · '+cssTarget.id:'未选择节点'}
+      pinned={!!pinned} close={closeCssWindow}
+      togglePin={cssTarget?()=>setCssWindow({preset:activeKey,pin:pinned?'':cssTarget.id}):undefined}>
+      {divider=>cssTarget?<NodeCssEditor key={cssTarget.id} nodeId={cssTarget.id} canvas={canvasShellRef}
+        locked={!!resolveUiNode(preset,cssTarget)?.locked} value={cssTarget.cssText??''}
+        cursor={cssCursor} divider={divider} change={value=>changeCss(cssTarget.id,value)}/>
+        :<p className="ui-css-empty">请在画布或对象树中选择一个节点。</p>}
+    </CssEditorWindow>}
+    </>;
 };

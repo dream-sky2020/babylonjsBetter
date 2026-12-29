@@ -104,6 +104,24 @@ export function createLabUiRuntime(context: {
           resolution.addEventListener('change', observePixelRatio);
           render();
         };
+        const focusEvents = options.onItemFocus ? new AbortController() : undefined;
+        if (focusEvents && options.onItemFocus) {
+          const notify = options.onItemFocus;
+          const itemAt = (target: EventTarget | null) => {
+            if (!(target instanceof Element) || !surface.contains(target)) return;
+            const id = target.closest('[data-ui-node]')?.getAttribute('data-ui-node');
+            return id ? nodes.getSnapshot().items.get(id) : undefined;
+          };
+          const listener = { signal: focusEvents.signal };
+          surface.addEventListener('pointerover', e => notify(itemAt(e.target) ?? itemAt(surface.ownerDocument.activeElement)), listener);
+          surface.addEventListener('pointerout', e => {
+            if (!itemAt(e.relatedTarget)) notify(itemAt(surface.ownerDocument.activeElement));
+          }, listener);
+          surface.addEventListener('focusin', e => notify(itemAt(e.target)), listener);
+          surface.addEventListener('focusout', e => {
+            if (!itemAt(e.relatedTarget)) notify();
+          }, listener);
+        }
         nodes.subscribe(render);
         const handle: LabUiOverlay = {
           nodes,
@@ -113,6 +131,7 @@ export function createLabUiRuntime(context: {
           dispose() {
             if (closed) return;
             closed = true;
+            focusEvents?.abort();
             if (followAnchor) cancelAnimationFrame(frame);
             layoutObserver?.disconnect();
             observer.disconnect();

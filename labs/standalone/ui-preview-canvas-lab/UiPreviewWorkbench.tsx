@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { defaultUiPreviewWorkspace, normalizeUiPreviewWorkspace, uiPreviewWorkspaceKey, type UiPreviewWorkspace } from './uiPreviewWorkspace';
-import { InspectorSection } from '@/core/ui/editor-kit';
 import './ui-preview-workbench.css';
+
+const inspectorTabs = { node: '节点属性', document: '文档设置', view: '视图设置' } as const;
+
 
 export type UiPreviewIssue = { nodeId: string; message: string };
 
@@ -13,18 +15,18 @@ export function UiPreviewWorkbench({ workspace, onWorkspaceChange, documentBar, 
   status: ReactNode; issues: UiPreviewIssue[]; onIssueSelect(issue: UiPreviewIssue): void; children: ReactNode;
 }) {
   const [issuesOpen, setIssuesOpen] = useState(false);
+  const [tab, setTab] = useState<keyof typeof inspectorTabs>('node');
+  const activeTab = !inspector && tab === 'node' ? 'document' : tab;
+  useEffect(() => {
+    if (inspectorKey) setTab('node');
+  }, [inspectorKey]);
   const inspectorHost = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ side: 'left' | 'right'; x: number; width: number } | null>(null);
   useEffect(() => { try { localStorage.setItem(uiPreviewWorkspaceKey, JSON.stringify(workspace)); } catch { /* Keep session preferences when storage is unavailable. */ } }, [workspace]);
   useEffect(() => {
     if (inspectorHost.current) inspectorHost.current.scrollTop = 0;
-  }, [inspectorKey]);
-  const settingsPanel = (key: 'document' | 'view', title: string, content: ReactNode) => <InspectorSection
-    id={`ui-workbench-${key}-settings`} className="ui-settings-panel" title={title}
-    open={workspace.sections[`settings-${key}`] ?? true}
-    onOpenChange={open => onWorkspaceChange(current => ({ ...current, sections: { ...current.sections, [`settings-${key}`]: open } }))}
-  >{content}</InspectorSection>;
+  }, [inspectorKey, activeTab]);
   const toggle = (side: 'left' | 'right') => onWorkspaceChange(current => ({ ...current,
     [`${side}Open`]: !current[`${side}Open`],
     ...(window.innerWidth < 1050 ? { [side === 'left' ? 'rightOpen' : 'leftOpen']: false } : {}),
@@ -52,9 +54,14 @@ export function UiPreviewWorkbench({ workspace, onWorkspaceChange, documentBar, 
         <button aria-label="收起对象面板" onClick={() => toggle('left')}>‹</button>
       </nav><div className="ui-browser-page">{objects}</div></aside>
       {splitter('left')}{children}{splitter('right')}<div ref={inspectorHost} className="ui-inspector-host" aria-label="属性与设置">
-        {inspector}
-        {settingsPanel('document', '文档设置', documentSettings)}
-        {settingsPanel('view', '视图设置', viewSettings)}
+        <nav className="ui-inspector-tabs" aria-label="属性分类">
+          {(Object.keys(inspectorTabs) as (keyof typeof inspectorTabs)[]).map(key =>
+            <button type="button" key={key} aria-pressed={activeTab===key} disabled={key==='node'&&!inspector}
+              onClick={()=>setTab(key)}>{inspectorTabs[key]}</button>)}
+        </nav>
+        {activeTab==='node' ? inspector : <div id={`ui-workbench-${activeTab}-settings`} className="ui-settings-panel" key={activeTab}>
+          {activeTab==='document' ? documentSettings : viewSettings}
+        </div>}
       </div>
       {(workspace.leftOpen || workspace.rightOpen) && <button className="ui-panel-backdrop" aria-label="关闭侧栏" onClick={() => onWorkspaceChange(current => ({ ...current, leftOpen: false, rightOpen: false }))} />}
     </div>

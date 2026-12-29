@@ -19,8 +19,12 @@ app.whenReady().then(async () => {
     report.defaultLayout = await page(`(() => { const tree=document.querySelector('.editor-hierarchy-tree').getBoundingClientRect(); const stage=document.querySelector('.preview-stage').getBoundingClientRect(); return {treeHeight:tree.height,stageWidth:stage.width,overflow:document.documentElement.scrollWidth>innerWidth}; })()`);
     assert.ok(report.defaultLayout.treeHeight > 400, JSON.stringify(report.defaultLayout));
     assert.ok(report.defaultLayout.stageWidth > 600); assert.equal(report.defaultLayout.overflow, false);
-    assert.equal(await page(`document.querySelector('#ui-workbench-document-settings > button').getAttribute('aria-expanded')`), 'true');
-    assert.equal(await page(`document.querySelector('#ui-workbench-view-settings > button').getAttribute('aria-expanded')`), 'true');
+    const selectTab = async label => {
+      await click(label);
+      await wait(`document.querySelector('.ui-inspector-tabs [aria-pressed=true]')?.textContent===${JSON.stringify(label)}`);
+    };
+    assert.deepEqual(await page(`Array.from(document.querySelectorAll('.ui-inspector-tabs button'),b=>b.textContent)`), ['节点属性','文档设置','视图设置']);
+    await selectTab('文档设置');
     assert.equal(await page(`document.querySelectorAll('dialog').length`), 0);
     assert.equal(await page(`document.querySelectorAll('select[aria-label="当前预设"]').length`), 1);
     assert.equal(await page(`Boolean(document.querySelector('#ui-workbench-document-settings select[aria-label="当前预设"]'))`), true);
@@ -51,14 +55,29 @@ app.whenReady().then(async () => {
     await page(`document.querySelector('#ui-inspector-layout > button').click();document.querySelector('[aria-label="调整对象面板宽度"]').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));void 0`);
     await wait(`document.querySelector('[aria-label="调整对象面板宽度"]').getAttribute('aria-valuenow')==='296'`);
     assert.equal(await page(`Boolean(document.querySelector('.ui-document-switch .ui-saved'))`), true);
-    assert.equal(await page(`document.querySelector('.ui-inspector-host').firstElementChild.matches('.preview-inspector')`), true);
+    assert.deepEqual(await page(`Array.from(document.querySelectorAll('.preview-inspector .editor-inspector-section-heading strong')).filter(e=>!e.closest('.editor-inspector-section-body')).map(e=>e.textContent)`),
+      ['节点信息','内容','CSS 样式','布局','变换','组件设置','条件与数据绑定']);
+    assert.equal(await page(`document.querySelector('.ui-node-css').parentNode.querySelector('.editor-inspector-section-heading').getAttribute('aria-expanded')`), 'false');
+    assert.equal(await page(`(() => {
+      const bar=document.querySelector('.ui-css-toolbar');
+      const actions=Array.from(bar.querySelectorAll(':scope > button'));
+      const fits=()=>bar.scrollWidth<=bar.clientWidth && actions.every(b=>b.offsetWidth && b.scrollWidth<=b.clientWidth);
+      const normal=fits();
+      bar.style.width='180px';
+      const narrow=fits();
+      bar.style.removeProperty('width');
+      return normal && narrow && actions.some(b=>b.textContent==='复制传统样式为 CSS') && actions.some(b=>b.textContent==='清空自定义 CSS');
+    })()`),true);
+    await selectTab('文档设置');
     assert.equal(await page(`document.querySelector('#ui-workbench-document-settings').textContent.includes('玩家可视区域与安全区')`), true);
+    await selectTab('视图设置');
     assert.equal(await page(`document.querySelector('#ui-workbench-view-settings').textContent.includes('拖动吸附网格')`), true);
+    await selectTab('节点属性');
     await page(`const host=document.querySelector('.ui-inspector-host');host.scrollTop=host.scrollHeight;document.querySelector('[data-object-id="actor-0"]').click();void 0`);
     await wait(`document.querySelector('.ui-inspector-host').scrollTop===0`);
     await page(`document.querySelector('[data-object-id="heading"]').click();void 0`);
-    await click('文档设置');
-    await wait(`document.querySelector('#ui-workbench-document-settings > button').getAttribute('aria-expanded')==='false'`);
+    await selectTab('视图设置');
+
     await page(`Array.from(document.querySelectorAll('#ui-workbench-view-settings label')).find(label=>label.textContent.includes('显示玩家可视区域参考框')).querySelector('input').click();void 0`);
     await wait(`!document.querySelector('[data-ui-reference-frame]')`);
     assert.equal(await page(`Boolean(document.querySelector('.ui-document-switch .ui-saved'))`), true);
@@ -69,28 +88,29 @@ app.whenReady().then(async () => {
     assert.equal(await page(`document.querySelector('#ui-inspector-layout > button').getAttribute('aria-expanded')`), 'false');
     assert.equal(await page(`document.querySelector('[aria-label="调整对象面板宽度"]').getAttribute('aria-valuenow')`), '296');
     assert.equal(await page(`Boolean(document.querySelector('[data-ui-reference-frame]'))`), false);
-    assert.equal(await page(`document.querySelector('#ui-workbench-document-settings > button').getAttribute('aria-expanded')`), 'false');
+    await selectTab('视图设置');
     await page(`Array.from(document.querySelectorAll('#ui-workbench-view-settings label')).find(label=>label.textContent.includes('显示玩家可视区域参考框')).querySelector('input').click();void 0`);
     await wait(`Boolean(document.querySelector('[data-ui-reference-frame]'))`);
     await click('属性');
     await wait(`document.querySelector('.ui-workbench').dataset.rightOpen==='false'`);
     await click('属性');
+    await selectTab('节点属性');
     await click('恢复布局');
     await wait(`document.querySelector('#ui-inspector-layout > button').getAttribute('aria-expanded')==='true'`);
-    assert.equal(await page(`document.querySelector('#ui-workbench-document-settings > button').getAttribute('aria-expanded')`), 'true');
+
     // Multi-selection gets its own inspector rather than editing the last node silently.
     await page(`document.querySelector('[data-object-id="actor-0"]').dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:true}));void 0`);
     await wait(`Boolean(document.querySelector('.ui-multi-inspector'))`);
     await page(`document.querySelector('[data-object-id="heading"]').click();void 0`);
-    await click('组件定义检查 · 0 项');
+    await click('节点检查 · 0 项');
     await wait(`Boolean(document.querySelector('.ui-workbench-issues'))`);
     await page(`document.querySelector('.ui-workbench-issues header button').click();void 0`);
     assert.equal(await page(`Boolean(document.querySelector('.ui-document-switch .ui-saved'))`), true);
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/ui-preview-workbench-1366.png'), (await window.webContents.capturePage()).toPNG());
     await page(`document.querySelector('[data-object-id="heading"]').dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:true}));void 0`);
-    await wait(`!document.querySelector('.preview-inspector')`);
-    assert.equal(await page(`document.querySelector('.ui-inspector-host').firstElementChild.id`), 'ui-workbench-document-settings');
-    assert.equal(await page(`document.querySelector('.ui-inspector-host').lastElementChild.id`), 'ui-workbench-view-settings');
+    await wait("Boolean(document.querySelector('.empty-inspector'))");
+    await selectTab('视图设置');
+    await selectTab('文档设置');
     await page(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/ui-preview-workbench-settings.png'), (await window.webContents.capturePage()).toPNG());
     await page(`document.querySelector('[data-object-id="heading"]').click();void 0`);
@@ -112,7 +132,7 @@ app.whenReady().then(async () => {
     await page(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
     await new Promise(resolve => setTimeout(resolve, 250));
     fs.writeFileSync(resolveRepoPath('node_modules/.cache/ui-preview-workbench-narrow.png'), (await window.webContents.capturePage()).toPNG());
-    report.workbench = { presetDropdown: true, presetSwitch: true, draftPreservedAcrossSwitch: true, createCollapsed: true, prefabContextMenu: true, sections: true, width: true, reload: true, inlineSettings: true, settingsDefaultOpen: true, selectedInspectorFirst: true, settingsWithoutSelection: true, selectionScrollsToTop: true, settingsFoldPersists: true, multiSelection: true, narrow: true, noDocumentEdits: true };
+    report.workbench = { presetDropdown: true, presetSwitch: true, draftPreservedAcrossSwitch: true, createCollapsed: true, prefabContextMenu: true, sections: true, width: true, reload: true, inlineSettings: true, settingsTabs: true, sevenSections: true, settingsWithoutSelection: true, selectionScrollsToTop: true, layoutFoldPersists: true, multiSelection: true, narrow: true, noDocumentEdits: true };
     assert.deepEqual(report.errors, []); assert.deepEqual(report.blockedWrites, []); report.passed = true;
   } catch (error) { report.error = error.stack; fs.writeFileSync(resolveRepoPath('node_modules/.cache/ui-preview-workbench-failed.png'), (await window.webContents.capturePage()).toPNG()); }
   fs.writeFileSync(resolveRepoPath('node_modules/.cache/ui-preview-workbench-verification.json'), JSON.stringify(report, null, 2));

@@ -1,0 +1,118 @@
+# 角色 ID 与 test-teams.toml 的 characterIds 对应。只写需要的数值，缺省按 0 读取。
+# 装备格和初始穿戴由队伍提供。A 对照单角色示例，B 省略 precision 以测试铁剑加成。
+[characters.A]
+name = "伊芙"
+[characters.A.statuses.fleshLoss]
+value = 0
+shield = 10
+tempShield = 0
+
+[characters.A.attributes]
+defaultActions = { normal = 1, extra = 0 } # 每回合基础行动次数，normal 为普通行动，extra 为额外行动。
+bud = 1 # 花蕾，角色等级。
+nutrients = 0 # 养分，特殊经验值。
+flesh = 100 # 血肉总量。血肉损失超过此值时，角色灰飞烟灭。
+bodySize = 10 # 体型。血肉压缩强化手术可让小体型角色拥有更多血肉。
+constitution = 10 # 体质基础值。无法行动的血肉损失阈值由待定公式换算。
+strength = 10 # 力量。
+toughness = 10 # 坚韧，肉体抵抗破坏的能力。
+grease = 10 # 油脂，施法资源。
+speed = 10 # 个人速度，表示同一时间内能做多少事，与成败无关。
+precision = 10 # 精密，影响命中和工作成功率。
+luck = 10 # 幸运，上天的青睐。
+destiny = 10 # 命格，影响世界命运。
+majesty = 10 # 威仪，生物天生的能力。
+prominence = 10 # 瞩目，受到关注的程度。
+memory = 10 # 记忆，记住与回忆的能力。
+rigor = 10 # 严谨，推理和避免错误的能力。
+reaction = 10 # 反应，思考速度。
+endurance = 10 # 忍耐，克服不情愿、抵抗痛苦和顶住强敌压迫的能力。
+comprehension = 10 # 理解，从复杂现实中提取有效信息的能力。
+integration = 10 # 融纳，融会贯通新经验和知识的能力。
+inspiration = 10 # 灵感，产生新想法的能力。
+conviction = 10 # 坚定，坚持自己判断的能力。
+
+[characters.A.attributes.combat.fleshLoss]
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+# 基础暴击：仅影响本次攻击的基础暴击判定，不与其他暴击类型共用。
+[characters.A.attributes.combat.baseCritical]
+attack = 10 # 攻击值。
+damageBonus = 0 # 伤害加成。
+defense = 10 # 防御值。
+penetration = 0 # 防御穿透值。
+evasion = 10 # 闪避值。
+accuracy = 10 # 命中值。
+resistance = 0 # 抗性值。
+ignoreResistance = 0 # 无视抗性的数值。
+
+[characters.B]
+name = "罗恩"
+[characters.B.attributes]
+defaultActions = { normal = 1 }
+bud = 2
+flesh = 130
+strength = 14
+constitution = 12
+toughness = 13
+speed = 8
+combat.fleshLoss = { attack = 14, defense = 12 }
+[characters.B.statuses.fleshLoss]
+value = 0
+
+[characters.C]
+name = "弥夏"
+[characters.C.attributes]
+defaultActions = { normal = 1 }
+bud = 1
+flesh = 85
+strength = 8
+grease = 18
+memory = 14
+precision = 13
+combat.fleshLoss = { attack = 7, evasion = 14 }
+[characters.C.statuses.fleshLoss]
+value = 0
+
+[characters.D]
+name = "荒野斥候"
+attributes = { flesh = 80, speed = 14, precision = 12, reaction = 13 }
+
+[characters.E]
+name = "重甲卫士"
+attributes = { flesh = 160, strength = 15, toughness = 18, speed = 6 }
+
+[characters.herbalist]
+name = "采药师"
+attributes = { flesh = 85, memory = 15, comprehension = 14, herbalism = 6 }
+
+[characters.smith]
+name = "铸剑师"
+attributes = { flesh = 125, strength = 16, precision = 14, smithing = 8 }
+
+[characters.messenger]
+name = "信使"
+attributes = { flesh = 95, speed = 18, endurance = 13 }
+
+[characters.oracle]
+name = "观星者"
+attributes = { flesh = 75, destiny = 15, inspiration = 18, grease = 20 }
+
+[characters.duelist]
+name = "决斗者"
+attributes = { flesh = 110, precision = 16, reaction = 16, combat = { baseCritical = { attack = 18 } } }
+
+[characters.golem]
+name = "石像守卫"
+attributes = { flesh = 200, bodySize = 20, toughness = 25, combat = { fleshLoss = { defense = 30 } } }
+
+[characters.wisp]
+name = "微光精灵"
+attributes = { grease = 12, speed = 20, radiance = 4 }

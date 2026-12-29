@@ -1,3 +1,4 @@
+import { bindOverlayVisibility } from '@/labs/modules/shared/ui-runtime/bindOverlayVisibility';
 import { PARTY_DATA_MEMORY } from '../../shared/party-data/partyData.memory.ts';
 import { OTHER_PARTY_DATA_MEMORY } from '../other-party-data/otherPartyData.memory.ts';
 import './teamFields.css';
@@ -113,7 +114,7 @@ export const turnManagerLabModule: LabModule = {
       if (visible.input.checked) overlay?.show();
       else overlay?.hide();
     }
-    visible.input.addEventListener('change', syncVisibility, options);
+    const visibility = bindOverlayVisibility(context, 'turn-manager', '显示回合 UI', visible.input, syncVisibility);
     return {
       async start() {
         const layer = await ui.open({
@@ -127,6 +128,7 @@ export const turnManagerLabModule: LabModule = {
       },
       dispose() {
         disposed = true;
+        visibility.dispose();
         lists.dispose();
         events.abort();
         unsubscribe();

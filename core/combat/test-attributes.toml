@@ -1,0 +1,73 @@
+# 分组按 order 排序，section 指向现有预设的常规属性或战斗属性列表。
+[groups]
+growth = { name = "角色成长", section = "general", order = 10 }
+body = { name = "身体状态", section = "general", order = 20 }
+physical = { name = "身体能力", section = "general", order = 30 }
+mental = { name = "精神能力", section = "general", order = 40 }
+special = { name = "特殊属性", section = "general", order = 50 }
+fleshLoss = { name = "血肉损失", section = "combat", order = 60 }
+baseCritical = { name = "基础暴击", section = "combat", order = 70 }
+actions = { name = "行动次数", section = "general", order = 80 }
+
+# 键为角色属性路径，含点的路径须加引号。未登记的属性只参与计算。
+# visible 控制显示，showWhenZero 控制角色面板是否列出零值（含缺失值）。
+[attributes]
+
+# 角色成长
+bud = { name = "花蕾", group = "growth", order = 10, visible = true, showWhenZero = true }
+nutrients = { name = "养分", group = "growth", order = 20, visible = true, showWhenZero = true }
+
+# 身体状态
+flesh = { name = "血肉", group = "body", order = 10, visible = true, showWhenZero = true }
+bodySize = { name = "体型", group = "body", order = 20, visible = true, showWhenZero = true }
+grease = { name = "油脂", group = "body", order = 30, visible = true, showWhenZero = true }
+
+# 身体能力
+strength = { name = "力量", group = "physical", order = 10, visible = true, showWhenZero = true }
+constitution = { name = "体质", group = "physical", order = 20, visible = true, showWhenZero = true }
+toughness = { name = "坚韧", group = "physical", order = 30, visible = true, showWhenZero = true }
+speed = { name = "速度", group = "physical", order = 40, visible = true, showWhenZero = true }
+precision = { name = "精密", group = "physical", order = 50, visible = true, showWhenZero = true }
+
+# 精神能力
+memory = { name = "记忆", group = "mental", order = 10, visible = true, showWhenZero = true }
+rigor = { name = "严谨", group = "mental", order = 20, visible = true, showWhenZero = true }
+reaction = { name = "反应", group = "mental", order = 30, visible = true, showWhenZero = true }
+endurance = { name = "忍耐", group = "mental", order = 40, visible = true, showWhenZero = true }
+comprehension = { name = "理解", group = "mental", order = 50, visible = true, showWhenZero = true }
+integration = { name = "融纳", group = "mental", order = 60, visible = true, showWhenZero = true }
+inspiration = { name = "灵感", group = "mental", order = 70, visible = true, showWhenZero = true }
+conviction = { name = "坚定", group = "mental", order = 80, visible = true, showWhenZero = true }
+
+# 特殊属性
+luck = { name = "幸运", group = "special", order = 10, visible = true, showWhenZero = false }
+destiny = { name = "命格", group = "special", order = 20, visible = true, showWhenZero = false }
+majesty = { name = "威仪", group = "special", order = 30, visible = true, showWhenZero = false }
+prominence = { name = "瞩目", group = "special", order = 40, visible = true, showWhenZero = false }
+herbalism = { name = "草药学", group = "special", order = 50, visible = true, showWhenZero = false }
+smithing = { name = "锻造", group = "special", order = 60, visible = true, showWhenZero = false }
+radiance = { name = "辉光", group = "special", order = 70, visible = true, showWhenZero = false }
+
+# 血肉损失
+"combat.fleshLoss.attack" = { name = "血肉损失·攻击", group = "fleshLoss", order = 10, visible = true, showWhenZero = true }
+"combat.fleshLoss.damageBonus" = { name = "血肉损失·伤害加成", group = "fleshLoss", order = 20, visible = true, showWhenZero = true }
+"combat.fleshLoss.defense" = { name = "血肉损失·防御", group = "fleshLoss", order = 30, visible = true, showWhenZero = true }
+"combat.fleshLoss.penetration" = { name = "血肉损失·穿透", group = "fleshLoss", order = 40, visible = true, showWhenZero = true }
+"combat.fleshLoss.evasion" = { name = "血肉损失·闪避", group = "fleshLoss", order = 50, visible = true, showWhenZero = true }
+"combat.fleshLoss.accuracy" = { name = "血肉损失·命中", group = "fleshLoss", order = 60, visible = true, showWhenZero = true }
+"combat.fleshLoss.resistance" = { name = "血肉损失·抗性", group = "fleshLoss", order = 70, visible = true, showWhenZero = true }
+"combat.fleshLoss.ignoreResistance" = { name = "血肉损失·无视抗性", group = "fleshLoss", order = 80, visible = true, showWhenZero = true }
+
+# 基础暴击
+"combat.baseCritical.attack" = { name = "基础暴击·攻击", group = "baseCritical", order = 10, visible = true, showWhenZero = true }
+"combat.baseCritical.damageBonus" = { name = "基础暴击·伤害加成", group = "baseCritical", order = 20, visible = true, showWhenZero = true }
+"combat.baseCritical.defense" = { name = "基础暴击·防御", group = "baseCritical", order = 30, visible = true, showWhenZero = true }
+"combat.baseCritical.penetration" = { name = "基础暴击·穿透", group = "baseCritical", order = 40, visible = true, showWhenZero = true }
+"combat.baseCritical.evasion" = { name = "基础暴击·闪避", group = "baseCritical", order = 50, visible = true, showWhenZero = true }
+"combat.baseCritical.accuracy" = { name = "基础暴击·命中", group = "baseCritical", order = 60, visible = true, showWhenZero = true }
+"combat.baseCritical.resistance" = { name = "基础暴击·抗性", group = "baseCritical", order = 70, visible = true, showWhenZero = true }
+"combat.baseCritical.ignoreResistance" = { name = "基础暴击·无视抗性", group = "baseCritical", order = 80, visible = true, showWhenZero = true }
+
+# 行动次数
+"defaultActions.normal" = { name = "行动次数·普通", group = "actions", order = 10, visible = false, showWhenZero = false }
+"defaultActions.extra" = { name = "行动次数·额外", group = "actions", order = 20, visible = false, showWhenZero = false }
