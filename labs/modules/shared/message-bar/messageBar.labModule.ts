@@ -20,8 +20,12 @@ export const messageBarLabModule: LabModule = {
     let overlay: LabUiOverlay | undefined;
     let ready = false, loading = false, disposed = false;
     let attemptedPreset: string | undefined;
-    const values = () => ({ [ITEMS_BINDING]: JSON.stringify([...entries].map(([id, { text }]) => ({ id, text }))) });
-    const render = () => overlay?.update(values());
+    const messages = () => [...entries].map(([id, { text }]) => ({ id, text }));
+    const values = () => ({ [ITEMS_BINDING]: JSON.stringify(messages()) });
+    const render = () => {
+      if (overlay?.scripts?.scripts.has('messages')) overlay.setInputs({ rows: messages() }, 'messages');
+      else overlay?.update(values());
+    };
     const remove = (id: string) => {
       window.clearTimeout(entries.get(id)?.timer);
       entries.delete(id);

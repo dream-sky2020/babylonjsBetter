@@ -1809,5 +1809,18 @@
       }
     ],
     "inventory.empty": false
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "inventory",
+        "source": "party_inventory/Controller.ts"
+      },
+      {
+        "id": "preview",
+        "source": "party_inventory/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

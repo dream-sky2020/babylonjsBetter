@@ -1,6 +1,7 @@
+import {readModel,minimapView} from '../../../../config/uiPreviewPresets/scripts/hud/minimap.logic';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  DUNGEON_MINIMAP_ATLAS_EXTENTS, DUNGEON_MINIMAP_ATLAS_PATH, DUNGEON_MINIMAP_SCALE_PERCENT, DUNGEON_MINIMAP_TILE_SIZE, type DungeonMinimapModel,
+  DUNGEON_MINIMAP_ATLAS_EXTENTS, DUNGEON_MINIMAP_ATLAS_PATH, DUNGEON_MINIMAP_SCALE_PERCENT, DUNGEON_MINIMAP_TILE_SIZE,
 } from '../../../dungeon-minimap/dungeonMinimap';
 import { isDungeonMinimapOffset, resolveDungeonMinimapOffset } from '../../../dungeon-minimap/dungeonMinimapPlacement';
 import { drawDungeonMinimapTiles } from '../../../dungeon-minimap/drawDungeonMinimapTiles';
@@ -12,48 +13,18 @@ import type { UiPrefabMetadata } from '../metadata';
 const appearance = { fill: '#11171c', stroke: '#5b6a70' };
 const scalePercent = DUNGEON_MINIMAP_SCALE_PERCENT;
 
-function readModel(raw: unknown): DungeonMinimapModel | null {
-  if (typeof raw !== 'string') return null;
-  try {
-    const value = JSON.parse(raw) as Partial<DungeonMinimapModel> | null;
-    if (!value || typeof value.width !== 'number' || typeof value.height !== 'number') return null;
-    const { width, height, blockedTiles } = value;
-    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
-      || !Number.isSafeInteger(width * height) || !Array.isArray(blockedTiles)
-      || !blockedTiles.every(index => Number.isSafeInteger(index) && index >= 0 && index < width * height)) return null;
-    return { width, height, blockedTiles };
-  } catch {
-    return null;
-  }
-}
-
 export default function DungeonMinimap({ node, runtime }: UiReactComponentProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [atlas, setAtlas] = useState<HTMLImageElement | 'error' | null>(null);
-  const bound = (key: 'model' | 'scalePercent' | 'imageOnly' | 'centered' | 'offsetX' | 'offsetY') => {
-    const binding = node.bindings?.[key];
-    return runtime.resolveBinding(binding?.source ?? `minimap.${key}`, binding?.fallback ?? node.props[key]);
-  };
-  const raw = bound('model');
+  const {raw,scale,imageOnly,placement}=minimapView({node,runtime});
   const model = useMemo(() => readModel(raw), [raw]);
-  const rawScale = bound('scalePercent');
-  const scale = typeof rawScale === 'number' && Number.isFinite(rawScale)
-    ? Math.min(scalePercent.max, Math.max(scalePercent.min, rawScale)) / scalePercent.normal : 1;
-  const imageOnlyValue = bound('imageOnly');
-  const imageOnly = imageOnlyValue === true || imageOnlyValue === 1;
   const pixelAligned = runtime.pixelRatio !== undefined;
   const pixelRatio = runtime.pixelRatio ?? 1;
   const pixelWidth = Math.max(1, Math.round(node.layout.width * scale * pixelRatio));
   const pixelHeight = Math.max(1, Math.round(node.layout.height * scale * pixelRatio));
   const width = pixelWidth / pixelRatio;
   const height = pixelHeight / pixelRatio;
-  const centered = bound('centered');
-  const offsetX = bound('offsetX'), offsetY = bound('offsetY');
-  const position = resolveDungeonMinimapOffset(node.layout, { width, height }, runtime.canvasSize, {
-    centered: centered === true || centered === 1,
-    offsetX: isDungeonMinimapOffset(offsetX) ? offsetX : 0,
-    offsetY: isDungeonMinimapOffset(offsetY) ? offsetY : 0,
-  });
+  const position = resolveDungeonMinimapOffset(node.layout, { width, height }, runtime.canvasSize, placement);
   useEffect(() => {
     const image = new Image();
     image.onload = () => {

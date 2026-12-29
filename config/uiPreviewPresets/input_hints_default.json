@@ -71,5 +71,13 @@
   },
   "previewContext": {
     "input-hints.rows": "[{\"id\":\"preview.move\",\"device\":\"keyboard\",\"keys\":[\"KeyW\",\"KeyA\",\"KeyS\",\"KeyD\",\"ArrowUp\",\"ArrowLeft\",\"ArrowDown\",\"ArrowRight\"],\"keyLayout\":\"directional\",\"label\":\"移动\"},{\"id\":\"preview.interact\",\"device\":\"keyboard\",\"keys\":[\"KeyE\"],\"label\":\"交互\"},{\"id\":\"preview.confirm\",\"device\":\"controller\",\"keys\":[\"South\"],\"label\":\"确认\"},{\"id\":\"preview.cancel\",\"device\":\"controller\",\"keys\":[\"East\"],\"label\":\"取消\"}]"
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "hints",
+        "source": "hud/Hints.ts"
+      }
+    ]
   }
 }

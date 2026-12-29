@@ -1,13 +1,13 @@
-import { Frame, Meter, prefab, read, type Props } from './hud';
+import {targetsView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
+import { Frame, Meter, prefab, type Props } from './hud';
 export default function Targets(p: Props) {
-  const v = read(p);
-  if (p.runtime.mode !== 'edit' && !Number(v('showTargets'))) return null;
+  const {visible,targets} = targetsView(p);
+  if (!visible) return null;
   return <Frame view={p} kind="targets">
-    {['head','body','tail'].map((id,i) => {
-      const hp = Number(v(id));
-      return <button data-ui-part="target" data-ui-key={id} key={id} disabled={hp<=0 || Boolean(Number(v('locked')))} aria-pressed={Number(v('target'))===i} onClick={()=>p.onAction?.('combat:target:'+i)}>
-        <span data-ui-part="name">{String(v(id+'Name'))}<b data-ui-part="health-value">{hp}</b></span>
-        <Meter resource="health" value={hp} max={Number(v(id+'Max'))} color="#ed8b75"/>
+    {targets.map(({id,hp,name,max,disabled,selected,action}) => {
+      return <button data-ui-part="target" data-ui-key={id} key={id} disabled={disabled} aria-pressed={selected} onClick={()=>p.onAction?.(action)}>
+        <span data-ui-part="name">{name}<b data-ui-part="health-value">{hp}</b></span>
+        <Meter resource="health" value={hp} max={max} color="#ed8b75"/>
       </button>;
     })}
   </Frame>;

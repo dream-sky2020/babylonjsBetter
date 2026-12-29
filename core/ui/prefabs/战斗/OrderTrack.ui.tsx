@@ -1,14 +1,10 @@
+import {orderTrackView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
 import type { CSSProperties } from 'react';
 import { prefab, read, type Props } from './hud';
 
 export default function OrderTrack(p: Props) {
+  const {round,progress,splitRatio} = orderTrackView(p);
   const v = read(p);
-  const current = Math.max(0, Number(v('current')));
-  const total = Math.max(1, Number(v('total')));
-  const round = Number(v('round'));
-  const splitRatio = Math.min(100, Math.max(0, Number(v('nextRoundSplit'))));
-  const progress = Math.min(100, Math.max(0, (current / total) * 100));
-
   return (
     <div data-ui-part="root"
       className="cb-order-track"

@@ -1,3 +1,5 @@
+import {startScripts} from '@/core/ui-script/registry';
+import {mounts} from '@/core/ui-script';
 import {UiRuntimeTree} from '@/core/ui-document/uiRuntimeTree';
 import {runtimeView,type UiItemScope} from '@/core/ui-document/uiRuntimeView';
 import { createRoot } from 'react-dom/client';
@@ -32,6 +34,10 @@ export function createLabUiRuntime(context: {
         if (followAnchor && !fallback) throw new Error('气泡的备用 UI 预设不存在。');
         if (fallback) options.validatePreset?.(fallback);
         const nodes=new UiRuntimeTree(document,options.context);
+        const scripts=mounts(document).length?await startScripts(document,nodes,false,options.inputs??{},d=>{
+          if(d.level!=='跟踪')context.ui.setStatus(d.id+' · '+d.message,true);
+        },()=>disposed,options.onAction):undefined;
+        if(disposed){scripts?.dispose();nodes.dispose();throw Error('UI 运行模块已释放')}
         const passthrough = options.inputMode !== 'modal';
         const layer = context.viewport.openHtmlLayer({ id: `ui:${id}`, title: document.name, mode: 'overlay', inputMode: passthrough ? 'passthrough' : 'modal', chrome: false, initiallyVisible: true });
         const surface = followAnchor ? window.document.createElement('div') : layer.content;
@@ -39,6 +45,7 @@ export function createLabUiRuntime(context: {
           Object.assign(surface.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
           layer.content.append(surface);
         }
+        scripts?.connect(surface);
         const root = createRoot(surface); let closed = false;
         let point = followAnchor?.read(), frame = 0, bubbleWidth = 0, bubbleHeight = 0;
         const placeBubble = () => {
@@ -77,7 +84,7 @@ export function createLabUiRuntime(context: {
           bubbleWidth = document.canvas.width * presentation.scale;
           bubbleHeight = document.canvas.height * presentation.scale;
           placeBubble();
-          const onAction = (action: string,value?:string,item?:UiItemScope) => { try { Promise.resolve(options.onAction?.(action,value,item)).catch(error => context.ui.setStatus(String(error), true)); } catch (error) { context.ui.setStatus(String(error), true); } };
+          const onAction = (action: string,value?:string,item?:UiItemScope) => { try { if(scripts?.action(action,value,item))return; Promise.resolve(options.onAction?.(action,value,item)).catch(error => context.ui.setStatus(String(error), true)); } catch (error) { context.ui.setStatus(String(error), true); } };
           root.render(<UiDocumentView document={presentation.document} registry={registry} itemScopes={view.items} runtimeContext={view.values}
             onAction={onAction} passthrough={passthrough} pixelRatio={presentation.pixelRatio} style={{
               position: 'absolute', left: presentation.left, top: presentation.top, transformOrigin: 'top left',
@@ -124,10 +131,13 @@ export function createLabUiRuntime(context: {
         }
         nodes.subscribe(render);
         const handle: LabUiOverlay = {
-          nodes,
-          update(next) { if (!closed) nodes.update(next); },
-          show() { if (!closed) { layer.show(); render(); } },
-          hide() { if (!closed) layer.hide(); },
+          nodes,scripts,
+          setInputs(values,id){if(!closed)scripts?.setInputs(values,id)},
+          call(path,...args){if(!scripts||closed)throw Error('脚本不可用');return scripts.call(path,...args)},
+          on(path,listener){if(!scripts||closed)throw Error('脚本不可用');return scripts.on(path,listener)},
+          update(next) { if (!closed) {if(scripts)scripts.update(next);else nodes.update(next)} },
+          show() { if (!closed) { layer.show(); scripts?.show(); render(); } },
+          hide() { if (!closed) {scripts?.hide();layer.hide();} },
           dispose() {
             if (closed) return;
             closed = true;
@@ -136,6 +146,7 @@ export function createLabUiRuntime(context: {
             layoutObserver?.disconnect();
             observer.disconnect();
             resolution?.removeEventListener('change', observePixelRatio);
+            scripts?.dispose();
             root.unmount();
             nodes.dispose();
             layer.dispose();
@@ -143,6 +154,12 @@ export function createLabUiRuntime(context: {
             activeIds.delete(id);
           },
         };
+        for(const member of scripts?.controller?.members??[]){
+          if(member.kind!=='expose')continue;
+          if(member.name in handle||member.name==='then'){
+            context.ui.setStatus('公开方法与覆盖层接口重名，请使用 call 调用 '+member.name,true);
+          }else Object.defineProperty(handle,member.name,{value:(...args:unknown[])=>handle.call(member.name,...args)});
+        }
         active.add(handle); activeIds.add(id);
         if (displayMode === 'viewport') observePixelRatio(); else render();
         return handle;

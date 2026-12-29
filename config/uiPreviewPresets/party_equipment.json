@@ -2341,5 +2341,18 @@
       }
     ],
     "equipment.empty": ""
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "equipment",
+        "source": "party_equipment/Controller.ts"
+      },
+      {
+        "id": "preview",
+        "source": "party_equipment/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

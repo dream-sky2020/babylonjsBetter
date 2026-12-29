@@ -236,5 +236,18 @@
     "dialogue.portrait": "{\"src\":\"resources/头像测试图例.png\",\"crop\":{\"x\":36,\"y\":34,\"width\":502,\"height\":490},\"side\":\"right\"}",
     "dialogue.label": "向导",
     "dialogue.canAdvance": 1
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "dialogue",
+        "source": "dialogue/Dialogue.ts"
+      },
+      {
+        "id": "preview",
+        "source": "dialogue/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

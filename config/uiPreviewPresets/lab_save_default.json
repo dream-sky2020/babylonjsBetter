@@ -50,5 +50,18 @@
   },
   "previewContext": {
     "lab-save.model": "{\"directory\":\"存档目录\",\"directoryReady\":true,\"canChooseDirectory\":true,\"rows\":[{\"id\":\"example.json\",\"name\":\"探索开始\",\"map\":\"dungeon_interaction_test\",\"version\":1,\"createdAt\":\"2026-11-16T10:30:00Z\",\"runTimeMs\":1530000,\"saveCount\":2}],\"selected\":\"example.json\",\"busy\":false,\"message\":\"\"}"
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "save",
+        "source": "save/SaveMenu.ts"
+      },
+      {
+        "id": "preview",
+        "source": "save/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

@@ -1,6 +1,6 @@
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
 import { DialoguePortraitImage } from '../../../dialogue-preview/DialoguePortraitImage';
-import { isDialoguePortrait } from '../../../dialogue-map/dialoguePortrait';
+import {boundPortrait} from '../../../../config/uiPreviewPresets/scripts/dialogue/dialogue.logic.ts';
 import { UiDialogueComponent } from '../../../ui-document/react/UiDialogueComponents';
 import { dialogueUiMetadata } from '../metadata';
 
@@ -13,19 +13,14 @@ const sharpMetalProps = {
 };
 
 export default function Portrait(props: UiReactComponentProps) {
-  const { node, runtime } = props;
+  const { node } = props;
   const binding = node.bindings?.portrait;
   if (!binding) {
     return <UiDialogueComponent {...props} node={{ ...node, props: { ...node.props, ...sharpMetalProps } }} />;
   }
 
-  const bound = runtime.resolveBinding(binding.source, binding.fallback);
-  let value: unknown = bound;
-  if (typeof bound === 'string') {
-    try { value = JSON.parse(bound); }
-    catch { value = undefined; }
-  }
-  return isDialoguePortrait(value) ? <DialoguePortraitImage portrait={value}
+  const value=boundPortrait(props);
+  return value ? <DialoguePortraitImage portrait={value}
     style={{
       display: 'block',
       width: '100%',

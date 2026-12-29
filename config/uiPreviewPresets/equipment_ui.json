@@ -1705,6 +1705,17 @@
   },
   "previewContext": {},
   "metadata": {
-    "runtime": "equipment-preview"
+    "runtime": "equipment-preview",
+    "scripts": [
+      {
+        "id": "equipment",
+        "source": "shared/InteractiveSurface.ts"
+      },
+      {
+        "id": "preview",
+        "source": "demos/EquipmentPreview.ts",
+        "preview": true
+      }
+    ]
   }
 }

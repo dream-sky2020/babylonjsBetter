@@ -686,7 +686,18 @@
   },
   "metadata": {
     "folder": "运行时示例",
-    "runtime": "dynamic-demo"
+    "runtime": "dynamic-demo",
+    "scripts": [
+      {
+        "id": "demo",
+        "source": "demos/Dynamic.ts"
+      },
+      {
+        "id": "preview",
+        "source": "demos/DynamicPreview.ts",
+        "preview": true
+      }
+    ]
   },
   "previewContext": {
     "items": [

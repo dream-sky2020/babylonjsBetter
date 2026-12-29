@@ -174,6 +174,12 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 战斗 UI Lab 的 `attribute-definitions` 读取 `core/combat/test-attributes.toml`，为角色属性、装备详情和仓库详情提供名称、分组、排序和显示规则，不写入队伍存档。
 
+### UI 脚本与预览
+
+`core/ui-script/` 提供标准 TypeScript 装饰器、脚本实例、节点句柄和调度。UI Document V2 的 `metadata.scripts` 存放挂载关系，每个实例有独立状态。源码位于 `config/uiPreviewPresets/scripts/`。Vite 对这个目录做装饰器转换，正式包通过模块注册表加载编译产物。开发服务器通过 `codex-tools/uiScriptStore.ts` 提供本机 `/api/ui-scripts` 文件列表、源码、类型检查与保存。运行时不从预设 JSON 执行源码。
+
+`labs/modules/shared/ui-runtime/` 在打开覆盖层时创建脚本运行时。队伍属性、装备、库存模块提供输入和服务，选择、页签、详情与翻行由预设控制器维护。编辑器 `labs/standalone/ui-preview-canvas-lab/ScriptPanel.tsx` 使用同一个运行时，额外装载标记为 preview 的测试控制器。内置预设全部挂载普通控制器。`scripts/dialogue/` 处理对白，`scripts/save/` 管理存档面板，`scripts/combat/` 负责回合和战斗显示，`scripts/hud/` 负责地图、消息和操作提示，`scripts/shared/` 提供共享控件与布局逻辑。`scripts/demos/` 放置战斗 HUD、整备及动态示例的演示逻辑。选中节点后在右侧「节点属性」打开对应 `.logic.ts`，这些显示函数也供静态画布使用。预设根对象与「文档设置」管理预设及预览脚本。`UiPreviewWorkbench.tsx` 集成脚本属性、运行控制和底部的源码、控制台、问题与运行时视图。旧的无脚本上下文与动作回调继续可用。参见 [UI 脚本使用说明](labs/standalone/ui-preview-canvas-lab/README.md)。
+
 战斗 UI Lab 的 `party-attributes` 使用独立预设 `party_attributes`，按选中角色 ID 调用 `LAB_PARTY_DATA.getAttributes`，按属性定义的分组、页签和顺序显示最终值。常规和战斗页签共用角色选择，切换角色保留当前页。
 
 战斗 UI Lab 的 `character-definitions` 从 `core/combat/test-characters.toml` 读取角色模板。玩家队伍按角色 ID 初始化名称、基础属性和状态，角色名单、装备格和初始共享库存由 `test-teams.toml` 的玩家队伍指定。检查点保存角色基础值，旧角色缺少整张属性表或状态表时初始化对应表。`LAB_PARTY_DATA.getAttributes(id)` 按当前装备计算有效属性，`readAttribute` 按路径读取，缺省返回 0。

@@ -5,6 +5,7 @@
     "strict": true
   },
   "include": [
+    "config/uiPreviewPresets/scripts/**/*.ts",
     "core/resources/virtual-modules.d.ts",
     "core/ui/prefabs/**/*.tsx",
     "labs/standalone/bottom-pixel-panel-test-lab/**/*.tsx",

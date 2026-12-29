@@ -122,7 +122,7 @@ app.whenReady().then(async()=>{
     await page('window.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true}))')
     await wait('color("heading")==="rgb(18, 52, 86)"')
     await page('document.querySelector(".ui-css-window-bar button:last-child").click()')
-    await page('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="预览").click()')
+    await page('[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="运行").click()')
     await wait('!field() && color("heading")==="rgb(18, 52, 86)"')
     const point=await page('(()=>{const r=visual("heading").getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()')
     wc.sendInputEvent({type:'mouseMove',...point})

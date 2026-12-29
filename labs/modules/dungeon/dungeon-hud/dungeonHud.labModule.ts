@@ -11,7 +11,7 @@ export const dungeonHudLabModule: LabModule = {
     const ui = context.services.get(LAB_UI_RUNTIME);
     const session = context.memory.acquire(DUNGEON_SESSION_INFO_MEMORY), libraries = context.memory.acquire(DUNGEON_LIBRARIES_MEMORY);
     let overlay: LabUiOverlay | null = null, disposed = false, switching = false;
-    const refresh = () => overlay?.update({ 'map.name': `地图：${session.current.mapId ?? '未加载'}`, 'map.status': `状态：${session.current.status}` });
+    const refresh = () => overlay?.setInputs({ mapId: session.current.mapId, statusText: session.current.status });
     const off = context.communication.on(dungeonMapChangedEvent, refresh);
     return { async start() {
       const result = await ui.open({ id: 'dungeon-hud', presetKey: 'dungeon_hud_demo', displayMode: 'viewport', onAction: async action => {

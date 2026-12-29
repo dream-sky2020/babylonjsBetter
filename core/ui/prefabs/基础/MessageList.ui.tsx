@@ -1,8 +1,8 @@
+import {reader,textRows} from '../../../../config/uiPreviewPresets/scripts/shared/fields.logic';
 import type { CSSProperties } from 'react';
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
 import { basicUiMetadata } from '../metadata';
 
-type MessageRow = { id: string; text: string };
 
 const sharpMetalMessageProps = {
   fill: 'rgba(10, 12, 16, 0.85)',
@@ -15,20 +15,7 @@ const sharpMetalMessageProps = {
 };
 
 export default function MessageList({ node, runtime }: UiReactComponentProps) {
-  const binding = node.bindings?.items;
-  const bound = runtime.resolveBinding(binding?.source ?? '', binding?.fallback ?? '[]');
-  let messages: MessageRow[] = [];
-  try {
-    const value: unknown = typeof bound === 'string' ? JSON.parse(bound) : bound;
-    if (Array.isArray(value)) {
-      messages = value.filter(
-        (item): item is MessageRow => Boolean(item && typeof item.id === 'string' && typeof item.text === 'string'),
-      );
-    }
-  } catch {
-    /* Invalid preview data leaves the list empty. */
-  }
-
+  const messages = textRows(reader({node,runtime})("items","[]"));
   const p = { ...sharpMetalMessageProps, ...node.props };
   const strokeWidth = Number(p.strokeWidth ?? 1.5);
   const stroke = String(p.stroke || sharpMetalMessageProps.stroke);

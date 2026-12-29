@@ -142,5 +142,18 @@
   "previewContext": {
     "map.name": "地图：示例",
     "map.status": "状态：已就绪"
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "map",
+        "source": "hud/MapHud.ts"
+      },
+      {
+        "id": "preview",
+        "source": "hud/MapPreview.ts",
+        "preview": true
+      }
+    ]
   }
 }

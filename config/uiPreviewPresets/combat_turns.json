@@ -388,5 +388,18 @@
         }
       }
     }
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "timeline",
+        "source": "combat/Timeline.ts"
+      },
+      {
+        "id": "preview",
+        "source": "combat/TimelinePreview.ts",
+        "preview": true
+      }
+    ]
   }
 }

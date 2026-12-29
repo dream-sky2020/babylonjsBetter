@@ -1,14 +1,10 @@
+import {dialogueActions} from '../../../../config/uiPreviewPresets/scripts/dialogue/dialogue.logic.ts'
 import type { CSSProperties } from 'react';
 import type { UiReactComponentProps } from '../../../ui-document/uiDocument.types';
 import { dialogueUiMetadata } from '../metadata';
 
 export default function DialogueActions({ node, runtime, onAction }: UiReactComponentProps) {
-  const bound = (key: string, fallback: unknown) => runtime.resolveBinding(node.bindings?.[key]?.source ?? '', node.bindings?.[key]?.fallback ?? fallback);
-  let choices: { id: string; text: string }[] = [];
-  try {
-    const value = JSON.parse(String(bound('choices', '[]')));
-    if (Array.isArray(value)) choices = value.filter(item => item && typeof item.id === 'string' && typeof item.text === 'string');
-  } catch { /* Malformed preview data leaves the choice list empty. */ }
+  const {choices,advance,label,next,cancel}=dialogueActions({node,runtime});
   const p = node.props;
   const button: CSSProperties = {
     padding: '12px 18px',
@@ -29,16 +25,16 @@ export default function DialogueActions({ node, runtime, onAction }: UiReactComp
   const choicesAbove = Number(p.choicesAbove);
   const separated = choicesAbove !== 0;
   const choicesOffset = choicesAbove < 0 ? { top: -choicesAbove } : { bottom: choicesAbove };
-  const choiceButtons = choices.map((choice, index) => <button data-ui-part="choice" data-ui-key={choice.id} key={choice.id} type="button" data-dialogue-choice={choice.id} style={button}
-      onClick={event => { event.stopPropagation(); onAction?.(`dialogue.choose:${encodeURIComponent(choice.id)}`); }}>{index + 1}. {choice.text}</button>);
+  const choiceButtons = choices.map((choice) => <button data-ui-part="choice" data-ui-key={choice.id} key={choice.id} type="button" data-dialogue-choice={choice.id} style={button}
+      onClick={event => { event.stopPropagation(); onAction?.(choice.action); }}>{choice.label}</button>);
   return <div data-ui-part="root" aria-label="对话操作" style={{ position: 'relative', width: '100%', height: '100%', display: 'flex',
     flexDirection: 'column', justifyContent: 'flex-end', gap: 10, overflowY: separated ? 'visible' : 'auto' }}>
     {separated ? (choices.length > 0 && <div data-ui-part="choices" style={{ position: 'absolute', ...choicesOffset, right: 0, width: '100%',
       display: 'grid', gap: 8, maxHeight: 'min(360px, 45vh)', overflowY: 'auto' }}>{choiceButtons}</div>) : choiceButtons}
     <div data-ui-part="footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-      <button data-ui-part="cancel" type="button" data-dialogue-cancel="" style={{ ...footerButton, opacity: .8 }} onClick={event => { event.stopPropagation(); onAction?.('dialogue.cancel'); }}>结束对话</button>
-      {Number(bound('canAdvance', 1)) > 0 && <button data-ui-part="advance" type="button" data-dialogue-next="" style={footerButton}
-        onClick={event => { event.stopPropagation(); onAction?.('dialogue.next'); }}>{String(bound('text', p.content) || '继续')} →</button>}
+      <button data-ui-part="cancel" type="button" data-dialogue-cancel="" style={{ ...footerButton, opacity: .8 }} onClick={event => { event.stopPropagation(); onAction?.(cancel); }}>结束对话</button>
+      {advance && <button data-ui-part="advance" type="button" data-dialogue-next="" style={footerButton}
+        onClick={event => { event.stopPropagation(); onAction?.(next); }}>{label} →</button>}
     </div>
   </div>;
 }

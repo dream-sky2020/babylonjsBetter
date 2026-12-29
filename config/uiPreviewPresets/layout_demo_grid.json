@@ -2472,6 +2472,13 @@
     }
   },
   "metadata": {
-    "folder": "布局示例"
+    "folder": "布局示例",
+    "scripts": [
+      {
+        "id": "layout",
+        "source": "shared/Layout.ts",
+        "node": "inventory"
+      }
+    ]
   }
 }

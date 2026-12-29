@@ -226,5 +226,18 @@
     "dialogue.text": "雨停之前，我们先在这里休息。沿着石墙走到尽头，就能看到通往旧钟楼的小门。门旁有一盏灯，等灯亮起来的时候再过去。要是外面还有脚步声，就留在原地，听清楚了再决定往哪边走。",
     "dialogue.choices": "[]",
     "dialogue.canAdvance": 1
+  },
+  "metadata": {
+    "scripts": [
+      {
+        "id": "dialogue",
+        "source": "dialogue/Dialogue.ts"
+      },
+      {
+        "id": "preview",
+        "source": "dialogue/Preview.ts",
+        "preview": true
+      }
+    ]
   }
 }

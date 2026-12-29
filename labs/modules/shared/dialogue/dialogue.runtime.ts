@@ -1,7 +1,7 @@
 import { resolveParameters } from '@/core/dialogue-map/dialogueParameters';
 import { calculationContext } from '@/core/dialogue-map/dialogueCalculation';
 import { createCalculationState } from '@/core/dialogue-map/dialogueRandom';
-import { DIALOGUE_PORTRAIT_BINDING } from '../../../../core/dialogue-map/dialoguePortrait';
+import {dialogueBindings} from '../../../../config/uiPreviewPresets/scripts/dialogue/dialogue.logic.ts';
 import { bookmarkDialogueData, bindDialogueInputs, readDialogueBinding } from '@/core/dialogue-map/dialogueInputs';
 import { DialogueSession, type DialogueFlowInstruction } from '@/core/dialogue-runtime/DialogueSession';
 import type { CompiledDialogue } from '@/core/dialogue-map/dialogueCompiler';
@@ -46,13 +46,7 @@ export function createDialogueManager(options: DialogueRuntimeOptions): Dialogue
       playback: status === 'idle' || status === 'loading' ? null : session.inspect() };
   };
   const notify = () => listeners.forEach(listener => listener());
-  const context = (): Record<string, unknown> => {
-    const state = session.inspect();
-    // Saved UI documents may still bind the original key.
-    return { 'dialogue.label': state.label, 'dialogue.speaker': state.label, 'dialogue.text': state.text,
-      [DIALOGUE_PORTRAIT_BINDING]: JSON.stringify(state.portrait ?? null),
-      'dialogue.choices': JSON.stringify(state.choices), 'dialogue.canAdvance': Number(state.canAdvance) };
-  };
+  const context = () => dialogueBindings(session.inspect());
   const cleanup = () => {
     const current = overlay; overlay = null; hidden = false; overlayPreset = ''; overlayFallback = undefined;
     const visualLayer = visuals; visuals = undefined;

@@ -3,8 +3,9 @@ import { NodeCssEditor, type CssCursor } from './NodeCssEditor';
 import { CssEditorWindow } from './CssEditorWindow';
 import {BackgroundPicker,type CanvasBackground} from './CanvasBackground';
 import {RuntimeFields} from './RuntimeFields';
+import {UIPreviewScript,mounts} from '@/core/ui-script'
+import {useScriptCatalog} from './useScriptCatalog'
 import {RuntimePanel,useLivePreview} from './RuntimePanel';
-import {exampleAction} from './runtimeExamples';
 import './runtime.css';
 import {pivotRect} from './CanvasTools';
 import {Arrangement} from './Arrangement';
@@ -14,8 +15,6 @@ import { FlowInspector, canConvertFlow } from './FlowInspector';
 import {useIsolation} from './useIsolation';
 import {modes,type Flow} from './conversion';
 import './precision.css';
-import { createCombatPreview, combatPreviewContext, runCombatPreview } from './combatPreview.ts';
-import { createEquipmentPreview, equipmentPreviewContext, runEquipmentPreview } from './equipmentPreview.ts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createDialoguePreviewPreset,
@@ -115,15 +114,13 @@ export const UiPreviewCanvasLab: React.FC = () => {
   const clipboard = useRef<{ content: UiNodeClipboard; cut: boolean } | null>(null);
   const [adjusting, setAdjusting] = useState(false);
   const [autoFit, setAutoFit] = useState(true);
-  const [combat, setCombat] = useState(createCombatPreview);
-  const [equipment, setEquipment] = useState(createEquipmentPreview);
-  const [useEquipmentDemo, setUseEquipmentDemo] = useState(true);
   const [stores, setStores] = useState(() => new Map<string, UiDocumentStore>()); const unsubscribersRef = useRef<(() => void)[]>([]);
   const [revision, setRevision] = useState(0); const [activeKey, setActiveKey] = useState(''); const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [message, setMessage] = useState('正在载入界面预设…'); const [isError, setIsError] = useState(false); const [saving, setSaving] = useState(false);
   const [keepWorldPosition, setKeepWorldPosition] = useState(true);
 
   const [background,setBackground]=useState<CanvasBackground>({mode:'default'});
+  const [runtimeId,setRuntimeId]=useState('')
   const [editMode, setEditMode] = useState(true); const [showGrid, setShowGrid] = useState(true); const [snapToGrid, setSnapToGrid] = useState(false);
   const [viewport, setViewport] = useState({ zoom: new URLSearchParams(window.location.search).get('preset') === 'equipment_ui' ? .65 : 1, panX: 0, panY: 0 });
   const [previewSize, setPreviewSize] = useState('');
@@ -162,10 +159,12 @@ export const UiPreviewCanvasLab: React.FC = () => {
     else if(cssWindow.pin && !pinned)setCssWindow({preset:activeKey,pin:''});
   },[cssOpen,cssWindow,pinned,activeKey]);
   const {scope,hidden,muted,exitIsolation,resetVisibility,toggleHidden,enterIsolation}=useIsolation(preset,editMode,selectedIds,setSelectedIds,viewport,setViewport,autoFit,setAutoFit,canvasShellRef);
-  const isCombat = preset?.metadata?.runtime === 'combat-preview';
-  const runtimeContext = useMemo(() => isCombat && !editMode ? combatPreviewContext(combat) : useEquipmentDemo && preset?.metadata?.runtime === 'equipment-preview' ? equipmentPreviewContext(equipment) : undefined, [equipment, preset?.metadata?.runtime, useEquipmentDemo, isCombat, combat, editMode]);
+  const [editScripts,enableEditScripts]=useState(true)
+  const [scriptRevision,reloadScripts]=useState(0)
+  const catalog=useScriptCatalog(preset,editMode,scriptRevision,editScripts)
+  const runtimeContext=catalog.view?.values
   const liveValues=useMemo(()=>({...preset?.previewContext,...runtimeContext,...mock[activeKey]}),[preset,runtimeContext,mock,activeKey]);
-  const {live,generation,reset}=useLivePreview(editMode?undefined:preset,liveValues);
+  const {live,generation,reset}=useLivePreview(editMode?undefined:preset,liveValues,canvasShellRef);
   const selectedPreviewSize = !editMode && runtimePreviewSizes.find(size => previewSizeKey(size) === previewSize);
   const runtimePreview = selectedPreviewSize ? { ...selectedPreviewSize, displayMode: previewDisplayMode } : undefined;
   const canvasWidth = runtimePreview?.width ?? preset?.canvas.width;
@@ -516,8 +515,15 @@ export const UiPreviewCanvasLab: React.FC = () => {
     }
     setCssWindow(null);
   }
-  return <><UiPreviewWorkbench workspace={workspace} onWorkspaceChange={setWorkspace}
+  const inspected=editMode ? selected : live?.view.document.nodes[runtimeId]
+  const demo=[...live?.scripts?.scripts.values()??[]].find(s=>s instanceof UIPreviewScript)
+  const sources=mounts(preset).flatMap(m=>m.enabled===false?[]:(catalog.info[m.id]?.members??[]).filter(f=>['computed','input','state','property'].includes(f.kind)).map(f=>m.id+'.'+f.name))
+  return <><datalist id="script-fields">{sources.map(key=><option key={key} value={key}/>)}</datalist><UiPreviewWorkbench workspace={workspace} onWorkspaceChange={setWorkspace}
+    scripts={{multi:editMode&&selectedIds.length>1,info:catalog.info,reload:()=>reloadScripts(v=>v+1),doc:preset,store,selected:inspected,live,refresh,restart:reset,running:!editMode,
+      play:()=>{setRuntimeId('');setEditMode(v=>!v);if(editMode&&preset.metadata?.runtime==='dynamic-demo')setWorkspace(w=>({...w,leftOpen:true}))}}}
+    selectRoot={()=>editMode?setSelectedIds([]):setRuntimeId('')}
     documentBar={<>
+
       <button onClick={()=>setTool('history')}>历史</button>
       <button onClick={()=>setTool('compare')}>多分辨率{Object.keys(mock[activeKey]??{}).length?' · 模拟中':''}</button>
       {tool==='history'&&<HistoryPanel store={store} close={()=>setTool('')}/>}
@@ -532,13 +538,13 @@ export const UiPreviewCanvasLab: React.FC = () => {
       <div className="ui-preset-tabs">{tabs.map(k=><div key={k}><button aria-pressed={activeKey===k} title={k} onClick={()=>switchPreset(k)}>{stores.get(k)?.dirty?'● ':''}{stores.get(k)?.getDocument().name}</button>
         {tabs.length>1&&<button aria-label={'关闭标签 '+k} onClick={()=>{if(k===activeKey)switchPreset(tabs.find(v=>v!==k)!);setTabs(old=>old.filter(v=>v!==k));}}>×</button>}</div>)}</div>
       {renameId && preset.nodes[renameId] && <Rename key={renameId} name={preset.nodes[renameId].name} close={()=>setRenameId('')} save={name=>store.updateNode(renameId,'重命名节点',n=>{n.name=name;})}/>}<strong className="ui-current-preset" title={activeKey}>{preset.name}</strong><span className={dirty ? 'ui-dirty' : 'ui-saved'}>{dirty ? '● 未保存' : '✓ 已保存'}</span></>}
-    objects={live?<RuntimePanel session={live} reset={reset}/>:<div className="ui-tree-menu-area" onContextMenu={event => { event.preventDefault(); openAddMenu(event.clientX, event.clientY); }}><div className="ui-tree-tools"><button disabled={!editMode} onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); openAddMenu(rect.left, rect.bottom, selectedId || null); }}>添加 UI</button><button onClick={locateSelected} disabled={!selectedIds.length}>定位所选</button><button onClick={() => setExpandedUiIds(new Set(Object.keys(preset.nodes)))}>展开全部</button><button onClick={() => setExpandedUiIds(new Set())}>折叠全部</button></div>      <ObjectHierarchy key={activeKey} className="dialogue-hierarchy" eyebrow="UI OBJECTS" title="对象层级" showTypeLabels={false} status={`${Object.keys(preset.nodes).length}`}
+    objects={live?<RuntimePanel selected={inspected?.id??""} select={setRuntimeId} session={live} reset={reset} store={store} refresh={refresh}/>:<div className="ui-tree-menu-area" onContextMenu={event => { event.preventDefault(); openAddMenu(event.clientX, event.clientY); }}><div className="ui-tree-tools"><button disabled={!editMode} onClick={event => { const rect = event.currentTarget.getBoundingClientRect(); openAddMenu(rect.left, rect.bottom, selectedId || null); }}>添加 UI</button><button onClick={locateSelected} disabled={!selectedIds.length}>定位所选</button><button onClick={() => setExpandedUiIds(new Set(Object.keys(preset.nodes)))}>展开全部</button><button onClick={() => setExpandedUiIds(new Set())}>折叠全部</button></div>      <ObjectHierarchy key={activeKey} className="dialogue-hierarchy" eyebrow="UI OBJECTS" title="对象层级" showTypeLabels={false} status={`${Object.keys(preset.nodes).length}`}
         enableRangeSelection items={hierarchyItems} rootIds={scope?[scope]:treeIds(preset.rootIds)} selectedIds={selectedIds} expandedIds={expandedUiIds} onExpandedChange={setExpandedUiIds}
         onContextMenu={(event, id) => { event.preventDefault(); event.stopPropagation(); openAddMenu(event.clientX, event.clientY, id); }} onFocus={id=>{if(editMode&&!resolveUiNode(preset,id)?.locked)setRenameId(id);}} searchPlaceholder="搜索名称、ID、类型或备注" onSelectionChange={(ids, mode) => changeSelection(ids, mode === 'toggle' ? 'toggle' : 'replace')} onMove={moveHierarchyNodes} onClearSelection={() => setSelectedIds([])}
         renderRowMetadata={id => { const node = preset.nodes[id]; const resolved = resolveUiNode(preset, id); return <>{problems.has(id)&&<b style={{color:'#ffba68'}} title={problems.get(id)?.join('\n')}>⚠</b>}{node.note&&<span title={node.note}>✎</span>}<small title={node.type}>{registry.get(node.type)?.label ?? node.type}</small><button className="ui-row-action" title={node.visible ? '隐藏对象' : '显示对象'} aria-label={`${node.name}：${node.visible ? '隐藏' : '显示'}`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换可见性', item => { item.visible = !item.visible; }); }}>{node.visible ? '◉' : '○'}</button><button className="ui-row-action" title={resolved?.locked && !node.locked ? '继承父级锁定' : node.locked ? '解锁对象' : '锁定对象'} aria-label={`${node.name}：锁定`} onClick={event => { event.stopPropagation(); store.updateNode(id, '切换锁定', item => { item.locked = !item.locked; }); }}>{resolved?.locked ? '◆' : '◇'}</button></>; }}
         footer={<><span>{Object.keys(preset.nodes).length} 个对象</span><span>Shift＋↑↓ 连选 · Ctrl 多选</span></>}
       /></div>}
-    inspectorKey={selectedIds.join('|')} inspector={editMode && <div style={{display:'contents'}} onContextMenu={e=>{
+    inspectorKey={activeKey+'|'+(editMode?selectedIds.join('|'):'live:'+runtimeId)} inspector={editMode && !!selected && <div style={{display:'contents'}} onContextMenu={e=>{
       const target=(e.target as Element).closest('.editor-inspector-section-heading')?.querySelector('strong')?.textContent;
       if(target==='条件与数据绑定')geometryMenu(e,'数据绑定',chosenNodes,patchSelection);
       if(target==='布局'||target==='变换'||target==='数据绑定')geometryMenu(e,target,chosenNodes,patchSelection);
@@ -645,9 +651,9 @@ export const UiPreviewCanvasLab: React.FC = () => {
       {settings && <InspectorSection title="组件设置" {...sectionProps("settings",false)}>{settings}</InspectorSection>}
       <InspectorSection title="条件与数据绑定" subtitle={`${Object.keys(selected.bindings ?? {}).length} 项`} {...sectionProps('bindings', true)}>
       <RuntimeFields section={sectionProps} key={selected.id} doc={preset} node={selected} store={store} definition={definition} locked={!!selectedResolved?.locked}/>
-{preset.metadata?.runtime === 'equipment-preview' && <label className="checkbox-field"><input type="checkbox" checked={useEquipmentDemo} onChange={event => setUseEquipmentDemo(event.target.checked)} />使用整备演示数据</label>}<UiBindingEditor store={store} document={preset} node={selected} definition={definition} runtimeContext={runtimeContext} onChanged={refresh} /></InspectorSection>
+{catalog.entries.length>0 && <label className="checkbox-field"><input type="checkbox" checked={editScripts} onChange={e=>enableEditScripts(e.target.checked)}/>使用编辑模式脚本数据</label>}<UiBindingEditor store={store} document={preset} node={selected} definition={definition} runtimeContext={runtimeContext} onChanged={refresh} /></InspectorSection>
     </>}
-    </SharedFields>) : <section className="panel empty-inspector"><strong>未选择节点</strong><p>{preset.name} · {Object.keys(preset.nodes).length} 个节点<br />{preset.canvas.width} × {preset.canvas.height}<br />点击画面或对象树开始编辑；可视区域尺寸与安全区在“文档设置”标签页。</p></section>}</InspectorPanel></div>}
+    </SharedFields>) : null}</InspectorPanel></div>}
     documentSettings={<>      <section className="panel"><div className="panel-heading"><span>界面预设</span><strong>{stores.size}</strong></div><p className="hint">“保存全部”写入 config/uiPreviewPresets/，每个预设独立保存为 JSON 文件。</p>
 
         <label className="select-field"><span>当前预设</span><select aria-label="当前预设" value={activeKey} onChange={event => switchPreset(event.target.value)}>{[...stores].filter(([key,item])=>key===activeKey||!item.getDocument().metadata?.archived).map(([key, item]) => <option key={key} value={key}>{item.getDocument().name} · {key}{item.dirty ? ' · 未保存' : ''}</option>)}</select></label>
@@ -683,11 +689,11 @@ export const UiPreviewCanvasLab: React.FC = () => {
  {Object.entries({edge:'边缘、内边距和安全区',center:'中心',equal:'等间距',size:'相同尺寸'}).map(([k,v])=><label key={k} className="checkbox-field"><input type="checkbox" checked={smart.includes(k)} onChange={()=>setSmart(old=>old.includes(k)?old.filter(i=>i!==k):[...old,k])}/>{v}</label>)}
  <p className="hint">拖动时按 Shift 暂停吸附。单选后按 Alt 测量，点击距离调整。</p>
  <h2>视图辅助</h2><label className="checkbox-field"><input type="checkbox" checked={workspace.referenceFrameVisible} onChange={event => setWorkspace(current => ({ ...current, referenceFrameVisible: event.target.checked }))} />显示玩家可视区域参考框</label><p className="hint">绿色边框仅标示玩家可见范围，不限制工作区。可以在框外放置、选中、拖动 UI；中键或空格拖动可平移工作区。</p><label className="checkbox-field"><input type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} />显示网格</label><label className="checkbox-field"><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} />拖动吸附网格</label><p className="hint">侧栏宽度可拖动分隔条调整，也可用方向键调整；双击恢复默认宽度。折叠状态与侧栏布局保存在本机，不写入界面预设。</p><button onClick={() => setWorkspace(current => ({ ...current, sections: {} }))}>恢复默认属性分组</button><h3>当前渲染方式</h3><p>{editMode ? 'React 组件编辑' : 'React 组件预览'}</p><p className="hint">编辑和预览共用真实 React 组件。编辑模式拦截交互用于布局，预览模式释放原生交互。</p></section></>}
-    previewStatus={isCombat ? <button onClick={() => setCombat(createCombatPreview())}>重置战斗演示</button> : runtimeContext && <><span aria-label="整备演示状态">{String(runtimeContext['actor.name'])} · {String(runtimeContext['selection.name'])} · {equipment.message}</span><button onClick={() => setEquipment(createEquipmentPreview())}>重置演示</button></>}
+    previewStatus={demo?.resetLabel&&<><span>{demo.status}</span><button onClick={reset}>{demo.resetLabel}</button></>}
     status={<span className={isError ? 'is-error' : ''}>{message} · {chosenNodes.length} 项选择 · {preset.canvas.width} × {preset.canvas.height}{dialogueStatus && ` · ${dialogueStatus}`}</span>}
-    issues={live?[...issues,...live.view.warnings.map(message=>({nodeId:'',message}))]:issues} onIssueSelect={issue => { if(!issue.nodeId)return;setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, nodeInfo: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-nodeInfo')?.scrollIntoView({ block: 'nearest' })); }}
-  >    <main className="preview-stage"><div className="stage-toolbar"><div><strong>{preset.name}</strong><span>{preset.presetKey}</span>{dirty ? <em>● 未保存</em> : <em className="is-saved">✓ 已保存</em>}</div><div className="toolbar-actions">
-      <button disabled={!editMode||!history.canUndo} onClick={() => { store.undo(); refresh(); }}>撤销</button><button disabled={!editMode||!history.canRedo} onClick={() => { store.redo(); refresh(); }}>重做</button><button className={editMode ? 'is-active' : ''} onClick={() => setEditMode(true)}>编辑模式</button><button className={!editMode ? 'is-active' : ''} onClick={() => {setEditMode(false);if(preset.metadata?.runtime==='dynamic-demo')setWorkspace(w=>({...w,leftOpen:true}))}}>预览</button><button title="Ctrl+S" disabled={saving||!store.dirty} onClick={()=>void save(true)}>保存当前</button><button title="Ctrl+Shift+S" className="save-button" disabled={saving} onClick={() => void save()}>{saving ? '保存中…' : '保存全部'}</button>
+    issues={live?[...issues,...live.view.warnings.map(message=>({nodeId:'',message}))]:[...issues,...catalog.errors.map(message=>({nodeId:'',message}))]} onIssueSelect={issue => { if(!issue.nodeId)return;setSelectedIds([issue.nodeId]); setWorkspace(current => ({ ...current, rightOpen: true, sections: { ...current.sections, nodeInfo: true } })); requestAnimationFrame(() => window.document.getElementById('ui-inspector-nodeInfo')?.scrollIntoView({ block: 'nearest' })); }}
+  >{transport=><main className="preview-stage"><div className="stage-toolbar"><div><strong>{preset.name}</strong><span>{preset.presetKey}</span>{dirty ? <em>● 未保存</em> : <em className="is-saved">✓ 已保存</em>}</div>{transport}<div className="toolbar-actions">
+      <button disabled={!editMode||!history.canUndo} onClick={() => { store.undo(); refresh(); }}>撤销</button><button disabled={!editMode||!history.canRedo} onClick={() => { store.redo(); refresh(); }}>重做</button><button title="Ctrl+S" disabled={saving||!store.dirty} onClick={()=>void save(true)}>保存当前</button><button title="Ctrl+Shift+S" className="save-button" disabled={saving} onClick={() => void save()}>{saving ? '保存中…' : '保存全部'}</button>
     </div></div>
       <div ref={canvasShellRef} className="canvas-shell"
         onDragOver={e=>{if(editMode&&e.dataTransfer.types.includes('application/x-ui-image'))e.preventDefault();}}
@@ -723,16 +729,12 @@ export const UiPreviewCanvasLab: React.FC = () => {
  {scope&&<button title='Esc 返回上一级' onClick={exitIsolation}>退出隔离 · {preset.nodes[scope]?.name}</button>}
  {editMode&&selected?.type === 'group' ? <><i /><button onClick={ungroupSelected}>取消 Group</button></> : null}</div><UiReactEditor adjusting={adjusting&&editMode} onFrameChange={changeFrame}
           onFrameReset={()=>{changeFrame(baseline.current.get(activeKey)?.canvas??size);setAutoFit(true);}}
-          background={background} key={activeKey+'-'+generation} hidden={hidden} smart={smart} anchors={anchors} onAddMenu={openAddMenu} store={store} document={live?.view.document??preset} itemScopes={live?.view.items} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={live?.view.values??runtimeContext} onAction={(action,_value,item) => {
+          background={background} key={activeKey+'-'+generation} hidden={hidden} smart={smart} anchors={anchors} onAddMenu={openAddMenu} store={store} document={live?.view.document??catalog.view?.document??preset} itemScopes={live?.view.items??catalog.view?.items} registry={registry} selectedIds={selectedIds} editMode={editMode} showGrid={showGrid} showReferenceFrame={workspace.referenceFrameVisible} snapToGrid={snapToGrid} viewport={viewport} runtimePreview={runtimePreview} onViewportChange={next => { setAutoFit(false); setViewport(next); }} onSelectionChange={changeSelection} onChanged={refresh} runtimeContext={live?.view.values??runtimeContext} onAction={(action,_value,item) => {
+          if(live?.scripts?.action(action,_value,item))return
           if (action) { setMessage('预览动作 · '+action); setIsError(false); }
-          if(live) {
-            try {if(exampleAction(live.tree,action,item))return;}
-            catch(error){setMessage(String(error));setIsError(true);return;}
-          }
-          if (isCombat) setCombat(previous => runCombatPreview(previous,action));
-          else setEquipment(previous => runEquipmentPreview(previous,action));
+
         }} /><div className="canvas-caption"><span>{adjusting ? frameHint : editMode ? 'Alt 测距 · Shift 暂停吸附 · 右键隔离 / 暂隐' : '空白处拖动平移 · 空格/中键拖动 · 组件可直接交互'}</span><span>{selectedIds.length ? `已选择 ${selectedIds.length} 项 · ` : ''}{canvasWidth} × {canvasHeight}</span></div></div>
-    </main></UiPreviewWorkbench>
+    </main>}</UiPreviewWorkbench>
     {cssOpen && <CssEditorWindow title={cssTarget?cssTarget.name+' · '+cssTarget.id:'未选择节点'}
       pinned={!!pinned} close={closeCssWindow}
       togglePin={cssTarget?()=>setCssWindow({preset:activeKey,pin:pinned?'':cssTarget.id}):undefined}>

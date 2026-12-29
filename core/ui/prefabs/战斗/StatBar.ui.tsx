@@ -1,15 +1,10 @@
+import {statBarView} from '../../../../config/uiPreviewPresets/scripts/combat/hud.logic';
 import type { CSSProperties } from 'react';
 import { prefab, read, type Props } from './hud';
 
 export default function StatBar(p: Props) {
+  const {value,max,label,pct,isDanger} = statBarView(p);
   const v = read(p);
-  const label = String(v('label'));
-  const value = Math.max(0, Number(v('value')));
-  const max = Math.max(1, Number(v('max')));
-  const pct = Math.min(100, (value / max) * 100);
-  const dangerThreshold = Number(v('dangerPct'));
-  const isDanger = dangerThreshold > 0 && pct <= dangerThreshold;
-
   return (
     <div data-ui-part="root"
       className="cb-stat-bar"

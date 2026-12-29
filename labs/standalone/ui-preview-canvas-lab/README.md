@@ -1,5 +1,51 @@
 # React UI Layout Lab
 
+## 用脚本控制界面
+
+在项目根目录执行 `npm run dev`，打开 [队伍属性](http://127.0.0.1:1184/labs/standalone/ui-preview-canvas-lab/index.html?preset=party_attributes)。点击画布顶部「运行」。选中对象树的预设根对象，在右侧「节点属性」查看实时参数、动作与事件。点击角色名与战斗属性，观察 `selectedId`、`page` 和计算字段变化。也可以直接调用预览脚本的清空、恢复、下一角色或切换页签。暂停后可以调用方法或单步推进 1/60 秒，重启会丢弃实例状态。计时使用 `this.schedule`、`repeat`、`wait`，原生计时器及外部服务不会随预览暂停。
+
+### 给按钮添加行为
+
+1. 在对象树选中按钮。在右侧「节点属性」点击「脚本与组件逻辑 ↓」，再点击「＋ 添加脚本」。选择 `shared/TogglePanel.ts`，填写实例名 `toggle` 并挂载。
+2. 将要显示或隐藏的容器从对象树拖入「目标节点」，或通过下拉框选择。调整「初始显示」。重新选中按钮，在「切换显示」旁点「关联点击」。按钮动作会保存为 `toggle.toggle`。
+3. 运行后点击按钮。若目标的可见性已有数据绑定，调试记录会提示冲突。脚本写入立即生效，原绑定的值发生变化时恢复。需要长期控制时请修改数据源，或显式调用 `node.unbind('visible')`。
+4. 停止预览，点「保存当前」保存挂载与参数。源码通过「保存源码」或代码区 Ctrl+S 单独写入本地 TS 文件。源码保存时检查类型和磁盘原文，成功后重启运行实例。遇到外部修改时，先复制未保存的改动，再选择「重读磁盘」合并。源码编辑需要本机 Vite 开发服务，发布包不支持修改工程文件。
+
+### 编写脚本
+
+「新建脚本」会根据当前挂载目标生成普通控制器或预览脚本。路径相对于 `config/uiPreviewPresets/scripts/`，例如 `shared/Panel.ts`。脚本默认导出一个继承 `UIScript` 的类。构造和字段初始化保持无副作用，编辑器读取成员时也会构造实例。初始化工作放在 `onMount`，跨脚本初始化放在 `onReady`。只有显式标注 `@ExecuteInEditMode()` 的类会在独立编辑快照中初始化。预览脚本继承 `UIPreviewScript`，在 `onPrepare` 中提供测试数据。
+
+| 声明 | 用法 |
+| --- | --- |
+| `@Input()` | 通过外部传入数据、游戏服务或函数。不要把真实服务写入 JSON |
+| `@Property()` | 数字、字符串、布尔值等可保存参数 |
+| `@State()` / `@Computed()` | 运行时状态和只读 getter。用「实例名.字段名」绑定，修改数组或对象时重新赋值 |
+| `@Watch('字段名')` | 监听输入、参数或状态的赋值，接收新值与旧值 |
+| `@NodeRef()` / `@ScriptRef()` | 引用当前 UI 的稳定节点 ID 或脚本实例名 |
+| `@Action()` | 在控件上关联动作。列表传入条目键和作用域，普通控件传入值 |
+| `@Expose()` / `@UIEvent()` | 外部可调用的方法，以及通过 `UIEmitter` 发出的事件 |
+
+脚本可以访问 `this.node`、`this.ui.findNode(id)`，动态创建 `this.node.createChild('label', { content: '提示' })` 并调用 `destroy()`。编辑器的运行时树可以调整布局与透明度，选择应用后会写入预设编辑历史。通用运行时请勿写入特定游戏规则。只加载项目内可信代码，脚本与应用处于同一 JS 环境。
+
+### 外部接入
+
+```ts
+const layer = await ui.open({
+  id: 'party-attributes', presetKey: 'party_attributes',
+  inputs: { roster, definitions, getAttributes }
+})
+const off = layer.on<string>('attributes.characterChanged', id => console.log(id))
+layer.call('attributes.selectCharacter', roster[0].id)
+layer.call('attributes.switchPage', 'combat')
+layer.setInputs({ roster: nextRoster })
+off()
+layer.dispose()
+```
+
+第一个普通脚本的公开方法也可以从运行时覆盖层直接调用。TypeScript 的通用覆盖层类型请使用 `call`，或自行声明公开接口。选择预设根对象后可在「预设脚本」复制接入示例。「文档设置」也能管理预设和预览脚本。点击文件名会打开底部源码区，可多文件切换、拖动上缘调节高度、最大化或收起。收起会保留草稿。底栏「控制台」和「问题」里的脚本记录可双击打开对应源码，「运行时」列出各实例的输入、参数与状态。选中节点后在「节点脚本」查看绑定和动作来源。复杂的旧数据映射可在 `bindings()` 中提供。
+
+运行 `npm run test:ui-scripts` 检查脚本、引用和保存。启动本地开发服务后可运行 `node codex-tools/runElectronVerification.mjs codex-tools/verifyUiScripts.cjs` 检查编辑器与游戏覆盖层。
+
 ## 调整玩家可视区域
 
 在编辑模式按 V 或点「调整可视区域」。拖边改宽或高，拖角同时改两项。Shift 保持当前比例，Alt 从中心调整。下拉菜单按当前宽度切换比例。双击手柄恢复上次保存的尺寸。滚轮缩放和中键平移仍可用。
@@ -151,7 +197,7 @@ UiReactEditor.tsx 管 DOM 拾取、移动、尺寸手柄、框选、平移和鼠
 预览时可直接拖动工作区空白处平移；也可按住空格加左键，或使用鼠标中键，在组件上开始平移。平移手势不会触发组件按钮。
 预览时滚轮以鼠标位置为中心缩放工作区；组件通过 `onWheel` 的 `stopPropagation()` 或 `preventDefault()` 接管滚轮后，不触发工作区缩放。
 组件通过 registerReactUiComponent 同时注册实现及属性元数据，无须 Canvas 绘制适配。
-底部“节点检查”和层级树标记提示未注册类型、静态本地资源缺失、导航与滚动引用异常。动态绑定和外部地址仍需在运行时验证。
+底部“问题”和层级树标记提示未注册类型、静态本地资源缺失、导航与滚动引用异常。动态绑定和外部地址仍需在运行时验证。
 
 验证：
 
@@ -173,3 +219,23 @@ verifyUiPreviewCanvasLab.cjs 是 verifyReactUiLayoutLab.cjs 的兼容入口；�
 组合式 Lab 可通过 `ui-runtime` 服务加载本编辑器保存的预设，复用相同 React 组件并覆盖 3D 视口；参考 `labs/composable/dungeon-ui-overlay-lab/` 和 `labs/kit/README.md` 的接入说明。预览数据、运行时数据与游戏业务状态各自独立。
 
 数据绑定面板列出组件声明的可绑定属性，可启用或解除绑定、编辑语义数据名称和模拟值；绑定生效时属性区标记静态备用值。模拟值以数据名为键，供同名绑定共享，进入 UI 文档历史并随预设保存；清除模拟值后使用绑定备用值，再回退静态属性。整备演示会话可关闭以查看模拟值。运行时使用模块提供的上下文，不读取模拟数据，也不修改 Lab 共享内存。自定义预制件通过 `bindableFields` 声明实际支持的绑定属性；组件如何读取绑定、如何在模块中提供数据，见[预制件的数据绑定示例](../../../core/ui/prefabs/README.md#给组件添加数据绑定)。
+
+### 从节点查找逻辑
+
+选中节点，点击「节点属性 → 脚本与组件逻辑 ↓ → 组件逻辑 ↗」查看组件使用的 TypeScript 函数。这个入口只在有对应辅助文件时显示。修改 `.logic.ts` 会影响使用它的所有预设。它们从参数读取数据并生成显示内容、可用状态和动作名，静态画布也能调用。只修改某个预设的行为时，点击挂载实例上的文件名。辅助文件不能单独挂载。
+
+| 预设 | 普通脚本，路径相对 `config/uiPreviewPresets/scripts/` | 外部操作举例 |
+| --- | --- | --- |
+| 12 个对白布局 | `dialogue/Dialogue.ts` | `layer.call('dialogue.showLine', { label: '向导', text: '出发吧' })` |
+| 存档列表 | `save/SaveMenu.ts` | `layer.setInputs({ data: model }, 'save')`，删除需先选择并确认 |
+| 战斗 HUD、角色整备 | `shared/InteractiveSurface.ts` | `layer.call('combat.patch', { 'combat.menu': 'skills' })`，整备实例名为 `equipment` |
+| 回合管理、行动顺序 | `combat/TurnManager.ts`、`combat/Timeline.ts` | 输入 `turn/roster/phases` 或调用 `timeline.display` 传入顺序和游标 |
+| 地图信息、小地图 | `hud/MapHud.ts`、`hud/Minimap.ts` | 输入 `mapId/statusText` 或 `sourceModel/horizontal/vertical/settings` |
+| 操作提示、消息栏 | `hud/Hints.ts`、`hud/Messages.ts` | 输入 `rows`，也可调用 `hints.press` 或 `messages.append` |
+| 像素面板、五个布局示例 | `shared/PixelFrame.ts`、`shared/Layout.ts` | 调用 `panel.frame`、`layout.resize`，运行中可测试窄布局并恢复 |
+| 三个动态示例 | `demos/Dynamic.ts` | `layer.call('demo.add')`，运行时批量添加由预览脚本提供 |
+| 队伍属性、装备、背包 | `party_attributes/PartyAttributes.ts`、`party_equipment/Controller.ts`、`party_inventory/Controller.ts` | 由对应 Lab 模块传入队伍、物品定义和回调 |
+
+`this.ui.context` 读取宿主通过 `context` 或 `update` 传入的原始字段。脚本在 `bindings()` 中输出对应的显示字段，再由装饰器成员提供实例字段。外部应为同一字段选定一个数据来源。普通脚本可用 `this.ui.send(action, value, item)` 将请求交回宿主，预览环境不会向宿主转发。原始 `onAction` 处理后返回 true 可以防止重复发送。战斗 HUD 和整备的 `command` 事件用于观察，返回 false 让预览或游戏继续处理动作。
+
+实际读写存档、运行对白会话、切换地图和执行战斗规则由游戏模块负责。存档演示仅修改当前预览中的样例，停止运行即丢弃。

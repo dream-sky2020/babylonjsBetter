@@ -23,7 +23,7 @@ export function UiBindingEditor({ store, document, node, definition, runtimeCont
           else { delete item.bindings?.[field.key]; if (item.bindings && !Object.keys(item.bindings).length) delete item.bindings; }
         })} />使用绑定</label></div>
         {binding && <>
-          <label className="text-field"><span>数据名称</span><input aria-label={`${field.label}：数据名称`} value={binding.source} onChange={event => changeNode('修改绑定名称', item => { item.bindings![field.key].source = event.target.value; })} /></label>
+          <label className="text-field"><span>数据名称</span><input list="script-fields" aria-label={`${field.label}：数据名称`} value={binding.source} onChange={event => changeNode('修改绑定名称', item => { item.bindings![field.key].source = event.target.value; })} /></label>
           {binding.source.startsWith('$')?<small>条目数据由所属列表的数组提供，可在预览左侧修改。</small>:<>
           <label className="text-field"><span>模拟值（同名绑定共用）</span><input aria-label={`${field.label}：模拟值`} type={field.valueType === 'number' ? 'number' : 'text'} value={simulated == null ? '' : String(simulated)} disabled={!binding.source} onChange={event => writeValue(field, binding.source, event.target.value)} /></label>
           <div className="ui-binding-actions"><button type="button" disabled={!binding.source || simulated === undefined} onClick={() => { store.mutate('清除绑定模拟值', draft => { if (draft.previewContext) delete draft.previewContext[binding.source]; }); onChanged(); }}>清除模拟值</button>
