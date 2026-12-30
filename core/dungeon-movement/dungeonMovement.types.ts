@@ -47,7 +47,6 @@ export type DungeonMoveRequest = {
   readonly progressWeight: number;
   readonly ignoreDynamicOccupancy?: boolean;
   readonly allowOutsideMap?: boolean;
-  waitForActorIds?: string[];
   /** Actors admitted into this move's released origin; retained until this animation completes. */
   releasedTileHandoffActorIds?: string[];
   state: DungeonMoveRequestState;

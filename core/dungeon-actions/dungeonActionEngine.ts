@@ -1,7 +1,7 @@
 import { bucketEntries, sparseReservations, reserve, release, peekBucket, validSlot } from '../dungeon-spatial/sparseBuckets.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonTraversalWorld } from '../dungeon-traversal/index.ts';
-import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup } from './dungeonActionGroup.ts';
+import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup, type SwapOptions } from './dungeonActionGroup.ts';
 import { indexSpatialBody, sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import type { SpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
 import { spatialPresentationPose } from '../dungeon-spatial/dungeonSpatialState.ts';
@@ -86,9 +86,9 @@ export class DungeonActionEngine {
   /** Presented path follows initiator speed by default; tile timing can ignore the cosmetic detour. */
   requestSwap(actorId: string, otherId: string, minimumDuration = DEFAULT_SWAP_DURATION_SECONDS,
     secondsPerTile = .6, includePresentationDistance = true,
-    priority?: {basePriority?:number;progressWeight?:number}) {
+    options?: SwapOptions) {
     if (!this.isBusy(actorId)) this.traversal.captureCharacterOverlaps(actorId);
-    return requestSpatialGroup(this, 'swap', actorId, otherId, minimumDuration, secondsPerTile, includePresentationDistance,priority);
+    return requestSpatialGroup(this, 'swap', actorId, otherId, minimumDuration, secondsPerTile, includePresentationDistance, options);
   }
   private advanceGroups(delta: number, ready: () => boolean) { advanceSpatialGroups(this, delta, ready); }
   get samples() { return this.storage.samples!; }
@@ -163,9 +163,9 @@ export class DungeonActionEngine {
       for (const actorId of actors) {
         if (!ready()) return finish(false,true);
         const request = this.getActiveRequest(actorId); if (!request) continue;
-        let waiting = request.waitForActorIds?.some(id => this.getActiveRequest(id)?.state === 'rollback');
+        let waiting = false;
         const body=this.traversal.body(actorId);
-        if(!waiting&&!request.ignoreDynamicOccupancy&&body&&request.fromTileIndex>=0) {
+        if(!request.ignoreDynamicOccupancy&&body&&request.fromTileIndex>=0) {
           const vector=getDungeonMovementDirectionVector(request.direction);
           const progress=request.state==='rollback'
             ? (request.rollbackStartProgress??0)*(1-Math.min(1,((request.rollbackElapsedSeconds??0)+slice)/Math.max(1e-9,request.rollbackDurationSeconds??0)))
@@ -479,7 +479,6 @@ export class DungeonActionEngine {
       }
     }
     winners.forEach((winner) => this.beginRollback(winner));
-    if (winners.length) request.waitForActorIds = winners.map(winner => winner.actorId);
     for (const other of this.requests.values()) {
       // World listeners run inside moveActor(), before the request state flips.
       const committed = other.state === 'forward-after-commit'

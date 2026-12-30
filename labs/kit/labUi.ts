@@ -27,6 +27,7 @@ type LabUiWorkspace = {
   diagnostics: HTMLElement;
   header?: HTMLElement;
   reveal(category: 'modules' | 'diagnostics'): void;
+  openSource?(moduleId: string): void;
   lockSettingsInput?(): () => void;
 };
 
@@ -79,6 +80,16 @@ export class LabUi {
             body.style.top = `${Math.max(8, Math.min(anchor.bottom + 5, window.innerHeight - popup.height - 8))}px`;
           });
           body.addEventListener('toggle', () => trigger.setAttribute('aria-expanded', String(body.matches(':popover-open'))));
+          const openSource = target.workspace?.openSource;
+          if (openSource) {
+            const source = document.createElement('button');
+            source.type = 'button';
+            source.className = 'lab-panel-help-trigger';
+            source.textContent = '源码';
+            source.title = '查看系统源码 · ' + module.id;
+            source.onclick = () => openSource(module.id);
+            help.append(source);
+          }
           help.append(trigger, body);
           panel.root.querySelector('.lab-card-header')!.append(help);
           panel.root.dataset.systemOwner = module.id;

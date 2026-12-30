@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'vite';
+import { createServer, loadConfigFromFile } from 'vite';
 import react from '@vitejs/plugin-react';
 import { JSDOM } from 'jsdom';
 
@@ -19,20 +19,19 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
   dom.window.HTMLCanvasElement.prototype.getContext = () => context;
   dom.window.HTMLCanvasElement.prototype.setPointerCapture = () => {};
   for (const [key, value] of Object.entries({ window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, HTMLElement: dom.window.HTMLElement, HTMLButtonElement: dom.window.HTMLButtonElement, Node: dom.window.Node, __dialogueTestSavedLibrary: undefined,
+    AbortController: dom.window.AbortController, MouseEvent: dom.window.MouseEvent,
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     ResizeObserver: class { observe() {} disconnect() {} }, IS_REACT_ACT_ENVIRONMENT: true, __dialogueTestLibrary: libraryPromise })) {
     previous.set(key, globalThis[key]); globalThis[key] = value;
   }
+  const { config } = await loadConfigFromFile({ command: 'serve', mode: 'development' });
+  const decorators = config.plugins.find(plugin => plugin.name === 'ui-script-decorators');
   const server = await createServer({ configFile: false, resolve: { alias: { '@': resolve('') } },
     cacheDir: `node_modules/.cache/vite-tests/dialogue-canvas-${process.pid}`,
-    plugins: [{ name: 'mock-dialogue-storage', enforce: 'pre',
+    plugins: [decorators, { name: 'mock-dialogue-storage', enforce: 'pre',
       resolveId(id) { if (id === 'virtual:app-public-assets') return '\0' + id; },
       load(id) {
       if (id === '\0virtual:app-public-assets') return 'export default []';
-      if (id.replaceAll('\\', '/').endsWith('/dialoguePreviewPresetRepository.ts')) {
-        const fixture = readFileSync(new URL('../../../config/uiPreviewPresets/default_dialogue_ui.json', import.meta.url), 'utf8');
-        return `import { parseUiDocument } from '/core/ui-document/uiDocument.ts';
-          export const loadDialoguePreviewPresetLibrary = async () => ({ default_dialogue_ui: parseUiDocument(${fixture}) });`;
-      }
       if (id.replaceAll('\\\\', '/').endsWith('/dungeonMapPresetRepository.ts')) return 'export const loadDungeonMapDocumentLibraryV2 = async () => (' + JSON.stringify({
         demo: { identity: { name: '参考场景' }, grid: { width: 2, tileIds: ['tile:0,0', 'tile:1,0'] }, entities: [{ id: 'guard', entityType: 'dungeon-agent', name: '守卫' }] },
       }) + ')';
@@ -175,7 +174,16 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
     const previewButton = [...document.querySelectorAll('button')].find(button => button.textContent === '预览选中节点');
     await React.act(async () => previewButton.click());
     const dialog = document.querySelector('[role="dialog"]');
-    assert.ok(dialog); assert.ok(dialog.textContent.includes('1 + 2 >= 3'));
+    const waitForUi = async (ready, message) => {
+      const deadline = Date.now() + 5000;
+      while (!ready() && Date.now() < deadline) {
+        await React.act(async () => new Promise(resolve => setTimeout(resolve, 20)));
+      }
+      assert.equal(document.querySelector('.dialogue-flow-error')?.textContent, undefined);
+      assert.ok(ready(), message);
+    };
+    assert.ok(dialog);
+    await waitForUi(() => dialog.textContent.includes('1 + 2 >= 3'), 'condition preview');
     const pass = [...dialog.querySelectorAll('button')].find(button => button.textContent === '计算判断并继续');
     await React.act(async () => pass.click());
     assert.ok(dialog.textContent.includes('预览结束'));
@@ -193,18 +201,26 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
       draftLine.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     });
     await React.act(async () => previewButton.click());
-    const realDialogue = document.querySelector('[data-viewport-layer="ui:dialogue"] [data-ui-document="default_dialogue_ui"]');
-    assert.ok(realDialogue);
+    const primary = '[data-viewport-layer="ui:dialogue"] [data-ui-document="default_dialogue_ui"]';
+    await waitForUi(() => document.querySelector(primary), primary);
+    const realDialogue = document.querySelector(primary);
     assert.match(realDialogue.querySelector('[data-ui-node="dialogue-box"]').textContent, /未保存的预览正文/);
     const compareButton = [...document.querySelectorAll('.dp-tools button')].find(button=>button.textContent==='多屏对比');
     await React.act(async () => compareButton.click());
+    await waitForUi(() => document.querySelectorAll('.dp-cell [data-ui-document]').length === 4, 'comparison overlays');
     const mirrors=[...document.querySelectorAll('.dp-cell')];
     assert.equal(mirrors.length,4);
     for(const cell of mirrors)assert.match(cell.querySelector('[data-ui-document]').textContent,/未保存的预览正文/);
     await React.act(async () => mirrors[1].querySelector('header button').click());
     assert.equal(document.querySelectorAll('.dp-cell').length,0);
     assert.equal(document.querySelector('.dp-stage .dp-screen').style.width,'2560px');
-    await React.act(async () => realDialogue.querySelector('[data-dialogue-cancel]').click());
+    const refresh = [...document.querySelectorAll('button')].find(button => button.textContent.includes('刷新 UI 配置'));
+    await React.act(async () => refresh.click());
+    await waitForUi(() => !realDialogue.isConnected && document.querySelector('[data-ui-document]'), 'script reload');
+    const refreshed = document.querySelector('[data-ui-document]');
+    assert.match(refreshed.textContent, /未保存的预览正文/);
+    await React.act(async () => refreshed.querySelector('[data-dialogue-cancel]').click());
+    assert.ok(document.querySelector('[data-dialogue-flow-status="cancelled"]'));
     await React.act(async () => document.querySelector('[aria-label="关闭预览"]').click());
     assert.equal(document.querySelector('[data-viewport-layer="ui:dialogue"]'), null);
 
@@ -244,6 +260,36 @@ test('canvas lab keeps hook order when asynchronous loading reveals the full ins
 
 
     const { parseDialogueEditorDocument } = await server.ssrLoadModule('/core/dialogue-map/dialogueMap.ts');
+    const { DialogueFlowPreview } = await server.ssrLoadModule('/labs/standalone/dialogue-map-canvas-lab/DialogueFlowPreviewModal.tsx');
+    const chest = parseDialogueEditorDocument(JSON.parse(readFileSync('config/dialogueMapPresets/random_chest_demo.json', 'utf8')));
+    const host = document.body.appendChild(document.createElement('div'));
+    const chestRoot = createRoot(host);
+    try {
+      await React.act(async () => chestRoot.render(React.createElement(DialogueFlowPreview, {
+        document: chest, startNodeId: 'start', onClose() {}, onLocate() {}, write() {},
+      })));
+      const choices = () => [...host.querySelectorAll('[data-dialogue-choice]')];
+      await waitForUi(() => choices().length === 2, 'chest choices');
+      assert.match(choices()[0].textContent, /打开宝箱/);
+      await React.act(async () => choices()[0].click());
+      await waitForUi(() => host.querySelector('[data-ui-document]')?.textContent.includes('再开一次'), 'chest reward');
+      const branches = () => [...host.querySelectorAll('.dp-branches button')];
+      assert.deepEqual(branches().map(b => b.textContent), ['1再开一次', '2离开']);
+      await React.act(async () => host.querySelector('.dp-branches input').click());
+      await React.act(async () => branches()[0].click());
+      assert.equal(branches().length, 0);
+      const confirm = [...host.querySelectorAll('button')].find(b => b.textContent === '计算判断并继续');
+      assert.ok(confirm);
+      await React.act(async () => confirm.click());
+      assert.equal(branches().length, 2);
+      await React.act(async () => host.querySelector('[role="dialog"]').dispatchEvent(
+        new dom.window.KeyboardEvent('keydown', {key:'2', bubbles:true})));
+      assert.ok(host.querySelector('[data-dialogue-flow-status="ended"]'));
+      assert.equal(branches().length, 0);
+    } finally {
+      await React.act(async () => chestRoot.unmount());
+      host.remove();
+    }
     for (const [key, inputs, expected, log] of [
       ['parameter_stock_demo', {}, /剩余 (9|10|11)/, /模拟写回/],
       ['parameter_score_demo', { 积分:'20' }, /现有 (22|24|26|28|30|32) 分/, /模拟变量/],

@@ -313,6 +313,28 @@ test('automatic swap uses world-space presented distance only in world-speed mod
   }
 });
 
+test('disabling sidestep keeps both participants on the straight path in either timing mode',()=>{
+  for(const mode of ['world-units-per-second','seconds-per-tile'] as const) {
+    const {runtime,engine}=fixture('swap');
+    engine.worldPositionFor=(x,y)=>[x*8,0,y*12];
+    const result=startDungeonPlayerMovement(runtime,'east',{
+      resolveWorldPosition:p=>[p.tileX*8,0,p.tileY*12] as const,
+      movementTimingMode:mode,movementSpeed:4,movementSecondsPerTile:.2,swapSidestep:false,
+    });
+    const duration=mode==='seconds-per-tile'?.2:2;
+    assert.equal(result.actionDurationSeconds,duration);
+    engine.tick(duration/2);
+    for(const id of ['$dungeon-player','box']) {
+      const body=runtime.traversal.body(id)!;
+      assert.equal(body.presentationOffset,undefined);
+      assert.deepEqual(body.worldPosition,[12,0,24]);
+    }
+    engine.tick(duration/2);
+    assert.equal(runtime.playerPosition.tileX,2);
+    assert.equal(runtime.traversal.body('box')!.logicalPosition.tileX,1);
+  }
+});
+
 test('world-speed swap can explicitly ignore sidestep distance without hiding the sidestep',()=>{
   const {runtime,engine}=fixture('swap');
   const resolve=(p:{tileX:number;tileY:number})=>[p.tileX*8,0,p.tileY*12] as const;

@@ -1,3 +1,4 @@
+import { labSourceViewer } from './codex-tools/labSourceViewer.ts'
 import { writeSceneEnvironmentPreset, readSceneEnvironmentPresets } from './codex-tools/sceneEnvironmentPresetStore.ts'
 import { handleUiPreviewPresetRequest } from './codex-tools/uiPreviewPresetStore.ts'
 import { skillPresetRequest, skillManifest } from './codex-tools/skillPresetStore.mjs'
@@ -307,7 +308,7 @@ export default defineConfig({
       }})
       return {code:result.outputText,map:JSON.parse(result.sourceMapText!)}
     }
-  }, react(), labNavigationPlugin(), sharedConfigPlugin()],
+  }, react(), labSourceViewer(), labNavigationPlugin(), sharedConfigPlugin()],
   server: {
     // Use the same loopback address as verification clients. Separate ::1/127.0.0.1
     // listeners can otherwise share port 1184 and corrupt each other's optimizer cache.

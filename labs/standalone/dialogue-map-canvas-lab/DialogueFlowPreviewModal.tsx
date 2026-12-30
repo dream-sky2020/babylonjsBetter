@@ -1,3 +1,4 @@
+import { invalidateScripts } from '@/core/ui-script/registry';
 import {createPreviewScreens} from './previewScreens';
 import {usePreviewPlayback} from './usePreviewPlayback';
 import type {Address} from './previewArtwork';
@@ -31,6 +32,8 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const [layout,setLayout]=useState<'fit'|'viewport'>(()=>{try{return localStorage.getItem('dialogue-preview-layout')==='viewport'?'viewport':'fit';}catch{return 'fit';}});
   const latestLibrary=useRef<DialoguePreviewPresetLibrary|undefined>(undefined);
   const [refreshing,setRefreshing]=useState(false);
+  const [stepConditions, setStepConditions] = useState(false);
+  const stepConditionsRef = useRef(false);
   const [preset, setPreset] = useState(defaultPreset);
   const [playingFrom, setPlayingFrom] = useState(startNodeId);
   const [state, setState] = useState<DialogueManagerState>();
@@ -80,6 +83,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     let active = true;
     const runtime = createDialogueFlowPreviewSession({ document, ui: screens.ui(ui.service),
       onNext:player.next,
+      stepConditions: () => stepConditionsRef.current,
       onTimeline:t=>{if(active)player.onTimeline(t);},
       onRestoreLogs:log=>{if(active)setLogs(log);},
       captureView(){
@@ -143,6 +147,7 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
     setRefreshing(true);setError('');
     try {
       const fresh=await loadDialoguePreviewPresetLibrary();
+      invalidateScripts();
       latestLibrary.current=fresh;
       await screens.refresh();
       setLibrary(fresh);
@@ -165,6 +170,12 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
   const isBubble = playback?.presentation?.kind === 'actor-bubble';
   const inputBindings = Object.entries(document.textVariables ?? {}).filter(([, binding]) => binding.source === 'input');
   const pending = !library || state?.status === 'loading';
+  const choices = state?.status === 'playing' && current?.kind === 'choice' ? playback?.choices ?? [] : [];
+  const choose = (id: string) => {
+    if (player.seeking || !runtimeRef.current?.choose(id)) return false;
+    viewportRef.current?.focus({preventScroll:true});
+    return true;
+  };
   const status = state ? statusLabel[state.status] : error ? statusLabel.error : '正在加载';
 
   return <PreviewWorkspace projection={{screens,layout,library}} onEditing={player.stop} doc={document} controller={controller} scene={scene} write={write}
@@ -182,10 +193,9 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
         }
         if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing
           || (event.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
-        const manager = runtimeRef.current?.manager;
         if (/^[1-9]$/.test(event.key)) {
-          const choice = manager?.inspect().playback?.choices[Number(event.key) - 1];
-          if (choice && manager?.choose(choice.id)) event.preventDefault();
+          const choice = choices[Number(event.key) - 1];
+          if (choice && choose(choice.id)) event.preventDefault();
         } else if ((event.key === 'Enter' || event.key === ' ') && !(event.target as HTMLElement).closest('button, summary')) {
           event.preventDefault();
           player.next();
@@ -214,6 +224,16 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
             <strong>{current?.title ?? playingFrom}</strong>
             <span>{status}{playback?.status === 'playing' && current?.lineOrder.length ? ` · 第 ${playback.lineIndex + 1}/${current.lineOrder.length} 句` : ''}</span>
           </div>
+          {choices.length > 0 && <div className="dialogue-flow-prompt dp-branches" role="group" aria-label="分支调试">
+            <strong>分支调试</strong>
+            {choices.map((choice, i) => <button type="button" key={choice.id} disabled={player.seeking}
+              aria-keyshortcuts={i < 9 ? String(i + 1) : undefined} onClick={() => choose(choice.id)}>
+              <span>{i + 1}</span>{choice.text}
+            </button>)}
+            <label className="dialogue-flow-check"><input type="checkbox" checked={stepConditions}
+              onChange={e => { stepConditionsRef.current = e.target.checked; setStepConditions(e.target.checked); }}/>
+              选择后逐步确认条件</label>
+          </div>}
           <details><summary>跳到指定对白</summary>
             <select aria-label="从指定对白试播" value="" disabled={pending||player.seeking}
               onChange={e=>{
@@ -270,10 +290,6 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
           </ul> : error || state?.error ? <p role="alert" className="dialogue-flow-error">{error || state?.error}</p> : null}
           {isBubble && <label className="dialogue-flow-check"><input type="checkbox" checked={anchor.visible}
             onChange={event => moveAnchor(anchor.x, anchor.y, event.target.checked)} />模拟角色在画面中</label>}
-          {prompt?.instruction.kind === 'condition' && <div className="dialogue-flow-prompt">
-            {current?.kind === 'condition' && current.formula && <code>{current.formula}</code>}
-            <button type="button" onClick={() => answer('next')}>计算判断并继续</button>
-          </div>}
           {prompt?.instruction.kind === 'event' && <div className="dialogue-flow-prompt">
             <span>等待 {prompt.instruction.events[0].eventType}</span>
             <div className="dialogue-flow-buttons">
@@ -305,6 +321,10 @@ export function DialogueFlowPreview({ document, startNodeId, entryNodeId, onClos
           </details>}
       </>}
       footer={<>
+        {prompt?.instruction.kind === 'condition' && <div className="dp-condition">
+          <code>{current?.kind === 'condition' && current.formula || current?.title || '等待条件判断'}</code>
+          <button type="button" onClick={() => answer('next')}>计算判断并继续</button>
+        </div>}
         {player.controls}
         <button disabled={pending||player.seeking||!current} onClick={()=>play(current!.id)}>重播当前节点</button>
           <div className="dialogue-flow-buttons">

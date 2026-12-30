@@ -72,6 +72,7 @@ export function createDialogueFlowPreviewSession(options: {
   onIssues?: (issues: DialogueMapValidationIssue[]) => void;
   onAction: () => void;
   onNext?: () => void;
+  stepConditions?: () => boolean;
   onTimeline?: (timeline:Timeline)=>void;
   captureView?: ()=>()=>void;
   onRestoreLogs?: (log:string[])=>void;
@@ -90,11 +91,22 @@ export function createDialogueFlowPreviewSession(options: {
     const id = memoryFieldId(key, path);
     return localValues.has(id) ? localValues.get(id) : scalar(options.readMockMemory()[id]);
   };
+  // Only fast-forward conditions between a selected branch and its next line.
+  let followBranch = false;
+  function choose(id: string): boolean {
+    if (seeking || !manager.inspect().playback?.choices.some(choice => choice.id === id)) return false;
+    followBranch = !options.stepConditions?.();
+    if (manager.choose(id)) return true;
+    followBranch = false;
+    return false;
+  }
   const manager = createDialogueManager({
+    onUiChoice: choose,
     openVisuals: options.openVisuals,
     preview:{
       initialLine:()=>startLine,
       record(nodeId,line,restore){
+        followBranch = false;
         const node=document.graph.nodes.get(nodeId);
         const text=node?.lines.get(node.lineOrder[line])?.text??'';
         const values=new Map(localValues), data=new Map(toml), log=logs;
@@ -138,6 +150,12 @@ export function createDialogueFlowPreviewSession(options: {
     runEffect(instruction, request, signal) {
       signal.throwIfAborted();
       if (instruction.kind === 'calculate') return Promise.resolve(instruction.next);
+      if (instruction.kind === 'condition' && followBranch) {
+        const target = resolveDialogueCondition(instruction, request);
+        onLog('条件 ' + (document.graph.nodes.get(instruction.id)?.title || instruction.id) + ' → ' +
+          (target ? document.graph.nodes.get(target)?.title || target : '结束'));
+        return Promise.resolve(target);
+      }
       if (instruction.kind === 'action') {
         const action = instruction.action;
         onLog('动作参数 ' + JSON.stringify(action));
@@ -191,12 +209,13 @@ export function createDialogueFlowPreviewSession(options: {
   async function seek(position:number){
     const item=history[position];
     if(!item || seeking)return;
+    followBranch = false;
     seeking=true;publish();
     try {await item.resume();index=position;}
     finally {seeking=false;publish();}
   }
   return {
-    manager,seek,
+    manager,seek,choose,
     next(){
       if(seeking)return;
       if(index+1<history.length && manager.inspect().playback?.canAdvance)return seek(index+1);
@@ -204,6 +223,7 @@ export function createDialogueFlowPreviewSession(options: {
     },
     async start(entryNodeId: string, uiPresetKey: string, fields: Record<string, string>, seed = 1, worldSeed = 1, line=0) {
       if(seeking)return;
+      followBranch = false;
       manager.cancel();
       history.length=0;index=-1;startLine=line;logs=[];toml.clear();publish();
       initialValues.clear();

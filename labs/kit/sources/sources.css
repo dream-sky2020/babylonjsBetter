@@ -1,0 +1,142 @@
+.lab-sources {
+  width: min(1280px, 94vw); height: 88vh; padding: 0; max-width: 100vw; max-height: 100vh;
+  color: #dfebf5; background: #111b25; border: 1px solid #405565; border-radius: 5px;
+  box-shadow: 0 18px 72px #0009; font: 12px/1.4 system-ui; color-scheme: dark;
+}
+
+.lab-sources[open] {
+  display: grid; grid-template: 32px minmax(0,1fr) 23px / var(--source-side) minmax(0,1fr);
+  overflow: hidden; box-sizing: border-box; container-type: inline-size;
+}
+.lab-sources.expanded { width: 100vw; height: 100dvh; border-radius: 0; }
+.lab-sources::backdrop { background: #020911aa; }
+.lab-sources > header {
+  grid-column: 1/-1; display: grid; grid-template-columns: var(--source-side) minmax(0,1fr) auto;
+  background: #202830; border-bottom: 1px solid #35424f; min-width: 0;
+}
+.lab-sources .source-picker, .lab-sources .source-toolbar { display: flex; align-items: center; gap: 2px; padding: 0 4px; }
+.lab-sources .source-picker { background: #192633; border-right: 1px solid #35424f; }
+.lab-sources .source-picker select {
+  flex: 1; min-width: 0; padding: 3px; font: inherit; border: none; background: #192633;
+  color: #e4edf5; text-overflow: ellipsis; cursor: pointer;
+}
+.lab-sources :is(.source-toolbar, .source-picker, .source-more) button {
+  display: grid; place-items: center; border: 0; background: none; color: #c4d4e2;
+  width: 26px; height: 25px; border-radius: 3px; padding: 0; font: inherit; cursor: pointer;
+}
+.lab-sources .source-toolbar { border-left: 1px solid #35424f; }
+.lab-sources .source-toolbar button:nth-last-child(2) { margin-left: 6px; }
+.lab-sources :is(.source-toolbar, .source-picker, .source-more) button:enabled:hover { background: #3b4d5e; color: white; }
+.lab-sources .source-toolbar button:last-child:enabled:hover { background: #ae3945; }
+.lab-sources header button:disabled { opacity: .4; cursor: default; }
+.lab-sources .source-more {
+  position: absolute; right: 58px; top: 31px; z-index: 20; padding: 4px;
+  border: 1px solid #415365; background: #202c37; box-shadow: 0 4px 12px #0007;
+}
+.lab-sources .source-more button { width: 125px; justify-items: start; padding: 0 10px; }
+.lab-sources .source-code { grid-area: 2 / 2; min-width: 0; min-height: 0; overflow: hidden; }
+.lab-sources .source-divider {
+  grid-area: 2 / 1; z-index: 4; width: 7px; justify-self: end; margin-right: -3px;
+  touch-action: none; cursor: col-resize;
+}
+.lab-sources .source-divider:is(:hover,:focus-visible,.dragging) {
+  background: linear-gradient(to right, transparent 2px, #79b8e1 2px 5px, transparent 5px);
+}
+.lab-sources.source-compact { grid-template-columns: 0 minmax(0,1fr); }
+.lab-sources.source-compact :is(aside,.source-divider),
+.lab-sources.source-compact .source-picker select { display: none; }
+.lab-sources.source-compact > header { grid-template-columns: 35px minmax(0,1fr) auto; }
+.lab-sources > footer {
+  grid-column: 1/-1; display: flex; align-items: center; padding: 0 10px; gap: 14px; min-width: 0;
+  white-space: nowrap; background: #192633; color: #a5bccd; font-size: 11px; border-top: 1px solid #35424f;
+}
+.lab-sources > footer code { flex: 1; min-width: 0; text-overflow: ellipsis; overflow: hidden; color: #b5cddd; }
+.lab-sources > footer span { font-variant-numeric: tabular-nums; }
+@container (max-width: 620px) {
+  .lab-sources .source-position { display: none; }
+  .lab-sources .source-toolbar button { width: 21px; }
+  .lab-sources > footer { gap: 6px; }
+}
+.lab-sources > aside {
+  grid-area: 2 / 1; min-height: 0; min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1c2127;
+  border-right: 1px solid #38424d;
+}
+.lab-sources .source-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-bottom: 1px solid #38424d;
+}
+.lab-sources .source-tools input {
+  flex: 1; min-width: 0; height: 25px; padding: 0 6px;
+  font: inherit; color: #e2e8ed; background: #15191e; border: 1px solid #414953; border-radius: 3px;
+}
+.lab-sources .source-tools input::placeholder { color: #929faa; }
+.lab-sources > aside button {
+  font: inherit; color: #d9dfe6; background: transparent; border: 0; border-radius: 0;
+  cursor: pointer; text-align: left; white-space: nowrap;
+}
+.lab-sources .source-tools button { font-size: 11px; padding: 4px; color: #b5c6d5; }
+.lab-sources .source-tools button:disabled { opacity: .45; cursor: default; }
+.lab-sources > aside p { font-size: 12px; color: #9caab7; margin: 12px; }
+.lab-sources .source-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.lab-sources .source-list summary {
+  position: sticky; top: 0; display: flex; align-items: center; gap: 6px;
+  height: 23px; padding: 0 9px; background: #2d343c; color: #c1ced9;
+  font-weight: 600; list-style: none; user-select: none; cursor: pointer;
+}
+.lab-sources .source-list summary::-webkit-details-marker { display: none; }
+.lab-sources .source-list summary::before {
+  content: ''; width: 0; height: 0; border: 4px solid transparent;
+  border-right: 0; border-left: 5px solid currentColor;
+}
+.lab-sources .source-list details[open] summary::before { transform: rotate(90deg); }
+.lab-sources .source-list small { margin-left: auto; font: 11px system-ui; font-variant-numeric: tabular-nums; color: #a9b6c3; }
+.lab-sources .source-list button {
+  width: 100%; height: 23px; padding: 0 8px 0 21px; vertical-align: top;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.lab-sources > aside :is(summary,button:enabled):hover { background: #38434e; }
+.lab-sources .source-list button[aria-current] { color: white; background: #304b5e; box-shadow: inset 2px 0 #79b8e1; }
+.lab-sources .source-list details:not([open]):has([aria-current]) summary { box-shadow: inset 2px 0 #79b8e1; }
+.lab-sources > aside :focus-visible { outline: 1px solid #79b8e1; outline-offset: -1px; }
+
+.lab-sources .source-tabs {
+  display: flex; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  background: #202830; overscroll-behavior-x: contain;
+}
+.lab-sources .source-tabs > div {
+  display: flex; flex: none; align-items: center; height: 31px; padding-right: 4px;
+  border-right: 1px solid #141c24; color: #b3c0cc;
+}
+.lab-sources .source-tabs > div:hover { background: #2e3944; }
+.lab-sources .source-tabs > div:has([aria-current]) {
+  color: #f1f6fb; background: #111b25; box-shadow: inset 0 2px #79b8e1;
+}
+.lab-sources .source-tabs button {
+  display: flex; align-items: center; gap: 6px; font: inherit; cursor: pointer;
+  background: transparent; border: none; color: inherit; padding: 0 7px; height: 100%;
+}
+.lab-sources .source-tabs span {
+  white-space: nowrap; max-width: min(250px, 38vw); overflow: hidden; text-overflow: ellipsis;
+}
+.lab-sources .source-tabs b {
+  background: #79b8e1; color: #112131; font: 700 10px/14px Consolas, monospace; padding: 0 2px; border-radius: 2px;
+}
+.lab-sources .source-tabs button:last-child {
+  height: 18px; width: 18px; justify-content: center; padding: 0; border-radius: 3px; font-size: 15px;
+}
+.lab-sources .source-tabs button:last-child:hover { background: #455563; color: white; }
+.lab-sources .source-tabs button:focus-visible { outline: 1px solid #79b8e1; outline-offset: -1px; }
+
+.lab-sources .source-tabs > div[data-state="stale"] span::after,
+.lab-sources .source-tabs > div[data-state="loading"] span::after { content: ' ●'; color: #79b8e1; }
+.lab-sources .source-tabs > div[data-state="loading"] span::after { color: #f2c178; }
+.lab-sources .source-tabs > div:is([data-state="deleted"],[data-state="error"]) span::after { content: ' !'; color: #ff9c93; }
+.lab-sources .source-tabs > div[data-state="deleted"] span { text-decoration: line-through; }
+.lab-sources > footer span[data-state="synced"] { color: #92d9c7; }
+.lab-sources > footer span:is([data-state="error"],[data-state="deleted"]) { color: #ffaaa1; }

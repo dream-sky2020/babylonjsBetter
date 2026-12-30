@@ -193,9 +193,40 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   const registerTask = (owner: string, task: SystemTask) => runner.register(owner, profileSystemTask(performanceStats, owner, task));
   const services = new LabServiceRegistry();
   const memory = new LabMemoryRegistry();
+  const sourceKey = 'lab:source-viewer:' + (options.labId ?? options.title);
+  let viewer: HTMLDialogElement | undefined;
+  let loadingSource = false;
+  let sourcesDisposed = false;
+  const openSource = import.meta.env.DEV ? async (id: string) => {
+    if (loadingSource || viewer?.open || sourcesDisposed) return;
+    loadingSource = true;
+    try {
+      const { showSources } = await import('./sources/showSources');
+      if (sourcesDisposed) return;
+      viewer = showSources(executionPlan.entries, id, sourceKey);
+      const lock = keyboard.acquireLock({ ownerId: 'lab:sources', label: '系统源码' });
+      viewer.addEventListener('close', () => lock.release(), { once: true });
+    } catch (error) {
+      ui.setStatus('无法打开源码：' + String(error), true);
+    } finally {
+      loadingSource = false;
+    }
+  } : undefined;
+  function disposeSources() {
+    sourcesDisposed = true;
+    viewer?.close();
+  }
   const ui = new LabUi(panels, status, { diagnostics: workbench.diagnostics, header: workbench.header,
+    openSource,
     lockSettingsInput: () => { const lock = keyboard.acquireLock({ ownerId: 'lab:settings', label: '管理需要记住的设置' }); return () => lock.release(); },
     reveal: category => category === 'diagnostics' ? workbench.showDiagnostics() : workbench.showModules() });
+  if (openSource && executionPlan.entries.length) {
+    const source = document.createElement('button');
+    source.type = 'button';
+    source.textContent = '系统源码';
+    source.onclick = () => openSource(executionPlan.entries[0].moduleId);
+    ui.addHeaderAction(source);
+  }
   if (configuration) ui.useConfig(configuration);
   const labName = options.labId ?? (options.title.replace(/[<>:"/\\|?*]/g, '-').trim() || 'lab');
   const disposeViewportScreenshot = mountLabViewportScreenshot(screenshot, stage, labName, (message, error) => ui.setStatus(message, error));
@@ -465,6 +496,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   } catch (error) {
     screenshot.onclick = null;
     screenshot.disabled = true;
+    disposeSources();
     disposeViewportScreenshot();
     disposeConfigToolbar(); ui.disposeConfig();
     disposeFrameClock();
@@ -499,6 +531,11 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
   }
 
   let disposed = false;
+  if (openSource && executionPlan.entries.length) {
+    try {
+      if (sessionStorage.getItem(sourceKey)) void openSource('');
+    } catch { /* Browser storage can be disabled. */ }
+  }
   let finalPerformance: ReturnType<LabPerformance['inspect']> | undefined;
   return {
     performance: {
@@ -515,6 +552,7 @@ export const createLab = async (options: CreateLabOptions): Promise<LabHost> => 
       disposed = true;
       screenshot.onclick = null;
       screenshot.disabled = true;
+      disposeSources();
       disposeViewportScreenshot();
       disposeConfigToolbar(); ui.disposeConfig();
       disposeFrameClock();

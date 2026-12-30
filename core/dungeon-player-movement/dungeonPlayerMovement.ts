@@ -51,6 +51,7 @@ export type DungeonPlayerMovementOptions = {
   movementSecondsPerTile?: number;
   /** Optional minimum swap duration; zero (default) follows movement timing exactly. */
   swapDurationSeconds?: number;
+  swapSidestep?: boolean;
   /** In world-speed mode, ignore the cosmetic sidestep when computing swap duration. */
   swapIgnorePresentationDistance?: boolean;
   /** 转向计时模式；默认按弧度/秒。 */
@@ -413,7 +414,7 @@ export const startDungeonPlayerMovement = (
           ? runtime.movementResolver.requestPush(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, direction, duration)
           : runtime.movementResolver.requestSwap(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, target.id, duration,
             walkingTileSeconds, options.movementTimingMode !== 'seconds-per-tile' && !options.swapIgnorePresentationDistance,
-            {basePriority:runtime.movementResolver.config.playerBasePriority,
+            {sidestep:options.swapSidestep, basePriority:runtime.movementResolver.config.playerBasePriority,
               progressWeight:runtime.movementResolver.config.progressWeight});
         if (result.accepted) {
           report(actionKind === 'swap' ? 'swap-started' : 'push-started');

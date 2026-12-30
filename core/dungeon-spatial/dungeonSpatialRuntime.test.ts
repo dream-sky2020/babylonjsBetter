@@ -321,15 +321,15 @@ test('swap recovery preserves the initiator walking-speed cap including the fadi
   assert.deepEqual(bodies.map(body=>body.presentationOffset),[undefined,undefined]);
 });
 
-test('winner waits for rollback geometry and the engine advances every actor once per boundary',()=>{
+test('winner advances alongside rollback and the engine advances every actor once per boundary',()=>{
   const {engine,world}=spatialFixture();world.body('box')!.enabled=false;world.body('peer')!.enabled=false;
   world.registerActor({id:'rival',kind:'dynamic',tileIndex:17,enabled:true,blocksMovement:true,movementProfileId:'ground'});
   engine.requestMove({actorId:'$dungeon-player',direction:'east',durationSeconds:1,basePriority:0});engine.tick(.2);
   engine.requestMove({actorId:'rival',direction:'west',durationSeconds:1,basePriority:2000});
   engine.tick(.1,dt=>{engine.advanceActor('rival',dt);engine.advanceActor('rival',dt);});
-  assert.equal(engine.getActiveRequest('rival')!.elapsedSeconds,0);
+  assert.equal(engine.getActiveRequest('rival')!.elapsedSeconds,.1);
   assert.ok(world.body('$dungeon-player')!.pose.x<1.2);
-  engine.tick(.2);assert.ok(engine.getActiveRequest('rival')!.elapsedSeconds>0);
+  engine.tick(.2);assert.ok(Math.abs(engine.getActiveRequest('rival')!.elapsedSeconds-.3)<1e-9);
 });
 
 test('a committed move releases its old tile without interrupting either ordinary movement animation',()=>{

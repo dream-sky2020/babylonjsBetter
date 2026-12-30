@@ -19,6 +19,7 @@ export type SpatialActionGroup = {
   includeSwapPresentationDistance?: boolean;
 };
 export type GroupResult = { accepted: boolean; actionId?: string; durationSeconds?: number; reason?: string; blockingEntityIds: string[] };
+export type SwapOptions = { basePriority?: number; progressWeight?: number; sidestep?: boolean };
 export const DEFAULT_SWAP_DURATION_SECONDS = 0;
 const worldDistance = (engine: DungeonActionEngine, a: SpatialPoint, b: SpatialPoint): number => {
   const from=engine.worldPositionFor?.(a.x,a.y)??[a.x,0,a.y];
@@ -102,7 +103,7 @@ export function spatialGroupProgress(group: SpatialActionGroup,t:number,n:number
 export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'swap', actorId: string,
   target: string|DungeonMovementDirection, duration=kind==='swap'?DEFAULT_SWAP_DURATION_SECONDS:.6,
   secondsPerTile=kind==='swap'?.6:duration, includeSwapPresentationDistance=true,
-  priority?: {basePriority?:number;progressWeight?:number}): GroupResult {
+  options?: SwapOptions): GroupResult {
   const world=engine.traversal, actor=world.body(actorId), reject=(reason:string,ids:string[]=[]):GroupResult=>({accepted:false,reason,blockingEntityIds:ids});
   if(!Number.isFinite(duration)||duration<0||kind==='push'&&duration===0)throw new RangeError('协同动作时长必须为非负有限数。');
   if(!Number.isFinite(secondsPerTile)||secondsPerTile<=0)throw new RangeError('发起者每格耗时必须为正有限数。');
@@ -129,7 +130,7 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
     ||kind==='swap'&&targetAction.kind!=='idle'&&targetAction.kind!=='move')return reject('movement-in-progress');
   const oldTargetMove=targetAction.kind==='move'?targetAction.request:undefined;
   if(oldTargetMove) {
-    const basePriority=priority?.basePriority??0,progressWeight=priority?.progressWeight??engine.config.progressWeight;
+    const basePriority=options?.basePriority??0,progressWeight=options?.progressWeight??engine.config.progressWeight;
     if(!Number.isFinite(basePriority)||!Number.isFinite(progressWeight)||progressWeight<0)throw new RangeError('换位优先级必须为有效数值。');
     const difference=basePriority-engine.priorityOf(oldTargetMove);
     if(difference<0||difference===0&&actor.id.localeCompare(other.id)>=0)return reject('priority-conflict',[other.id]);
@@ -166,7 +167,7 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
       for(let y=Math.floor(Math.min(p.y,prev.y)+.25);y<=Math.floor(Math.max(p.y,prev.y)+.75);y++)
         if(x>=0&&x<world.map.width&&y>=0&&y<world.map.height)cells.add(y*world.map.width+x);
   }
-  if(kind==='swap') {
+  if(kind==='swap' && options?.sidestep !== false) {
     // Cosmetic sidestep never decides whether a logical swap is legal. Reduce it
     // near third-party geometry/edges, down to a straight crossing when necessary.
     for(const amplitude of [engine.swapPresentationOffset,engine.swapPresentationOffset/2,0]) {

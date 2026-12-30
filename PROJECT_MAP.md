@@ -94,6 +94,10 @@ TOML v1 的 `tracks.effect` 和 `tracks.sound` 分别保存各轨的启用状态
 
 `labs/standalone/bottom-pixel-panel-test-lab/` 是首页「普通 Lab」的测试入口，使用同一预制件和预设布局，提供缩略图切换及面板宽高调整。素材登记在 `pixelPanelFrames.ts`，覆盖 `public/resources/Panels/` 的 18 张独立图片；同目录 `atlas/` 的 9 张裁片按原图 `Pxiel Art UI borders.png` 从左到右、从上到下排列。
 
+## 组合式 Lab 系统源码
+
+开发环境通过顶栏「系统源码」或模块面板「源码」打开只读查看器。入口在 `labs/kit/createLab.ts` 和 `labs/kit/labUi.ts`，查看器与目录规则在 `labs/kit/sources/`。按当前执行计划列出模块和依赖，开发服务器插件 `codex-tools/labSourceViewer.ts` 提供只读 `GET /api/lab-module-sources` 目录和 `?file=` 文本，通过 Vite 的 `lab:source` 事件通知外部文件变化。标签和阅读位置按 Lab 保存在当前页面会话中。组合式模块的逻辑入口为 `*.system.ts(x)`，测试控件集中到 `*.panel.ts`，兼容旧 ID 的空入口沿用模块声明，见[模块指南](labs/modules/README.md)。
+
 ## 组合式 Lab 模块文档
 
 [模块使用指南与文档提纲](labs/modules/README.md) 汇总已有说明，包含[对话](labs/modules/shared/dialogue/README.md)、[技能特效](labs/modules/shared/skill-effect/README.md)及两者联调步骤。

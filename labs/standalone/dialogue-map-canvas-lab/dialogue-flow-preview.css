@@ -118,3 +118,8 @@
 .dp-settings label {white-space:nowrap}
 .dp-settings .dp-values label input {padding:2px 3px}
 .dp-settings summary {cursor:pointer}
+.dialogue-flow-modal .dialogue-flow-controls .dp-branches button {display:flex;align-items:baseline;gap:8px;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:5px 8px}
+.dp-branches button span {color:#96d6ff;font-weight:600}
+.dp-condition {display:flex;align-items:center;gap:8px;min-width:0;color:#ffd699}
+.dp-condition code {max-width:32vw;max-height:4em;overflow:auto;overflow-wrap:anywhere}
+.dialogue-flow-modal:has(.dp-condition) [data-dialogue-choice] {display:none}

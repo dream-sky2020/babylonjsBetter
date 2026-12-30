@@ -88,6 +88,28 @@ test('高优先级请求抢走虚占位后，原 Forward 从当前视觉进度�
   assert.deepEqual([...traversal.occupantIdsByTile[0]], ['agent:left']);
 });
 
+test('抢占预约格后同一 tick 内胜者前进、原预约者回退', () => {
+  const { traversal, resolver } = createResolver();
+  resolver.requestMove({ actorId: 'agent:left', direction: 'east', durationSeconds: 0.3 });
+  resolver.tick(0.09);
+  const result = resolver.requestMove({
+    actorId: 'agent:right', direction: 'west', durationSeconds: 0.3, basePriority: 10,
+  });
+  assert.ok(result.accepted);
+  assert.deepEqual([...resolver.movementReservationsByTile[1].keys()], ['agent:right']);
+
+  resolver.tick(0.03);
+  assert.equal(resolver.getActiveRequest('agent:left')?.state, 'rollback');
+  assert.ok(Math.abs(traversal.body('agent:left')!.pose.x - 0.2) < 1e-9);
+  assert.ok(Math.abs(traversal.body('agent:right')!.pose.x - 1.9) < 1e-9);
+  assert.equal(traversal.occupantIdsByTile[1].size, 0);
+
+  resolver.tick(0.28);
+  assert.equal(traversal.body('agent:left')!.pose.x, 0);
+  assert.equal(traversal.body('agent:right')!.pose.x, 1);
+  assert.deepEqual([...traversal.occupantIdsByTile[1]], ['agent:right']);
+});
+
 test('Commit 后目标成为实占位，不再允许普通请求抢占', () => {
   const { resolver } = createResolver();
   resolver.requestMove({

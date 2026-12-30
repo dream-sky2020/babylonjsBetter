@@ -30,7 +30,7 @@
 
 推动速度：`requestPush(actorId, direction, secondsPerTile)` 的第三参数是普通移动一格的耗时，接触间隙增加额外时间。阶段按双方各段最大距离计时，玩家不越过终点再回收，取消恢复也遵守同一速度上限。返回的 `durationSeconds` 才是整段动作实际时长；自动推动兼容世界单位/秒与秒/格模式，Lab 用实际时长安排续步。验证见 `docs/dungeon-push-speed-validation-2026-10-18.md`。
 
-换位速度：`requestSwap(actorId, otherId, minimumDuration, secondsPerTile, includePresentationDistance)` 的第四参数是发起者普通移动一格的耗时，第五参数决定错身额外距离是否参与计时。世界速度模式默认依据视觉曲线弧长等速播放；秒/格模式传入 false，正好用一格耗时，错身视觉仍保留。Lab 另有“换位计时忽略轻微错身距离”开关，供世界速度模式使用；最短耗时默认0，可显式放慢。打断回退按剩余距离与模式计时。验证见 `docs/dungeon-swap-speed-validation-2026-10-18.md`。
+换位速度：`requestSwap(actorId, otherId, minimumDuration, secondsPerTile, includePresentationDistance)` 的第四参数是发起者普通移动一格的耗时，第五参数决定错身额外距离是否参与计时。世界速度模式默认依据视觉曲线弧长等速播放；秒/格模式传入 false，正好用一格耗时，默认保留错身。玩家移动面板的“换位时轻微错身”控制双方的侧移，关闭后两种计时模式都沿直线换位。dungeon-interaction-lab 默认关闭。Lab 另有“换位计时忽略错身距离”开关，供世界速度模式使用；最短耗时默认0，可显式放慢。打断回退按剩余距离与模式计时。验证见 `docs/dungeon-swap-speed-validation-2026-10-18.md`。
 
 迁移工具：
 
