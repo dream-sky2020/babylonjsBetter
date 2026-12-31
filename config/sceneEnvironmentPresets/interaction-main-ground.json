@@ -1,6 +1,6 @@
 {
   "presetKey": "interaction-main-ground",
-  "name": "交互测试场 · 16×10 测试地面",
+  "name": "交互测试场 · 16×20 测试地面",
   "clearColor": "#182a3a",
   "renderWarmup": {
     "enabled": true
@@ -52,6 +52,27 @@
         36
       ],
       "color": "#d6cebd"
+    },
+    {
+      "id": "south-checker-floor",
+      "name": "南侧像素比例测试区",
+      "geometry": {
+        "primitive": "ground",
+        "width": 128,
+        "height": 80,
+        "tiledTexture": {
+          "path": "resources/dungeon-map/tiles/checker-ivory-navy-64.png",
+          "tileSize": 8,
+          "offsetU": 0,
+          "offsetV": 0.04
+        }
+      },
+      "position": [
+        60,
+        0,
+        116
+      ],
+      "color": "#ffffff"
     }
   ]
 }

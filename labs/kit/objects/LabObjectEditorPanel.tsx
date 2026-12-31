@@ -27,6 +27,7 @@ function LabObjectEditorPanel({ host }: { host: LabObjectEditor }) {
       <button type="button" data-lab-edit="save" disabled={host.saving || !history?.save || !history.dirty()} onClick={() => void host.save()}>{host.saving ? '保存中…' : history?.saveLabel ?? '保存'}</button>
     </div>
     {history && <small>历史与保存：{history.label}</small>}
+    {selected?.renderInspector?.(host.propertiesDisabled)}
     <div ref={properties} data-lab-object-properties />
   </div>;
 }

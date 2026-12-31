@@ -23,6 +23,7 @@ import type { ShadowQualityPresetLibrary, ShadowQualitySettings, ShadowQualityTi
 import { resolveShadowQuality } from './resolveShadowQuality';
 import { environmentNodeEntries, validateEnvironmentHierarchy } from './sceneEnvironment.hierarchy.ts';
 import { ParentLocalHemisphericLight } from './ParentLocalHemisphericLight.ts';
+import { syncGroundMaterial } from './groundMaterial.ts';
 
 function attachEnvironmentHierarchy(instance: SceneEnvironmentInstance, preset: SceneEnvironmentPreset) {
   for (const { id, definition } of environmentNodeEntries(preset)) {
@@ -35,6 +36,7 @@ function attachEnvironmentHierarchy(instance: SceneEnvironmentInstance, preset: 
 const createMaterial = (scene: Scene, presetKey: string, object: SceneEnvironmentObject): StandardMaterial => {
   const material = new StandardMaterial(`${presetKey}_${object.id}_material`, scene);
   material.diffuseColor = Color3.FromHexString(object.color);
+  syncGroundMaterial(material, object);
   material.specularColor = Color3.Black();
   return material;
 };

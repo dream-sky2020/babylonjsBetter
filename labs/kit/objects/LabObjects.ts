@@ -39,6 +39,7 @@ export type LabObject = {
   setVisible?(visible: boolean): void;
   edit?: LabObjectEditing;
   /** Module-owned properties mounted beside the Host transform controls. */
+  renderInspector?(disabled: boolean): import('react').ReactNode;
   mountInspector?(element: HTMLElement): () => void;
 };
 export type LabObjectProvider = {

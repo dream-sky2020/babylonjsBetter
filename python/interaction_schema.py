@@ -3,6 +3,7 @@
 import math
 import re
 from sys import float_info
+from dialogue_rules import validate_action
 
 
 def validate_visual_components(tables, owners, path):
@@ -223,12 +224,14 @@ def validate_map_interactions(preset, path):
         action = event.get('action')
         if isinstance(action, dict) and action.get('type') == 'legacy':
             continue
-        if not isinstance(action, dict) or action.get('type') not in ('dialogue', 'message', 'visual-state', 'service', 'shared-variable'):
-            errors.append(f'{location}.action must be dialogue, message, visual-state, service, shared-variable or legacy')
+        if not isinstance(action, dict) or action.get('type') not in ('dialogue', 'message', 'visual-state', 'service', 'shared-variable', 'actor-teleport'):
+            errors.append(f'{location}.action must be dialogue, message, visual-state, service, shared-variable, actor-teleport or legacy')
             continue
         if event.get('trigger') not in ('interact', 'enter', 'move-attempt', 'approach-player'):
             errors.append(f'{location}.trigger is invalid')
-        if action['type'] == 'message':
+        if action['type'] == 'actor-teleport':
+            errors.extend(f'{location}.action: {error}' for error in validate_action(action))
+        elif action['type'] == 'message':
             if 'light' in action and not isinstance(action['light'], bool):
                 errors.append(f'{location}.action.light must be boolean')
             if 'text' in action and (not isinstance(action['text'], str) or len(action['text']) > 256):

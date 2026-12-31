@@ -20,8 +20,21 @@ export type SceneEnvironmentTransformNode = SceneEnvironmentHierarchy & {
   scaling?: SceneEnvironmentVector3;
 };
 
+export const groundSamplingModes = ['nearest', 'bilinear', 'trilinear', 'prescaled-2x', 'prescaled-4x', 'prescaled-8x'] as const;
+export type GroundTexture = {
+  path: string;
+  /** Ground-local width of a repeat. Omit tileDepth for square repeats. */
+  tileSize: number;
+  tileDepth?: number;
+  offsetU?: number;
+  offsetV?: number;
+  rotationDeg?: number;
+  wrap?: 'repeat' | 'mirror' | 'clamp';
+  sampling?: typeof groundSamplingModes[number];
+  mipmaps?: boolean;
+};
 export type SceneEnvironmentGeometry =
-  | { primitive: 'ground'; width: number; height: number }
+  | { primitive: 'ground'; width: number; height: number; tiledTexture?: GroundTexture }
   | { primitive: 'box'; width: number; height: number; depth: number }
   | {
       primitive: 'cylinder';

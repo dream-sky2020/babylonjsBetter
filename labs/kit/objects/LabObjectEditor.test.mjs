@@ -53,8 +53,72 @@ test('Host delegates transforms/history to scene drafts, cancels safely and leav
     assert.equal(editor.canEdit(editor.selected, 'rotation'), false); editor.begin('position'); editor.preview(value);
     assert.deepEqual(light.position.asArray(), [9, 8, 7]); editor.cancel(); assert.deepEqual(light.position.asArray(), [3, 4, 5]);
     registry.select('actors/actor'); assert.equal(editor.canEdit(), false); assert.equal(host.history, undefined);
-    const restored = new DungeonSceneDraft(base, () => {}, validateSceneTransformOverrides(draft.history.value));
+    const restored = new DungeonSceneDraft(base, () => {}, validateSceneTransformOverrides(draft.snapshot()));
     assert.deepEqual(restored.preset.objects[0].position, [9, 8, 7]);
+    // The editor's single-preset adapter and the standalone document share the same write path.
+    const { editGround, readGround, isGroundMaterialOnlyChange } = await server.ssrLoadModule('/core/scene-environment-editor/groundFields.ts');
+    const { syncGroundMaterial } = await server.ssrLoadModule('/core/scene/groundMaterial.ts');
+    const { StandardMaterial } = await import('@babylonjs/core');
+    const ground = { ...base, objects: [{ ...base.objects[0], geometry: { primitive: 'ground', width: 128, height: 80,
+      tiledTexture: { path: 'tiles.png', tileSize: 7.5 } } }] };
+    const floor = new DungeonSceneDraft(ground, () => {});
+    const id = 'object:box';
+    const fields = readGround(floor.preset, id);
+    const mat = new StandardMaterial('floor', scene);
+    syncGroundMaterial(mat, floor.preset.objects[0]);
+    const firstTexture = mat.diffuseTexture;
+    const edited = editGround(floor.preset, id, { ...fields, tiledTexture: { ...fields.tiledTexture,
+      tileSize: 8, tileDepth: 4, offsetU: -0.5, offsetV: 0.25, rotationDeg: 90, wrap: 'mirror' } });
+    assert.ok(isGroundMaterialOnlyChange(floor.preset, edited));
+    assert.equal(isGroundMaterialOnlyChange(floor.preset, { ...edited, models: [{ id: 'different' }] }), false);
+    floor.write(edited);
+    syncGroundMaterial(mat, floor.preset.objects[0]);
+    assert.equal(mat.diffuseTexture, firstTexture);
+    assert.deepEqual([firstTexture.uScale, firstTexture.vScale, firstTexture.uOffset, firstTexture.vOffset, firstTexture.wAng],
+      [16, 20, -0.5, 0.25, Math.PI / 2]);
+    for (const bad of [{ tileSize: 0 }, { tileDepth: -1 }, { offsetV: Infinity }, { wrap: 'invalid' }, { sampling: 'bad' }, { mipmaps: 1 }]) {
+      assert.throws(() => editGround(floor.preset, id, { ...fields, tiledTexture: { ...fields.tiledTexture, ...bad } }));
+    }
+    const snapshot = JSON.parse(JSON.stringify(floor.snapshot()));
+    assert.deepEqual(new DungeonSceneDraft(ground, () => {}, snapshot).preset, floor.preset);
+    const changedGround = structuredClone(ground);
+    changedGround.objects[0].color = '#ffcc00';
+    changedGround.objects[0].geometry.tiledTexture.path = 'new.png';
+    const reloaded = floor.reload(changedGround);
+    assert.equal(readGround(reloaded.preset, id).color, '#ffcc00');
+    assert.equal(readGround(reloaded.preset, id).tiledTexture.path, 'new.png');
+    assert.equal(readGround(reloaded.preset, id).tiledTexture.tileSize, 8);
+    floor.history.undo(); assert.equal(floor.dirty, false);
+    floor.history.redo(); assert.equal(floor.dirty, true);
+    const constrained = createDungeonSceneEditing({ presetKey: 'test', root, nodes: new Map([['object:box', box]]),
+      groundMeshes: new Map([['object:box', { material: mat }]]) }, floor,
+      { canEdit: () => false, canEditMaterial: () => true, changed() {}, display() { assert.fail('must not reset the view'); } });
+    const groundHistory = constrained.objects()[0].edit.history;
+    assert.equal(groundHistory.canUndo(), true);
+    groundHistory.undo(); assert.equal(firstTexture.uScale, 128 / 7.5);
+    groundHistory.redo(); assert.equal(firstTexture.uScale, 16);
+    floor.commit(id, 'position', value);
+    assert.equal(groundHistory.canUndo(), false, 'overhead view must not replay transforms');
+    floor.history.undo();
+    constrained.dispose();
+    const originalFetch = globalThis.fetch;
+    let stored = structuredClone(ground), puts = 0;
+    try {
+      globalThis.fetch = async (url, init) => {
+        assert.match(url, /^\/api\/scene-environment-presets/);
+        if (init?.method === 'PUT') { stored = JSON.parse(init.body).declaration; puts++; }
+        return Response.json({ success: true, data: { test: stored } });
+      };
+      await floor.save();
+      assert.equal(puts, 1); assert.equal(floor.dirty, false);
+      assert.equal(stored.objects[0].geometry.tiledTexture.tileDepth, 4);
+      floor.write(editGround(floor.preset, id, { color: '#303030' }));
+      syncGroundMaterial(mat, floor.preset.objects[0]);
+      assert.equal(mat.diffuseTexture, null);
+      stored.name = 'modified elsewhere';
+      await assert.rejects(() => floor.save(), /其他页面修改/);
+      assert.equal(puts, 1); assert.ok(floor.dirty);
+    } finally { globalThis.fetch = originalFetch; mat.dispose(); }
     const other = new DungeonSceneDraft({ ...base, presetKey: 'other' }, () => {}); assert.equal(other.history.canUndo, false);
     registry.select(key); editor.begin('position'); editor.preview(value); registration.dispose();
     assert.equal(editor.editing, false); assert.equal(editor.selectedId, null); assert.deepEqual(box.position.asArray(), [9, 8, 7]);

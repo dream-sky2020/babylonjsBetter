@@ -1,3 +1,4 @@
+import { GroundInspector } from '@/core/scene-environment-editor/GroundInspector';
 import { InspectorActions, useInspectorPosition } from './InspectorActions';
 import { reparentEnvironmentNode } from './sceneEnvironmentHierarchy';
 import { modelDimensions, planModelSize } from './modelResize';
@@ -36,6 +37,7 @@ const outlineBrushLabels: Record<OutlineBrush, string> = {
   hard: '硬笔', pressure: '毛笔（粗细变化）', dry: '干墨', wash: '淡墨',
 };
 export type EnvironmentEditorHost = {
+  environmentInstance?(): import('@/core/scene/sceneEnvironment.types').SceneEnvironmentInstance | null;
   read(): SceneEnvironmentPreset | undefined; write(preset: SceneEnvironmentPreset): void;
   create(kind: EnvironmentObjectKind, modelPath?: string, parentId?: string | null): void;
   remove(ids: readonly string[]): boolean;
@@ -334,6 +336,7 @@ function DeclarationForm({ editor, host, preset }: { editor: SceneEditor; host: 
   const [values, setValues] = useState(initial);
   const [resetVersion, setResetVersion] = useState(0);
   const fieldsDirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const instance = host.environmentInstance?.();
   const originalParent = String(target.parentId ?? '');
   const [parent, setParent] = useState(originalParent);
   const originalMaterial = JSON.stringify(target.materialOverrides ?? [], null, 2);
@@ -424,10 +427,15 @@ function DeclarationForm({ editor, host, preset }: { editor: SceneEditor; host: 
       </fieldset>
     </InspectorSection>}
     {id && id !== 'scene' && <ParentField editor={editor} parent={parent} setParent={setParent} preset={preset} id={id} />}
+    {id && type?.primitive === 'ground' && instance && <GroundInspector id={id} preset={preset} instance={instance}
+      disabled={!editor.enabled || dirty} write={next => {
+        if (!editor.enabled || host.read() !== preset) throw new Error('场景已变化，请重新编辑。');
+        host.write(next);
+      }} />}
     <InspectorSection title={id && id !== 'scene' ? `声明 · ${type?.primitive ?? (id.startsWith('transform:') ? target.role ?? 'empty' : 'model')}` : '场景配置'} subtitle={String(target.id ?? preset.presetKey)}>
       <p>编辑后点击“应用并预览”。位置、旋转与缩放相对于父节点；旋转使用弧度。改父节点时保留编辑后的世界姿态。</p>
       <fieldset disabled={!editor.enabled || sizeDirty} className="environment-fields">
-        {fields.filter(f => !isLayoutField(f)).map(f => f.type === 'vector'
+        {fields.filter(f => !isLayoutField(f) && !(instance && type?.primitive === 'ground' && f.path === 'color')).map(f => f.type === 'vector'
           ? <VectorField key={`${f.path}:${resetVersion}`} field={f} value={values[f.path]} onChange={value => setValues(current => ({ ...current, [f.path]: value }))} />
           : <label key={f.path}><span>{f.label}{f.optional ? '（可选）' : ''}</span>
           {f.type === 'boolean' || f.type === 'select' ? <select aria-label={f.label} value={values[f.path]} onChange={e => setValues({ ...values, [f.path]: e.target.value })}>

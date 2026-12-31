@@ -213,9 +213,9 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
     objects: () => sceneEditing?.objects() ?? [],
   });
   const sceneDraftState = context.labState.registerReference({ moduleId: 'dungeon-map-loader', key: 'scene-transforms', version: 1,
-    value: sceneDrafts, inspect: () => Object.fromEntries([...sceneDrafts].map(([key, draft]) => [key, { dirty: draft.dirty, edits: Object.keys(draft.history.value).length }])),
+    value: sceneDrafts, inspect: () => Object.fromEntries([...sceneDrafts].map(([key, draft]) => [key, { dirty: draft.dirty, edits: Object.keys(draft.snapshot()).length }])),
     save: {
-      serialize: () => ({ ...restoredSceneDrafts, ...Object.fromEntries([...sceneDrafts].map(([key, draft]) => [key, draft.history.value])) }) as unknown as LabStateJsonValue,
+      serialize: () => ({ ...restoredSceneDrafts, ...Object.fromEntries([...sceneDrafts].map(([key, draft]) => [key, draft.snapshot()])) }) as unknown as LabStateJsonValue,
       validate(saved, version) {
         if (version !== 1 || !saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('场景变换存档无效。');
         const values = Object.fromEntries(Object.entries(saved).map(([key, value]) => [key, validateSceneTransformOverrides(value)]));
@@ -338,6 +338,7 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
     sceneEditingBusy = wasBusy; objectRegistration?.refresh();
   });
   const bindSceneEditing = (instance: DungeonMapSceneEnvironmentInstance, draft: DungeonSceneDraft) => createDungeonSceneEditing(instance, draft, {
+    canEditMaterial: () => !sceneEditingBusy && activeInstance === instance,
     canEdit: () => !sceneEditingBusy && activeInstance === instance && !sceneView.isTransformed,
     changed: () => objectRegistration?.refresh(),
     display: preset => { if (activeInstance === instance) sceneView.setCurrent(instance, preset); },

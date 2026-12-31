@@ -1,6 +1,6 @@
 {
   "presetKey": "interaction-room-ground",
-  "name": "传送房间 · 22×19 测试地面",
+  "name": "传送房间 · 22×29 测试地面",
   "clearColor": "#182a3a",
   "renderWarmup": {
     "enabled": true
@@ -37,6 +37,25 @@
         72
       ],
       "color": "#314b54"
+    },
+    {
+      "id": "south-checker-floor",
+      "name": "南侧像素比例测试区",
+      "geometry": {
+        "primitive": "ground",
+        "width": 176,
+        "height": 80,
+        "tiledTexture": {
+          "path": "resources/dungeon-map/tiles/checker-ivory-navy-64.png",
+          "tileSize": 7.5
+        }
+      },
+      "position": [
+        84,
+        0,
+        188
+      ],
+      "color": "#ffffff"
     },
     {
       "id": "lamp-test-zone",

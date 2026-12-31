@@ -7,6 +7,9 @@ export class DocumentHistory<T> {
   private changed: (value: T) => void;
   private equal: (a: T, b: T) => boolean;
   constructor(value: T, changed: (value: T) => void, equal = (a: T, b: T) => a === b || JSON.stringify(a) === JSON.stringify(b)) { this.value = value; this.changed = changed; this.equal = equal; }
+  /** Inspect immutable candidates before allowing history changes in a constrained view. */
+  get undoValue(): T | undefined { return this.past.at(-1); }
+  get redoValue(): T | undefined { return this.future.at(-1); }
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   /** Use a fresh baseline after loading data from storage. */

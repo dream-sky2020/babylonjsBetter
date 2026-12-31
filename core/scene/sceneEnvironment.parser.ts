@@ -1,3 +1,4 @@
+import { groundSamplingModes, type GroundTexture } from './sceneEnvironment.types.ts';
 import { parseModelMaterialBindings } from '../model/material/modelMaterialBindings.ts';
 import type {
   SceneEnvironmentGeometry,
@@ -71,7 +72,33 @@ const parsePreviewCamera = (value: unknown, path: string): SceneEnvironmentPrevi
 const parseGeometry = (value: unknown, path: string): SceneEnvironmentGeometry => {
   if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
   if (value.primitive === 'ground') {
-    return { primitive: 'ground', width: readPositiveNumber(value.width, `${path}.width`), height: readPositiveNumber(value.height, `${path}.height`) };
+    const ground: SceneEnvironmentGeometry = {
+      primitive: 'ground',
+      width: readPositiveNumber(value.width, `${path}.width`),
+      height: readPositiveNumber(value.height, `${path}.height`),
+    };
+    const texture = value.tiledTexture;
+    if (texture !== undefined) {
+      if (!isRecord(texture)) throw new Error(`${path}.tiledTexture 必须是对象`);
+      const wrap = texture.wrap as GroundTexture['wrap'];
+      if (wrap !== undefined && !['repeat', 'mirror', 'clamp'].includes(wrap)) throw new Error(`${path}.tiledTexture.wrap 无效`);
+      const sampling = texture.sampling as GroundTexture['sampling'];
+      if (sampling !== undefined && !groundSamplingModes.includes(sampling)) throw new Error(`${path}.tiledTexture.sampling 无效`);
+      for (const key of ['offsetU', 'offsetV', 'rotationDeg']) {
+        if (texture[key] !== undefined && !Number.isFinite(texture[key])) throw new Error(`${path}.tiledTexture.${key} 必须为有限数字`);
+      }
+      ground.tiledTexture = {
+        path: readString(texture.path, `${path}.tiledTexture.path`),
+        tileSize: readPositiveNumber(texture.tileSize, `${path}.tiledTexture.tileSize`),
+        tileDepth: readOptionalPositiveNumber(texture.tileDepth, `${path}.tiledTexture.tileDepth`),
+        offsetU: texture.offsetU as number | undefined,
+        offsetV: texture.offsetV as number | undefined,
+        rotationDeg: texture.rotationDeg as number | undefined,
+        wrap, sampling,
+        mipmaps: readOptionalBoolean(texture.mipmaps, `${path}.tiledTexture.mipmaps`),
+      };
+    }
+    return ground;
   }
   if (value.primitive === 'box') {
     return { primitive: 'box', width: readPositiveNumber(value.width, `${path}.width`), height: readPositiveNumber(value.height, `${path}.height`), depth: readPositiveNumber(value.depth, `${path}.depth`) };

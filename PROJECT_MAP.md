@@ -1,3 +1,9 @@
+## 场景环境编辑共享层
+
+`core/scene-environment-editor/` 为独立 Scene Environment Lab 和组合式地图场景提供场景文档、属性字段、地板检查器、预览差异与单预设保存。两个入口都使用 `SceneEnvironmentDocument`，保存时检查上次已保存的预设，冲突保留草稿。独立工作台保留多预设继承与创建历史，原字段、吸附和变换预览文件仅转导出。组合式 Lab 的 `dungeonSceneEditing.ts` 将选中节点绑定到共享检查器，`SceneDraft` 将单场景编辑转换为兼容原有变换快照的稀疏数据。地板材质可在俯视补偿下编辑。场景保存和 Lab 配置保存独立。
+
+`core/scene/groundMaterial.ts` 负责 ground 的 geometry.tiledTexture。tileSize 表示一次重复的局部宽度，tileDepth 缺省使用相同值。偏移以纹理周期为单位，旋转以度为单位。数值调整复用纹理实例，切换源图或采样时替换地板自己的纹理。地图尺寸、角色坐标和逻辑格不参与编辑。
+
 ## 对话演出预览工作台
 
 `core/editor-preview/` 存放分辨率列表、预览相机和背景选择器。UI 编辑器通过原入口复用背景和尺寸。对话编辑器的 `PreviewWorkspace.tsx` 负责工作台，`useArtwork.tsx` 负责图层交互，`previewArtwork.ts` 根据实际播放路径重建演出并定位写回位置。`DialogueFlowPreviewModal.tsx` 保持单一对话会话。游戏和预览共用 `dialogueVisualLayer.ts`，立绘与 CG 支持 opacity，CG 另支持 position 与 scale。模拟视口以逻辑尺寸布局，外层缩放不参与 UI 布局。

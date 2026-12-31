@@ -1,3 +1,4 @@
+import { validateAction } from './dialogueRules.mjs'
 import { contains, enumerate, get, hasValue, isRecord, iterable, sizeOf, toSet } from './jsonValues.mjs'
 
 export function validateVisualComponents(tables, owners, path) {
@@ -27,7 +28,8 @@ export function validateVisualComponents(tables, owners, path) {
     for (const row of iterable(rows)) {
       entityId = isRecord(row) ? get(row, 'entityId') : null
       const owner = typeof entityId === 'string' ? get(owners, entityId) : null
-      if (!hasValue(owner) || get(owner, 'entityType') !== 'visual-object' || contains(byOwner, entityId) || !Number.isInteger(get(row, 'version')) || row.version !== 1) {
+      const allowedOwners = kind === 'visual-objects' ? ['visual-object', 'dungeon-agent'] : ['visual-object']
+      if (!hasValue(owner) || !allowedOwners.includes(get(owner, 'entityType')) || contains(byOwner, entityId) || !Number.isInteger(get(row, 'version')) || row.version !== 1) {
         errors.push(`${path}.components.${kind} has an invalid owner, version or duplicate component`)
         continue
       }
@@ -309,14 +311,16 @@ export function validateMapInteractions(preset, path) {
     if (isRecord(action) && get(action, 'type') === 'legacy') {
       continue
     }
-    if (!isRecord(action) || !['dialogue', 'message', 'visual-state', 'service', 'shared-variable'].includes(get(action, 'type'))) {
-      errors.push(`${location}.action must be dialogue, message, visual-state, service, shared-variable or legacy`)
+    if (!isRecord(action) || !['dialogue', 'message', 'visual-state', 'service', 'shared-variable', 'actor-teleport'].includes(get(action, 'type'))) {
+      errors.push(`${location}.action must be dialogue, message, visual-state, service, shared-variable, actor-teleport or legacy`)
       continue
     }
     if (!['interact', 'enter', 'move-attempt', 'approach-player'].includes(get(event, 'trigger'))) {
       errors.push(`${location}.trigger is invalid`)
     }
-    if (action.type === 'message') {
+    if (action.type === 'actor-teleport') {
+      for (const error of validateAction(action)) errors.push(`${location}.action: ${error}`)
+    } else if (action.type === 'message') {
       if (contains(action, 'light') && !(typeof action.light === 'boolean')) {
         errors.push(`${location}.action.light must be boolean`)
       }

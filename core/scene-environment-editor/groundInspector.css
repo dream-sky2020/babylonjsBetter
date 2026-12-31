@@ -1,0 +1,19 @@
+.ground-inspector {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #42576a;
+  border-radius: 6px;
+  color: inherit;
+  font-size: 12px;
+}
+.ground-inspector legend { padding: 0 5px; color: #9ad7eb; font-weight: 600; }
+.ground-inspector label { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 1.25fr); align-items: center; gap: 5px; }
+.ground-inspector :is(input:not([type=checkbox]), select) { min-width: 0; width: 100%; box-sizing: border-box; }
+.ground-inspector input[type=checkbox] { justify-self: start; width: auto; }
+.ground-inspector input[type=color] { height: 26px; padding: 1px; }
+.ground-inspector small { color: #a9bfce; line-height: 1.5; }
+.ground-inspector > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ground-inspector [role=alert] { color: #ffab96; overflow-wrap: anywhere; }

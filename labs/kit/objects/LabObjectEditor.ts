@@ -92,6 +92,10 @@ export class LabObjectEditor {
     refresh();
   }
   get pickingBlocked() { return this.suppressPointer || this.editor.editing; }
+  get propertiesDisabled() {
+    const selected = this.selected;
+    return this.saving || this.editor.editing || !this.editor.enabled || !selected || selected.locked || !selected.node.isEnabled();
+  }
   get selected() { return this.registry.getSnapshot().records.find(record => record.key === this.registry.getSnapshot().selectedKey); }
   get history() { return this.selected?.edit?.history; }
   private fail(error: unknown) { this.report(error instanceof Error ? error.message : String(error), true); }

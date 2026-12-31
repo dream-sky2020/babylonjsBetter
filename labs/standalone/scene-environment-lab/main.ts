@@ -21,10 +21,13 @@ import { resolveShadowQuality } from '@/core/scene/resolveShadowQuality';
 import type { SceneEnvironmentInstance, SceneEnvironmentPresetLibrary, SceneEnvironmentPreset } from '@/core/scene/sceneEnvironment.types';
 import type { ShadowQualityPresetLibrary } from '@/core/scene/shadowQualityPreset.types';
 import type { ModelEntity } from '@/core/model';
+import { SceneEnvironmentDocument } from '@/core/scene-environment-editor/SceneEnvironmentDocument';
+import { syncGroundObject } from '@/core/scene/groundMaterial';
+import { isGroundMaterialOnlyChange } from '@/core/scene-environment-editor/groundFields';
 import { loadSceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.loader';
-import { validateScenePresetKey, prepareSceneEnvironmentDeclaration, type SceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.catalog';
-import { loadConfig, downloadConfigJson } from '@/core/config';
-import { SceneEditor, DocumentHistory } from '@/core/scene-editor';
+import { validateScenePresetKey, type SceneEnvironmentDeclarations } from '@/core/scene/sceneEnvironment.catalog';
+import { loadConfig } from '@/core/config';
+import { SceneEditor } from '@/core/scene-editor';
 import { createEnvironmentAdapter } from './sceneEnvironmentAdapter';
 import { isEnvironmentTransformOnlyChange, singleArrayResize } from './sceneEnvironmentTransformPreview';
 import { moveEnvironmentNode, reparentEnvironmentNode } from './sceneEnvironmentHierarchy';
@@ -347,7 +350,7 @@ let pendingSelectionId: string | null = null;
 let markersVisible = true;
 const resolvedHistory = new WeakMap<SceneEnvironmentDeclarations, SceneEnvironmentPresetLibrary>();
 const creationKeys = new WeakMap<SceneEnvironmentDeclarations, { key: string; previous: string }>();
-const history = new DocumentHistory<SceneEnvironmentDeclarations>({}, value => {
+const history = new SceneEnvironmentDocument({}, value => {
   const previous = creationKeys.get(rawLibrary);
   const created = creationKeys.get(value);
   // Saving registers the key on disk. Undoing past its creation must not hide it.
@@ -380,7 +383,7 @@ const editor = new SceneEditor(scene, {
   undo: () => history.undo(), redo: () => history.redo(),
 }, { cameraInput: suspended => { drag.active = false; cameraController.keys.clear(); cameraController.setInputEnabled(!suspended); }, resetView: () => applyPresetView(previewPreset?.previewCamera) });
 const writePreset = (preset: SceneEnvironmentPreset) => {
-  const prepared = prepareSceneEnvironmentDeclaration(rawLibrary, preset.presetKey, preset, library);
+  const prepared = history.prepare(preset, rawLibrary, library);
   const next = prepared.declarations, resolved = prepared.library;
   for (const scenePreset of Object.values(resolved)) for (const light of scenePreset.lights) {
     if (!('shadow' in light) || !light.shadow) continue;
@@ -468,6 +471,7 @@ const setShaderPreview = async (id: string, mode: EnvironmentShaderPreview) => {
 const editorHost = {
   read: () => library[activeKey],
   write: writePreset,
+  environmentInstance: () => currentInstance,
   resizeEntity: findPreviewModel,
   arrayDragging(active: boolean) {
     arrayDragging = active;
@@ -634,6 +638,15 @@ const loadByComponentPresetKey = async (
 ) => {
   if (disposed || (reloadInProgress && !reloadSaved)) return;
   const nextPreset = library[requestedKey];
+  if (previewChanges && currentInstance && previewPreset && nextPreset
+    && currentInstance.presetKey === requestedKey && isGroundMaterialOnlyChange(previewPreset, nextPreset)) {
+    loadAbort?.abort(); ++loadGeneration;
+    for (const object of nextPreset.objects) syncGroundObject(currentInstance, object);
+    previewPreset = nextPreset;
+    loadButton.disabled = false; editor.enabled = true; editor.refresh();
+    setStatus('已更新地面材质，其他场景对象保持不变。');
+    return;
+  }
   if (previewChanges && currentInstance && binding && previewPreset && nextPreset
     && currentInstance.presetKey === requestedKey && isEnvironmentTransformOnlyChange(previewPreset, nextPreset)) {
     // History, inspector and gizmo commits all use the same live nodes. Invalidate
@@ -842,13 +855,10 @@ saveButton.addEventListener('click', () => { void (async () => {
   const key = activeKey;
   if (!rawLibrary[key]) return;
   const declaration = structuredClone(rawLibrary[key]);
-  const body = JSON.stringify({ presetKey: key, declaration, create: !Object.hasOwn(savedDeclarations, key) });
-  if (!import.meta.env.DEV) { downloadConfigJson(`${key}.json`, declaration); return; }
   saveButton.disabled = true;
   try {
-    const response = await fetch('/api/scene-environment-presets', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
-    const payload = await response.json();
-    if (!response.ok || !payload.success) throw new Error(payload.message ?? response.statusText);
+    const baseline = parseSceneEnvironmentPresetLibrary(savedDeclarations)[key];
+    if (!await history.saveScene(library[key], baseline, declaration)) return;
     savedDeclarations = { ...savedDeclarations, [key]: declaration };
     savedSnapshot = JSON.stringify(savedDeclarations);
     setStatus(`已保存到 config/sceneEnvironmentPresets/${key}.json；刷新页面后恢复。其他场景未写入。`);
