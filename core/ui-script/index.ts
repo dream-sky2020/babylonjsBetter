@@ -1,3 +1,6 @@
+import type { UINodeInstance } from './instances.ts';
+export { UIRefMap, UIRefList, UINodeInstance, UIListController } from './instances.ts';
+export type { InstantiateOptions } from './instances.ts';
 import type { ScriptRuntime } from './runtime.ts';
 import type { UiValues, UiItemScope } from '../ui-document/uiRuntimeView.ts';
 import type { UiDocument } from '../ui-document/uiDocument.types.ts';
@@ -73,6 +76,14 @@ export class UIScript {
   get time() {
     return this.ui.time;
   }
+  instance?: UINodeInstance;
+  get isValid() {
+    return !!this.ui && !this.ui.closed && this.ui.scripts.get(this.id) === this;
+  }
+  onDispose(fn: () => void) {
+    return this.ui.onDispose(this, fn);
+  }
+  localBindings?(): UiValues;
   bindings?(): UiValues;
   onAction?(path: string, value?: string, item?: UiItemScope): boolean;
   onItemFocus?(item?: UiItemScope): void;
@@ -122,6 +133,15 @@ export class UINode {
     const n = this.ui.tree.getNode(this.id);
     if (!n) throw Error('节点已销毁 ' + this.id);
     return n;
+  }
+  onDispose(fn: () => void) {
+    return this.ui.watchNode(this.id, fn);
+  }
+  get list() {
+    return this.ui.instances.list(this.id);
+  }
+  get instance() {
+    return this.ui.instances.forNode(this.id);
   }
   get children(): UINode[] {
     return this.data.childIds.map((id) => this.ui.requireNode(id, this.owner));

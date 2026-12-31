@@ -2,7 +2,7 @@
 
 ## 用脚本控制界面
 
-在项目根目录执行 `npm run dev`，打开 [队伍属性](http://127.0.0.1:1184/labs/standalone/ui-preview-canvas-lab/index.html?preset=party_attributes)。点击画布顶部「运行」。选中对象树的预设根对象，在右侧「节点属性」查看实时参数、动作与事件。点击角色名与战斗属性，观察 `selectedId`、`page` 和计算字段变化。也可以直接调用预览脚本的清空、恢复、下一角色或切换页签。暂停后可以调用方法或单步推进 1/60 秒，重启会丢弃实例状态。计时使用 `this.schedule`、`repeat`、`wait`，原生计时器及外部服务不会随预览暂停。
+在项目根目录执行 `npm run dev`，打开 [队伍属性](http://127.0.0.1:1184/labs/standalone/ui-preview-canvas-lab/index.html?preset=party_attributes)。点击画布顶部「预览」。选中对象树的预设根对象，在右侧「节点属性」查看实时参数、动作与事件。点击角色名与战斗属性，观察 `selectedId`、`page` 和计算字段变化。也可以直接调用预览脚本的清空、恢复、下一角色或切换页签。暂停后可以调用方法或单步推进 1/60 秒，重启会丢弃实例状态。计时使用 `this.schedule`、`repeat`、`wait`，原生计时器及外部服务不会随预览暂停。
 
 ### 给按钮添加行为
 
@@ -68,7 +68,15 @@ layer.dispose()
 
 ## 运行时节点与动态列表
 
-按 Ctrl+P，筛选“运行时示例”，打开后切换到“预览”。左侧对象树此时显示实际运行节点。可新增、删除、复制子树、修改显隐、禁用交互或移到首位。运行时操作不进入设计稿和编辑历史，切回编辑、切换预设或重置预览均会释放该实例。
+按 Ctrl+P，筛选“运行时示例”，打开后切换到“预览”。左侧沿用同一棵对象树，预览和暂停时显示实际运行节点。搜索、定位、折叠、多选、显隐和锁定仍可使用。通过右键菜单添加 UI、复制子树、重命名、切换交互和删除节点，也可拖动普通节点调整层级。动态实例用青色菱形标识，条目默认折叠，唯一键仅标在条目根节点。列表条目的增删和顺序由数据源控制。
+
+### 预览时调整组件
+
+进入预览后默认使用「交互」，可以操作按钮、列表和输入框。点击画布上方的「选择」可单选、框选、移动和拖动角点调整尺寸。按住 Alt 可临时选择，松开恢复原来的工具。暂停时自动进入选择，继续时恢复交互。左侧对象树在两种工具下均可操作。自动布局子节点的位置仍由容器管理。
+
+右侧「节点属性」使用原有组件编辑器，可修改内容、CSS、布局、变换、组件设置、条件与绑定，也能同时调整多个节点的共同属性。选中动态列表条目的子节点可单独调试该实例。组件字段下方显示绑定路径、最近写入的脚本及临时修改标记。手动修改已绑定的值会暂时覆盖显示，来源值变化时重新跟随绑定。点击「已修改 ↶」还原对应属性，顶部「还原」恢复此节点的属性修改。底部「模拟数据」可编辑数组与 JSON。
+
+预览操作不会自动写入设计稿和编辑历史。停止、切换预设或重启均会释放运行实例。若要保留原始节点在属性面板或画布上调整的布局和透明度，可显式点击「应用布局和透明度到预设并重启」。
 
 | 示例 | 可尝试的操作 |
 | --- | --- |
@@ -76,13 +84,34 @@ layer.dispose()
 | `runtime_demo_inventory` | 消耗物品直到自动移除，清空后再添加，检查禁用的钥匙 |
 | `runtime_demo_roster` | 选择队员后反转顺序，观察选中标记跟随 ID，再锁定整队 |
 
+### 从脚本复制子树
+
+任意普通节点和已实例化的副本都可以作为来源。无需标记模板。预览对象树的「复制子树」在脚本运行时使用同一套机制。直接调用底层 `tree.cloneSubtree` 只处理节点。
+
+```ts
+// 从 @/core/ui-script 导入 UIRefMap 和 UINodeInstance，在控制器中管理副本
+private cards = new UIRefMap<string, UINodeInstance>();
+
+addCard(key: string, entry: unknown) {
+  const card = this.ui.instantiate(this.ui.requireNode('card'), {
+    parent: this.ui.requireNode('cards'), inputs: { entry }, visible: true,
+  });
+  this.cards.set(key, card);
+  return card;
+}
+```
+
+节点和挂载脚本各自生成新 ID。用 `card.findNode('title')`、`card.getScript('slot')` 按原 ID 查找，或用脚本类查找。多份同类脚本可用 `getScripts`。内部节点、脚本引用和绑定路径随副本改写，外部引用仍指向原对象。属性按当前值复制，状态重新初始化，输入在 onMount 前传入。脚本可用 `localBindings()` 返回局部字段，例如挂载名 slot 返回字段 title 时绑定 `slot.title`。普通 `bindings()` 仍写入共享上下文。
+
+用 `card.setInputs({ entry })` 更新输入，`card.call('slot.refresh')` 调用已公开的方法，`card.on('slot.selected', fn)` 监听事件。调用 `card.destroy()` 或删除父节点会释放脚本、定时器和引用。UIRefMap 和 UIRefList 也可保存单个节点或脚本，目标释放时自动移除。替换映射本身不会销毁旧实例。
+
 ### 手工制作一个列表
 
 1. 在面板或容器下设计一份普通子树作为条目。父级选横排、竖排或网格。自由布局不会自动错开副本。
 2. 在父级的“动态列表”填写数组来源，如 `player.inventory`。选择一个直接子节点，唯一字段默认 `id`。其他子节点保持单份。清空数组来源关闭列表。
 3. 在子树里给文字绑定 `$item.name`，给图片绑定 `$item.icon`。支持 `$key`、从 0 开始的 `$index` 和嵌套字段。条目中的按钮动作可写 `use:{$key}`。用“条件与属性绑定”设置显示、交互条件（如 `$item.enabled`）及颜色等属性。父级禁用会传给子级基础控件。
-4. 切到预览，在左侧“模拟数据”填入下方 JSON 并应用。也可以追加、移除或清空列表。没有数据来源值时才使用预览模拟数量，显式空数组会保持为空。多分辨率窗口也会展开列表。
-5. 预览的临时修改不会保存。要让示例下次打开就有数据，在预设 JSON 的 `previewContext` 中提供同样的对象。正式游戏由模块传入 context。示例中的 `demo:*` 动作由实验室的 `runtimeExamples.ts` 处理，游戏业务逻辑由宿主接收事件。
+4. 切到预览，在底部“模拟数据”填入下方 JSON 并应用。也可以追加、移除或清空列表。没有数据来源值时才使用预览模拟数量，显式空数组会保持为空。多分辨率窗口也会展开列表。
+5. 预览的临时修改不会保存。要让示例下次打开就有数据，在预设 JSON 的 `previewContext` 中提供同样的对象。正式游戏由模块传入 context。示例中的 `demo:*` 动作由`scripts/demos/Dynamic.ts` 和 `runtimeExamples.logic.ts` 处理，游戏业务逻辑由宿主接收事件。
 
 ```json
 {
@@ -93,15 +122,19 @@ layer.dispose()
 }
 ```
 
+### 给列表条目挂脚本
+
+在条目子树上正常挂载脚本。运行时按键创建独立实例，排序和同键数据更新保留脚本状态。删除数据会销毁对应实例，重新加入同键会创建新实例。用 `this.ui.requireNode('bag').list.getByKey('potion')` 查找条目，用 `list.instances` 读取当前顺序。订阅 `list.onCreated` 时会先收到现有条目，`list.onRemoved` 可监听释放，两个订阅都返回取消函数。
+
+在父容器的「动态列表」中给脚本输入选择数据路径。输入名 item、index、key 默认对应 `$item`、`$index`、`$key`。其他输入可填写条目路径或上下文路径。例如背包的 `listInputs` 为 `{"slot.entry":"$item"}`，按钮动作 `slot.use` 只调用所在格子的脚本。运行时在节点属性中查看副本来源、条目键、索引和脚本状态。
+
 ### 游戏模块接入
 
 ```ts
 const overlay = await ui.open({
   id: 'backpack', presetKey: 'runtime_demo_inventory',
   context: { items, empty: !items.length },
-  onAction(action, value, row) {
-    if (action.startsWith('demo:use:') && row) consumeItem(row.key);
-  },
+  // 背包示例在本地模拟消耗。正式接入时可由条目脚本调用 this.ui.send 通知宿主。
 });
 overlay.update({ items: nextItems, empty: !nextItems.length });
 const tree = overlay.nodes;

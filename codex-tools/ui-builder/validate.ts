@@ -144,6 +144,9 @@ export function validateUI(raw:unknown,options:ValidationOptions={}){
       if(typeof p.listSource==='string')checkSource(n,'listSource',p.listSource);
       if(p.listKey!==undefined&&(typeof p.listKey!=='string'||!p.listKey.trim()))
         error('template','列表键需要非空字段名',id,'listKey');
+      if(p.listInputs!==undefined&&(!p.listInputs||typeof p.listInputs!=='object'||Array.isArray(p.listInputs)
+        ||Object.entries(p.listInputs).some(([key,v])=>!/^[-\w]+\.\w+$/.test(key)||typeof v!=='string'||!v.trim())))
+        error('template','条目输入映射需要 实例名.输入名 和数据路径',id,'listInputs');
       if(p.listHideEmpty!==undefined&&typeof p.listHideEmpty!=='boolean')
         error('template','列表空值隐藏开关应为布尔值',id,'listHideEmpty');
       counts.lists++;

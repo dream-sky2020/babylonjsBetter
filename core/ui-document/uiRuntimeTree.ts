@@ -2,7 +2,7 @@ import type { UiDocument, UiLayout, UiNode } from './uiDocument.types.ts';
 import { cloneUiDocument } from './uiDocument.ts';
 import { retargetUiControls } from './uiDocument.hierarchy.ts';
 import { resolveUiNodeLayout, setUiNodeWorldRect } from './uiDocument.layout.ts';
-import { lookup, runtimeView, type UiValues, type RuntimeView } from './uiRuntimeView.ts';
+import { local, lookup, runtimeView, type UiValues, type RuntimeView, type UiItemScope } from './uiRuntimeView.ts';
 
 type CreateNode = Pick<UiNode, 'id' | 'type'> & Partial<Omit<UiNode, 'childIds' | 'id' | 'type'>>;
 type CopyOptions = { id: string; parentId?: string | null };
@@ -22,6 +22,17 @@ export class UiRuntimeTree {
     this.#base = cloneUiDocument(doc);
     this.#preview = preview;
     this.#view = runtimeView(this.#base, values, preview);
+  }
+  readonly managed = { lists: new Set<string>(), items: new Map<string, UiItemScope>() };
+  get preview() {
+    return this.#preview;
+  }
+  /** Raw definitions retain bindings, hidden list templates and draft edits. */
+  get source(): Readonly<UiDocument> {
+    return this.#source();
+  }
+  get inBatch() {
+    return !!this.#draft;
   }
   #alive() {
     if (this.#closed) throw Error('UI 实例已释放');
@@ -74,13 +85,13 @@ export class UiRuntimeTree {
     });
   }
   onRemove(id: string, cleanup: Listener) {
-    if (!this.hasNode(id) || this.#draft) throw Error('请在提交后注册节点清理回调');
+    if (!this.hasNode(id)) throw Error('找不到节点 ' + id);
     const set = this.#cleanup.get(id) ?? new Set<Listener>();
     set.add(cleanup);
     this.#cleanup.set(id, set);
     return () => {
       set.delete(cleanup);
-      if (!set.size) this.#cleanup.delete(id);
+      if (!set.size && this.#cleanup.get(id) === set) this.#cleanup.delete(id);
     };
   }
   batch(fn: (tree: UiRuntimeTree) => void) {
@@ -100,15 +111,24 @@ export class UiRuntimeTree {
     try {
       const result: unknown = fn(this);
       if (result instanceof Promise) throw Error('UI 批处理只支持同步操作');
-      const view = runtimeView(d.doc, d.values, this.#preview, this.#view, this.#base);
+      const view = runtimeView(d.doc, d.values, this.#preview, this.#view, this.#base, this.managed);
       this.#base = d.doc;
       this.#view = view;
+    } catch (error) {
+      this.#draft = undefined;
+      for (const id of [...this.#cleanup.keys()]) if (!this.hasNode(id)) this.#release(id);
+      throw error;
     } finally {
       this.#draft = undefined;
     }
     for (const [key, s] of this.#suspended) if (d.removed.has(s.id)) this.#suspended.delete(key);
     for (const id of [...this.#cleanup.keys()]) if (d.removed.has(id) || !this.hasNode(id)) this.#release(id);
     this.#listeners.forEach((fn) => fn());
+  }
+  #bindingValue(id: string, path: string, values: UiValues) {
+    return path.startsWith('$')
+      ? local(path, this.managed.items.get(id) ?? this.#view.items.get(id))
+      : lookup(values, path);
   }
   // Suspend only the written slot until its source actually changes.
   #suspended = new Map<
@@ -130,9 +150,17 @@ export class UiRuntimeTree {
         id,
         slot,
         binding,
-        value: lookup(this.#view.values, binding.source),
+        value: this.#bindingValue(id, binding.source, this.#view.values),
       });
     return binding;
+  }
+  /** Include suspended sources so editing a preview override keeps its binding inspectable. */
+  inspectorBindings(id: string) {
+    const bindings = { ...this.#require(id).bindings };
+    for (const entry of this.#suspended.values()) {
+      if (entry.id === id) bindings[entry.slot] = entry.binding;
+    }
+    return bindings;
   }
   setBinding(id: string, slot: string, source?: string) {
     this.#suspended.delete(JSON.stringify([id, slot]));
@@ -148,7 +176,7 @@ export class UiRuntimeTree {
     if (this.#draft) {
       for (const [key, s] of this.#suspended) {
         if (!this.hasNode(s.id)) this.#suspended.delete(key);
-        else if (!Object.is(lookup(values, s.binding.source), s.value)) {
+        else if (!Object.is(this.#bindingValue(s.id, s.binding.source, values), s.value)) {
           (this.#edit(s.id).bindings ??= {})[s.slot] = s.binding;
           this.#suspended.delete(key);
         }
@@ -157,7 +185,7 @@ export class UiRuntimeTree {
       return;
     }
     // Context-only refreshes keep the authored tree intact.
-    this.#view = runtimeView(this.#base, values, this.#preview, this.#view, this.#base);
+    this.#view = runtimeView(this.#base, values, this.#preview, this.#view, this.#base, this.managed);
     for (const id of [...this.#cleanup.keys()]) if (!this.hasNode(id)) this.#release(id);
     this.#listeners.forEach((fn) => fn());
   }
@@ -172,7 +200,10 @@ export class UiRuntimeTree {
     return n ? structuredClone(n) : undefined;
   }
   hasNode(id: string) {
-    return Object.hasOwn(this.#source().nodes, id) || this.#view.items.has(id);
+    return (
+      !this.#closed &&
+      (Object.hasOwn(this.#source().nodes, id) || (!this.#draft?.removed.has(id) && this.#view.items.has(id)))
+    );
   }
   getChildren(parentId: string | null = null) {
     const doc = this.#draft?.doc ?? this.getSnapshot().document;
@@ -226,6 +257,14 @@ export class UiRuntimeTree {
   clearChildren(id: string | null) {
     this.batch(() => {
       for (const key of [...this.#siblings(id)]) this.removeNode(key);
+    });
+  }
+  editFields(id: string, edit: (node: Omit<UiNode, 'id' | 'type' | 'childIds' | 'parentId'>) => void) {
+    this.batch(() => edit(this.#edit(id)));
+  }
+  setLocked(id: string, locked: boolean) {
+    this.batch(() => {
+      this.#edit(id).locked = locked;
     });
   }
   setVisible(id: string, v: boolean) {
@@ -310,6 +349,8 @@ export class UiRuntimeTree {
     if (this.#closed) return;
     if (this.#draft) throw Error('不能在批处理中释放 UI 实例');
     this.#closed = true;
+    this.managed.lists.clear();
+    this.managed.items.clear();
     this.#listeners.clear();
     for (const id of [...this.#cleanup.keys()]) this.#release(id);
     this.#base = { ...this.#base, nodes: {}, rootIds: [], previewContext: undefined };

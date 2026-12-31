@@ -1,7 +1,9 @@
+import type { ScriptRuntime } from '../../../../core/ui-script/runtime.ts';
 import type { UiRuntimeTree, UiItemScope } from '@/core/ui-document';
 
-export function exampleAction(tree: UiRuntimeTree, action: string, scope?: UiItemScope) {
-  const { document: doc, values } = tree.getSnapshot();
+export function exampleAction(tree: UiRuntimeTree, action: string, scope?: UiItemScope, ui?: ScriptRuntime) {
+  const { document: doc } = tree.getSnapshot();
+  const values = ui?.context ?? tree.getSnapshot().values;
   if (doc.metadata?.runtime !== 'dynamic-demo' || !action.startsWith('demo:')) return false;
   const command = action.split(':')[1];
   const serial = Number(values.serial ?? 0) + 1;
@@ -22,8 +24,9 @@ export function exampleAction(tree: UiRuntimeTree, action: string, scope?: UiIte
           fontSize: 21,
         },
       });
-      t.update({ ...values, serial });
+      if (!ui) t.update({ ...values, serial });
     });
+    ui?.update({ ...values, serial });
   } else if (command === 'remove') tree.removeNode(action.slice('demo:remove:'.length));
   else if (command === 'copy') {
     const first = tree.getChildren('stack')[0];
@@ -64,7 +67,8 @@ export function exampleAction(tree: UiRuntimeTree, action: string, scope?: UiIte
       next.choice = '当前选择 · ' + String((scope.item as Record<string, unknown>).name);
     } else return false;
     next.empty = Array.isArray(next.items) && !next.items.length;
-    tree.update(next);
+    if (ui) ui.update(next);
+    else tree.update(next);
   }
   return true;
 }

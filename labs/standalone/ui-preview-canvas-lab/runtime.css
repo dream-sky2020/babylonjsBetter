@@ -14,14 +14,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 100%;
+
   min-height: 0;
-  overflow: auto;
   padding: 10px;
 }
 .live-panel header,
-.live-actions,
-.live-tree button {
+.live-actions {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -59,29 +57,83 @@
   flex: none;
   overflow-wrap: anywhere;
 }
-.live-tree {
+[data-ui-preview-picking] [data-ui-visual] {
+  pointer-events: auto !important;
+  cursor: default;
+}
+[data-ui-preview-picking] [data-ui-visual] > * {
+  pointer-events: none !important;
+}
+.preview-field-status {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.preview-field-status button,
+.preview-field-status small {
+  font-size: 10px;
+  color: #85d4ff;
+  overflow-wrap: anywhere;
+}
+.preview-field-status button {
+  min-height: 20px;
+  padding: 1px 3px;
+}
+.preview-node {
+  padding: 8px 12px;
+  background: #24343e;
+  border-bottom: 1px solid #415766;
+  display: grid;
+  gap: 4px;
+  color: #94d8fc;
+  font-size: 11px;
+}
+.preview-node > div,
+.preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.preview-node > div {
+  justify-content: space-between;
+}
+.preview-node small,
+.preview-node pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: #b4cbd9;
+  max-height: 140px;
   overflow: auto;
-  flex: 1 0 180px;
-  border-top: 1px solid #424b53;
-  padding-top: 6px;
 }
-.live-tree button {
-  width: 100%;
-  border: 0;
-  background: none;
-  text-align: left;
+.preview-node button {
+  font-size: 11px;
+  min-height: 23px;
 }
-.live-tree button:hover {
-  background: #313e4b;
+.ui-workbench .viewport-toolbar .preview-tools {
+  border-right: 1px solid #434b52;
+  padding-right: 6px;
 }
-.live-tree button[aria-pressed='true'] {
-  background: #204e71;
+.ui-workbench .viewport-toolbar .preview-tools button[aria-pressed='true'] {
+  background: #36596c;
+  color: #ddf5ff;
+  box-shadow: inset 0 -2px #72d4ff;
 }
-.live-tree span {
-  overflow: hidden;
+.ui-workbench .editor-hierarchy-details .preview-key {
+  color: #71cbc5;
+  max-width: clamp(36px, 6vw, 88px);
+  direction: rtl;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.live-tree small {
-  max-width: 42%;
+.dialogue-hierarchy .preview-instance {
+  color: #65cfc9;
+  font-size: 15px;
+}
+.dialogue-hierarchy .node-script {
+  color: #83caff;
+  font: 10px monospace;
+}
+.ui-workbench .ui-tree-tools button {
+  white-space: nowrap;
 }

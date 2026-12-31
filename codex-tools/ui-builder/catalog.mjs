@@ -50,7 +50,7 @@ async function generate() {
     return {
       schemaVersion:1,
       commonBindings:['visible','enabled','prop:<field>'],
-      listProps:['listSource','listTemplate','listKey','listHideEmpty'],
+      listProps:['listSource','listTemplate','listKey','listHideEmpty','listInputs'],
       components,
     };
   } finally { await vite.close(); }

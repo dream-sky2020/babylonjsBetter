@@ -1,7 +1,8 @@
+import type { PreviewEditStore } from './PreviewEditStore';
 import type { UiDocumentStore } from '@/core/ui-document';
-import { mounts } from '@/core/ui-script';
+
 import { startScripts } from '@/core/ui-script/registry';
-import type { ScriptRuntime, Diagnostic } from '@/core/ui-script/runtime';
+import { ScriptRuntime, type Diagnostic } from '@/core/ui-script/runtime';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   lookup,
@@ -40,34 +41,41 @@ export function useLivePreview(
     };
     const off = tree.subscribe(refresh);
     refresh();
-    if (mounts(doc).length)
-      void startScripts(
-        doc,
-        tree,
-        true,
-        {},
-        (d) => {
-          if (d.level !== '跟踪') {
-            diagnostics.unshift(d);
-            diagnostics.length = Math.min(50, diagnostics.length);
-            refresh();
-          }
-        },
-        () => disposed,
-      )
-        .then((runtime) => {
-          if (disposed) {
-            runtime?.dispose();
-            return;
-          }
-          scripts = runtime;
-          if (surface.current) scripts?.connect(surface.current);
+    void startScripts(
+      doc,
+      tree,
+      true,
+      {},
+      (d) => {
+        if (d.level !== '跟踪') {
+          diagnostics.unshift(d);
+          diagnostics.length = Math.min(50, diagnostics.length);
           refresh();
-        })
-        .catch((e) => {
-          diagnostics.push({ level: '错误', id: '脚本', message: String(e), time: 0 });
-          refresh();
-        });
+        }
+      },
+      () => disposed,
+    )
+      .then((runtime) => {
+        if (disposed) {
+          runtime?.dispose();
+          return;
+        }
+        scripts = runtime ?? new ScriptRuntime(tree);
+        if (!runtime) {
+          scripts.preview = true;
+          scripts.mount([]);
+        }
+        if (surface.current)
+          scripts.connect(surface.current, (e) => {
+            const plane = e.target instanceof Element && e.target.closest('[data-ui-editor-mode]');
+            return !plane || plane.getAttribute('data-ui-editor-mode') === 'edit';
+          });
+        refresh();
+      })
+      .catch((e) => {
+        diagnostics.push({ level: '错误', id: '脚本', message: String(e), time: 0 });
+        refresh();
+      });
     return () => {
       disposed = true;
       scripts?.dispose();
@@ -84,25 +92,12 @@ export function useLivePreview(
   }, [tree, values, session?.scripts]);
   return { live: tree ? session : undefined, generation, reset: () => restart((g) => g + 1) };
 }
-export function RuntimePanel({
-  selected,
-  select,
-  session,
-  reset,
-  store,
-  refresh,
-}: {
-  selected: string;
-  select: (id: string) => void;
-  session: Session;
-  reset(): void;
-  store: UiDocumentStore;
-  refresh: () => void;
-}) {
-  const { tree, view } = session,
-    { document: doc, values, items, warnings } = view;
-  const [error, report] = useState(''),
-    [kind, choose] = useState('label');
+export function PreviewData({ session, reset }: { session: Session; reset(): void }) {
+  const {
+    tree,
+    view: { values, warnings },
+  } = session;
+  const [error, report] = useState('');
   const [draft, edit] = useState<string>();
   const sources = [
     ...new Set(
@@ -118,26 +113,24 @@ export function RuntimePanel({
   const sourceRows = listNode ? listData(lookup(values, path), listNode, true) : undefined;
   const rows = Array.isArray(sourceRows) ? sourceRows : [];
   function updateRows(next: unknown[]) {
-    const ctx = { ...values, [path]: next };
+    const ctx = { ...(session.scripts?.context ?? values), [path]: next };
     if (session.source.metadata?.runtime === 'dynamic-demo' && path === 'items') ctx.empty = !next.length;
-    tree.update(ctx);
+    if (session.scripts) session.scripts.update(ctx);
+    else tree.update(ctx);
     edit(undefined);
   }
 
-  const n = doc.nodes[selected],
-    item = items.get(selected);
   const [expanded, expand] = useState(false);
   let raw = '';
   if (expanded) {
     try {
-      raw = JSON.stringify(values, null, 2);
+      raw = JSON.stringify(session.scripts?.context ?? values, null, 2);
     } catch {
       raw = '当前输入包含循环引用，无法显示为 JSON';
     }
   }
   useEffect(() => {
     edit(undefined);
-    select('');
     report('');
   }, [tree]);
   function doAction(action: () => void) {
@@ -148,40 +141,13 @@ export function RuntimePanel({
       report(String(e));
     }
   }
-  function nextId() {
-    let i = 1;
-    while (tree.hasNode('debug-' + i)) i++;
-    return 'debug-' + i;
-  }
-  function row(id: string, depth: number): React.ReactNode {
-    const n = doc.nodes[id],
-      s = items.get(id);
-    return (
-      <div key={id}>
-        <button
-          type="button"
-          title={id}
-          style={{ paddingLeft: 8 + depth * 13 }}
-          aria-pressed={selected === id}
-          onClick={() => select(selected === id ? '' : id)}
-        >
-          <span>
-            {n.visible ? '' : '隐藏 · '}
-            {n.name}
-          </span>{' '}
-          <small>{s ? '#' + s.key : n.type}</small>
-        </button>
-        {n.childIds.map((k) => row(k, depth + 1))}
-      </div>
-    );
-  }
   return (
     <section className="live-panel">
       <header>
-        <strong>运行时 · {Object.keys(doc.nodes).length} 节点</strong>
+        <strong>模拟数据 · 仅本次预览有效</strong>
         <button onClick={reset}>重置预览</button>
       </header>
-      <small>仅本次预览生效。点击节点再次取消选择。</small>
+
       {warnings.length > 0 && (
         <div role="alert">
           {warnings.map((m, i) => (
@@ -240,7 +206,8 @@ export function RuntimePanel({
               doAction(() => {
                 const v = JSON.parse(draft ?? raw);
                 if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('需要 JSON 对象');
-                tree.update(v);
+                if (session.scripts) session.scripts.update(v);
+                else tree.update(v);
                 edit(undefined);
               })
             }
@@ -250,150 +217,111 @@ export function RuntimePanel({
           <button onClick={() => edit(undefined)}>放弃草稿</button>
         </div>
       </details>
-      <strong>{n?.name ?? '画布根节点'}</strong>
-      {n && !item && (
-        <div key={selected}>
-          <label>
-            透明度{' '}
-            <input
-              type="number"
-              min={0}
-              max={1}
-              step={0.05}
-              value={n.opacity}
-              onChange={(e) =>
-                doAction(() => tree.writeField(n.id, 'opacity', Math.max(0, Math.min(1, Number(e.target.value)))))
-              }
-            />
-          </label>
-          {Object.entries(
-            n.layout.mode === 'absolute'
-              ? { x: n.layout.x, y: n.layout.y, width: n.layout.width, height: n.layout.height }
-              : {
-                  x: n.layout.anchoredPosition.x,
-                  y: n.layout.anchoredPosition.y,
-                  width: n.layout.sizeDelta.x,
-                  height: n.layout.sizeDelta.y,
-                },
-          ).map(([key, v]) => (
-            <label key={key}>
-              {key}{' '}
-              <input
-                type="number"
-                value={v}
-                onChange={(e) =>
-                  doAction(() => {
-                    const l = structuredClone(n.layout),
-                      num = Number(e.target.value);
-                    if (l.mode === 'absolute') Object.assign(l, { [key]: num });
-                    else if (key === 'x' || key === 'y') l.anchoredPosition[key] = num;
-                    else l.sizeDelta[key === 'width' ? 'x' : 'y'] = num;
-                    tree.setLayout(n.id, l);
-                  })
-                }
-              />
-            </label>
-          ))}
-          {session.source.nodes[n.id] && !session.source.nodes[n.id].locked && (
-            <button
-              onClick={() =>
-                doAction(() => {
-                  store.updateNode(n.id, '应用预览布局与透明度', (target) => {
-                    target.layout = structuredClone(n.layout);
-                    target.opacity = n.opacity;
-                  });
-                  refresh();
-                })
-              }
-            >
-              应用布局和透明度到预设并重启
-            </button>
-          )}
-        </div>
-      )}
-      {item ? (
-        <>
-          <small>
-            数组生成 · {item.sourceId} · 第 {item.index + 1} 项
-          </small>
-          <pre>{JSON.stringify(item.item, null, 2)}</pre>
-          <small>修改模拟数据中的数组来调整该条目。</small>
-        </>
-      ) : (
-        <>
-          <div className="live-actions">
-            <select aria-label="新增类型" value={kind} onChange={(e) => choose(e.target.value)}>
-              {Object.entries({
-                label: '文本',
-                button: '按钮',
-                panel: '面板',
-                group: '容器',
-                'resource-bar': '资源条',
-              }).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={() =>
-                doAction(() => {
-                  const id = nextId();
-                  tree.createNode({
-                    type: kind,
-                    id,
-                    name: '测试 ' + id,
-                    parentId: n?.id ?? null,
-                    props: { content: id, fill: '#253e56', textColor: '#f5d477' },
-                    layout: { mode: 'absolute', x: 16, y: 16, width: 160, height: 48, zIndex: 10 },
-                  });
-                })
-              }
-            >
-              新增子节点
-            </button>
-            {n && (
-              <>
-                <button onClick={() => doAction(() => tree.writeField(n.id, 'visible', !n.visible))}>
-                  {n.visible ? '隐藏' : '显示'}
-                </button>
-                <button
-                  onClick={() =>
-                    doAction(() =>
-                      tree.writeField(n.id, 'interactable', n.props.interactable === false, 'enabled'),
-                    )
-                  }
-                >
-                  {n.props.interactable === false ? '启用' : '禁用'}
-                </button>
-                <button
-                  onClick={() =>
-                    doAction(() => {
-                      const id = nextId();
-                      tree.cloneSubtree(n.id, { id });
-                      select(id);
-                    })
-                  }
-                >
-                  复制子树
-                </button>
-                <button onClick={() => doAction(() => tree.setSiblingIndex(n.id, 0))}>移至首位</button>
-                <button
-                  onClick={() =>
-                    doAction(() => {
-                      tree.removeNode(n.id);
-                      select('');
-                    })
-                  }
-                >
-                  删除节点
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      )}
-      <div className="live-tree">{doc.rootIds.map((id) => row(id, 0))}</div>
     </section>
   );
+}
+
+export function PreviewFieldStatus({
+  session,
+  editor,
+  nodes,
+  path,
+  binding,
+}: {
+  session: Session;
+  editor: PreviewEditStore;
+  nodes: UiDocument['nodes'][string][];
+  path: string;
+  binding?: string;
+}) {
+  const key = 'props.' + path.split('.')[0];
+  const edited = nodes.filter((n) => editor.modified(n.id).includes(key));
+  const sources = [
+    ...new Set(
+      nodes
+        .map((n) => n.bindings?.['prop:' + path]?.source ?? n.bindings?.[binding ?? '']?.source)
+        .filter(Boolean),
+    ),
+  ];
+  const writers = [...new Set(nodes.map((n) => session.scripts?.lastWriter(n.id, path)).filter(Boolean))];
+  if (!edited.length && !sources.length && !writers.length) return null;
+  return (
+    <div className="preview-field-status">
+      {!!edited.length && (
+        <button type="button" title="还原此属性" onClick={() => edited.forEach((n) => editor.reset(n.id, key))}>
+          ● 已修改 ↶
+        </button>
+      )}
+      {!!sources.length && <small title={'数据源变化后恢复绑定显示'}>绑定 · {sources.join('、')}</small>}
+      {!!writers.length && <small title="最近写入此属性的脚本">TS · {writers.join('、')}</small>}
+    </div>
+  );
+}
+export function PreviewNode({
+  session,
+  selected,
+  store,
+  editor,
+  refresh,
+}: {
+  session: Session;
+  selected: string;
+  store: UiDocumentStore;
+  editor: PreviewEditStore;
+  refresh(): void;
+}) {
+  const node = session.view.document.nodes[selected];
+  const item = session.view.items.get(selected);
+  const changes = editor.modified(selected);
+  if (!node) return null;
+  return (
+    <section className="preview-node">
+      <div>
+        <strong>预览 · 临时修改</strong>
+        {changes.length > 0 && (
+          <button title={changes.join('\n')} onClick={() => editor.reset(selected)}>
+            ↶ 还原 {changes.length} 项
+          </button>
+        )}
+      </div>
+      <small>
+        {selected}
+        {item && (
+          <>
+            {' '}
+            · #{item.key} · 第 {item.index + 1} 项
+          </>
+        )}
+      </small>
+      {item && (
+        <details>
+          <summary>条目数据</summary>
+          <pre>{describeItem(item.item)}</pre>
+        </details>
+      )}
+      {session.source.nodes[selected] &&
+        !session.source.nodes[selected].locked &&
+        changes.some((k) => k === 'layout' || k === 'opacity') && (
+          <button
+            onClick={() => {
+              store.updateNode(selected, '应用预览布局与透明度', (target) => {
+                if (changes.includes('layout')) target.layout = structuredClone(node.layout);
+                if (changes.includes('opacity')) target.opacity = node.opacity;
+              });
+              refresh();
+            }}
+          >
+            应用布局和透明度到预设并重启
+          </button>
+        )}
+    </section>
+  );
+}
+
+function describeItem(item: unknown) {
+  try {
+    return JSON.stringify(item, null, 2);
+  } catch {
+    return '条目包含循环引用';
+  }
 }

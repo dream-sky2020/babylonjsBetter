@@ -409,7 +409,10 @@
         "listTemplate": "cell",
         "listKey": "id",
         "listHideEmpty": true,
-        "viewport": "scrollY"
+        "viewport": "scrollY",
+        "listInputs": {
+          "slot.entry": "$item"
+        }
       },
       "note": "只需设计一份物品格子。预览会按 items 中的 id 生成副本，改数量或重排仍保留原有条目标识。"
     },
@@ -568,7 +571,7 @@
       "opacity": 1,
       "props": {
         "content": "使用",
-        "action": "demo:use:{$key}",
+        "action": "slot.use",
         "fill": "#101D2A",
         "textColor": "#F3F6FC",
         "fontSize": 20,
@@ -696,6 +699,14 @@
         "id": "preview",
         "source": "demos/DynamicPreview.ts",
         "preview": true
+      },
+      {
+        "id": "slot",
+        "node": "cell",
+        "source": "demos/InventorySlot.ts",
+        "references": {
+          "owner": "demo"
+        }
       }
     ]
   },

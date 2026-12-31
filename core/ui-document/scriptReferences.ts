@@ -27,6 +27,9 @@ export function pasteScripts(doc: UiDocument, ids: Map<string, string>, scripts:
     current.push(m);
   }
   (doc.metadata ??= {}).scripts = current;
+  remapScriptPaths(doc, ids, aliases);
+}
+export function remapScriptPaths(doc: UiDocument, ids: Map<string, string>, aliases: Map<string, string>) {
   function remap(value: string) {
     const index = value.indexOf('.');
     const prefix = aliases.get(value.slice(0, index));
@@ -35,6 +38,11 @@ export function pasteScripts(doc: UiDocument, ids: Map<string, string>, scripts:
   for (const id of ids.values()) {
     const n = doc.nodes[id];
     for (const b of Object.values(n.bindings ?? {})) b.source = remap(b.source);
+    if (n.props.listInputs && typeof n.props.listInputs === 'object') {
+      n.props.listInputs = Object.fromEntries(
+        Object.entries(n.props.listInputs).map(([k, v]) => [remap(k), typeof v === 'string' ? remap(v) : v]),
+      );
+    }
     for (const k of ['action', 'listSource']) if (typeof n.props[k] === 'string') n.props[k] = remap(n.props[k]);
   }
 }

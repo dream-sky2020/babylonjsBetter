@@ -47,6 +47,7 @@ export function UiReactEditor({
   registry,
   selectedIds,
   editMode,
+  previewSession=false,
   showGrid,
   showReferenceFrame = true,
   snapToGrid,
@@ -72,6 +73,7 @@ export function UiReactEditor({
   registry: UiDefinitionRegistry;
   selectedIds: string[];
   editMode: boolean;
+  previewSession?:boolean;
   showGrid: boolean;
   showReferenceFrame?: boolean;
   snapToGrid: boolean;
@@ -86,7 +88,8 @@ export function UiReactEditor({
 }) {
   const frameDrag = useRef<{id:number; edge:string; x:number; y:number; start:Size; zoom:number} | null>(null);
   const [draft,setDraft] = useState<ReturnType<typeof resizeFrame> | null>(null);
-  const document = draft ? {...source,canvas:{...source.canvas,...draft.size}} : source;
+  const document = draft ? {...source,canvas:{...source.canvas,...draft.size}} :
+    runtimePreview?.displayMode==='viewport'?{...source,canvas:{...source.canvas,width:runtimePreview.width,height:runtimePreview.height}}:source;
   const viewport = draft ? {...camera,panX:camera.panX+draft.x*camera.zoom,panY:camera.panY+draft.y*camera.zoom} : camera;
   function cancelFrame() {
     frameDrag.current=null;
@@ -133,13 +136,14 @@ export function UiReactEditor({
   const presentation =
     runtimePreview &&
     resolveUiPresentation(effectiveDocument, runtimePreview, { displayMode: runtimePreview.displayMode });
+  const editZoom=viewport.zoom*(presentation?.scale??1);
   const safe = getUiSafeAreaRect(document);
   const finish = (cancel = false) => {
     const current = interaction.current;
     interaction.current = null;
     if (!current) return;
     show([]);
-    if (current.mode === 'sort' && !cancel && current.target)
+    if (current.mode === 'sort' && !cancel && current.target && document.nodes[current.id] && document.nodes[current.target])
       store.mutate('调整排列顺序', (d) => reorder(d, d.nodes[current.id], current.target!, !!current.after));
     if (current.mode === 'move' || current.mode === 'resize') {
       if (cancel) store.rollbackTransaction();
@@ -176,7 +180,7 @@ export function UiReactEditor({
       )
         return;
       if (event.target instanceof HTMLElement && event.target.closest('[data-ui-control]')) return;
-      if (event.key === 'Alt') {
+      if (event.key === 'Alt' && !previewSession) {
         event.preventDefault();
         measure(true);
         if (event.ctrlKey) over('canvas');
@@ -218,7 +222,7 @@ export function UiReactEditor({
       window.removeEventListener('blur', blur);
       if (store.inTransaction) store.rollbackTransaction();
     };
-  }, [store]);
+  }, [store,previewSession]);
   useEffect(() => {
     // React delegates passive wheel listeners. Cancel browser scrolling only after
     // component handlers have bubbled and the workspace has accepted the gesture.
@@ -230,9 +234,9 @@ export function UiReactEditor({
     window.document.addEventListener('wheel', preventScroll, { passive: false });
     return () => window.document.removeEventListener('wheel', preventScroll);
   }, []);
-  const point = (event: PointerEvent<HTMLDivElement>) => {
+  const point = (event: {clientX:number;clientY:number}) => {
     const rect = plane.current!.getBoundingClientRect();
-    return { x: (event.clientX - rect.left) / viewport.zoom, y: (event.clientY - rect.top) / viewport.zoom };
+    return { x: ((event.clientX - rect.left)/viewport.zoom-(presentation?.left??0))/(presentation?.scale??1), y: ((event.clientY - rect.top)/viewport.zoom-(presentation?.top??0))/(presentation?.scale??1) };
   };
   const capture = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -279,15 +283,11 @@ export function UiReactEditor({
         if (!editMode || !onAddMenu) return;
         event.preventDefault();
         event.stopPropagation();
-        const rect = plane.current!.getBoundingClientRect();
         const parentId =
           event.target instanceof Element
             ? (event.target.closest<HTMLElement>('[data-ui-node]')?.dataset.uiNode ?? null)
             : null;
-        onAddMenu(event.clientX, event.clientY, parentId, {
-          x: (event.clientX - rect.left) / viewport.zoom,
-          y: (event.clientY - rect.top) / viewport.zoom,
-        });
+        onAddMenu(event.clientX,event.clientY,parentId,point(event));
       }}
       onWheel={(event) => {
         if(frameDrag.current)return;
@@ -374,6 +374,9 @@ export function UiReactEditor({
         }
         const ids = selectedIds.includes(node.id) ? selectedIds : [node.id];
         if (!selectedIds.includes(node.id)) onSelectionChange(ids);
+        if(previewSession&&itemScopes?.get(node.id)?.listId===node.parentId&&managedByParent(document,node)){
+          event.preventDefault();event.stopPropagation();return;
+        }
         if (!node.locked && managedByParent(document, node)) {
           interaction.current = { mode: 'sort', id: node.id };
           capture(event);
@@ -439,8 +442,9 @@ export function UiReactEditor({
           return;
         }
         if (current.mode === 'sort') {
-          const n = document.nodes[current.id],
-            parent = document.nodes[n.parentId!];
+          const n = document.nodes[current.id];
+          if(!n?.parentId){finish(true);return}
+          const parent = document.nodes[n.parentId];
           const target = parent.childIds
             .filter((id) => id !== n.id && !hidden.has(id) && managedByParent(document, document.nodes[id]))
             .map((id) => resolveUiNode(document, id)!)
@@ -466,6 +470,7 @@ export function UiReactEditor({
           return;
         }
         const moving = current.mode === 'resize' ? [current.id] : [...current.starts.keys()];
+        if(moving.some(id=>!document.nodes[id])){finish(true);return}
         const main = document.nodes[moving[0]],
           parent = getUiLayoutParentRect(document, main)!;
         const targets = [
@@ -503,7 +508,7 @@ export function UiReactEditor({
           const result = magnet(
             { x: left, y: top, width: right - left, height: bottom - top },
             enabled ? targets : [],
-            6 / viewport.zoom,
+            6 / editZoom,
             current.handle,
             smart,
           );
@@ -533,7 +538,7 @@ export function UiReactEditor({
         const result = magnet(
           { ...rect, x: rect.x + dx, y: rect.y + dy },
           enabled ? targets : [],
-          6 / viewport.zoom,
+          6 / editZoom,
           '',
           smart,
         );
@@ -576,6 +581,7 @@ export function UiReactEditor({
         ref={plane}
         className="ui-react-editor"
         data-ui-editor-mode={editMode ? 'edit' : 'preview'}
+        data-ui-preview-picking={previewSession && editMode ? '' : undefined}
         data-ui-runtime-preview={runtimePreview?.displayMode}
         style={{
           ...backgroundStyle(background),
@@ -591,8 +597,8 @@ export function UiReactEditor({
           hiddenVisuals={editMode ? hidden : undefined}
           document={presentation?.document ?? effectiveDocument}
           registry={registry}
-          mode={editMode ? 'edit' : 'preview'}
-          onAction={onAction}
+          mode={editMode && !previewSession ? 'edit' : 'preview'}
+          onAction={editMode?undefined:onAction}
           pixelRatio={presentation?.pixelRatio}
           style={
             presentation
@@ -629,13 +635,13 @@ export function UiReactEditor({
           </div>
         )}
         {editMode && (
-          <>
+          <div style={presentation?{position:'absolute',pointerEvents:'none',zIndex:2147483646,left:presentation.left,top:presentation.top,width:document.canvas.width,height:document.canvas.height,transformOrigin:'top left',transform:'scale('+presentation.scale+')'}:{display:'contents'}}>
             <CanvasOverlay
-              {...{ document, viewport, safe, box }}
+              {...{ document, viewport:{...viewport,zoom:editZoom}, safe, box }}
               selectedIds={adjusting ? [] : selectedIds.filter((id) => !hidden.has(id))}
             />
             <div className="ui-edit-overlay">
-              <Guides guides={guides} z={viewport.zoom} />
+              <Guides guides={guides} z={editZoom} />
               {!adjusting && single &&
                 resolveUiNode(document, single)?.visible &&
                 (alt ? (
@@ -645,13 +651,13 @@ export function UiReactEditor({
                     store={store}
                     done={() => measure(false)}
                     target={hover}
-                    z={viewport.zoom}
+                    z={editZoom}
                   />
                 ) : anchors ? (
-                  <Anchors doc={document} node={single} store={store} z={viewport.zoom} />
+                  <Anchors doc={document} node={single} store={store} z={editZoom} />
                 ) : null)}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

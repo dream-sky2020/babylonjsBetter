@@ -3,7 +3,7 @@ import type { UiDocumentStore, UiDocument, UiNode } from '@/core/ui-document';
 import { mounts, UIPreviewScript, type Mount, type Member, type UIScript } from '@/core/ui-script';
 import { fields } from '@/core/ui-script/runtime';
 import { invalidateScripts, scriptFiles, loadScript } from '@/core/ui-script/registry';
-import type { Session } from './RuntimePanel';
+import { PreviewData, type Session } from './RuntimePanel';
 import './scripts.css';
 
 const Code = lazy(() => import('./ScriptCode'));
@@ -15,6 +15,7 @@ export type ScriptOptions = {
   selected?: UiNode;
   live?: Session;
   refresh: () => void;
+  onPause: (paused: boolean) => void;
   restart: () => void;
   play: () => void;
   running: boolean;
@@ -114,13 +115,13 @@ function componentLogic(type: string) {
 }
 type Issue = { nodeId: string; message: string };
 export function useScriptWorkspace(
-  { info, reload, doc, store, selected, live, refresh, restart, play, running }: ScriptOptions,
+  { info, reload, doc, store, selected, live, refresh, restart, play, running, onPause }: ScriptOptions,
   issues: Issue[],
   onIssueSelect: (issue: Issue) => void,
 ) {
   const helper = selected && componentLogic(selected.type);
-  const list = mounts(doc),
-    rt = live?.scripts;
+  const rt = live?.scripts,
+    list = rt?.instances.mounts() ?? mounts(doc);
   const [tab, setTab] = useState('');
   const [files, setFiles] = useState(scriptFiles);
   const [meta, setMeta] = useState<Meta>({});
@@ -143,7 +144,7 @@ export function useScriptWorkspace(
     setPreview(false);
   }, [doc.presetKey, selected?.id, running]);
   const [alias, setAlias] = useState('');
-  const paths = JSON.stringify([...new Set(list.map((m) => m.source))]);
+  const paths = JSON.stringify([...new Set(mounts(doc).map((m) => m.source))]);
   useEffect(() => {
     let active = true;
     if (import.meta.env.DEV)
@@ -269,7 +270,7 @@ export function useScriptWorkspace(
     const [id, name] = path.split('.');
     const mount = list.find((m) => m.id === id);
     if (!mount) return msg('该字段来自外部上下文或列表条目');
-    const member = info[id]?.members.find((f) =>
+    const member = (rt?.scripts.get(id) ?? info[id])?.members.find((f) =>
       action ? f.kind === 'action' && (f.alias ?? f.name) === name : f.kind !== 'action' && f.name === name,
     );
     void open(mount.source, member?.name ?? path);
@@ -343,7 +344,10 @@ export function useScriptWorkspace(
   const inspect = (global: boolean) => {
     const node = global ? undefined : selected;
     const scope = node ? 'node' : 'root';
-    const local = list.filter((m) => (node ? m.node === node.id : !m.node));
+    const instance = node && rt?.instances.forNode(node.id);
+    const local = list.filter((m) =>
+      node ? (instance ? rt?.scripts.get(m.id)?.instance === instance : m.node === node.id) : !m.node,
+    );
     return (
       <section
         className="script-inspector"
@@ -357,9 +361,22 @@ export function useScriptWorkspace(
             <small>{running ? '运行时检查' : '界面预设'}</small>
             <strong>{node?.name ?? doc.name}</strong>
             <code>{node?.id ?? doc.presetKey}</code>
+            {instance && (
+              <>
+                <span>
+                  实例 {instance.id} · 来源 {instance.sourceId}
+                </span>
+                {instance.row && (
+                  <span>
+                    条目键 {instance.row.key} · 索引 {instance.row.index}
+                  </span>
+                )}
+              </>
+            )}
             {!node && (
               <span>
-                {doc.canvas.width} × {doc.canvas.height}　·　{Object.keys(doc.nodes).length} 个节点
+                {doc.canvas.width} × {doc.canvas.height}　·　
+                {Object.keys(live?.view.document.nodes ?? doc.nodes).length} 个节点
               </span>
             )}
           </header>
@@ -703,19 +720,20 @@ export function useScriptWorkspace(
   const transport = (
     <div className="script-transport" aria-label="运行控制">
       <button
-        title={running ? (rt?.paused ? '继续' : '暂停') : '运行'}
+        title={running ? (rt?.paused ? '继续' : '暂停') : '预览'}
         disabled={running && !rt}
         aria-pressed={running && !rt?.paused}
         onClick={() => {
           if (!running) play();
           else if (rt) {
             rt.paused = !rt.paused;
+            onPause(rt.paused);
             tick((v) => v + 1);
           }
         }}
         data-symbol={running && !rt?.paused ? 'Ⅱ' : '▶'}
       >
-        {running ? (rt?.paused ? '继续' : '暂停') : '运行'}
+        {running ? (rt?.paused ? '继续' : '暂停') : '预览'}
       </button>
       <button title="单步" disabled={!rt?.paused} onClick={() => rt?.step()} data-symbol="▸│">
         单步
@@ -726,22 +744,22 @@ export function useScriptWorkspace(
       <button title="停止" disabled={!running} onClick={play} data-symbol="■">
         停止
       </button>
-      {rt && (
-        <select
-          aria-label="运行速度"
-          value={rt.time.scale}
-          onChange={(e) => {
-            rt.time.scale = Number(e.target.value);
-            tick((v) => v + 1);
-          }}
-        >
-          {[0.1, 0.5, 1, 2, 5].map((v) => (
-            <option value={v} key={v}>
-              {v}×
-            </option>
-          ))}
-        </select>
-      )}
+      <select
+        aria-label="运行速度"
+        disabled={!rt}
+        value={rt?.time.scale ?? 1}
+        onChange={(e) => {
+          if (!rt) return;
+          rt.time.scale = Number(e.target.value);
+          tick((v) => v + 1);
+        }}
+      >
+        {[0.1, 0.5, 1, 2, 5].map((v) => (
+          <option value={v} key={v}>
+            {v}×
+          </option>
+        ))}
+      </select>
     </div>
   );
   const records = rt
@@ -751,7 +769,7 @@ export function useScriptWorkspace(
   const count = issues.length + errors.length;
   const tools = (
     <nav className="script-tools">
-      {['源码', '控制台', '问题', '运行时'].map((t) => (
+      {['源码', '控制台', '问题', '运行时', '模拟数据'].map((t) => (
         <button
           key={t}
           aria-expanded={t === tab}
@@ -888,7 +906,13 @@ export function useScriptWorkspace(
         </>
       ) : (
         <div className="script-output">
-          {tab === '运行时' ? (
+          {tab === '模拟数据' ? (
+            live ? (
+              <PreviewData session={live} reset={restart} />
+            ) : (
+              <p>开始预览后可修改模拟数据。</p>
+            )
+          ) : tab === '运行时' ? (
             rt ? (
               <>
                 <div className="script-line">

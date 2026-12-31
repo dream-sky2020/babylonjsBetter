@@ -36,6 +36,9 @@ export type ObjectHierarchyProps = {
   footer?: ReactNode;
   emptyLabel?: string;
   searchPlaceholder?: string;
+  searchValue?: string;
+  onSearchChange?(value: string): void;
+  autoExpandSelection?: boolean;
   className?: string;
   showTypeLabels?: boolean;
   renderRowMetadata?(id: string): ReactNode;
@@ -58,9 +61,11 @@ export function ObjectHierarchy({
   items, rootIds, selectedIds, eyebrow = 'OBJECTS', title = '层级', status, action, footer,
   emptyLabel = '没有匹配对象', searchPlaceholder = '搜索对象', className = '', expandedIds,
   defaultExpandedIds, onExpandedChange, onSelectionChange, onFocus, onContextMenu, canDrop, onMove, onClearSelection, enableRangeSelection = false,
-  showTypeLabels = true, renderRowMetadata,
+  showTypeLabels = true, renderRowMetadata, searchValue, onSearchChange, autoExpandSelection = true,
 }: ObjectHierarchyProps) {
-  const [query, setQuery] = useState('');
+  const [localQuery, setLocalQuery] = useState('');
+  const query = searchValue ?? localQuery;
+  const setQuery = onSearchChange ?? setLocalQuery;
   const [localExpanded, setLocalExpanded] = useState<Set<string>>(() => new Set(defaultExpandedIds));
   const [dragIds, setDragIds] = useState<string[]>([]);
   const [dropIntent, setDropIntent] = useState<EditorHierarchyDropIntent | null>(null);
@@ -182,7 +187,7 @@ export function ObjectHierarchy({
   const renderItem = (id: string, depth: number): ReactNode => {
     const item = items[id]; if (!item) return null;
     const childIds = normalizedQuery ? item.childIds.filter(matches) : item.childIds.filter((childId) => Boolean(items[childId]));
-    const open = Boolean(normalizedQuery) || expanded.has(id) || selectedAncestors.has(id);
+    const open = Boolean(normalizedQuery) || expanded.has(id) || (autoExpandSelection && selectedAncestors.has(id));
     const activeDrop = dropIntent?.targetId === id ? dropIntent : null; const dropValid = activeDrop ? validIntent(activeDrop) : false;
     const badges = item.badges?.length ? <span className="editor-hierarchy-badges">{item.badges.map(badge => <i key={badge} className={badge} title={badge} />)}</span> : null;
     const type = showTypeLabels && item.typeLabel ? <small className="editor-hierarchy-type">{item.typeLabel}</small> : null;

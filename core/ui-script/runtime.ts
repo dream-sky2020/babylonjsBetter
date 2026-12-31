@@ -1,3 +1,4 @@
+import { UIInstanceManager, type UINodeInstance, type InstantiateOptions } from './instances.ts';
 import { UIScript, UINode, UIPreviewScript, UIEmitter, type Mount, type ScriptClass } from './index.ts';
 import type { UiRuntimeTree } from '../ui-document/uiRuntimeTree.ts';
 import { lookup, type UiItemScope, type UiValues } from '../ui-document/uiRuntimeView.ts';
@@ -13,6 +14,76 @@ export type Diagnostic = { level: Level; id: string; message: string; time: numb
 export const fields = (s: UIScript) => s as unknown as UiValues;
 export class ScriptRuntime {
   readonly tree: UiRuntimeTree;
+  readonly instances = new UIInstanceManager(this);
+  private watches = new Set<() => void>();
+  watchNode(id: string, fn: () => void) {
+    const stop = this.tree.onRemove(id, release);
+    const owner = this;
+    function release() {
+      if (owner.watches.delete(release)) {
+        stop();
+        fn();
+      }
+    }
+    this.watches.add(release);
+    return () => {
+      this.watches.delete(release);
+      stop();
+    };
+  }
+  onDispose(s: UIScript, fn: () => void) {
+    const hooks = this.cleanup.get(s);
+    if (!hooks) throw Error('脚本已释放');
+    hooks.add(fn);
+    return () => {
+      hooks.delete(fn);
+    };
+  }
+  instantiate(source: UINode, options: InstantiateOptions = {}) {
+    return this.instances.instantiate(source, options);
+  }
+  private injecting = false;
+  private resolveRefs(entries: Entry[]) {
+    for (const { mount: m } of entries) {
+      const s = this.scripts.get(m.id);
+      if (!s) continue;
+      for (const f of s.members) {
+        if (f.kind !== 'node' && f.kind !== 'script') continue;
+        const ref = m.references?.[f.name];
+        const resolve = (id: string) => (f.kind === 'node' ? this.findNode(id, s.id) : this.scripts.get(id));
+        const v = Array.isArray(ref) ? ref.map(resolve) : ref ? resolve(ref) : undefined;
+        if ((!v || (Array.isArray(v) && v.some((x) => !x))) && !f.optional)
+          this.log('错误', s.id, '缺少引用 ' + f.name);
+        if (v) fields(s)[f.name] = v;
+      }
+    }
+  }
+  private starting = new WeakSet<UIScript>();
+  mountCopies(
+    entries: Entry[],
+    instance: UINodeInstance,
+    names: Map<string, string>,
+    fresh: Map<string, UIScript>,
+  ) {
+    for (const entry of entries) {
+      const s = this.create(entry, fresh.get(entry.mount.id));
+      this.starting.add(s);
+      s.instance = instance;
+      instance.scripts.set(names.get(s.id)!, s);
+    }
+    this.resolveRefs(entries);
+  }
+  startCopy(s: UIScript) {
+    this.starting.delete(s);
+    for (const f of s.members)
+      if (f.kind === 'input' && !f.optional && fields(s)[f.name] === undefined)
+        this.log('警告', s.id, '未提供输入 ' + f.name);
+    s.onMount?.();
+  }
+  readyCopy(s: UIScript) {
+    this.invoke(s, 'onReady');
+    if (this.visible && s.isValid) this.invoke(s, 'onShow');
+  }
   readonly scripts = new Map<string, UIScript>();
   readonly records: Diagnostic[] = [];
   readonly time = { elapsed: 0, frameCount: 0, deltaTime: 0, scale: 1 };
@@ -46,6 +117,10 @@ export class ScriptRuntime {
   private cleanup = new Map<UIScript, Set<() => void>>();
   private timers = new Set<(dt: number) => void>();
   private writers = new Map<string, string>();
+  private previewWrites = new Map<string, Map<string, string>>();
+  lastWriter(id: string, field: string) {
+    return this.previewWrites.get(id)?.get(field);
+  }
   private events = new Map<string, Set<() => void>>();
   private disposeFrame?: () => void;
   private report?: (d: Diagnostic) => void;
@@ -82,9 +157,9 @@ export class ScriptRuntime {
   private lifecycle(method: string) {
     for (const s of [...this.scripts.values()]) this.invoke(s, method);
   }
-  private create({ mount: m, type }: Entry) {
+  private create({ mount: m, type }: Entry, fresh?: UIScript) {
     if (!m.id || this.scripts.has(m.id)) throw Error('脚本 ID 重复或为空 ' + m.id);
-    const s = new type();
+    const s = fresh ?? new type();
     s.ui = this;
     s.id = m.id;
     const node = m.node ?? this.tree.getSnapshot().document.rootIds[0];
@@ -136,7 +211,7 @@ export class ScriptRuntime {
           value = next;
           if (!this.scripts.has(s.id)) return;
           this.log('跟踪', s.id, key + ' → ' + describe(next));
-          if (!this.initializing) {
+          if (!this.initializing && !this.starting.has(s)) {
             const path = s.id + '.' + key;
             if (this.notifying.has(path)) return this.log('错误', s.id, '循环监听 ' + key);
             this.notifying.add(path);
@@ -153,35 +228,30 @@ export class ScriptRuntime {
     return s;
   }
   mount(entries: Entry[], inputs: UiValues = {}) {
-    for (const entry of entries) this.safe(entry.mount.id, () => this.create(entry));
-    for (const { mount: m } of entries) {
-      const s = this.scripts.get(m.id);
-      if (!s) continue;
-      for (const f of s.members) {
-        if (f.kind !== 'node' && f.kind !== 'script') continue;
-        const ref = m.references?.[f.name];
-        const resolve = (id: string) => (f.kind === 'node' ? this.findNode(id, s.id) : this.scripts.get(id));
-        const v = Array.isArray(ref) ? ref.map(resolve) : ref ? resolve(ref) : undefined;
-        if ((!v || (Array.isArray(v) && v.some((x) => !x))) && !f.optional)
-          this.log('错误', s.id, '缺少引用 ' + f.name);
-        if (v) fields(s)[f.name] = v;
-      }
+    for (const entry of entries) {
+      this.instances.register(entry);
+      const { node, id } = entry.mount;
+      if (node && this.instances.isTemplate(node)) this.tree.onRemove(node, () => this.instances.forget(id));
     }
+    entries = entries.filter((e) => !e.mount.node || !this.instances.isTemplate(e.mount.node));
+    for (const entry of entries) this.safe(entry.mount.id, () => this.create(entry));
+    this.resolveRefs(entries);
+    const initial = [...this.scripts.values()];
     this.setInputs(inputs);
     for (const s of this.scripts.values()) if (s instanceof UIPreviewScript) this.invoke(s, 'onPrepare');
     for (const s of this.scripts.values())
       for (const f of s.members)
         if (f.kind === 'input' && !f.optional && fields(s)[f.name] === undefined)
           this.log('警告', s.id, '未提供输入 ' + f.name);
-    this.lifecycle('onMount');
+    for (const s of initial) this.invoke(s, 'onMount');
     this.initializing = false;
     this.flush();
-    this.lifecycle('onReady');
+    for (const s of initial) if (s.isValid) this.invoke(s, 'onReady');
     this.show();
   }
   setInputs(inputs: UiValues, id?: string) {
     for (const s of this.scripts.values())
-      if (!id || s.id === id)
+      if (id ? s.id === id : !s.instance)
         for (const f of s.members)
           if (f.kind === 'input' && Object.hasOwn(inputs, f.name)) fields(s)[f.name] = inputs[f.name];
     this.invalidate();
@@ -191,7 +261,7 @@ export class ScriptRuntime {
     this.flush();
   }
   private invalidate() {
-    if (this.initializing || this.pending || this.closed) return;
+    if (this.initializing || this.pending || this.closed || this.injecting) return;
     if (this.processing && ++this.dirtyPasses > 12) {
       this.log('错误', '绑定', '连续求值仍在修改状态，已暂停自动刷新');
       return;
@@ -203,13 +273,16 @@ export class ScriptRuntime {
     });
   }
   flush() {
-    if (this.closed || this.processing) return;
+    if (this.closed || this.processing || this.initializing) return;
     this.pending = false;
     this.processing = true;
     try {
       const values = { ...this.values };
-      for (const s of this.scripts.values()) if (s.bindings) Object.assign(values, this.invoke(s, 'bindings'));
-      for (const s of this.scripts.values())
+      const emit = (s: UIScript) => {
+        if (s.bindings) Object.assign(values, this.invoke(s, 'bindings'));
+        if (s.localBindings)
+          for (const [key, value] of Object.entries((this.invoke(s, 'localBindings') ?? {}) as UiValues))
+            values[s.id + '.' + key] = value;
         for (const f of s.members) {
           if (!['computed', 'input', 'state', 'property'].includes(f.kind)) continue;
           const key = s.id + '.' + f.name;
@@ -218,13 +291,24 @@ export class ScriptRuntime {
           if (this.tracing && f.kind === 'computed' && !Object.is(this.tree.getSnapshot().values[key], value))
             this.log('跟踪', s.id, '计算 ' + key + ' → ' + describe(value));
         }
-      this.tree.update(values);
+      };
+      for (const s of [...this.scripts.values()]) if (s.isValid && !s.instance?.row) emit(s);
+      this.tree.batch(() => {
+        this.injecting = true;
+        try {
+          this.instances.sync(values, emit);
+        } finally {
+          this.injecting = false;
+        }
+        this.tree.update(values);
+      });
     } catch (error) {
       this.log('错误', '绑定', String(error));
     } finally {
       this.processing = false;
       this.cache.clear();
     }
+    this.instances.finish();
   }
   call(path: string, ...args: unknown[]) {
     const [s, name] = this.method(path, 'expose');
@@ -249,7 +333,13 @@ export class ScriptRuntime {
     const handler = s?.members.find((f) => f.kind === 'action' && (f.alias ?? f.name) === name);
     if (!s || !handler) {
       for (const script of this.scripts.values())
-        if (script.onAction && this.invoke(script, 'onAction', path, value, item)) return true;
+        if (
+          (!script.instance?.row ||
+            (script.instance.row.listId === item?.listId && script.instance.row.key === item.key)) &&
+          script.onAction &&
+          this.invoke(script, 'onAction', path, value, item)
+        )
+          return true;
       return false;
     }
     this.log('跟踪', s.id, '执行 ' + name);
@@ -257,8 +347,12 @@ export class ScriptRuntime {
     return true;
   }
   focus(item?: UiItemScope) {
-    if (!this.paused)
-      for (const script of this.scripts.values()) if (script.onItemFocus) this.invoke(script, 'onItemFocus', item);
+    if (this.paused) return;
+    for (const script of this.scripts.values()) {
+      const row = script.instance?.row;
+      if (row && item && (row.listId !== item.listId || row.key !== item.key)) continue;
+      if (script.onItemFocus) this.invoke(script, 'onItemFocus', item);
+    }
   }
   run(id: string, name: string, args: unknown[]) {
     const s = this.scripts.get(id);
@@ -286,7 +380,14 @@ export class ScriptRuntime {
     return [...this.scripts.values()].find((s): s is T => s instanceof type && (!node || s.node?.id === node));
   }
   addScript<T extends UIScript>(node: string, type: ScriptClass<T>, properties: UiValues) {
-    const s = this.create({ type, mount: { node, id: 'script-' + ++this.serial, source: type.name, properties } });
+    const entry = { type, mount: { node, id: 'script-' + ++this.serial, source: type.name, properties } };
+    const s = this.create(entry);
+    this.instances.register(entry);
+    const owner = this.instances.forNode(node);
+    if (owner) {
+      s.instance = owner;
+      owner.scripts.set(s.id, s);
+    }
     this.invoke(s, 'onMount');
     this.flush();
     this.invoke(s, 'onReady');
@@ -303,6 +404,13 @@ export class ScriptRuntime {
       prev = this.writers.get(key);
     if (prev && prev !== node.owner) this.log('警告', node.owner, key + ' 同帧写入 ' + prev);
     this.writers.set(key, node.owner);
+    if (this.preview && this.scripts.has(node.owner)) {
+      if (!this.previewWrites.has(node.id)) {
+        this.previewWrites.set(node.id, new Map());
+        this.tree.onRemove(node.id, () => this.previewWrites.delete(node.id));
+      }
+      this.previewWrites.get(node.id)!.set(field, node.owner);
+    }
     const binding = this.tree.writeField(
       node.id,
       field,
@@ -333,12 +441,13 @@ export class ScriptRuntime {
     if (s) this.cleanup.get(s)?.add(stop);
     return stop;
   }
-  connect(surface: HTMLElement) {
+  connect(surface: HTMLElement, ignoreEvent?: (event: Event) => boolean) {
     const abort = new AbortController();
     for (const name of ['click', 'pointerover', 'pointerout', 'keydown', 'pointerdown'])
       surface.addEventListener(
         name,
         (e) => {
+          if (ignoreEvent?.(e)) return;
           if (this.paused) {
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -351,7 +460,7 @@ export class ScriptRuntime {
         },
         { signal: abort.signal, capture: true },
       );
-    if ([...this.scripts.values()].some((s) => s.onItemFocus)) {
+    {
       const scope = (el: EventTarget | null) => {
         const id =
           el instanceof Element && surface.contains(el)
@@ -363,6 +472,7 @@ export class ScriptRuntime {
         surface.addEventListener(
           event,
           (e) => {
+            if (ignoreEvent?.(e)) return;
             if (event.endsWith('out')) {
               if (!scope((e as FocusEvent).relatedTarget))
                 this.focus(event === 'pointerout' ? scope(surface.ownerDocument.activeElement) : undefined);
@@ -406,8 +516,8 @@ export class ScriptRuntime {
     this.time.elapsed += dt;
     this.time.deltaTime = dt;
     this.writers.clear();
-    for (const tick of [...this.timers]) tick(dt);
-    for (const s of this.scripts.values()) if (s.onUpdate) this.invoke(s, 'onUpdate', dt);
+    for (const tick of [...this.timers]) if (this.timers.has(tick)) tick(dt);
+    for (const s of [...this.scripts.values()]) if (s.isValid && s.onUpdate) this.invoke(s, 'onUpdate', dt);
     if (this.pending) this.flush();
   }
   show() {
@@ -423,9 +533,12 @@ export class ScriptRuntime {
     }
   }
   remove(s: UIScript) {
-    if (!this.scripts.delete(s.id)) return;
+    if (this.scripts.get(s.id) !== s) return;
+    this.scripts.delete(s.id);
+    this.instances.forget(s.id);
+    if (this.visible) this.invoke(s, 'onHide');
     this.invoke(s, 'onDestroy');
-    this.cleanup.get(s)?.forEach((fn) => fn());
+    this.cleanup.get(s)?.forEach((fn) => this.safe(s.id, fn));
     this.cleanup.delete(s);
     this.invalidate();
   }
@@ -434,8 +547,11 @@ export class ScriptRuntime {
     this.closed = true;
     this.hostAction = undefined;
     this.disposeFrame?.();
+    this.instances.dispose();
+    for (const fn of this.watches) this.safe('节点引用', fn);
     for (const s of [...this.scripts.values()].reverse()) this.remove(s);
     this.timers.clear();
     this.events.clear();
+    this.previewWrites.clear();
   }
 }

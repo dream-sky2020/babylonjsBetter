@@ -204,6 +204,10 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 ### UI 脚本与预览
 
+`labs/standalone/ui-preview-canvas-lab/UiObjectTree.tsx` 共用编辑、预览及暂停状态的对象层级。编辑时读取设计文档，预览时读取 `Session.view.document` 并通过 `UiRuntimeTree` 操作临时节点。`RuntimePanel.tsx` 管理预览会话、底部模拟数据与临时属性标记。`PreviewEditStore.ts` 将原有属性编辑器和画布变换产生的修改写入当前运行树，保留绑定和实例身份。`UiReactEditor.tsx` 在预览中切换选择和交互，选择时隔离组件与脚本事件。
+
+`core/ui-script/instances.ts` 负责运行时子树实例化、实例内引用、自动清理的 UIRefMap / UIRefList 和按键复用的动态列表。脚本用 `this.ui.instantiate(node, options)` 创建独立副本，列表用 `node.list.getByKey(key)` 查找条目。列表输入由现有节点属性中的「动态列表」配置，示例见 `runtime_demo_inventory` 和 `scripts/demos/InventorySlot.ts`。底层 `UiRuntimeTree.cloneSubtree` 仍用于纯节点操作。
+
 `core/ui-script/` 提供标准 TypeScript 装饰器、脚本实例、节点句柄和调度。UI Document V2 的 `metadata.scripts` 存放挂载关系，每个实例有独立状态。源码位于 `config/uiPreviewPresets/scripts/`。Vite 对这个目录做装饰器转换，正式包通过模块注册表加载编译产物。开发服务器通过 `codex-tools/uiScriptStore.ts` 提供本机 `/api/ui-scripts` 文件列表、源码、类型检查与保存。运行时不从预设 JSON 执行源码。
 
 `labs/modules/shared/ui-runtime/` 在打开覆盖层时创建脚本运行时。队伍属性、装备、库存模块提供输入和服务，选择、页签、详情与翻行由预设控制器维护。编辑器 `labs/standalone/ui-preview-canvas-lab/ScriptPanel.tsx` 使用同一个运行时，额外装载标记为 preview 的测试控制器。内置预设全部挂载普通控制器。`scripts/dialogue/` 处理对白，`scripts/save/` 管理存档面板，`scripts/combat/` 负责回合和战斗显示，`scripts/hud/` 负责地图、消息和操作提示，`scripts/shared/` 提供共享控件与布局逻辑。`scripts/demos/` 放置战斗 HUD、整备及动态示例的演示逻辑。选中节点后在右侧「节点属性」打开对应 `.logic.ts`，这些显示函数也供静态画布使用。预设根对象与「文档设置」管理预设及预览脚本。`UiPreviewWorkbench.tsx` 集成脚本属性、运行控制和底部的源码、控制台、问题与运行时视图。旧的无脚本上下文与动作回调继续可用。参见 [UI 脚本使用说明](labs/standalone/ui-preview-canvas-lab/README.md)。

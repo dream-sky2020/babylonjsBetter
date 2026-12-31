@@ -46,7 +46,7 @@ function describe(visual:Element) {
 export type DomTarget = {canvas:RefObject<HTMLDivElement|null>; nodeId:string};
 
 export function findVisual(shell:Element, nodeId:string) {
-  return shell.querySelector('.ui-react-editor[data-ui-editor-mode="edit"] [data-ui-visual="'+CSS.escape(nodeId)+'"]');
+  return shell.querySelector('.ui-react-editor [data-ui-visual="'+CSS.escape(nodeId)+'"]');
 }
 
 export function NodeDomSource({canvas,nodeId,onVisual,expanded}:DomTarget & {expanded:boolean;onVisual?:(visual:Element|null)=>void}) {

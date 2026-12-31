@@ -5,6 +5,7 @@ import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution'
 import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import api from '@/core/ui-script/index.ts?raw';
+import instances from '@/core/ui-script/instances.ts?raw';
 import runtime from '@/core/ui-script/runtime.ts?raw';
 
 const ts = monaco.languages.typescript;
@@ -23,6 +24,7 @@ ts.typescriptDefaults.setCompilerOptions({
 });
 ts.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [2307, 5097] });
 ts.typescriptDefaults.addExtraLib(api, 'file:///core/ui-script/index.ts');
+ts.typescriptDefaults.addExtraLib(instances, 'file:///core/ui-script/instances.ts');
 ts.typescriptDefaults.addExtraLib(runtime, 'file:///core/ui-script/runtime.ts');
 type Props = { file: string; code: string; symbol: string; change: (v: string) => void; save: () => void };
 export default function ScriptCode(props: Props) {

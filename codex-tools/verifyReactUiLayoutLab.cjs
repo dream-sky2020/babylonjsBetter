@@ -128,7 +128,7 @@ app.whenReady().then(async () => {
     report.prefabs = { discovered, rootAtPointer:true, hierarchyChild:true, lockedParentBlocked:true, undoRedo:true };
     // Keep the same DOM/component instance mounted when changing modes.
     await page(`window.__headingElement=document.querySelector('[data-ui-node="heading"]');void 0`);
-    await click('运行');
+    await click('预览');
     await wait(`document.querySelector('.ui-react-editor').dataset.uiEditorMode==='preview'`);
     assert.equal(await page(`document.querySelector('.ui-react-workspace').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:600,clientY:400}))`), true);
     assert.equal(await page(`Boolean(document.querySelector('.command-menu-layer'))`), false);

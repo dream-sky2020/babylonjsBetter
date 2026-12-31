@@ -22,7 +22,7 @@ export function lookup(obj: unknown, path: string): unknown {
 function flag(v: unknown) {
   return !(v === false || v === 'false' || v === '0' || !v);
 }
-function local(path: string, s?: UiItemScope) {
+export function local(path: string, s?: UiItemScope) {
   if (path === '$key') return s?.key;
   if (path === '$index') return s?.index;
   if (path === '$item') return s?.item;
@@ -53,6 +53,7 @@ export function runtimeView(
   preview = false,
   previous?: RuntimeView,
   previousBase?: UiDocument,
+  managed?: { lists: Set<string>; items: Map<string, UiItemScope> },
 ): RuntimeView {
   const nodes = { ...base.nodes },
     doc = { ...base, nodes };
@@ -71,6 +72,8 @@ export function runtimeView(
     remap?: Map<string, string>,
   ) {
     const original = base.nodes[sourceId];
+    const liveItem = managed?.items.get(id);
+    if (liveItem) scope = liveItem;
     const bindings = original.bindings ?? {};
     if (
       !scope &&
@@ -91,9 +94,9 @@ export function runtimeView(
       bindings: { ...bindings },
     });
     if (scope) {
-      scope = { ...scope, sourceId };
+      scope = liveItem ?? { ...scope, sourceId };
       items.set(id, scope);
-      remap!.set(sourceId, id);
+      remap?.set(sourceId, id);
     }
     const read = (path: string) => (path.startsWith('$') ? local(path, scope) : lookup(values, path));
     for (const [key, b] of Object.entries(bindings)) {
@@ -126,7 +129,7 @@ export function runtimeView(
     const template = list ? String(p.listTemplate ?? '') : '';
     const valid = list && original.childIds.includes(template);
     if (list && !valid) warn(n, '动态列表需选择一个直接子节点作为条目');
-    const generated = (child: string) => (scope ? parentIdForRow(id, child) : child);
+    const generated = (child: string) => (remap ? parentIdForRow(id, child) : child);
     for (const child of original.childIds) {
       if (!valid || child !== template) {
         const childId = generated(child);
@@ -134,7 +137,12 @@ export function runtimeView(
         visit(child, childId, id, scope, remap);
         continue;
       }
-      if (!scope) omit(template);
+      if (!remap) omit(template);
+      if (managed?.lists.has(id)) {
+        if (p.listHideEmpty && !original.childIds.some((k) => managed.items.get(k)?.listId === id))
+          n.visible = false;
+        continue;
+      }
       const data = listData(read(String(p.listSource)), n, preview);
       if (!Array.isArray(data) && data != null) warn(n, '列表数据必须是数组');
       const seen = new Set<string>();
