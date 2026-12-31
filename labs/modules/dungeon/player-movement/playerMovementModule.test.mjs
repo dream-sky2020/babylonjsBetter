@@ -125,6 +125,32 @@ for (const configMode of [false, true]) test(`player simulation and detached pan
     assert.equal(runtime.playerPosition.tileX, 2);assert.equal(box.logicalPosition.tileX, 3);
     box.onPlayerPush = 'block';document.querySelector('[data-move="east"]').click();simulation.run(2);
     assert.equal(runtime.playerPosition.tileX, 2);assert.equal(box.logicalPosition.tileX, 3);
+    // Repeat the push from the left with two mutually passable targets.
+    const strategy = document.querySelector('option[value="top-only"]').parentElement;
+    assert.equal(strategy.value, 'map');
+    const world = runtime.traversal;
+    world.moveActor('$dungeon-player', 0);
+    world.moveActor('box', 1);
+    box.onPlayerPush = 'push';
+    box.stackPriority = 10;
+    Object.assign(world.spatial.colliders.get(box.colliderIds[0]), { collisionLayer: 32, collisionMask: 2 });
+    world.registerActor({ id: 'under', kind: 'dynamic', tileIndex: 1, enabled: true, blocksMovement: true,
+      collisionLayer: 32, collisionMask: 2, movementProfileId: 'ground' });
+    const under = world.body('under');
+    under.pushable = true;
+    under.onPlayerPush = 'push';
+    document.querySelector('[data-move="east"]').click();
+    simulation.run(2);
+    assert.deepEqual([runtime.playerPosition.tileX, box.tileIndex, under.tileIndex], [0, 2, 1]);
+    world.moveActor('box', 1);
+    strategy.value = 'all';
+    strategy.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    document.querySelector('[data-move="east"]').click();
+    simulation.run(2);
+    assert.deepEqual([runtime.playerPosition.tileX, box.tileIndex, under.tileIndex], [1, 2, 2]);
+    world.unregisterActor('under');
+    world.moveActor('box', 3);
+    world.moveActor('$dungeon-player', 2);
     if (config) {
       config.update('player-movement', { teleport: true });
       document.querySelector('[data-lab-panel="player-movement"]').remove();

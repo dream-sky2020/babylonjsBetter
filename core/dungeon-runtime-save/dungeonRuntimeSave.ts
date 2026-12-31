@@ -1,3 +1,5 @@
+import { shouldBodiesBlock } from '../dungeon-spatial/dungeonCollisionFilter.ts';
+import type { SpatialBody as SavedSpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
 import { release, occupy, peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import { createDungeonObstacleStatesFromBindings } from '../dungeon-obstacle/dungeonObstacle.ts';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
@@ -86,9 +88,21 @@ export const applyDungeonRuntimeSaveState = (
         ...position,facing:saveState.playerFacing??player.facing,enabled:player.enabled}});
     } else if (saveState.playerPosition) invalid = true;
     const owned = new Set(rows.map(item=>item.body.id));
-    const targets = new Set<number>();
-    const valid = !invalid && rows.every(item => !item.row.enabled || !item.body.blocksMovement || (!targets.has(item.to)
-      && (targets.add(item.to),true) && ![...(peekBucket(world.occupantIdsByTile,item.to)??[])].some(id=>!owned.has(id)&&world.body(id)?.enabled&&world.body(id)?.blocksMovement)));
+    // Compare the saved enabled state before mutating any live Body.
+    const targets = new Map<number, SavedSpatialBody[]>();
+    const valid = !invalid && rows.every(({ row, body, to }) => {
+      if (!row.enabled || !body.blocksMovement) return true;
+      const incoming = body.enabled ? body : { ...body, enabled: true };
+      const peers = targets.get(to) ?? [];
+      if (peers.some(peer => shouldBodiesBlock(world.spatial, incoming, peer))) return false;
+      for (const id of peekBucket(world.occupantIdsByTile, to) ?? []) {
+        const other = world.body(id);
+        if (!owned.has(id) && other && shouldBodiesBlock(world.spatial, incoming, other)) return false;
+      }
+      peers.push(incoming);
+      targets.set(to, peers);
+      return true;
+    });
     const geometryValid = valid && rows.every((item,index) => !item.row.enabled || (
       !sweepSpatialBody(world.spatial,item.body,{x:item.row.tileX,y:item.row.tileY},{x:item.row.tileX,y:item.row.tileY},owned).length
       && rows.slice(index+1).every(other => !other.row.enabled || !sweepSpatialPair(world.spatial,item.body,

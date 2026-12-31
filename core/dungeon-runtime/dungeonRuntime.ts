@@ -63,6 +63,9 @@ export const createDungeonRuntime = (
   traversal?.registerActor({
     id: DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
     kind: 'player',
+    pushStrategy: playerSpawn.actorSpawnComponent?.pushStrategy ?? 'top-only',
+    collisionLayer: playerSpawn.actorSpawnComponent?.collisionLayer,
+    collisionMask: playerSpawn.actorSpawnComponent?.collisionMask,
     tileIndex: playerTileIndex,
     enabled: true,
     blocksMovement: true,

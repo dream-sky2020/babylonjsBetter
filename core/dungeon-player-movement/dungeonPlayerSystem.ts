@@ -26,7 +26,7 @@ export class DungeonPlayerSystem {
     this.runtime = runtime; this.loadId = loadId; this.steps = steps;
     runtime.movementResolver.subscribeGroupCompleted(group => {
       const member=group.members.find(row=>row.actorId===DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID);
-      if (member) {
+      if (member && member.from !== member.to) {
         const outcome = this.completedStep({tileX:member.from%runtime.map.width,tileY:Math.floor(member.from/runtime.map.width)},group.id);
         for (const listener of this.groupStepListeners) listener(outcome);
       }

@@ -511,3 +511,79 @@ test('art tuning stair preset redirects east and northeast around the same fixed
     assert.deepEqual(continued.to, { tileX: 13, tileY: 11 });
   }
 });
+
+function stackedPush() {
+  const { runtime, engine } = fixture('push');
+  const world = runtime.traversal;
+  const player = world.body('$dungeon-player')!;
+  const box = world.body('box')!, peer = world.body('peer')!;
+  peer.onPlayerPush = 'push';
+  peer.pushable = true;
+  box.stackPriority = 10;
+  peer.stackPriority = 0;
+  for (const body of [box, peer]) {
+    const collider = world.spatial.colliders.get(body.colliderIds[0]!)!;
+    collider.collisionLayer = body === box ? 32 : 64;
+    collider.collisionMask = 2;
+  }
+  world.moveActor(peer.id, box.tileIndex);
+  const steps = new DungeonPlayerStepEvents();
+  const system = new DungeonPlayerSystem(runtime, 1, steps);
+  const entered: number[] = [];
+  steps.subscribe('test', 0, event => { entered.push(event.to.tileX); });
+  return { runtime, engine, world, player, box, peer, system, entered };
+}
+
+test('默认 A 根据实时堆叠优先级只推上层，原地推动不触发玩家走格', () => {
+  for (const priority of [0, 20]) {
+    const { system, engine, player, box, peer, entered } = stackedPush();
+    peer.stackPriority = priority;
+    const [top, lower] = priority ? [peer, box] : [box, peer];
+    const result = system.move('east', options);
+    assert.equal(result.actionKind, 'push');
+    assert.deepEqual(result.to, result.from);
+    assert.equal(system.isBusy, true);
+    engine.tick(0.6);
+    assert.equal(player.pose.x, 1);
+    assert.equal(lower.pose.x, 2);
+    engine.tick(2);
+    assert.deepEqual([player.tileIndex, top.tileIndex, lower.tileIndex], [15, 17, 16]);
+    assert.deepEqual(entered, []);
+    assert.equal(system.isBusy, false);
+  }
+});
+
+test('B 由发起者配置，整组一次提交，玩家只触发一次走格', () => {
+  const { system, engine, player, box, peer, entered, world } = stackedPush();
+  player.pushStrategy = 'all';
+  const result = system.moveRelative('forward', options);
+  assert.equal(result.actionKind, 'push');
+  assert.deepEqual(engine.storage.groups!.get(result.actionId!)!.members.map(m => m.actorId), [player.id, box.id, peer.id]);
+  engine.tick(0.9);
+  assert.deepEqual([player.tileIndex, box.tileIndex, peer.tileIndex], [16, 17, 17]);
+  engine.tick(2);
+  assert.deepEqual(world.getStackAt(17), ['peer', 'box']);
+  assert.deepEqual(entered, [2]);
+});
+
+test('B 仅下层目标被阻挡时也不能部分推动', () => {
+  const { system, engine, player, box, peer, world } = stackedPush();
+  world.registerActor({ id: 'wall', kind: 'dynamic', tileIndex: 17, enabled: true,
+    blocksMovement: true, movementProfileId: 'ground', collisionLayer: 1, collisionMask: 64 });
+  assert.equal(world.shouldActorsBlock(box.id, 'wall'), false);
+  assert.equal(world.shouldActorsBlock(peer.id, 'wall'), true);
+  const result = system.move('east', { ...options, pushStrategy: 'all' });
+  assert.equal(result.interactionFailure?.kind, 'push');
+  assert.equal(engine.storage.groups!.size, 0);
+  assert.deepEqual([player.tileIndex, box.tileIndex, peer.tileIndex], [15, 16, 16]);
+});
+
+test('B 在提交前取消后全员回到原点', () => {
+  const { system, engine, player, box, peer, entered } = stackedPush();
+  const result = system.move('east', { ...options, pushStrategy: 'all' });
+  engine.tick(0.65);
+  engine.cancelGroup(result.actionId!);
+  engine.tick(2);
+  assert.deepEqual([player.pose.x, box.pose.x, peer.pose.x], [1, 2, 2]);
+  assert.deepEqual(entered, []);
+});

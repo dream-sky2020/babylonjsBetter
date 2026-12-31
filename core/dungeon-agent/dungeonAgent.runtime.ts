@@ -54,6 +54,10 @@ export const createDungeonAgentRuntimeState = (
       ),
       movementProfileId: agent.binding.gridAgent.movementProfileId,
     });
+    // Registration may reuse a map Body. Keep its view tied to the live Agent.
+    Object.defineProperty(traversal.actors.get(agent.binding.entity.id)!, 'stackPriority', {
+      configurable: true, enumerable: true, get: () => resolveDungeonAgentStackPriority(agent),
+    });
   });
   movementResolver.subscribe(change => {
     if(change.kind!=='superseded'||!change.actorId)return;
@@ -97,6 +101,10 @@ export const createDungeonAgentRuntimeState = (
     movementResolver,
   };
 };
+
+export const resolveDungeonAgentStackPriority = (agent: Pick<DungeonRuntimeAgent, 'binding' | 'stackPriorityOverride'>): number => (
+  agent.stackPriorityOverride ?? agent.binding.gridAgent.stackPriority ?? 0
+);
 
 export const resolveDungeonAgentPriority = (agent: DungeonRuntimeAgent): number => (
   agent.priorityOverride ?? agent.binding.gridAgent.priority

@@ -1,3 +1,4 @@
+import { AGENT_COLLISION_LAYER, PLAYER_COLLISION_LAYER, DEFAULT_COLLISION_LAYER, shouldBodiesBlock, shouldCollidersCollide } from './dungeonCollisionFilter.ts';
 import { sparseOccupants, sparseReservations, occupy, reserve, release, peekBucket, validSlot } from './sparseBuckets.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonObstacleBinding } from '../dungeon-obstacle/dungeonObstacle.ts';
@@ -28,6 +29,10 @@ export type DungeonTraversalActor = {
   tileIndex: number;
   enabled: boolean;
   blocksMovement: boolean;
+  stackPriority?: number;
+  pushStrategy?: import('../entity/components/spatial-body.component.ts').PushStrategy;
+  collisionLayer?: number;
+  collisionMask?: number;
   /** 旧调用方缺省按 center；整格 Actor 还会阻挡侧邻格的斜向切角。 */
   spatialFootprint?: DungeonSpatialFootprint;
   movementProfileId: string;
@@ -91,7 +96,25 @@ export type DungeonTraversalStorage = {
   pathReservationTileIndicesByActor: Map<string, Set<number>>;
 };
 
+/** Enabled occupants from bottom to top. Equal priorities use stable entity ID order. */
+export function getDungeonStackAt(
+  world: Pick<DungeonTraversalStorage, 'actors' | 'occupantIdsByTile'>, tileIndex: number,
+): string[] {
+  const ids = peekBucket(world.occupantIdsByTile, tileIndex);
+  if (!ids) return [];
+  const entries: DungeonTraversalActor[] = [];
+  for (const id of ids) {
+    const actor = world.actors.get(id);
+    if (actor?.enabled) entries.push(actor);
+  }
+  entries.sort((a, b) => (a.stackPriority ?? 0) - (b.stackPriority ?? 0)
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return entries.map(actor => actor.id);
+}
+
 export class DungeonSpatialWorld {
+  getStackAt(tileIndex: number) { return getDungeonStackAt(this, tileIndex); }
+
   readonly map: DungeonRuntimeMap;
   readonly obstacles: readonly DungeonObstacleBinding[];
   private readonly obstacleBindingByEntity: Map<string, DungeonObstacleBinding>;
@@ -160,9 +183,9 @@ export class DungeonSpatialWorld {
     const ids = new Set(members.map(member => member.actorId));
     for (const member of members) {
       if (!validSlot(this.occupantIdsByTile, member.to) || !this.body(member.actorId)) throw new Error('协同提交目标无效。');
-      if ([...(peekBucket(this.occupantIdsByTile, member.to) ?? [])].some(id => !ids.has(id) && this.body(id)?.enabled && this.body(id)?.blocksMovement)) throw new Error('协同提交目标被占用。');
+      if ([...(peekBucket(this.occupantIdsByTile, member.to) ?? [])].some(id => !ids.has(id) && this.body(id)?.enabled && this.body(id)?.blocksMovement && this.shouldActorsBlock(member.actorId, id))) throw new Error('协同提交目标被占用。');
     }
-    const previous = members.map(member => ({...member, from: this.body(member.actorId)!.tileIndex}));
+    const previous = members.map(member => ({...member, from: this.body(member.actorId)!.tileIndex})).filter(m => m.from !== m.to);
     for (const member of previous) release(this.occupantIdsByTile, member.from, member.actorId);
     for (const member of previous) { this.body(member.actorId)!.tileIndex = member.to; occupy(this.occupantIdsByTile, member.to, member.actorId); }
     for (const member of previous) this.changed({ kind:'actor-moved',actorId:member.actorId,fromTileIndex:member.from,toTileIndex:member.to });
@@ -277,8 +300,15 @@ export class DungeonSpatialWorld {
     if (!Number.isInteger(actor.tileIndex) || !validSlot(this.occupantIdsByTile, actor.tileIndex)) {
       throw new RangeError(`通行 Actor“${actor.id}”的格子索引无效。`);
     }
+    const collisionLayer = actor.collisionLayer ?? (actor.kind === 'player' ? PLAYER_COLLISION_LAYER
+      : actor.kind === 'agent' ? AGENT_COLLISION_LAYER : DEFAULT_COLLISION_LAYER);
+    const collisionMask = actor.collisionMask;
     if (actor.enabled && actor.blocksMovement) {
-      const conflicts = this.blockingOccupants(actor.tileIndex, actor.id);
+      const conflicts = this.blockingOccupants(actor.tileIndex, actor.id).filter(id => {
+        const body = this.body(id);
+        return !body || body.colliderIds.some(key => shouldCollidersCollide(
+          { response: 'block', collisionLayer, collisionMask }, this.spatial.colliders.get(key)!));
+      });
       if (conflicts.length) {
         throw new Error(`格子“${this.map.topology.tileIds[actor.tileIndex]}”已被 ${conflicts.join('、')} 占据。`);
       }
@@ -294,7 +324,7 @@ export class DungeonSpatialWorld {
     this.spatial.bodies.set(stored.bodyId, stored); this.spatial.bodyIdByEntity.set(actor.id, stored.bodyId);
     const colliderId = stored.bodyId + ':collider'; stored.colliderIds.push(colliderId);
     this.spatial.colliders.set(colliderId, { id: colliderId, type: 'spatial-collider', version: 1, bodyId: stored.bodyId,
-      response: actor.blocksMovement ? 'block' : 'trigger', footprint: actor.spatialFootprint ?? 'center',
+      collisionLayer, collisionMask, response: actor.blocksMovement ? 'block' : 'trigger', footprint: actor.spatialFootprint ?? 'center',
       shape: actor.spatialFootprint === 'full-tile' ? 'box' : 'disc', radius: .25, halfWidth: .5, halfHeight: .5, offsetX: 0, offsetY: 0 });
     Object.defineProperty(stored,'blocksMovement',{enumerable:true,get:()=>stored.colliderIds.some(id=>{const c=this.spatial.colliders.get(id);return c?.enabled!==false&&c?.response==='block';}),
       set:value=>{for(const id of stored.colliderIds){const c=this.spatial.colliders.get(id);if(c)c.response=value?'block':'trigger';}}});
@@ -357,13 +387,14 @@ export class DungeonSpatialWorld {
     if (options.checkStaticObstacles ?? true) {
       const from = { tileX: fromTileIndex % this.map.width, tileY: Math.floor(fromTileIndex / this.map.width) };
       const to = { tileX: toTileIndex % this.map.width, tileY: Math.floor(toTileIndex / this.map.width) };
-      const foundObstacles = this.obstacleIndex.findStep(from, to, direction).filter(binding => !options.ignoreBodyIds?.includes(binding.entity.id));
+      const foundObstacles = this.obstacleIndex.findStep(from, to, direction).filter(binding => !options.ignoreBodyIds?.includes(binding.entity.id)
+        && this.shouldActorsBlock(actorId, binding.entity.id));
       const checkingSideTile = options.diagonalTargetTileIndex !== undefined
         && toTileIndex !== options.diagonalTargetTileIndex;
       const obstacles = checkingSideTile
-        ? foundObstacles.filter(({ component, placement }) => (
+        ? foundObstacles.filter(({ component, placement, entity }) => (
           placement.kind !== 'tile'
-          || blocksDungeonDiagonalCorner(resolveDungeonSpatialFootprint(
+          || this.shouldActorsBlock(actorId, entity.id, true) && blocksDungeonDiagonalCorner(resolveDungeonSpatialFootprint(
             component.spatialFootprint,
             'full-tile',
           ))
@@ -383,7 +414,7 @@ export class DungeonSpatialWorld {
       const occupants = this.blockingOccupants(toTileIndex, actorId).filter((occupantId) => {
         if (options.ignoreBodyIds?.includes(occupantId)) return false;
         const occupant = this.actors.get(occupantId);
-        return blocksDungeonDiagonalCorner(resolveDungeonSpatialFootprint(
+        return this.shouldActorsBlock(actorId, occupantId, true) && blocksDungeonDiagonalCorner(resolveDungeonSpatialFootprint(
           occupant?.spatialFootprint,
           'center',
         ));
@@ -442,7 +473,8 @@ export class DungeonSpatialWorld {
       if (options.checkStaticObstacles ?? true) {
         const targetX = diagonalTargetTileIndex % this.map.width;
         const targetY = Math.floor(diagonalTargetTileIndex / this.map.width);
-        const targetObstacles = this.obstacleIndex.findTile(targetX, targetY).filter(binding => !options.ignoreBodyIds?.includes(binding.entity.id));
+        const targetObstacles = this.obstacleIndex.findTile(targetX, targetY).filter(binding => !options.ignoreBodyIds?.includes(binding.entity.id)
+        && this.shouldActorsBlock(actorId, binding.entity.id));
         if (targetObstacles.length) {
           return {
             toTileIndex: diagonalTargetTileIndex,
@@ -558,6 +590,13 @@ export class DungeonSpatialWorld {
     ));
   }
 
+  /** Unknown owners (legacy reservations and anonymous probes) remain conservative. */
+  shouldActorsBlock(a: string, b: string, corner = false): boolean {
+    if (a === b) return false;
+    const left = this.body(a), right = this.body(b);
+    return !left || !right || shouldBodiesBlock(this.spatial, left, right, corner);
+  }
+
   blockingOccupants(tileIndex: number, excludeActorId?: string): string[] {
     const ids = peekBucket(this.occupantIdsByTile, tileIndex);
     if (!ids?.size) return [];
@@ -565,7 +604,8 @@ export class DungeonSpatialWorld {
       if (actorId === excludeActorId) return false;
       const actor = this.actors.get(actorId);
       const body = this.body(actorId);
-      return actor?.enabled === true && actor.blocksMovement && !(body?.source === 'map' && body.kind === 'dynamic');
+      return actor?.enabled === true && actor.blocksMovement && !(body?.source === 'map' && body.kind === 'dynamic')
+        && (excludeActorId === undefined || this.shouldActorsBlock(excludeActorId, actorId));
     });
   }
 
@@ -601,7 +641,10 @@ export class DungeonSpatialWorld {
   reservationCount(tileIndex: number, excludeActorId?: string): number {
     const reservations = peekBucket(this.pathReservationsByTile, tileIndex);
     if (!reservations) return 0;
-    return reservations.size - (excludeActorId !== undefined && reservations.has(excludeActorId) ? 1 : 0);
+    if (excludeActorId === undefined) return reservations.size;
+    let count = 0;
+    for (const owner of reservations.keys()) if (this.shouldActorsBlock(excludeActorId, owner)) count++;
+    return count;
   }
 }
 

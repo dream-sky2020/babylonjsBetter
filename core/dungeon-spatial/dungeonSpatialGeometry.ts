@@ -1,12 +1,20 @@
+import { shouldCollidersCollide } from './dungeonCollisionFilter.ts';
 import type { CellKey, SpatialState, SpatialBody, SpatialCollider } from './dungeonSpatialState.ts';
 export type SpatialPoint = { x: number; y: number };
-export function bodySupport(state:SpatialState,body:SpatialBody,axis:SpatialPoint):number {
-  return Math.max(0,...body.colliderIds.map(id=>{const c=state.colliders.get(id)!;if(c.response!=='block'||c.enabled===false)return 0;
-    const e=extents(c);return c.offsetX*axis.x+c.offsetY*axis.y+Math.abs(axis.x)*e.x+Math.abs(axis.y)*e.y;}));
+export function bodySupport(state: SpatialState, body: SpatialBody, axis: SpatialPoint, peer?: SpatialBody): number {
+  let support = 0;
+  for (const id of body.colliderIds) {
+    const c = state.colliders.get(id)!;
+    if (c.response !== 'block' || c.enabled === false) continue;
+    if (peer && !peer.colliderIds.some(key => shouldCollidersCollide(c, state.colliders.get(key)!))) continue;
+    const e = extents(c);
+    support = Math.max(support, c.offsetX * axis.x + c.offsetY * axis.y + Math.abs(axis.x) * e.x + Math.abs(axis.y) * e.y);
+  }
+  return support;
 }
 export function sweepSpatialPair(state:SpatialState,a:SpatialBody,fromA:SpatialPoint,toA:SpatialPoint,b:SpatialBody,fromB:SpatialPoint,toB:SpatialPoint):boolean {
   for(const ia of a.colliderIds)for(const ib of b.colliderIds){
-    const ca=state.colliders.get(ia)!,cb=state.colliders.get(ib)!;if(ca.response!=='block'||cb.response!=='block'||ca.enabled===false||cb.enabled===false)continue;
+    const ca=state.colliders.get(ia)!,cb=state.colliders.get(ib)!;if(!shouldCollidersCollide(ca,cb))continue;
     const p={x:fromA.x-fromB.x+ca.offsetX-cb.offsetX,y:fromA.y-fromB.y+ca.offsetY-cb.offsetY},
       q={x:toA.x-toB.x+ca.offsetX-cb.offsetX,y:toA.y-toB.y+ca.offsetY-cb.offsetY};
     if(ca.shape==='disc'&&cb.shape==='disc'){
@@ -93,7 +101,7 @@ export function sweepSpatialBody(state: SpatialState, body: SpatialBody, a: Spat
     for(const target of candidates) {
       const other=state.bodies.get(target);if(!other||other===body||!other.enabled||ignore.has(other.id)||ignore.has(other.bodyId))continue;
       for(const colliderId of other.colliderIds) {
-        const c=state.colliders.get(colliderId)!;if(c.response!=='block'||c.enabled===false)continue;
+        const c=state.colliders.get(colliderId)!;if(!shouldCollidersCollide(own,c))continue;
         const f=extents(c),shiftX=state.wrapX?Math.round(((from.x+to.x)/2-other.pose.x)/state.width!)*state.width!:0,
           shiftY=state.wrapY?Math.round(((from.y+to.y)/2-other.pose.y)/state.height!)*state.height!:0,
           cx=other.pose.x+c.offsetX+shiftX,cy=other.pose.y+c.offsetY+shiftY;

@@ -1,3 +1,4 @@
+import { identifyStackObject } from '../dungeon-agent/dungeonStackVisual';
 import { Color3, MeshBuilder, PointLight, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import { createModelEntity } from '@/core/model';
 import { createServiceToken } from '@/core/system-runtime/ServiceToken';
@@ -106,6 +107,7 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
             node = mesh;
           }
           node.parent = anchor;
+          if (object.kind !== 'point-light') identifyStackObject(node, definition.entityId, object.followStackPriority);
           node.position.set(...object.offset);
           node.setEnabled(defaultEnabled);
           const visual = node;

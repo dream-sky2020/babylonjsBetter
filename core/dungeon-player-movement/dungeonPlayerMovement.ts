@@ -1,4 +1,4 @@
-import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
+import { resolvePushTargets } from '../dungeon-actions/dungeonActionGroup.ts';
 import type { DungeonMapDirection } from '../map';
 import { DEFAULT_SWAP_DURATION_SECONDS } from '../dungeon-actions/dungeonActionGroup.ts';
 import type {
@@ -51,6 +51,7 @@ export type DungeonPlayerMovementOptions = {
   movementSecondsPerTile?: number;
   /** Optional minimum swap duration; zero (default) follows movement timing exactly. */
   swapDurationSeconds?: number;
+  pushStrategy?: import('../entity/components/spatial-body.component.ts').PushStrategy;
   swapSidestep?: boolean;
   /** In world-speed mode, ignore the cosmetic sidestep when computing swap duration. */
   swapIgnorePresentationDistance?: boolean;
@@ -124,7 +125,7 @@ const inspectBoundaryStep = (runtime: DungeonRuntime, direction: DungeonMovement
   if (options.restrictMovementObstacles === false) return result;
   const inspectLeg = (start: DungeonRuntimePlayerPosition, end: DungeonRuntimePlayerPosition, leg: DungeonMapDirection): string[] => {
     const index = positionIndex(runtime, end);
-    const ids = runtime.traversal.obstacleIndex.findStep(start, end, leg).map(binding => binding.entity.id);
+    const ids = runtime.traversal.obstacleIndex.findStep(start, end, leg).filter(binding => runtime.traversal.shouldActorsBlock(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, binding.entity.id)).map(binding => binding.entity.id);
     if (index >= 0) {
       ids.push(...runtime.traversal.blockingOccupants(index, DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID));
     }
@@ -359,7 +360,7 @@ export const startDungeonPlayerMovement = (
   }
   if (inspection.blockedReason === 'movement-obstacle') {
     const guides = (inspection.blockedObstacleIds ?? []).map(id => runtime.traversal.body(id))
-      .filter(body => body?.enabled && body.blocksMovement && body.onPlayerPush === 'guide');
+      .filter(body => body?.enabled && body.blocksMovement && runtime.traversal.shouldActorsBlock(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, body.id) && body.onPlayerPush === 'guide');
     if (guides.length) {
       const destinationDirections = new Set(guides.flatMap(body => {
         const output = body?.guideDirections?.[direction];
@@ -388,22 +389,22 @@ export const startDungeonPlayerMovement = (
   }
   if (inspection.blockedReason === 'movement-obstacle' && !contactResponse && !options.teleport) {
     const world = runtime.traversal;
-    const targets = [...(peekBucket(world.occupantIdsByTile,positionIndex(runtime, to)) ?? [])]
-      .map(id => world.body(id)).filter(body => body?.enabled && body.blocksMovement);
-    const target = targets.length === 1 ? targets[0] : undefined;
+    const pushOptions = { playerContact: true, pushStrategy: options.pushStrategy };
+    const selection = resolvePushTargets(world, DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, positionIndex(runtime, to), pushOptions);
+    const target = selection.blockers.length === 1 ? selection.blockers[0] : selection.targets[0];
     const actionKind = target?.onPlayerPush;
     if (target && (actionKind === 'swap' || actionKind === 'push')) {
       const offset = getDungeonMovementDirectionVector(direction);
       const candidateTo = actionKind === 'swap' ? from : isDungeonDiagonalDirection(direction) ? undefined
         : getDungeonRuntimeNeighbor(runtime.map, to, direction) ?? { tileX: to.tileX + offset.x, tileY: to.tileY + offset.y };
-      contactResponse = { kind: actionKind, entityIds: [target.entityId], requestedDirection: direction,
+      contactResponse = { kind: actionKind, entityIds: actionKind === 'push' && selection.targets.length
+        ? selection.targets.map(body => body.entityId) : [target.entityId], requestedDirection: direction,
         requestedTo: to, candidateDirection: direction, candidateTo };
     }
     if (target && (actionKind === 'swap' || actionKind === 'push' && !isDungeonDiagonalDirection(direction))) {
-      // Ignoring only the selected body must leave a legal step: walls and
-      // other blockers cannot be bypassed by choosing a push/swap response.
+      // The group validates each participant separately. Walls still block the approach.
       const step = world.inspectStep(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, positionIndex(runtime, from), direction,
-        { ignoreBodyIds: [target.id] });
+        { ignoreBodyIds: actionKind === 'push' ? selection.blockers.map(b => b.id) : [target.id] });
       if (!step.blockedReason) {
         const walkingTileSeconds = resolveMovementDuration(distance3d(
           [...options.resolveWorldPosition(from)], [...options.resolveWorldPosition(to)]), direction, options);
@@ -411,7 +412,7 @@ export const startDungeonPlayerMovement = (
           ? assertNonnegativeDuration(options.swapDurationSeconds ?? DEFAULT_SWAP_DURATION_SECONDS, '换位最短耗时')
           : Math.max(.08, walkingTileSeconds);
         const result = actionKind === 'push'
-          ? runtime.movementResolver.requestPush(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, direction, duration)
+          ? runtime.movementResolver.requestPush(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, direction, duration, pushOptions)
           : runtime.movementResolver.requestSwap(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, target.id, duration,
             walkingTileSeconds, options.movementTimingMode !== 'seconds-per-tile' && !options.swapIgnorePresentationDistance,
             {sidestep:options.swapSidestep, basePriority:runtime.movementResolver.config.playerBasePriority,
@@ -422,7 +423,8 @@ export const startDungeonPlayerMovement = (
             runtime.playerFacing = resolveDungeonCardinalFacing(direction);
             runtime.playerWorldRotationY = getDungeonMovementDirectionYaw(direction);
           }
-          return { started: true, completed: false, direction, from, to, actionId: result.actionId,
+          return { started: true, completed: false, direction, from,
+            to: actionKind === 'push' && selection.stay ? from : to, actionId: result.actionId,
             actionKind, actionDurationSeconds: result.durationSeconds ?? duration };
         }
         interactionFailure = { kind: actionKind, reason: result.reason ?? 'blocked', blockingEntityIds: result.blockingEntityIds };

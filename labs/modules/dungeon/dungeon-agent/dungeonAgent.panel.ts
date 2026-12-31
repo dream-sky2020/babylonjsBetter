@@ -62,6 +62,13 @@ export function createDungeonAgentPanel(context: LabContext) {
   const resetPriorityButton = document.createElement('button');
   resetPriorityButton.type = 'button';
   resetPriorityButton.textContent = '恢复地图优先级';
+  const stackPriorityInput = document.createElement('input');
+  stackPriorityInput.type = 'number';
+  stackPriorityInput.step = '1';
+  stackPriorityInput.title = '整数，越大越靠上。同值按实体 ID 排序。仅本次运行有效。';
+  const resetStackPriorityButton = document.createElement('button');
+  resetStackPriorityButton.type = 'button';
+  resetStackPriorityButton.textContent = '恢复地图堆叠优先级';
   const durationInput = createDurationInput();
   const moveControls = document.createElement('div');
   moveControls.className = 'lab-movement-grid';
@@ -109,6 +116,8 @@ export function createDungeonAgentPanel(context: LabContext) {
     createLabField('阵营', factionInput),
     createLabField('移动冲突优先级（本次运行）', priorityInput),
     resetPriorityButton,
+    createLabField('堆叠优先级（越大越靠上，仅本次运行）', stackPriorityInput),
+    resetStackPriorityButton,
     createLabField('移动 / 转向耗时（秒）', durationInput),
     createLabField('手动格步移动', moveControls),
     createLabField('手动原地转向', turnControls),
@@ -120,7 +129,7 @@ export function createDungeonAgentPanel(context: LabContext) {
     controllerSelect, debugToggle, selectedAgentSelect, controllerSource, status,
     controllerParameters, chaseHint, controllerToggle, panel, positionInput,
     facingInput, movementModeSelect, controllerDescription, factionInput, debugColorInput,
-    metricsSummary, priorityInput, moveControls, interactButton, resetDebugColor,
+    metricsSummary, priorityInput, stackPriorityInput, resetStackPriorityButton, moveControls, interactButton, resetDebugColor,
     resetControllerButton, resetPriorityButton, runtimeJson, durationInput, turnControls,
     resetMetrics,
   };

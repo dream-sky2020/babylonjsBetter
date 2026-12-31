@@ -4,9 +4,11 @@ import { createEntityContainer } from '../entity/entity.utils.ts';
 import type { IEntity } from '../entity/entity.types.ts';
 import { createDungeonMapData } from '../map/dungeonMap.create.ts';
 import { migrateDungeonMapToDocumentV2 } from '../map-document/dungeonMapDocument.migrate.ts';
+import { migrateDungeonSpatialDefinitions } from '../map-document/dungeonMapDocument.spatialMigration.ts';
 import { createDungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts';
 import {
   createDungeonAgentRuntimeState,
+  resolveDungeonAgentStackPriority,
   rebuildDungeonAgentPathReservations,
   scanDungeonDocumentAgents,
   startDungeonAgentMovement,
@@ -53,6 +55,37 @@ test('扫描 dungeon-agent 并解析唯一初始格和朝向', () => {
   assert.equal(bindings[0].gridAgent.priority, 7);
   assert.equal(bindings[0].controller.controllerId, 'stationary');
   assert.equal(bindings[0].faction?.factionId, 'hostile');
+});
+
+test('地图 Agent 堆叠优先级接受负整数，拒绝小数', () => {
+  const document = migrateDungeonSpatialDefinitions(createDocument()).document!;
+  const timing = document.components['agent-timing']![0]!;
+  timing.stackPriority = -4;
+  assert.equal(scanDungeonDocumentAgents(document)[0]!.gridAgent.stackPriority, -4);
+  timing.stackPriority = 1.5;
+  assert.throws(() => scanDungeonDocumentAgents(document), /stackPriority/);
+});
+
+test('共格按堆叠优先级从下到上排序，覆盖与还原不改变占位和仲裁', () => {
+  const state = createDungeonAgentRuntimeState(createDungeonRuntimeMap(createDocument()));
+  const world = state.traversal;
+  const agent = state.agents[0]!;
+  assert.equal(resolveDungeonAgentStackPriority(agent), 0);
+  for (const id of ['z', 'a', 'disabled']) {
+    world.registerActor({ id, kind: 'agent', tileIndex: 0, enabled: id !== 'disabled',
+      blocksMovement: false, movementProfileId: 'ground', stackPriority: 0 });
+  }
+  assert.deepEqual(world.getStackAt(0), ['a', 'agent:guard', 'z']);
+  agent.stackPriorityOverride = 10;
+  assert.deepEqual(world.getStackAt(0), ['a', 'z', 'agent:guard']);
+  agent.stackPriorityOverride = -1;
+  assert.deepEqual(world.getStackAt(0), ['agent:guard', 'a', 'z']);
+  agent.stackPriorityOverride = undefined;
+  assert.deepEqual(world.getStackAt(0), ['a', 'agent:guard', 'z']);
+  assert.deepEqual(world.getStackAt(1), []);
+  assert.deepEqual(world.getStackAt(-1), []);
+  assert.equal(agent.binding.gridAgent.priority, 7);
+  assert.equal(world.occupantIdsByTile[0].values().next().value, 'agent:guard');
 });
 
 test('Agent Runtime 建立占位并执行带朝向的格步移动', () => {

@@ -36,13 +36,13 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
       const path = `components.${type}.${row.id}`;
       if (owners.has(row.entityId)) { issues.push({ path, message: '同一 Entity 存在多份空间定义，不能自动选择权威。' }); continue; }
       owners.add(row.entityId);
-      const known = new Set(['id', 'entityId', 'type', 'version', 'enabled', 'slot', 'spatialFootprint', ...(type === 'movement-obstacle' ? ['activeByDefault'] : ['initialFacing', 'blocksMovement', 'actionPeriod', 'priority', 'movementProfileId'])]);
+      const known = new Set(['id', 'entityId', 'type', 'version', 'enabled', 'slot', 'spatialFootprint', ...(type === 'movement-obstacle' ? ['activeByDefault'] : ['initialFacing', 'blocksMovement', 'actionPeriod', 'priority', 'stackPriority', 'movementProfileId'])]);
       const unknown = Object.keys(row).filter(key => !known.has(key));
       if (unknown.length || row.version !== 1) {
         issues.push({ path, message: `无法无损解释版本或字段：${unknown.join(', ') || row.version}。` }); continue;
       }
       const agent = type === 'grid-agent';
-      if (agent && (!Number.isInteger(row.actionPeriod) || (row.actionPeriod as number) < 1 || !Number.isInteger(row.priority) || typeof row.blocksMovement !== 'boolean')) {
+      if (agent && (!Number.isInteger(row.actionPeriod) || (row.actionPeriod as number) < 1 || !Number.isInteger(row.priority) || (row.stackPriority !== undefined && !Number.isInteger(row.stackPriority)) || typeof row.blocksMovement !== 'boolean')) {
         issues.push({ path, message: 'Agent 周期、优先级或阻挡值无效。' }); continue;
       }
       const attachment = firstAttachment.get(row.entityId);
@@ -58,7 +58,8 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
         response: agent && !row.blocksMovement ? 'trigger' : 'block', footprint,
         shape: target?.kind === 'tile' ? (footprint === 'center' ? 'disc' : 'box') : target?.kind === 'point' ? 'point' : 'boundary',
         radius: 0.25, halfWidth: 0.5, halfHeight: 0.5, offsetX: 0, offsetY: 0 });
-      if (agent) append({ id: allocateId(row.id, 'timing'), entityId: row.entityId, type: 'agent-timing', version: 1, actionPeriod: row.actionPeriod, priority: row.priority });
+      if (agent) append({ id: allocateId(row.id, 'timing'), entityId: row.entityId, type: 'agent-timing', version: 1, actionPeriod: row.actionPeriod, priority: row.priority,
+        ...(row.stackPriority === undefined ? {} : { stackPriority: row.stackPriority }) });
       changes.push({ entityId: row.entityId, sourceId: row.id, bodyId, colliderId });
     }
     delete document.components[type];

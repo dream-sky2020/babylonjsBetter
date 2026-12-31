@@ -33,7 +33,7 @@ test('Agent module publishes shallow live memories, moves through Core and repla
     const stepApi = await server.ssrLoadModule('/core/dungeon-player-movement/dungeonPlayerStepEvents.ts');
     const { dungeonMapChangedEvent } = await server.ssrLoadModule('/labs/modules/dungeon/dungeon-map-loader/dungeonMapLoader.protocol.ts');
     const entity = { id: 'guard', name: 'Guard', entityType: 'dungeon-agent', components: [
-      { id: 'grid', type: 'grid-agent', version: 1, initialFacing: 'east', blocksMovement: true, actionPeriod: 1, priority: 7, movementProfileId: 'ground' },
+      { id: 'grid', type: 'grid-agent', version: 1, initialFacing: 'east', blocksMovement: true, actionPeriod: 1, priority: 7, stackPriority: -3, movementProfileId: 'ground' },
       { id: 'controller', type: 'agent-controller', version: 1, controllerId: 'stationary', parameters: {} },
     ] };
     const doc = migrateDungeonMapToDocumentV2({ presetKey: 'test', name: 'Test', map: createDungeonMapData({ id: 'test', width: 3, height: 1,
@@ -87,6 +87,17 @@ test('Agent module publishes shallow live memories, moves through Core and repla
     assert.equal(firstController.source, 'map');
     settings.current.controllersEnabled = false; assert.equal(active.system.settings.controllersEnabled, false);
     const firstRow = states.current.agents.get('guard');
+    const stackInput = document.querySelector('input[title*="越大越靠上"]');
+    assert.equal(firstRow.effectiveStackPriority, -3);
+    stackInput.value = '9';
+    stackInput.dispatchEvent(new window.Event('change'));
+    assert.equal(firstRow.effectiveStackPriority, 9);
+    assert.equal(first.agents[0].stackPriorityOverride, 9);
+    assert.equal(first.traversal.actors.get('guard').stackPriority, 9);
+    assert.equal(firstRow.effectivePriority, 7);
+    [...document.querySelectorAll('button')].find(button => button.textContent === '恢复地图堆叠优先级').click();
+    assert.equal(first.traversal.actors.get('guard').stackPriority, -3);
+    assert.equal(firstRow.effectiveStackPriority, -3);
     assert.equal(descriptions.current.agents.get('guard').name, 'Guard');
     assert.equal('binding' in firstRow, false);
     assert.equal(memory.inspect().some(entry => entry.key === 'dungeon.loaded-references'), false);

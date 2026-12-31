@@ -1,3 +1,4 @@
+import { bindDungeonStackVisuals, identifyStackMesh } from './dungeonStackVisual';
 import { createDungeonAgentPanel, createAgentParameterPanel } from './dungeonAgent.panel';
 import { dungeonRuntimeChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
@@ -62,7 +63,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
     controllerSelect, debugToggle, selectedAgentSelect, controllerSource, status,
     controllerParameters, chaseHint, controllerToggle, panel, positionInput,
     facingInput, movementModeSelect, controllerDescription, factionInput, debugColorInput,
-    metricsSummary, priorityInput, moveControls, interactButton, resetDebugColor,
+    metricsSummary, priorityInput, stackPriorityInput, resetStackPriorityButton, moveControls, interactButton, resetDebugColor,
     resetControllerButton, resetPriorityButton, runtimeJson, durationInput, turnControls,
     resetMetrics
   } = createDungeonAgentPanel(context);
@@ -140,6 +141,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
         colorFor(entityId),
       );
       marker.root.parent = displayRoot;
+      for (const mesh of marker.root.getChildMeshes()) identifyStackMesh(mesh, entityId);
       markers.set(entityId, marker);
       syncMarker(entityId);
     });
@@ -151,6 +153,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
   };
   const agentName = (entityId: string) => descriptionsMemory.current?.agents.get(entityId)?.name ?? entityId;
   const traversal = () => traversalMemory.current?.loadId === loaded?.loadId ? traversalMemory.current : null;
+  const releaseStackVisuals = bindDungeonStackVisuals(context.scene, traversal);
 
   const effectiveController = (agent: DungeonAgentState) => {
     const row = controllersMemory.require().agents.get(agent.entityId)!;
@@ -235,6 +238,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
       metricsSummary.textContent = metrics ? `当前 Agent 决策 ${metrics.decisions} 次，平均 ${metrics.decisions ? (metrics.decisionMs / metrics.decisions).toFixed(3) : '0'} ms，最长 ${metrics.maxDecisionMs.toFixed(3)} ms；寻路搜索（含局部绕行）${metrics.searches} 次，累计 ${metrics.searchMs.toFixed(3)} ms，访问 ${metrics.visited} 格。切换策略后可清空再比较。` : '当前 Agent 暂无决策统计。';
       syncMarker(agent.entityId);
       priorityInput.value = String(basic.effectivePriority);
+      stackPriorityInput.value = String(basic.effectiveStackPriority);
     } else {
       positionInput.value = '';
       facingInput.value = '';
@@ -244,6 +248,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
       controllerSource.value = '';
       factionInput.value = '';
       priorityInput.value = '';
+      stackPriorityInput.value = '';
       metricsSummary.textContent = '请选择 Agent。';
     }
     const hasAgent = Boolean(agent && basic && description);
@@ -258,6 +263,8 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
     movementModeSelect.disabled = !agent;
     resetControllerButton.disabled = controllersMemory.current?.agents.get(selectedAgentSelect.value)?.source !== 'runtime-override';
     resetPriorityButton.disabled = !agent || agent.priorityOverride === undefined;
+    stackPriorityInput.disabled = !agent;
+    resetStackPriorityButton.disabled = agent?.stackPriorityOverride === undefined;
     parameterPanel.render(agent);
     if (!panel.content.hidden) {
       const agents = agentStateMemory.current?.agents;
@@ -290,6 +297,20 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
     if (!panel.content.hidden) renderPanel();
   });
   panelVisibilityObserver.observe(panel.content, { attributes: true, attributeFilter: ['hidden'] });
+
+  const setStackPriority = (value: number | undefined) => {
+    const agent = selectedAgent();
+    if (!agent) return;
+    if (value !== undefined && !Number.isInteger(value)) {
+      status.textContent = '堆叠优先级必须是整数。';
+    } else {
+      agent.stackPriorityOverride = value;
+      status.textContent = value === undefined ? '已恢复地图堆叠优先级。' : `堆叠优先级已设为 ${value}（仅本次运行）。`;
+    }
+    refreshPanel();
+  };
+  stackPriorityInput.addEventListener('change', () => setStackPriority(stackPriorityInput.valueAsNumber));
+  resetStackPriorityButton.addEventListener('click', () => setStackPriority(undefined));
 
   priorityInput.addEventListener('change', () => {
     const agent = selectedAgent();
@@ -551,6 +572,7 @@ export const setupDungeonAgentSystem: LabModule['setup'] = context => {
     offRuntimeChanged();
     offView();
     stopFrameTask();
+    releaseStackVisuals();
     stopDebugTask();
     panelVisibilityObserver.disconnect();
     disposeMarkers();

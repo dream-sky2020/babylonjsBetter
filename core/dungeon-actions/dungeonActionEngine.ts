@@ -1,7 +1,7 @@
 import { bucketEntries, sparseReservations, reserve, release, peekBucket, validSlot } from '../dungeon-spatial/sparseBuckets.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonTraversalWorld } from '../dungeon-traversal/index.ts';
-import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup, type SwapOptions } from './dungeonActionGroup.ts';
+import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup, type PushOptions, type SwapOptions } from './dungeonActionGroup.ts';
 import { indexSpatialBody, sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import type { SpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
 import { spatialPresentationPose } from '../dungeon-spatial/dungeonSpatialState.ts';
@@ -79,9 +79,9 @@ export class DungeonActionEngine {
   }
   projectBody(body: SpatialBody) { if (this.worldPositionFor) { const pose=spatialPresentationPose(body);body.worldPosition = this.worldPositionFor(pose.x, pose.y); } }
   /** The duration of walking one tile; contact distance adds time instead of accelerating the push. */
-  requestPush(actorId: string, direction: DungeonMovementDirection, secondsPerTile = .6) {
+  requestPush(actorId: string, direction: DungeonMovementDirection, secondsPerTile = .6, options?: PushOptions) {
     if (!this.isBusy(actorId)) this.traversal.captureCharacterOverlaps(actorId);
-    return requestSpatialGroup(this, 'push', actorId, direction, secondsPerTile);
+    return requestSpatialGroup(this, 'push', actorId, direction, secondsPerTile, secondsPerTile, true, options);
   }
   /** Presented path follows initiator speed by default; tile timing can ignore the cosmetic detour. */
   requestSwap(actorId: string, otherId: string, minimumDuration = DEFAULT_SWAP_DURATION_SECONDS,
@@ -361,9 +361,18 @@ export class DungeonActionEngine {
     return request.basePriority + request.progressWeight * progress;
   }
 
-  private reservationWinner(tileIndex: number): DungeonMoveRequest | undefined {
-    const requestId = peekBucket(this.movementReservationsByTile, tileIndex)?.values().next().value;
-    return requestId ? this.requests.get(requestId) : undefined;
+  private conflictingReservations(request: DungeonMoveRequest): DungeonMoveRequest[] {
+    const conflicts = new Set<DungeonMoveRequest>();
+    const collect = (bucket?: Map<string, string>) => {
+      if (!bucket) return;
+      for (const [owner, id] of bucket) {
+        const existing = this.requests.get(id);
+        if (existing && this.traversal.shouldActorsBlock(request.actorId, owner)) conflicts.add(existing);
+      }
+    };
+    if (!request.ignoreDynamicOccupancy) collect(peekBucket(this.movementReservationsByTile, request.toTileIndex));
+    if (request.crossingPointIndex !== undefined) collect(peekBucket(this.movementReservationsByPoint, request.crossingPointIndex));
+    return [...conflicts];
   }
 
   private releaseReservation(request: DungeonMoveRequest): void {
@@ -454,18 +463,13 @@ export class DungeonActionEngine {
       elapsedSeconds: 0,
     };
     const groupConflict = [...this.storage.groups!.values()].find(group => group.status === 'running'
-      && (group.cells.includes(request.toTileIndex) || group.members.some(member => member.actorId === options.actorId)));
+      && (group.members.some(member => member.actorId === options.actorId
+        || (member.from === request.toTileIndex || member.to === request.toTileIndex)
+          && this.traversal.shouldActorsBlock(request.actorId, member.actorId))));
     if (groupConflict) return this.rejected(options.actorId, { accepted: false, blockedReason: 'reservation-conflict',
       blockingEntityIds: groupConflict.members.map(member => member.actorId) });
-    const tileWinner = options.ignoreDynamicOccupancy ? undefined : this.reservationWinner(request.toTileIndex);
-    const pointRequestId = request.crossingPointIndex === undefined
-      ? undefined
-      : peekBucket(this.movementReservationsByPoint, request.crossingPointIndex)?.values().next().value;
-    const pointWinner = pointRequestId ? this.requests.get(pointRequestId) : undefined;
-    const winners = [...new Map(
-      [tileWinner, pointWinner].filter((winner): winner is DungeonMoveRequest => !!winner)
-        .map((winner) => [winner.id, winner]),
-    ).values()];
+    // Validate the entire conflict set before rolling back any reservation.
+    const winners = this.conflictingReservations(request);
     for (const winner of winners) {
       const scoreDelta = this.priorityOf(request) - this.priorityOf(winner);
       const requestWins = scoreDelta > 0

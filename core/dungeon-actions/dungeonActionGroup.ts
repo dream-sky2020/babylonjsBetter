@@ -1,3 +1,6 @@
+import type { SpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
+import type { PushStrategy } from '../entity/components/spatial-body.component.ts';
+import type { DungeonSpatialWorld } from '../dungeon-spatial/dungeonSpatialWorld.ts';
 import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import type { DungeonActionEngine } from './dungeonActionEngine.ts';
 import type { DungeonMovementDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
@@ -19,6 +22,40 @@ export type SpatialActionGroup = {
   includeSwapPresentationDistance?: boolean;
 };
 export type GroupResult = { accepted: boolean; actionId?: string; durationSeconds?: number; reason?: string; blockingEntityIds: string[] };
+export type PushOptions = { pushStrategy?: PushStrategy; playerContact?: boolean };
+
+/** Ordered top first. A direct push command need not be a player contact response. */
+export function resolvePushTargets(world: DungeonSpatialWorld, actorId: string, tile: number, options: PushOptions = {}) {
+  const blockers = world.getStackAt(tile).reverse()
+    .filter(id => world.shouldActorsBlock(actorId, id)).map(id => world.body(id)!);
+  const strategy = options.pushStrategy ?? world.body(actorId)?.pushStrategy ?? 'top-only';
+  const eligible = blockers.filter(b => b.pushable && b.mobility === 'movable'
+    && (!options.playerContact || b.onPlayerPush === 'push'));
+  const targets = strategy === 'all' ? eligible : eligible.slice(0, 1);
+  return { blockers, targets, stay: targets.length < blockers.length, strategy };
+}
+
+function pushMembers(engine: DungeonActionEngine, actor: SpatialBody, targets: SpatialBody[], dest: number,
+  vector: SpatialPoint, stay: boolean): SpatialActionGroup['members'] {
+  const state = engine.traversal.spatial;
+  const reverse = { x: -vector.x, y: -vector.y };
+  const gap = stay ? 0 : Math.max(0, Math.min(...targets.map(body =>
+    1 - bodySupport(state, actor, vector, body) - bodySupport(state, body, reverse, actor))));
+  const offset = (p: SpatialPoint, distance: number) =>
+    ({ x: p.x + vector.x * distance, y: p.y + vector.y * distance });
+  const a = { ...actor.pose };
+  const end = stay ? a : offset(a, 1);
+  return [
+    { actorId: actor.id, from: actor.tileIndex, to: stay ? actor.tileIndex : targets[0].tileIndex,
+      path: [a, offset(a, gap), end, end] },
+    ...targets.map(body => {
+      const b = { ...body.pose };
+      return { actorId: body.id, from: body.tileIndex, to: dest,
+        path: [b, b, offset(b, 1 - gap), offset(b, 1)] };
+    }),
+  ];
+}
+
 export type SwapOptions = { basePriority?: number; progressWeight?: number; sidestep?: boolean };
 export const DEFAULT_SWAP_DURATION_SECONDS = 0;
 const worldDistance = (engine: DungeonActionEngine, a: SpatialPoint, b: SpatialPoint): number => {
@@ -103,19 +140,30 @@ export function spatialGroupProgress(group: SpatialActionGroup,t:number,n:number
 export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'swap', actorId: string,
   target: string|DungeonMovementDirection, duration=kind==='swap'?DEFAULT_SWAP_DURATION_SECONDS:.6,
   secondsPerTile=kind==='swap'?.6:duration, includeSwapPresentationDistance=true,
-  options?: SwapOptions): GroupResult {
+  options?: SwapOptions & PushOptions): GroupResult {
   const world=engine.traversal, actor=world.body(actorId), reject=(reason:string,ids:string[]=[]):GroupResult=>({accepted:false,reason,blockingEntityIds:ids});
   if(!Number.isFinite(duration)||duration<0||kind==='push'&&duration===0)throw new RangeError('协同动作时长必须为非负有限数。');
   if(!Number.isFinite(secondsPerTile)||secondsPerTile<=0)throw new RangeError('发起者每格耗时必须为正有限数。');
   if(kind==='swap'&&(!Number.isFinite(engine.swapPresentationOffset)||engine.swapPresentationOffset<0))throw new RangeError('换位错身幅度必须为非负有限数。');
   if(!actor?.enabled||actor.mobility!=='movable')return reject('actor-not-movable');
+  let pushed: SpatialBody[] = [];
+  let stay = false;
   let other, direction: DungeonMovementDirection;
   if(kind==='push') {
     direction=target as DungeonMovementDirection;if(direction.includes('-'))return reject('cardinal-push-only');
     const step=world.inspectStep(actorId,actor.tileIndex,direction,{ignoreDynamicOccupancy:true,checkStaticObstacles:false});
     if(step.toTileIndex===undefined)return reject('map-boundary');
-    other=[...(peekBucket(world.occupantIdsByTile,step.toTileIndex)??[])].map(id=>world.body(id)).find(b=>b?.enabled&&b.blocksMovement);
-    if(!other?.pushable||other.mobility!=='movable')return reject('not-pushable',other?[other.id]:[]);
+    const selection = resolvePushTargets(world, actorId, step.toTileIndex, options);
+    pushed = selection.targets;
+    stay = selection.stay;
+    if (!pushed.length || (stay && selection.strategy === 'all')) {
+      return reject('not-pushable', selection.blockers.filter(b => !pushed.includes(b)).map(b => b.id));
+    }
+    other = pushed[0];
+    if (pushed.some(b => engine.isBusy(b.id))) return reject('movement-in-progress');
+    const approach = world.inspectStep(actorId, actor.tileIndex, direction,
+      { ignoreBodyIds: selection.blockers.map(body => body.id) });
+    if (approach.blockedReason) return reject('blocked', [...approach.blockingEntityIds]);
   } else {
     other=world.body(target);if(!other?.enabled||other.mobility!=='movable')return reject('target-not-movable');
     const dx=other.logicalPosition.tileX-actor.logicalPosition.tileX,dy=other.logicalPosition.tileY-actor.logicalPosition.tileY;
@@ -124,7 +172,7 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
       const vector=getDungeonMovementDirectionVector(dir);return vector.x===dx&&vector.y===dy;
     })!;
   }
-  const groupIds=new Set([actor.id,other.id]);
+  const groupIds=new Set([actor.id,other.id,...pushed.map(b => b.id)]);
   const initiatorAction=engine.actionStateOf(actor.id),targetAction=engine.actionStateOf(other.id);
   if(initiatorAction.kind!=='idle'||kind==='push'&&targetAction.kind!=='idle'
     ||kind==='swap'&&targetAction.kind!=='idle'&&targetAction.kind!=='move')return reject('movement-in-progress');
@@ -145,20 +193,31 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
       if(step.blockedReason)return reject(step.blockedReason,[...step.blockingEntityIds]);
     }
   }
-  const last=kind==='push'?world.inspectStep(other.id,other.tileIndex,direction,{ignoreBodyIds:[...groupIds]}):{toTileIndex:from};
-  if(last.toTileIndex===undefined||('blockedReason' in last&&last.blockedReason))return reject('blocked',('blockingEntityIds' in last?last.blockingEntityIds:[]) as string[]);
-  const dest=last.toTileIndex, cells=new Set([from,other.tileIndex,dest]);
-  const a={...actor.pose},b={...other.pose};
-  const endA=kind==='swap'?{x:other.logicalPosition.tileX,y:other.logicalPosition.tileY}:{x:a.x+vector.x,y:a.y+vector.y};
-  const endB=kind==='push'?{x:b.x+vector.x,y:b.y+vector.y}:{x:actor.logicalPosition.tileX,y:actor.logicalPosition.tileY};
-  const gap=Math.min(1,Math.max(0,1-bodySupport(world.spatial,actor,vector)-bodySupport(world.spatial,other,{x:-vector.x,y:-vector.y})));
-  const members:SpatialActionGroup['members']=kind==='push'
-    ? [{actorId:actor.id,from,to:other.tileIndex,path:[a,{x:a.x+vector.x*gap,y:a.y+vector.y*gap},endA,endA]},
-      {actorId:other.id,from:other.tileIndex,to:dest,path:[b,b,{x:b.x+vector.x*(1-gap),y:b.y+vector.y*(1-gap)},endB]}]
-    : [{actorId:actor.id,from,to:other.tileIndex,path:[a,endA]},
-      {actorId:other.id,from:other.tileIndex,to:from,path:[b,endB]}];
-  // Swap participants deliberately pass each other; only their mutual collision is ignored.
-  if(kind==='push')for(let i=1;i<members[0].path.length;i++)if(sweepSpatialPair(world.spatial,actor,members[0].path[i-1],members[0].path[i],other,members[1].path[i-1],members[1].path[i]))return reject('participants-overlap');
+  let dest = from;
+  for (const body of pushed) {
+    const step = world.inspectStep(body.id, body.tileIndex, direction, { ignoreBodyIds: [...groupIds] });
+    if (step.toTileIndex === undefined || step.blockedReason) return reject('blocked', [...step.blockingEntityIds]);
+    dest = step.toTileIndex;
+  }
+  const cells = new Set([from, other.tileIndex, dest]);
+  const members: SpatialActionGroup['members'] = kind === 'push'
+    ? pushMembers(engine, actor, pushed, dest, vector, stay)
+    : [actor, other].map((body, index) => {
+      const peer = index ? actor : other;
+      return { actorId: body.id, from: body.tileIndex, to: peer.tileIndex, path: [
+        { ...body.pose }, { x: peer.logicalPosition.tileX, y: peer.logicalPosition.tileY },
+      ] };
+    });
+  // Swap participants cross deliberately. Push participants must share a legal trajectory.
+  if (kind === 'push') for (const [index, m] of members.entries()) {
+    for (const peer of members.slice(index + 1)) {
+      if (m.to === peer.to && world.shouldActorsBlock(m.actorId, peer.actorId)) return reject('participants-overlap');
+      for (let i = 1; i < m.path.length; i++) {
+        if (sweepSpatialPair(world.spatial, world.body(m.actorId)!, m.path[i-1], m.path[i],
+          world.body(peer.actorId)!, peer.path[i-1], peer.path[i])) return reject('participants-overlap');
+      }
+    }
+  }
   for(const m of members) for(let i=1;i<m.path.length;i++) {
     const p=m.path[i],prev=m.path[i-1];
     if(p.x<-.25||p.y<-.25||p.x>world.map.width-.75||p.y>world.map.height-.75)return reject('no-space-for-trajectory');
@@ -188,8 +247,18 @@ export function requestSpatialGroup(engine: DungeonActionEngine, kind: 'push'|'s
       if(clear){members.forEach((m,i)=>{m.sideOffset=offsets[i];});break;}
     }
   }
-  for(const cell of cells)if([...peekBucket(engine.movementReservationsByTile,cell)??[]].some(([owner])=>owner!==oldTargetMove?.actorId))return reject('reservation-conflict');
-  for(const g of engine.storage.groups!.values())if(g.status==='running'&&g.cells.some(c=>cells.has(c)))return reject('reservation-conflict');
+  for (const member of members) {
+    for (const cell of [member.from, member.to]) {
+      const reservations = peekBucket(engine.movementReservationsByTile, cell);
+      if (reservations) for (const owner of reservations.keys()) {
+        if (owner !== oldTargetMove?.actorId && world.shouldActorsBlock(member.actorId, owner)) return reject('reservation-conflict');
+      }
+      for (const g of engine.storage.groups!.values()) {
+        if (g.status === 'running' && g.members.some(m => (m.from === cell || m.to === cell)
+          && world.shouldActorsBlock(member.actorId, m.actorId))) return reject('reservation-conflict');
+      }
+    }
+  }
   const id=`${kind}:${engine.storage.nextRequestSequence++}`;
   const group:SpatialActionGroup={id,kind,elapsed:0,duration,committed:false,members,cells:[...cells],status:'running'};
   if(kind==='push'){group.secondsPerTile=duration;configurePushTiming(group);}
@@ -225,7 +294,11 @@ export function advanceSpatialGroups(engine:DungeonActionEngine,delta:number,rea
       engine.projectBody(body);
     }
     if(group.kind==='push'&&!group.recovering&&!group.contacted&&t>=(group.segmentEndProgress?.[0]??0)){group.contacted=true;engine.groupChanged(group,'contact');}
-    if(t>=(group.kind==='swap'?1:.5)&&!group.committed&&!group.recovering){engine.traversal.commitGroup(group.members);group.committed=true;engine.groupChanged(group,'committed');}
+    if (t >= (group.kind === 'swap' ? 1 : .5) && !group.committed && !group.recovering) {
+      engine.traversal.commitGroup(group.members);
+      group.committed = true;
+      engine.groupChanged(group, 'committed');
+    }
     if(t>=1){group.status=group.recovering?'cancelled':'completed';engine.groupChanged(group,group.recovering?'cancelled':'completed');}
   }
 }

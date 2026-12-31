@@ -1,3 +1,4 @@
+import { resolveDungeonAgentStackPriority } from '../../../../core/dungeon-agent/dungeonAgent.runtime.ts';
 import type { DungeonAgentBinding, DungeonAgentMovement, DungeonAgentNavigationPlan, DungeonRuntimeAgent } from '../../../../core/dungeon-agent/dungeonAgent.types.ts';
 import type { DungeonAgentSystemStorage } from '../../../../core/dungeon-agent/dungeonAgentSystem.ts';
 import type { DungeonAgentsData, DungeonAgentState, DungeonAgentStateData } from './dungeonAgent.memory.ts';
@@ -28,6 +29,8 @@ export const allocateDungeonAgentStorage = (loadId: number, presetKey: string, w
       entityId, tileIndex: binding.initialTileIndex, facing: binding.gridAgent.initialFacing,
       enabled: true, priorityOverride: undefined, movement: null,
       get effectivePriority() { return row.priorityOverride ?? binding.gridAgent.priority; },
+      stackPriorityOverride: undefined,
+      get effectiveStackPriority() { return resolveDungeonAgentStackPriority({ binding, stackPriorityOverride: row.stackPriorityOverride }); },
       get movementKind() { return row.movement?.kind ?? null; },
       get requestId() { return row.movement?.requestId; },
       get fromTileIndex() { return row.movement?.fromTileIndex ?? null; },
@@ -94,6 +97,7 @@ export const allocateDungeonAgentStorage = (loadId: number, presetKey: string, w
       get facing() { return row.facing; }, set facing(value) { row.facing = value; },
       get enabled() { return row.enabled; }, set enabled(value) { row.enabled = value; },
       get priorityOverride() { return row.priorityOverride; }, set priorityOverride(value) { row.priorityOverride = value; },
+      get stackPriorityOverride() { return row.stackPriorityOverride; }, set stackPriorityOverride(value) { row.stackPriorityOverride = value; },
       get movement() { return row.movement; }, set movement(value) { row.movement = value; },
       get actionClock() { return controller.actionClock; }, set actionClock(value) { controller.actionClock = value; },
       get controllerOverride() { return controller.controllerOverride; }, set controllerOverride(value) { controller.controllerOverride = value; },

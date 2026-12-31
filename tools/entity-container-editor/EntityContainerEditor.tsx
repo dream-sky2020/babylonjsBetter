@@ -1,3 +1,5 @@
+import { CollisionBitsField } from './CollisionBitsField';
+import { VisualObjectsField } from './VisualObjectsField';
 import { useMemo, useState } from 'react';
 import { InteractionDirectionPicker } from './InteractionDirectionPicker';
 import { DialogueUiPresetPicker } from './DialogueUiPresetPicker';
@@ -109,6 +111,12 @@ export const EntityContainerEditor = ({
     if (field.control === 'checkbox') return <label className="ece-check" key={field.path}><input type="checkbox" checked={currentValue === true} onChange={(event) => setField(event.target.checked)} /><span>{field.label}</span></label>;
     if (field.control === 'select' || dynamicOptions) return <label key={field.path}><span>{field.label}</span><select value={String(currentValue ?? '')} onChange={(event) => setField(event.target.value || undefined)}>{field.optional ? <option value="">不启用</option> : null}{options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
     if (field.control === 'tags') return <label key={`${component.id}-${field.path}-${JSON.stringify(currentValue)}`}><span>{field.label}</span><textarea rows={2} defaultValue={Array.isArray(currentValue) ? currentValue.join(', ') : ''} onBlur={(event) => setField(event.target.value.split(/[，,\n]/).map((item) => item.trim()).filter(Boolean))} /></label>;
+    if ((component.type === 'spatial-collider' || component.type === 'actor-spawn') && (field.path === 'collisionLayer' || field.path === 'collisionMask')) {
+      return <CollisionBitsField key={field.path} player={component.type === 'actor-spawn'} label={field.label} mask={field.path === 'collisionMask'} value={currentValue} onChange={setField} />;
+    }
+    if (component.type === 'visual-objects' && field.path === 'objects') {
+      return <VisualObjectsField key={component.id} label={field.label} value={currentValue} checkClass="ece-check" onChange={setField} />;
+    }
     if (field.control === 'json') return <label key={`${component.id}-${field.path}-${JSON.stringify(currentValue)}`}><span>{field.label}</span><textarea rows={5} defaultValue={currentValue === undefined ? '' : JSON.stringify(currentValue, null, 2)} onBlur={(event) => { try { event.target.setCustomValidity(''); setField(event.target.value.trim() ? JSON.parse(event.target.value) : undefined); } catch { event.target.setCustomValidity('请输入合法 JSON'); event.target.reportValidity(); } }} /></label>;
     if (field.control === 'number') return <label key={`${component.id}-${field.path}-${String(currentValue)}`}><span>{field.label}</span><input type="number" min={field.min} max={field.max} step={field.step ?? 1} defaultValue={typeof currentValue === 'number' ? currentValue : ''} onBlur={(event) => setField(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;
     return <label key={`${component.id}-${field.path}-${String(currentValue)}`}><span>{field.label}</span><input defaultValue={String(currentValue ?? '')} placeholder={field.placeholder} onBlur={(event) => setField(event.target.value || undefined)} /></label>;

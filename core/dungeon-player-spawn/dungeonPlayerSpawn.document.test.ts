@@ -201,7 +201,9 @@ test('编辑器容器规则与组件默认值只允许 tile 空间出生位置',
   assert.equal(registry.canCreateIn('spawn-point', 'map'), false);
   assert.equal(registry.canCreateIn('spawn-point', 'tile-edge'), false);
   const component = actorSpawnDefinition.createDefault();
-  assert.deepEqual(actorSpawnDefinition.fields, []);
+  assert.deepEqual(actorSpawnDefinition.fields?.map(field => field.path), ['pushStrategy', 'collisionLayer', 'collisionMask']);
+  assert.deepEqual(actorSpawnDefinition.validate?.({ ...component, collisionLayer: 0x80000000, collisionMask: 0 }), []);
+  assert.equal(actorSpawnDefinition.validate?.({ ...component, collisionMask: -1 })?.length, 1);
   assert.equal('tileX' in component, false);
   assert.equal('tileY' in component, false);
   assert.deepEqual(actorSpawnDefinition.validate?.(component), []);

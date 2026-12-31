@@ -37,8 +37,8 @@ export function executeDungeonActorAction(action: DungeonActorAction, session: {
       throw new Error('传送落点被占用或与阻碍碰撞。');
     }
     if ([...(peekBucket(engine.movementReservationsByTile,tileIndex)?.keys() ?? []), ...(peekBucket(traversal.pathReservationsByTile,tileIndex)?.keys() ?? [])]
-      .some(owner => owner !== actorId) || [...engine.storage.groups!.values()]
-      .some(group => group.status === 'running' && group.cells.includes(tileIndex))) {
+      .some(owner => traversal.shouldActorsBlock(actorId, owner)) || [...engine.storage.groups!.values()]
+      .some(group => group.status === 'running' && group.members.some(m => (m.from === tileIndex || m.to === tileIndex) && traversal.shouldActorsBlock(actorId, m.actorId)))) {
       throw new Error('传送落点已被其他角色预留。');
     }
     if (tileIndex === body.tileIndex) return true;

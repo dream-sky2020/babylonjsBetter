@@ -1,3 +1,4 @@
+import { resolveDungeonAgentStackPriority } from '../../../../core/dungeon-agent/dungeonAgent.runtime.ts';
 import { defineLabMemoryType, defineLabSharedData } from '../../../kit/shared-memory/LabMemory.ts';
 import type { DungeonRuntimeAgent, DungeonAgentMovement } from '../../../../core/dungeon-agent/dungeonAgent.types.ts';
 import type { DungeonMovementDirection } from '../../../../core/dungeon-movement/index.ts';
@@ -11,6 +12,7 @@ export type DungeonAgentDescription = {
 export type DungeonAgentState = {
   entityId: string; tileIndex: number; facing: DungeonMovementDirection; enabled: boolean;
   priorityOverride: number | undefined; effectivePriority: number;
+  stackPriorityOverride?: number; readonly effectiveStackPriority: number;
   movementKind: DungeonAgentMovement['kind'] | null; requestId: string | undefined;
   fromTileIndex: number | null; toTileIndex: number | null;
   fromFacing: DungeonMovementDirection | null; toFacing: DungeonMovementDirection | null;
@@ -37,6 +39,8 @@ const states = defineLabMemoryType<DungeonAgentStateData | null>('DungeonAgentSt
   (value): value is DungeonAgentStateData | null => value === null || (data(value, row => Number.isInteger(row.tileIndex)
     && direction(row.facing) && typeof row.enabled === 'boolean' && Number.isFinite(row.effectivePriority)
     && (row.priorityOverride === undefined || Number.isFinite(row.priorityOverride))
+    && Number.isInteger(row.effectiveStackPriority)
+    && (row.stackPriorityOverride === undefined || Number.isInteger(row.stackPriorityOverride))
     && (row.movementKind === null || (['move', 'turn', 'rollback'].includes(row.movementKind as string)
       && Number.isInteger(row.fromTileIndex) && Number.isInteger(row.toTileIndex) && direction(row.fromFacing) && direction(row.toFacing)
       && Number.isFinite(row.elapsedSeconds) && Number.isFinite(row.durationSeconds))))
@@ -79,6 +83,8 @@ export const createDungeonAgentMemoryData = (loadId: number, presetKey: string, 
       get enabled() { return agent.enabled; }, set enabled(value) { agent.enabled = value; },
       get priorityOverride() { return agent.priorityOverride; }, set priorityOverride(value) { agent.priorityOverride = value; },
       get effectivePriority() { return agent.priorityOverride ?? agent.binding.gridAgent.priority; },
+      get stackPriorityOverride() { return agent.stackPriorityOverride; }, set stackPriorityOverride(value) { agent.stackPriorityOverride = value; },
+      get effectiveStackPriority() { return resolveDungeonAgentStackPriority(agent); },
       get movementKind() { return agent.movement?.kind ?? null; },
       get requestId() { return agent.movement?.requestId; },
       get fromTileIndex() { return agent.movement?.fromTileIndex ?? null; },

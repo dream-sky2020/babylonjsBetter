@@ -36,6 +36,7 @@ export type DungeonRuntimeAgent = {
   facing: DungeonMovementDirection;
   /** Lab 或游戏流程施加的运行时移动优先级覆盖；不会回写地图文档。 */
   priorityOverride?: number;
+  stackPriorityOverride?: number;
   enabled: boolean;
   actionClock: number;
   navigationPlan?: DungeonAgentNavigationPlan;

@@ -27,7 +27,7 @@ export function resolveDungeonPlayerArrival(runtime: DungeonRuntime, options: {
     return !sweepSpatialBody(world.spatial, player, pose, pose, characterIds).length;
   };
   const safe = (tile: number) => staticallySafe(tile)
-    && ![...(peekBucket(world.occupantIdsByTile,tile) ?? [])].some(id => id !== player.id && world.isCharacter(id) && world.body(id)?.enabled)
+    && ![...(peekBucket(world.occupantIdsByTile,tile) ?? [])].some(id => world.shouldActorsBlock(player.id, id) && world.isCharacter(id) && world.body(id)?.enabled)
     && !sweepSpatialBody(world.spatial, player, point(tile), point(tile), new Set([player.id])).length;
 
   let destination = safe(origin) ? origin : undefined;

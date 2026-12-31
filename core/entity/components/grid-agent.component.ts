@@ -18,6 +18,7 @@ export interface IGridAgentComponent extends IComponent {
   actionPeriod: number;
   /** 同回合冲突结算使用的显式优先级；不得依赖 Entity 数组顺序。 */
   priority: number;
+  stackPriority?: number;
   /** 由运行时移动规则注册表解释，例如 ground、flying。 */
   movementProfileId: string;
 }
@@ -55,6 +56,7 @@ export const componentDefinition: ComponentDefinition<IGridAgentComponent> = {
       min: 1, step: 1, batch: { editable: true },
     },
     { path: 'priority', label: '冲突优先级', control: 'number', step: 1, batch: { editable: true } },
+    { path: 'stackPriority', label: '堆叠优先级（越大越靠上）', control: 'number', step: 1, batch: { editable: true } },
     {
       path: 'movementProfileId', label: '移动规则 ID', control: 'text',
       placeholder: 'ground', batch: { editable: true },
@@ -69,6 +71,7 @@ export const componentDefinition: ComponentDefinition<IGridAgentComponent> = {
     spatialFootprint: 'center',
     actionPeriod: 1,
     priority: 0,
+    stackPriority: 0,
     movementProfileId: 'ground',
   }),
   validate: (component) => {
@@ -83,6 +86,7 @@ export const componentDefinition: ComponentDefinition<IGridAgentComponent> = {
       errors.push('actionPeriod 必须是大于等于 1 的整数。');
     }
     if (!Number.isInteger(component.priority)) errors.push('priority 必须是整数。');
+    if (component.stackPriority !== undefined && !Number.isInteger(component.stackPriority)) errors.push('stackPriority 必须是整数。');
     if (!component.movementProfileId.trim()) errors.push('movementProfileId 不能为空。');
     return errors;
   },

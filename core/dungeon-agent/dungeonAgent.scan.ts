@@ -49,7 +49,9 @@ export const scanDungeonDocumentAgents = (
         initialFacing: body.initialFacing as IGridAgentComponent['initialFacing'],
         blocksMovement: shapes.some(shape => shape.response === 'block'),
         spatialFootprint: shapes.some(shape => shape.response === 'block' && shape.footprint === 'full-tile') ? 'full-tile' : 'center',
-        actionPeriod: timing.actionPeriod as number, priority: timing.priority as number, movementProfileId: body.movementProfileId as string };
+        actionPeriod: timing.actionPeriod as number, priority: timing.priority as number,
+        stackPriority: timing.stackPriority === undefined ? 0 : timing.stackPriority as number,
+        movementProfileId: body.movementProfileId as string };
       const controller = requireSingle(
         enabled(query.getComponents<IAgentControllerComponent & DungeonMapDocumentComponent>(entity.id, 'agent-controller')),
         entity.id,
@@ -75,6 +77,9 @@ export const scanDungeonDocumentAgents = (
       }
       if (!Number.isInteger(gridAgent.actionPeriod) || gridAgent.actionPeriod < 1) {
         throw new Error(`dungeon-agent“${entity.id}”的 actionPeriod 必须是正整数。`);
+      }
+      if (!Number.isInteger(gridAgent.stackPriority)) {
+        throw new Error(`dungeon-agent“${entity.id}”的 stackPriority 必须是整数。`);
       }
       if (!Number.isInteger(gridAgent.priority)) {
         throw new Error(`dungeon-agent“${entity.id}”的 priority 必须是整数。`);

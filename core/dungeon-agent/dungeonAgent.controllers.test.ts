@@ -556,3 +556,40 @@ test('追踪玩家 Controller 在配置的距离外追近并停止', () => {
   updateDungeonAgentControllers(state, map, registry, 0, { playerTileIndex: 1 });
   assert.equal(state.agents[0].tileIndex, 1);
 });
+
+test('寻路直接通过互不碰撞的角色，不为其路径预约绕路', () => {
+  const { map, state } = createRuntime(STATIONARY_CONTROLLER_ID, 1, 3, 2);
+  const registry = createDefaultDungeonAgentControllerRegistry();
+  const agent = state.agents[0]!;
+  const world = state.traversal;
+  const collider = world.spatial.colliders.get(world.body(agent.binding.entity.id)!.colliderIds[0]!)!;
+  collider.collisionLayer = 32;
+  collider.collisionMask = 0;
+  world.registerActor({ id: 'passable', kind: 'agent', tileIndex: 1, enabled: true, blocksMovement: true,
+    movementProfileId: 'ground', collisionLayer: 32, collisionMask: 0 });
+  world.replaceReservations('passable', [1], 0);
+  setDungeonAgentControllerOverride(agent, registry.get(MOVE_TO_TILE_CONTROLLER_ID)!, {
+    targetTileX: 2, targetTileY: 0, moveDurationSeconds: 0, seed: 11,
+  }, state);
+  updateDungeonAgentControllers(state, map, registry, 0.1, { reservationPenalty: 100 });
+  assert.equal(agent.tileIndex, 1);
+});
+
+test('静态障碍与移动者双方排除后才可通过，复合形状只要一对匹配仍阻挡', () => {
+  const { state } = createRuntime(STATIONARY_CONTROLLER_ID, 1, 3, 1, 'bounded', [1]);
+  const world = state.traversal;
+  const mover = world.body('agent:test')!;
+  const wall = world.body('wall:1:0')!;
+  const own = world.spatial.colliders.get(mover.colliderIds[0]!)!;
+  const solid = world.spatial.colliders.get(wall.colliderIds[0]!)!;
+  own.collisionMask = 0;
+  assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, 'movement-obstacle');
+  solid.collisionMask = 0;
+  assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, undefined);
+  const extra = { ...solid, id: 'wall:extra', collisionMask: 0xffffffff };
+  world.spatial.colliders.set(extra.id, extra);
+  wall.colliderIds.push(extra.id);
+  assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, 'movement-obstacle');
+  extra.response = 'trigger';
+  assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, undefined);
+});

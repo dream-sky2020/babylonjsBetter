@@ -187,3 +187,71 @@ test('相交的两条斜向路径通过共享 Point 预约参与优先级仲裁'
   const pointIndex = first.request?.crossingPointIndex;
   assert.equal(pointIndex === undefined ? false : resolver.movementReservationsByPoint[pointIndex].has('agent:nw'), true);
 });
+
+const layeredFixture = (second: number, mask = 0, third = false) => {
+  const document = migrateDungeonMapToDocumentV2({
+    presetKey: 'layers', name: 'layers',
+    map: createDungeonMapData({ id: 'layers', width: 3, height: 3 }),
+  }).document;
+  const world = createDungeonTraversalWorld(createDungeonRuntimeMap(document));
+  const register = (id: string, tileIndex: number, collisionLayer: number, collisionMask: number) =>
+    world.registerActor({ id, kind: 'agent', tileIndex, enabled: true, blocksMovement: true,
+      movementProfileId: 'ground-eight-way', collisionLayer, collisionMask });
+  register('a', 0, 1, mask);
+  register('b', second, 2, 0);
+  if (third) register('c', 4, 4, 3);
+  return { world, engine: createDungeonMovementResolver(world), register };
+};
+
+test('共格移动预约、连续轨迹、提交和路径代价都忽略互不碰撞的角色', () => {
+  const { world, engine } = layeredFixture(2);
+  world.replaceReservations('a', [1, 2], 0);
+  assert.equal(world.reservationCount(1), 1);
+  assert.equal(world.reservationCount(1, 'b'), 0);
+  assert.ok(engine.requestMove({ actorId: 'a', direction: 'east', durationSeconds: 1 }).accepted);
+  assert.ok(engine.requestMove({ actorId: 'b', direction: 'west', durationSeconds: 1 }).accepted);
+  assert.equal(engine.movementReservationsByTile[1].size, 2);
+  engine.tick(0.6);
+  assert.deepEqual(world.getStackAt(1), ['a', 'b']);
+  engine.tick(0.4);
+  assert.equal(engine.movementReservationsByTile[1].size, 0);
+  assert.deepEqual(world.body('b')!.pose, { x: 1, y: 0 });
+});
+
+test('相向穿过和交叉点同时预约', () => {
+  for (const diagonal of [false, true]) {
+    const { world, engine } = layeredFixture(1);
+    const a = engine.requestMove({ actorId: 'a', direction: diagonal ? 'south-east' : 'east', durationSeconds: 1 });
+    const b = engine.requestMove({ actorId: 'b', direction: diagonal ? 'south-west' : 'west', durationSeconds: 1 });
+    assert.ok(a.accepted && b.accepted);
+    if (diagonal) assert.equal(engine.movementReservationsByPoint[a.request!.crossingPointIndex!].size, 2);
+    for (let frame = 0; frame < 12; frame++) engine.tick(0.1);
+    assert.equal(world.body('a')!.tileIndex, diagonal ? 4 : 1);
+    assert.equal(world.body('b')!.tileIndex, diagonal ? 3 : 0);
+    assert.equal(engine.isBusy('a'), false);
+    assert.equal(engine.isBusy('b'), false);
+  }
+});
+
+test('单方关注仍双向阻挡，最高位按无符号掩码处理', () => {
+  const { world, register } = layeredFixture(1, 2);
+  assert.ok(world.inspectStep('a', 0, 'east').blockedReason);
+  assert.ok(world.inspectStep('b', 1, 'west').blockedReason);
+  register('high', 4, 0x80000000, 0);
+  register('reader', 5, 0, 0x80000000);
+  assert.ok(world.shouldActorsBlock('reader', 'high'));
+  assert.ok(world.shouldActorsBlock('high', 'reader'));
+  register('free', 0, 8, 0);
+  assert.deepEqual(world.getStackAt(0), ['a', 'free']);
+});
+
+test('第三人必须赢过全部冲突预约，失败不触发部分回滚', () => {
+  const { engine } = layeredFixture(2, 0, true);
+  engine.requestMove({ actorId: 'a', direction: 'east', durationSeconds: 1, basePriority: 1 });
+  engine.requestMove({ actorId: 'b', direction: 'west', durationSeconds: 1, basePriority: 9 });
+  const join = (basePriority: number) => engine.requestMove({ actorId: 'c', direction: 'north', durationSeconds: 1, basePriority });
+  assert.equal(join(5).blockedReason, 'reservation-conflict');
+  assert.deepEqual([...engine.movementReservationsByTile[1].keys()], ['a', 'b']);
+  assert.ok(join(10).accepted);
+  assert.deepEqual([...engine.movementReservationsByTile[1].keys()], ['c']);
+});

@@ -226,6 +226,18 @@
       "id": "test-thunder-chest",
       "entityType": "visual-object",
       "name": "鸣雷宝箱"
+    },
+    {
+      "id": "stack-ball-west",
+      "entityType": "dungeon-agent",
+      "name": "堆叠球 · 珊瑚红",
+      "enabled": true
+    },
+    {
+      "id": "stack-ball-east",
+      "entityType": "dungeon-agent",
+      "name": "堆叠球 · 湖蓝",
+      "enabled": true
     }
   ],
   "components": {
@@ -673,6 +685,30 @@
             "tileId": "tile:7,1"
           }
         ]
+      },
+      {
+        "id": "stack-ball-west:spatial-attachment",
+        "entityId": "stack-ball-west",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:5,14"
+          }
+        ]
+      },
+      {
+        "id": "stack-ball-east:spatial-attachment",
+        "entityId": "stack-ball-east",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:9,14"
+          }
+        ]
       }
     ],
     "scene-environment": [
@@ -877,6 +913,28 @@
         "pushable": false,
         "initialFacing": "north",
         "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "stack-ball-west:spatial-body",
+        "entityId": "stack-ball-west",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "east",
+        "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "stack-ball-east:spatial-body",
+        "entityId": "stack-ball-east",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "west",
+        "movementProfileId": "ground-four-way"
       }
     ],
     "spatial-collider": [
@@ -1062,6 +1120,38 @@
         "halfHeight": 0.5,
         "offsetX": 0,
         "offsetY": 0
+      },
+      {
+        "id": "stack-ball-west:spatial-collider",
+        "entityId": "stack-ball-west",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "center",
+        "shape": "disc",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "collisionLayer": 32,
+        "collisionMask": 4294967263
+      },
+      {
+        "id": "stack-ball-east:spatial-collider",
+        "entityId": "stack-ball-east",
+        "type": "spatial-collider",
+        "version": 1,
+        "response": "block",
+        "footprint": "center",
+        "shape": "disc",
+        "radius": 0.3,
+        "halfWidth": 0.5,
+        "halfHeight": 0.5,
+        "offsetX": 0,
+        "offsetY": 0,
+        "collisionLayer": 32,
+        "collisionMask": 4294967263
       }
     ],
     "spatial-interaction": [
@@ -1128,6 +1218,20 @@
         "onPlayerPush": "push",
         "type": "spatial-interaction",
         "version": 1
+      },
+      {
+        "id": "stack-ball-west:spatial-interaction",
+        "entityId": "stack-ball-west",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "stack-ball-east:spatial-interaction",
+        "entityId": "stack-ball-east",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
       }
     ],
     "agent-timing": [
@@ -1203,6 +1307,24 @@
         "priority": 0,
         "type": "agent-timing",
         "version": 1
+      },
+      {
+        "id": "stack-ball-west:agent-timing",
+        "entityId": "stack-ball-west",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 10
+      },
+      {
+        "id": "stack-ball-east:agent-timing",
+        "entityId": "stack-ball-east",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 0
       }
     ],
     "agent-controller": [
@@ -1337,6 +1459,62 @@
         "type": "agent-controller",
         "version": 1,
         "debugColor": "#22d3ee"
+      },
+      {
+        "id": "stack-ball-west:agent-controller",
+        "entityId": "stack-ball-west",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "patrol-route",
+        "parameters": {
+          "route": [
+            {
+              "x": 5,
+              "y": 14
+            },
+            {
+              "x": 7,
+              "y": 14
+            },
+            {
+              "x": 9,
+              "y": 14
+            }
+          ],
+          "routePlayback": "ping-pong",
+          "waitAtWaypointSeconds": 3,
+          "moveDurationSeconds": 0.5,
+          "pathPolicy": "locked"
+        },
+        "debugColor": "#ff5048"
+      },
+      {
+        "id": "stack-ball-east:agent-controller",
+        "entityId": "stack-ball-east",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "patrol-route",
+        "parameters": {
+          "route": [
+            {
+              "x": 9,
+              "y": 14
+            },
+            {
+              "x": 7,
+              "y": 14
+            },
+            {
+              "x": 5,
+              "y": 14
+            }
+          ],
+          "routePlayback": "ping-pong",
+          "waitAtWaypointSeconds": 3,
+          "moveDurationSeconds": 0.5,
+          "pathPolicy": "locked"
+        },
+        "debugColor": "#16baff"
       }
     ],
     "event": [
@@ -2077,6 +2255,46 @@
               -0.49,
               0
             ]
+          }
+        ]
+      },
+      {
+        "id": "stack-ball-west:visual-objects",
+        "entityId": "stack-ball-west",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [
+          {
+            "name": "ball",
+            "kind": "sphere",
+            "offset": [
+              0,
+              2.7,
+              0
+            ],
+            "diameter": 5.4,
+            "color": "#ff5048",
+            "followStackPriority": true
+          }
+        ]
+      },
+      {
+        "id": "stack-ball-east:visual-objects",
+        "entityId": "stack-ball-east",
+        "type": "visual-objects",
+        "version": 1,
+        "objects": [
+          {
+            "name": "ball",
+            "kind": "sphere",
+            "offset": [
+              0,
+              2.7,
+              0
+            ],
+            "diameter": 5.4,
+            "color": "#16baff",
+            "followStackPriority": true
           }
         ]
       }

@@ -7,6 +7,7 @@ export type PlayerMovementConfig = {
   'keyboard-intercept': boolean; 'keyboard-prevent-default': boolean;
   'movement-timing-mode': 'world-units-per-second' | 'seconds-per-tile';
   'movement-timing-values': { 'world-units-per-second': string; 'seconds-per-tile': string };
+  'push-strategy': 'map' | 'top-only' | 'all';
   'swap-duration': number; 'swap-sidestep': boolean; 'swap-ignore-presentation': boolean;
   'turn-timing-mode': 'radians-per-second' | 'seconds-per-turn';
   'turn-timing-values': { 'radians-per-second': string; 'seconds-per-turn': string };
@@ -25,6 +26,7 @@ export const playerMovementConfigFields: Record<keyof PlayerMovementConfig, Conf
   'keyboard-intercept': boolean(true), 'keyboard-prevent-default': boolean(true),
   'movement-timing-mode': { defaultValue: 'world-units-per-second', valid: value => ['world-units-per-second', 'seconds-per-tile'].includes(value as string) },
   'movement-timing-values': positiveStrings({ 'world-units-per-second': '60', 'seconds-per-tile': '1' }),
+  'push-strategy': { defaultValue: 'map', valid: value => value === 'map' || value === 'top-only' || value === 'all' },
   'swap-duration': number(0, 0), 'swap-sidestep': boolean(true), 'swap-ignore-presentation': boolean(false),
   'turn-timing-mode': { defaultValue: 'radians-per-second', valid: value => ['radians-per-second', 'seconds-per-turn'].includes(value as string) },
   'turn-timing-values': positiveStrings({ 'radians-per-second': '360', 'seconds-per-turn': '.25' }),

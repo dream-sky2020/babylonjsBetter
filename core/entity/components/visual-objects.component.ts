@@ -2,7 +2,7 @@ import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types.ts';
 
 type Offset = [number, number, number];
-type VisualSlot = { name: string; offset: Offset; enabled?: boolean };
+type VisualSlot = { name: string; offset: Offset; enabled?: boolean; followStackPriority?: boolean };
 export type VisualObjectDefinition = VisualSlot & (
   | { kind: 'point-light'; color: string; intensity: number; range: number }
   | { kind: 'sphere'; color: string; diameter: number }
@@ -24,6 +24,9 @@ export function validateVisualObjects(component: IVisualObjectsComponent): strin
   for (const entry of component.objects) {
     if (!entry || !validVisualId(entry.name) || names.has(entry.name)) { errors.push('视觉对象名称无效或重复。'); continue; }
     names.add(entry.name);
+    if (entry.followStackPriority !== undefined && typeof entry.followStackPriority !== 'boolean') {
+      errors.push(`视觉对象 ${entry.name} 的 followStackPriority 必须是布尔值。`);
+    }
     const validTransform = Array.isArray(entry.offset) && entry.offset.length === 3 && entry.offset.every(Number.isFinite);
     const validEnabled = entry.enabled === undefined || typeof entry.enabled === 'boolean';
     const validShape = entry.kind === 'point-light' ? color(entry.color) && Number.isFinite(entry.intensity) && entry.intensity >= 0 && positive(entry.range)

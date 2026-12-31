@@ -55,7 +55,7 @@ export function installSpatialDefinitions(state: SpatialState, actors: Map<strin
     const enabled = entity.enabled !== false && definition.initial.enabled !== false && definition.initial.activeByDefault;
     const body: SpatialBody = {
       id: definition.entityId, entityId: definition.entityId, bodyId: definition.id, kind: 'dynamic',
-      mobility: definition.initial.mobility, pushable: definition.initial.pushable,
+      mobility: definition.initial.mobility, pushable: definition.initial.pushable, pushStrategy: definition.initial.pushStrategy ?? 'top-only',
       onPlayerPush: definition.interaction?.enabled === false ? 'block' : definition.interaction?.onPlayerPush ?? 'block',
       guideDirections: definition.interaction?.enabled !== false && definition.interaction?.onPlayerPush === 'guide'
         ? definition.interaction.guideDirections : undefined,

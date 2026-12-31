@@ -91,7 +91,7 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
     teleportXInput, teleportYInput, keyboardOwnershipStatus, keyboardToggle, keyboardPriorityInput,
     keyboardInterceptToggle, keyboardPreventDefaultToggle, continuousMovementToggle, continuousHoldMultiplierInput, continuousHoldOffsetInput,
     movementTimingValues, movementTimingInput, turnTimingValues, turnTimingInput, boundsToggle,
-    obstacleToggle, teleportToggle, movementTimingSelect, swapDurationInput, swapSidestepToggle,
+    obstacleToggle, teleportToggle, movementTimingSelect, pushStrategySelect, swapDurationInput, swapSidestepToggle,
     swapIgnorePresentationDistanceToggle, turnTimingSelect, syncTimingInputs, timing
   } = createPlayerMovementPanel(context);
 
@@ -293,6 +293,7 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
       restrictToMapBounds: parameters['bounds'],
       restrictMovementObstacles: parameters['obstacles'],
       ...readTimingOptions(),
+      pushStrategy: parameters['push-strategy'] === 'map' ? undefined : parameters['push-strategy'],
       swapDurationSeconds: readSwapMinimumDuration(),
       swapSidestep: parameters['swap-sidestep'],
       swapIgnorePresentationDistance: parameters['swap-ignore-presentation'],
@@ -365,6 +366,7 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
       restrictToMapBounds: parameters['bounds'],
       restrictMovementObstacles: parameters['obstacles'],
       ...readTimingOptions(),
+      pushStrategy: parameters['push-strategy'] === 'map' ? undefined : parameters['push-strategy'],
       swapDurationSeconds: readSwapMinimumDuration(),
       swapSidestep: parameters['swap-sidestep'],
       swapIgnorePresentationDistance: parameters['swap-ignore-presentation'],
@@ -677,6 +679,7 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
     controlSetting('keyboard-prevent-default', '阻止浏览器默认行为', keyboardPreventDefaultToggle.input),
     controlSetting('movement-timing-mode', '移动计时模式', movementTimingSelect),
     timingSetting('movement-timing-values', '移动速度 / 每格耗时（分别记住）', movementTimingInput, movementTimingValues, () => timing.activeMovementTimingMode),
+    controlSetting('push-strategy', '堆叠推动策略', pushStrategySelect),
     controlSetting('swap-duration', '换位最短耗时', swapDurationInput),
     controlSetting('swap-sidestep', '换位时轻微错身', swapSidestepToggle.input),
     controlSetting('swap-ignore-presentation', '换位计时忽略错身距离', swapIgnorePresentationDistanceToggle.input),

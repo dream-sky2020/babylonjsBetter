@@ -47,6 +47,9 @@ export function createPlayerMovementPanel(context: LabContext) {
     ['seconds-per-tile', '移动一格需要多少秒'],
   ]);
   const movementTimingInput = createNumberInput(60, 0.01, 0.1);
+  const pushStrategySelect = createModeSelect<'map' | 'top-only' | 'all'>([
+    ['map', '跟随地图（默认 A）'], ['top-only', 'A · 只推最上层'], ['all', 'B · 整组推动'],
+  ]);
   const swapDurationInput = createNumberInput(0, 0, .01);
   const swapSidestepToggle = createLabSwitch('换位时轻微错身', true);
   const swapIgnorePresentationDistanceToggle = createLabSwitch('换位计时忽略错身距离（仅影响世界速度模式耗时）', false);
@@ -159,6 +162,7 @@ export function createPlayerMovementPanel(context: LabContext) {
     keyboardOwnershipStatus,
     createLabField('移动计时模式', movementTimingSelect),
     movementTimingField,
+    createLabField('堆叠推动策略', pushStrategySelect),
     createLabField('换位最短耗时（秒，0 为自动）', swapDurationInput),
     swapSidestepToggle.row,
     swapIgnorePresentationDistanceToggle.row,
@@ -179,7 +183,7 @@ export function createPlayerMovementPanel(context: LabContext) {
     teleportXInput, teleportYInput, keyboardOwnershipStatus, keyboardToggle, keyboardPriorityInput,
     keyboardInterceptToggle, keyboardPreventDefaultToggle, continuousMovementToggle, continuousHoldMultiplierInput, continuousHoldOffsetInput,
     movementTimingValues, movementTimingInput, turnTimingValues, turnTimingInput, boundsToggle,
-    obstacleToggle, teleportToggle, movementTimingSelect, swapDurationInput, swapSidestepToggle,
+    obstacleToggle, teleportToggle, movementTimingSelect, pushStrategySelect, swapDurationInput, swapSidestepToggle,
     swapIgnorePresentationDistanceToggle, turnTimingSelect, syncTimingInputs, timing,
   };
 }

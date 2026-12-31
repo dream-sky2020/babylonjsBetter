@@ -1,3 +1,21 @@
+## 堆叠推动
+
+推动发起者在 `actor-spawn`（玩家）或 `spatial-body`（其他实体）配置 `pushStrategy`。玩家移动面板默认跟随地图，支持临时选择 A 或 B。未指定时使用 A（`top-only`），按实时堆叠优先级只推最上层可推动对象，存在其余阻挡者时原地发起，不产生玩家走格事件。B（`all`）要求全部阻挡者可推，统一检查每条轨迹、目标和预约后再创建一个协同动作。动作组沿用提交前撤销回原位、提交后完成剩余轨迹的规则。共格且与发起者互不阻挡的对象不参与选择。
+
+## 地牢移动碰撞过滤
+
+`core/dungeon-spatial/dungeonCollisionFilter.ts` 统一判断 Collider 对与 Body 对是否阻挡。实体编辑器和地图画布共用 `CollisionBitsField` 与 `config/dungeonCollisionLayers.json` 的 32 层名称，按位序保存无符号整数。地图形状在 `spatial-collider` 上配置，玩家由 `actor-spawn` 向运行时碰撞形状传入配置。省略掩码时检测全部层。两个启用的阻挡形状只要任意一方检测另一方就会阻挡。触发器不参与移动阻挡。
+
+`DungeonSpatialWorld.shouldActorsBlock` 为移动检查、斜角、寻路、路径预约计数、移动预约、占位提交提供同一判定，连续轨迹逐对调用相同的形状过滤。目标格和交叉点可并存多份互不阻挡的预约。动作引擎按现有请求顺序处理，先确认能赢过全部冲突预约，再执行回滚。共格排序仍独立读取全部启用的占位实体。交互场南侧棋盘的红蓝球都在第 6 层，且掩码均排除了该层。地图预设用镜像往返路线控制两球，从 (5,14) 和 (9,14) 相向出发，在 (7,14) 重叠停留 3 秒后穿过彼此。组合式 Lab 的 `stackBallDemo.ts` 显示实时位置和上下层，支持固定重叠与回到两侧同步重启。
+
+## Dungeon Agent 共格绘制顺序
+
+地图组件 `agent-timing.stackPriority` 接受整数，缺省为 0，旧 `grid-agent` 迁移时保留该值。组合式 Lab 的 Agent 面板可临时覆盖或恢复地图值。`resolveDungeonAgentStackPriority` 解析当前值，移动仲裁继续使用 `priority`。
+
+`DungeonSpatialWorld.getStackAt(tileIndex)` 从现有占位索引返回已启用实体的 ID，包含不阻挡移动的实体。结果从底到顶排列，优先级大者在上，同值按 ID 升序。`labs/modules/dungeon/dungeon-agent/dungeonStackVisual.ts` 在绘制前用同一查询排序实体模型、玩家贴图和 Agent 调试模型。保留 Babylon 的深度测试与材质渲染队列，退出共格后恢复默认排序。
+
+在实体容器编辑器和地图画布中，`visual-objects.objects[].followStackPriority` 按对象控制模型及其子网格、球体是否跟随实体堆叠排序。缺省开启，关闭后使用常规绘制规则。点光源不参与绘制排序。
+
 ## 场景环境编辑共享层
 
 `core/scene-environment-editor/` 为独立 Scene Environment Lab 和组合式地图场景提供场景文档、属性字段、地板检查器、预览差异与单预设保存。两个入口都使用 `SceneEnvironmentDocument`，保存时检查上次已保存的预设，冲突保留草稿。独立工作台保留多预设继承与创建历史，原字段、吸附和变换预览文件仅转导出。组合式 Lab 的 `dungeonSceneEditing.ts` 将选中节点绑定到共享检查器，`SceneDraft` 将单场景编辑转换为兼容原有变换快照的稀疏数据。地板材质可在俯视补偿下编辑。场景保存和 Lab 配置保存独立。

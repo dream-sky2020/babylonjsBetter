@@ -1,3 +1,5 @@
+import { identifyStackMesh } from '../dungeon-agent/dungeonStackVisual';
+import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID } from '@/core/dungeon-traversal';
 import { createPlayerAppearancePanel } from './playerAppearance.panel';
 import { moduleId, defaultAnimationSpeeds, runFramePatterns, defaultRunPreview, isRunFramePattern, isAnimationFps, defaultBlinkRange, isIdleCycleCount, type ComparisonLayout, isComparisonLayout, defaultSampling, prescaleFactors, centeredOffsets, type PlayerAppearanceConfig, isTextureSampling, offsetField } from './playerAppearance.config';
 import { Constants, TransformNode } from '@babylonjs/core';
@@ -128,6 +130,7 @@ export const setupPlayerAppearanceSystem: LabModule['setup'] = context => {
     const sprite = createAtlasSpritePlane(context.scene, path, 1, { deformation: false });
     sprite.mesh.name = name;
     sprite.mesh.parent = root;
+    identifyStackMesh(sprite.mesh, DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID);
     sprite.mesh.isPickable = false;
     sprite.setFrameRegion(region);
     return sprite;
