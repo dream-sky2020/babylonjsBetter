@@ -1,5 +1,5 @@
 import type { ComponentDefinition, IComponent } from '../entity.types';
-import { createEntityDataId } from '../entity.utils';
+import { createEntityDataId } from '../entity.utils.ts';
 import { DEFAULT_DEFORMATION_SETTINGS, parseDeformationSettings, type DeformationSettings } from '../../render-deformation/deformation.ts';
 
 export type IVisualDeformationComponent = IComponent & DeformationSettings & { type: 'visual-deformation' };

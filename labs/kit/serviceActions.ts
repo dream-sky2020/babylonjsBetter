@@ -46,7 +46,11 @@ export function serviceDefaults(fields: ServiceDescription['fields']) {
       .map(([key, f]) => [key, f.default]),
   );
 }
-export function serviceErrors(spec: ServiceDescription, input: Readonly<Record<string, unknown>>) {
+export function serviceErrors(
+  spec: ServiceDescription,
+  input: Readonly<Record<string, unknown>>,
+  hasReference?: (kind: 'agent' | 'actor' | 'entity' | 'tile', id: string) => boolean,
+) {
   if (spec.validate) return spec.validate(input);
   const errors: string[] = [];
   function check(field: ServiceField, value: unknown, path: string) {
@@ -88,8 +92,12 @@ export function serviceErrors(spec: ServiceDescription, input: Readonly<Record<s
           value.trim() &&
           value.length <= 256 &&
           (!field.options || Object.hasOwn(field.options, value))
-        )
+        ) {
+          const kind = field.kind;
+          if (hasReference && (kind === 'agent' || kind === 'actor' || kind === 'entity' || kind === 'tile')
+            && !hasReference(kind, value)) errors.push(path + ' 引用了无效目标 ' + value);
           return;
+        }
     }
     errors.push(path + ' 缺失或无效');
   }

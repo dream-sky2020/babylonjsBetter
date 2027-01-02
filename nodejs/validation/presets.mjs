@@ -1,5 +1,7 @@
 import { validateModelMaterialBindings } from './modelMaterialBindings.mjs'
-import { validateMapInteractions } from './interactionSchema.mjs'
+import { parseDungeonMapDocumentV2 } from '../../core/map-document/dungeonMapDocument.codec.ts'
+import { parseDungeonMapDocumentV3 } from '../../core/map-document/dungeonMapDocument.storageV3.ts'
+import { validateMapForSave } from '../../labs/kit/mapSaveValidation.ts'
 import { contains, enumerate, get, hasValue, isRecord, iterable, sizeOf, splitOnce } from './jsonValues.mjs'
 
 const [ANCHOR_MIN, ANCHOR_MAX] = [-1, 2]
@@ -61,7 +63,15 @@ export function validateDungeonMapPresetPayload(payload) {
       if (!contains(validTopologies, get(grid, 'topologyMode', 'bounded'))) {
         errors.push(`${path}.grid.topologyMode is invalid`)
       }
-      errors.push(...validateMapInteractions(preset, path))
+      try {
+        const parse = preset.schemaVersion === 3 ? parseDungeonMapDocumentV3 : parseDungeonMapDocumentV2
+        const document = parse(preset, key)
+        for (const issue of validateMapForSave(document)) {
+          errors.push(`${path}.${issue.path}: ${issue.message}`)
+        }
+      } catch (error) {
+        errors.push(`${path}: ${error.message}`)
+      }
       if (get(preset, 'schemaVersion') === 3) {
         const forbiddenFields = ['tileIds', 'tileSides', 'sides', 'edges', 'tilePoints', 'points']
         for (const field of iterable(forbiddenFields)) {

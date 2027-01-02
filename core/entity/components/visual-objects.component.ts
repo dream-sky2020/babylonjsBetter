@@ -32,8 +32,11 @@ export function validateVisualObjects(component: IVisualObjectsComponent): strin
         [display.followFacing, display.followStackPriority].some((v) => v !== undefined && typeof v !== 'boolean'))
     )
       return ['实体显示设置无效'];
+    const ids = new Set<string>();
     for (const entry of objects) {
       if (!entry || !validVisualId(entry.id)) return ['视觉对象 ID 无效'];
+      if (ids.has(entry.id)) return ['视觉对象 ID 重复：' + entry.id];
+      ids.add(entry.id);
       if (entry.followStackPriority !== undefined && typeof entry.followStackPriority !== 'boolean')
         return ['followStackPriority 必须是布尔值'];
       if (

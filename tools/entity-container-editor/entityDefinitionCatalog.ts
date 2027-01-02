@@ -1,25 +1,19 @@
 import {
-  ComponentRegistry,
   EntityTypeRegistry,
   createEntity,
-  type ComponentDefinition,
   type EntityTypeDefinition,
   type IEntity,
 } from '@/core/entity';
 import type { ISpatialBodyComponent } from '@/core/entity/components/spatial-body.component';
 import type { ISpatialInteractionComponent } from '@/core/entity/components/spatial-interaction.component';
 
-const componentModules = import.meta.glob('/core/entity/components/*.component.ts', {
-  eager: true,
-  import: 'componentDefinition',
-}) as Record<string, ComponentDefinition>;
+import { componentRegistry } from '../../core/entity/componentCatalog.ts';
+export { componentRegistry };
+
 const entityTypeModules = import.meta.glob('/core/entity/entity-types/*.entity-type.ts', {
   eager: true,
   import: 'entityTypeDefinition',
 }) as Record<string, EntityTypeDefinition>;
-
-export const componentRegistry = new ComponentRegistry();
-Object.values(componentModules).forEach((definition) => componentRegistry.register(definition));
 
 export const entityTypeRegistry = new EntityTypeRegistry();
 Object.values(entityTypeModules).forEach((definition) => entityTypeRegistry.register(definition));

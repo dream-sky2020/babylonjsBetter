@@ -21,14 +21,14 @@ export const matchesVariableCondition = (value: SharedVariableValue, operator: V
   return operator === 'gte' ? value >= threshold : value <= threshold;
 };
 
-export function validateVariableTrigger(component: IVariableTriggerComponent, complete = false): string[] {
+export function validateVariableTrigger(component: IVariableTriggerComponent, complete = false, allowDialogueDraft = false): string[] {
   const errors: string[] = [];
   if (component.version !== 1) errors.push('变量变化触发须使用版本 1。');
   if ((complete || component.variableId !== undefined) && !isSharedVariableId(component.variableId)) errors.push('请选择要监听的共享变量。');
   if (!variableTriggerOperators.includes(component.operator)) errors.push('变量比较条件无效。');
   if ((complete || component.threshold !== undefined) && (component.operator === 'equals'
     ? !isSharedVariableValue(component.threshold) : !Number.isSafeInteger(component.threshold))) errors.push('变量条件值与比较方式不匹配。');
-  return !complete && component.action === undefined ? errors : [...errors, ...validateDungeonMapAction(component.action, complete)];
+  return !complete && component.action === undefined ? errors : [...errors, ...validateDungeonMapAction(component.action, complete && !(allowDialogueDraft && component.action?.type === 'dialogue'))];
 }
 
 export const componentDefinition: ComponentDefinition<IVariableTriggerComponent> = {

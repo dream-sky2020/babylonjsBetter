@@ -1,5 +1,5 @@
-import { PHYSICS_COMPONENT_FIELD_SCHEMA, type IPhysicsComponent } from '../../map/dungeonMap.physics';
-import { createEntityDataId } from '../entity.utils';
+import { PHYSICS_COMPONENT_FIELD_SCHEMA, type IPhysicsComponent } from '../../map/dungeonMap.physics.ts';
+import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition } from '../entity.types';
 
 /** 兼容现有存档的通行规则组件定义；后续可通过 version/migrate 平滑改名。 */

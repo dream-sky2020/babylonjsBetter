@@ -170,3 +170,42 @@ test('images upload, resolve, stream, select and write atlas JSON within public'
   assert.equal((await request('/api/atlas-json', 'PUT', { path: 'public/resources/test-assets/sheet', data }))[0], 200)
   assert.deepEqual(JSON.parse(await readFile(publicPath('resources', 'test-assets', 'sheet.json'))), data)
 })
+
+test('dungeon map save round-trips corner edits with V2 visual objects and V1 visual states', async () => {
+  const endpoint = '/api/dungeon-map-presets'
+  const directory = new URL('../config/dungeonMapPresets/', import.meta.url)
+  const payload = {}
+  for (const file of await readdir(directory)) {
+    if (file.endsWith('.json') && file !== 'index.json') {
+      payload[file.slice(0, -5)] = JSON.parse(await readFile(new URL(file, directory), 'utf8'))
+    }
+  }
+  const map = payload.dungeon_interaction_test
+  for (const id of ['push-multi-crate', 'push-multi-elbow', 'push-multi-fork']) {
+    const collider = map.components['spatial-collider'].find(c => c.entityId === id)
+    collider.openCorners.northWest = !collider.openCorners.northWest
+  }
+  const lamp = map.components['visual-objects'].find(c => c.entityId === 'room-agent-lamp')
+  lamp.objects[0].name = '灯泡显示名'
+  const [status, saved] = await request(endpoint, 'PUT', payload)
+  assert.equal(status, 200, JSON.stringify(saved))
+  const readBack = async () => (await request(endpoint + '/dungeon_interaction_test'))[1].data
+  assert.deepEqual(await readBack(), map)
+  for (const change of [
+    c => { c.version = 3 },
+    c => { c.entityId = 'missing' },
+    c => { c.objects[0].geometry.diameter = -1 },
+    c => { c.objects[0].id = 'missing' },
+    c => { c.objects[1].id = c.objects[0].id },
+    c => { c.objects[0].parentId = 'missing' },
+    (_, tables) => { tables['visual-state'][0].version = 2 },
+    (c, tables) => { tables['visual-objects'].push(c) },
+  ]) {
+    const bad = structuredClone(map)
+    change(bad.components['visual-objects'].find(c => c.entityId === lamp.entityId), bad.components)
+    const [code, result] = await request(endpoint, 'PUT', { dungeon_interaction_test: bad })
+    assert.equal(code, 400, String(change))
+    assert.match(result.errors[0], /dungeon_interaction_test/)
+  }
+  assert.deepEqual(await readBack(), map)
+})

@@ -177,7 +177,7 @@ export const DungeonMapCanvasLabView = ({ model }: { model: DungeonMapCanvasLabV
     setEdgeEditMode,
     setEdgeThicknessRatio,
     setEntityTypeToAdd,
-    setEntityViewMode,
+    dimension, setDimension, contentMode, setContentMode,
     setFogEnabled,
     setMinCanvasHeight,
     setMinCanvasWidth,
@@ -532,10 +532,11 @@ const renderBatchField = (field: ComponentFieldSchema) => {
             </div>
     </>}
     toolbar={<div className="editor-command-bar__selection">
-              <span>显示</span>
-              <div className="selection-mode-toolbar" role="group" aria-label="Entity 显示方式">
-                <button type="button" className={entityViewMode === 'overview' ? 'is-active' : ''} aria-pressed={entityViewMode === 'overview'} onClick={() => setEntityViewMode('overview')}>概览</button>
-                <button type="button" className={entityViewMode === 'entities' ? 'is-active' : ''} aria-pressed={entityViewMode === 'entities'} onClick={() => { observation.closeIsolation();setEntityViewMode('entities'); }}>实体展开 3D</button>
+              <div className="selection-mode-toolbar" role="group" aria-label="视角">
+                {(['2d', '3d'] as const).map(value => <button key={value} type="button" className={dimension === value ? 'is-active' : ''} aria-pressed={dimension === value} onClick={() => { if (value !== dimension) { observation.closeIsolation(); setDimension(value); } }}>{value.toUpperCase()}</button>)}
+              </div>
+              <div className="selection-mode-toolbar" role="group" aria-label="显示内容">
+                {(['logic', 'game'] as const).map(value => <button key={value} type="button" className={contentMode === value ? 'is-active' : ''} aria-pressed={contentMode === value} onClick={() => { if (value !== contentMode) { observation.closeIsolation(); setContentMode(value); } }}>{value === 'logic' ? '逻辑' : '完整场景'}</button>)}
               </div>
               <span>选择</span>
               <div className="selection-mode-toolbar" role="group" aria-label="Canvas 选择类型">
@@ -856,29 +857,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
     <div className={`map-scroll${painting.visible ? ' is-painting' : ''}${entityViewMode === 'entities' ? ' map-scroll--3d' : ''}`}>
       {painting.panel}
       <div className="map-surface" ref={observation.surface}>
-            {entityViewMode === 'entities' ? <DungeonMapCanvas3D
-              document={mapDocument}
-              map={mapDocument ? undefined : map}
-              entityTypeColors={ENTITY_TYPE_COLORS}
-              selections={canvasSelections}
-              selectedEntityId={selectedEntityId}
-              selectionMode={selectionMode}
-              showGrid={showGrid}
-              showCoordinates={showCoordinates}
-              cellSize={cellSize}
-              edgeThicknessRatio={edgeThicknessRatio}
-              sharedEdgeThicknessRatio={sharedEdgeThicknessRatio}
-              key={activePresetKey}
-              viewportKey={activePresetKey}
-              controls={controls}
-              onSelectionsChange={(next) => {
-                setSelectedEntityId('');
-                setSelectedComponentId('');
-                handleCanvasSelectionsChange(next);
-              }}
-              onEntitySelect={selectEntityAt}
-              onEntityMove={handleEntityMove}
-            /> : <DungeonMapCanvas
+            {entityViewMode === 'overview' && <DungeonMapCanvas
               {...observation.props}
               {...painting.props}
               {...(mapDocument ? { document: mapDocument } : { map })}
@@ -908,10 +887,35 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               onEntityMove={handleEntityMove}
               keyboardEnabled={false}
             />}
+            {mapDocument && <DungeonMapCanvas3D
+              document={mapDocument}
+              active={entityViewMode === 'entities'}
+              flat={dimension === '2d'}
+              game={contentMode === 'game'}
+              entityTypeColors={ENTITY_TYPE_COLORS}
+              selections={canvasSelections}
+              selectedEntityId={selectedEntityId}
+              selectionMode={selectionMode}
+              showGrid={showGrid}
+              showCoordinates={showCoordinates}
+              cellSize={cellSize}
+              edgeThicknessRatio={edgeThicknessRatio}
+              sharedEdgeThicknessRatio={sharedEdgeThicknessRatio}
+              key={activePresetKey}
+              viewportKey={activePresetKey}
+              controls={controls}
+              onSelectionsChange={(next) => {
+                setSelectedEntityId('');
+                setSelectedComponentId('');
+                handleCanvasSelectionsChange(next);
+              }}
+              onEntitySelect={selectEntityAt}
+              onEntityMove={handleEntityMove}
+            />}
         {observation.overlays}
       </div>
       <div className="map-navigation" role="group" aria-label="画布导航">
-        {entityViewMode === 'overview' && <span>滚轮缩放 · 中键或空格拖动平移</span>}
+        <span>{entityViewMode === 'overview' ? '滚轮缩放 · 中键或空格拖动平移' : (dimension === '3d' ? '左键旋转 · 右键平移' : '拖动平移') + ' · 滚轮缩放 · Alt 拖动复制'}</span>
         <button aria-label="缩小地图" onClick={() => controls.navigate('out')}>−</button>
         <input ref={percent} aria-label="缩放百分比" inputMode="decimal" title="输入百分比，回车确认"
           onFocus={e => e.currentTarget.select()}

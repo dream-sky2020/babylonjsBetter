@@ -4,7 +4,7 @@ import math
 import json
 from werkzeug.utils import secure_filename
 from model_material_bindings import validate_model_material_bindings
-from interaction_schema import validate_map_interactions
+from interaction_schema import validate_dungeon_map_preset_payload
 
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
 ANCHOR_MIN, ANCHOR_MAX = -1, 2
@@ -32,135 +32,6 @@ def is_allowed_image_file(path: str) -> bool:
 
 def is_finite_number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-
-def validate_dungeon_map_preset_payload(payload: dict) -> list[str]:
-    errors: list[str] = []
-    if not isinstance(payload, dict):
-        return ["body must be a JSON object"]
-    valid_topologies = {"bounded", "loop-horizontal", "loop-vertical", "loop"}
-    for key, preset in payload.items():
-        path = f"presets.{key}"
-        if not isinstance(preset, dict):
-            errors.append(f"{path} must be an object")
-            continue
-        if preset.get("schemaVersion") in (2, 3):
-            identity = preset.get("identity")
-            grid = preset.get("grid")
-            entities = preset.get("entities")
-            components = preset.get("components")
-            if not isinstance(identity, dict):
-                errors.append(f"{path}.identity must be an object")
-                continue
-            if identity.get("presetKey") != key:
-                errors.append(f"{path}.identity.presetKey must match its object key")
-            if not isinstance(identity.get("id"), str) or not identity.get("id", "").strip():
-                errors.append(f"{path}.identity.id must be a non-empty string")
-            if not isinstance(identity.get("name"), str) or not identity.get("name", "").strip():
-                errors.append(f"{path}.identity.name must be a non-empty string")
-            if not isinstance(grid, dict):
-                errors.append(f"{path}.grid must be an object")
-                continue
-            width, height = grid.get("width"), grid.get("height")
-            if not isinstance(width, int) or isinstance(width, bool) or width < 1:
-                errors.append(f"{path}.grid.width must be a positive integer")
-            if not isinstance(height, int) or isinstance(height, bool) or height < 1:
-                errors.append(f"{path}.grid.height must be a positive integer")
-            if grid.get("topologyMode", "bounded") not in valid_topologies:
-                errors.append(f"{path}.grid.topologyMode is invalid")
-            errors.extend(validate_map_interactions(preset, path))
-            if preset.get("schemaVersion") == 3:
-                forbidden_fields = ("tileIds", "tileSides", "sides", "edges", "tilePoints", "points")
-                for field in forbidden_fields:
-                    if field in grid:
-                        errors.append(f"{path}.grid.{field} must be omitted in compact V3")
-                if not isinstance(entities, list):
-                    errors.append(f"{path}.entities must be an array")
-                if not isinstance(components, dict):
-                    errors.append(f"{path}.components must be an object")
-                elif any(not isinstance(table, list) for table in components.values()):
-                    errors.append(f"{path}.components values must be arrays")
-                continue
-            expected_tiles = width * height if isinstance(width, int) and isinstance(height, int) else None
-            tile_sides = grid.get("tileSides")
-            tile_points = grid.get("tilePoints")
-            for field in ("tileIds", "tileSides", "tilePoints"):
-                value = grid.get(field)
-                if not isinstance(value, list):
-                    errors.append(f"{path}.grid.{field} must be an array")
-                elif expected_tiles is not None and len(value) != expected_tiles:
-                    errors.append(f"{path}.grid.{field} length must equal width * height")
-            if isinstance(tile_sides, list) and any(not isinstance(item, list) or len(item) != 4 for item in tile_sides):
-                errors.append(f"{path}.grid.tileSides entries must contain north, east, south and west")
-            if isinstance(tile_points, list) and any(not isinstance(item, list) or len(item) != 4 for item in tile_points):
-                errors.append(f"{path}.grid.tilePoints entries must contain four corners")
-            for field in ("sides", "edges", "points"):
-                if not isinstance(grid.get(field), list):
-                    errors.append(f"{path}.grid.{field} must be an array")
-            if not isinstance(entities, list):
-                errors.append(f"{path}.entities must be an array")
-            if not isinstance(components, dict):
-                errors.append(f"{path}.components must be an object")
-            elif any(not isinstance(table, list) for table in components.values()):
-                errors.append(f"{path}.components values must be arrays")
-            continue
-        if preset.get("presetKey") != key:
-            errors.append(f"{path}.presetKey must match its object key")
-        if not isinstance(preset.get("name"), str) or not preset.get("name", "").strip():
-            errors.append(f"{path}.name must be a non-empty string")
-        map_data = preset.get("map")
-        if not isinstance(map_data, dict):
-            errors.append(f"{path}.map must be an object")
-            continue
-        if not isinstance(map_data.get("id"), str) or not map_data.get("id", "").strip():
-            errors.append(f"{path}.map.id must be a non-empty string")
-        width, height = map_data.get("width"), map_data.get("height")
-        if not isinstance(width, int) or isinstance(width, bool) or width < 1:
-            errors.append(f"{path}.map.width must be a positive integer")
-        if not isinstance(height, int) or isinstance(height, bool) or height < 1:
-            errors.append(f"{path}.map.height must be a positive integer")
-        if map_data.get("topologyMode", "bounded") not in valid_topologies:
-            errors.append(f"{path}.map.topologyMode is invalid")
-        if map_data.get("format") == "definition-refs":
-            if map_data.get("version") != 1:
-                errors.append(f"{path}.map.version must be 1")
-            definitions = map_data.get("dataDefinitions")
-            if not isinstance(definitions, list):
-                errors.append(f"{path}.map.dataDefinitions must be an array")
-                definitions = []
-            definition_count = len(definitions)
-            def valid_ref(value): return isinstance(value, int) and not isinstance(value, bool) and -1 <= value < definition_count
-            if not valid_ref(map_data.get("mapDataDefinitionRef")):
-                errors.append(f"{path}.map.mapDataDefinitionRef is invalid")
-            tile_refs = map_data.get("tileDataDefinitionRefs")
-            expected_tiles = width * height if isinstance(width, int) and isinstance(height, int) else None
-            if not isinstance(tile_refs, list) or expected_tiles is not None and len(tile_refs) != expected_tiles:
-                errors.append(f"{path}.map.tileDataDefinitionRefs length must equal width * height")
-            elif any(not valid_ref(value) for value in tile_refs):
-                errors.append(f"{path}.map.tileDataDefinitionRefs contains an invalid reference")
-            edge_layers = map_data.get("tileEdgeDataDefinitionRefs")
-            if not isinstance(edge_layers, list) or len(edge_layers) != 4:
-                errors.append(f"{path}.map.tileEdgeDataDefinitionRefs must contain east, south, west and north arrays")
-            else:
-                for direction_index, layer in enumerate(edge_layers):
-                    if not isinstance(layer, list) or expected_tiles is not None and len(layer) != expected_tiles:
-                        errors.append(f"{path}.map.tileEdgeDataDefinitionRefs[{direction_index}] length must equal width * height")
-                    elif any(not valid_ref(value) for value in layer):
-                        errors.append(f"{path}.map.tileEdgeDataDefinitionRefs[{direction_index}] contains an invalid reference")
-            if not isinstance(map_data.get("sharedEdges"), list):
-                errors.append(f"{path}.map.sharedEdges must be an array")
-            if not isinstance(map_data.get("sharedPoints"), list):
-                errors.append(f"{path}.map.sharedPoints must be an array")
-            continue
-        tiles = map_data.get("tiles")
-        if not isinstance(tiles, list):
-            errors.append(f"{path}.map.tiles must be an array")
-        elif isinstance(width, int) and isinstance(height, int) and len(tiles) != width * height:
-            errors.append(f"{path}.map.tiles length must equal width * height")
-        if "sharedEdges" in map_data and not isinstance(map_data.get("sharedEdges"), list):
-            errors.append(f"{path}.map.sharedEdges must be an array")
-        if "sharedPoints" in map_data and not isinstance(map_data.get("sharedPoints"), list):
-            errors.append(f"{path}.map.sharedPoints must be an array")
-    return errors
 
 # --- 核心校验辅助工具 ---
 def _req_str(obj: dict, field: str, errs: list, path: str, allow_empty: bool = False) -> str:

@@ -9,17 +9,18 @@ import type {
 import { regularGrid } from '../../../core/map-document/dungeonMapDocument.regular.ts';
 
 type Collider = ISpatialColliderComponent & { entityId: string };
-export function mapCells(doc?: DungeonMapDocumentV2) {
+export function mapCells(doc?: DungeonMapDocumentV2, includeSingles = false) {
   if (!doc) return;
   const rows = (doc.components['spatial-collider'] ?? []) as unknown as Collider[];
   const large = new Set(rows.filter((c) => c.cells?.some((p) => p.x || p.y)).map((c) => c.entityId));
-  if (!large.size) return;
+  if (!large.size && !includeSingles) return;
   const grid = doc.grid;
   const anchors = new Map<string, number>();
   const lookup = regularGrid(grid)?.indexes.tileIndexById;
   for (const entry of doc.components['spatial-attachment'] ?? []) {
     const p = (entry as DungeonMapSpatialAttachmentComponent).targets[0];
-    if (p?.kind === 'tile') anchors.set(entry.entityId, lookup?.get(p.tileId) ?? grid.tileIds.indexOf(p.tileId));
+    if (p?.kind === 'tile')
+      anchors.set(entry.entityId, lookup ? (lookup.get(p.tileId) ?? -1) : grid.tileIds.indexOf(p.tileId));
   }
   const shapes = new Map<string, Collider[]>();
   const occupied = new Map<number, Collider[]>();
@@ -28,7 +29,7 @@ export function mapCells(doc?: DungeonMapDocumentV2) {
     if (body.enabled === false || body.activeByDefault === false) disabled.add(body.entityId);
   for (const c of rows) {
     const anchor = anchors.get(c.entityId);
-    if (anchor === undefined || c.enabled === false) continue;
+    if (anchor === undefined || anchor < 0 || c.enabled === false) continue;
     const list = shapes.get(c.entityId) ?? [];
     list.push(c);
     shapes.set(c.entityId, list);
@@ -71,6 +72,8 @@ export function mapCells(doc?: DungeonMapDocumentV2) {
       };
     });
   }
-  const entries = [...large].flatMap((id) => layout(id));
+  const entries = [...(includeSingles ? shapes.keys() : large)]
+    .filter((id) => anchors.has(id))
+    .flatMap((id) => layout(id));
   return { entries, layout, large };
 }

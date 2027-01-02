@@ -1755,42 +1755,42 @@
       },
       {
         "id": "test-random-chest-interact:spatial-collider",
-        "entityId": "test-random-chest-interact",
         "type": "spatial-collider",
         "version": 2,
         "response": "block",
         "openCorners": {
-          "northWest": false,
-          "northEast": false,
-          "southEast": false,
-          "southWest": false
-        }
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        },
+        "entityId": "test-random-chest-interact"
       },
       {
         "id": "test-effect-chest-interact:spatial-collider",
-        "entityId": "test-effect-chest-interact",
         "type": "spatial-collider",
         "version": 2,
         "response": "block",
         "openCorners": {
-          "northWest": false,
-          "northEast": false,
-          "southEast": false,
-          "southWest": false
-        }
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        },
+        "entityId": "test-effect-chest-interact"
       },
       {
         "id": "test-thunder-chest-interact:spatial-collider",
-        "entityId": "test-thunder-chest-interact",
         "type": "spatial-collider",
         "version": 2,
         "response": "block",
         "openCorners": {
-          "northWest": false,
-          "northEast": false,
-          "southEast": false,
-          "southWest": false
-        }
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        },
+        "entityId": "test-thunder-chest-interact"
       },
       {
         "id": "stack-ball-west:spatial-collider",

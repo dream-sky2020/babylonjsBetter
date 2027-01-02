@@ -8,7 +8,11 @@
 npm run backend:node
 ```
 
-服务用 Node.js 22 运行，无需安装新的 npm 依赖。也可以直接执行 `node nodejs/server.mjs`。默认监听 `127.0.0.1:4550`，端口被占用时沿用现有前端的 4550–4600 扫描范围。可用 `--port` 指定起始端口，用 `--image-dir` 指定图片池，用 `--help` 查看参数。
+服务使用支持原生 TypeScript 类型擦除的 Node.js 22.18+ 或 24 运行，无需安装新的 npm 依赖。也可以直接执行 `node nodejs/server.mjs`。默认监听 `127.0.0.1:4550`，端口被占用时沿用现有前端的 4550–4600 扫描范围。可用 `--port` 指定起始端口，用 `--image-dir` 指定图片池，用 `--help` 查看参数。
+
+地图组件校验使用 `core/entity/componentCatalog.ts` 和 `core/map-document/dungeonMapComponentValidation.ts`。新增组件时在注册表中登记原始定义。新增地图服务声明文件时在 `labs/kit/mapSaveValidation.ts` 中引入。运行 `npm run test:backend:node` 会自动核对两个目录的覆盖情况。运行时动态注册的自定义指令仍由提供模块检查。
+
+Python 地图接口通过标准输入将整批地图交给 Node.js 校验一次。运行 Python 服务的环境也要能通过 PATH 找到 node。校验进程异常、超时或不可用时，服务会拒绝写入并返回错误。
 
 首次接入后，重启原有的 Vite 开发服务。Vite、独立 Node.js 和 Python 使用相同的 `config/`、`public/` 和默认图片池。并发控制覆盖单个服务进程，多个服务同时运行时请避免写同一份配置。
 

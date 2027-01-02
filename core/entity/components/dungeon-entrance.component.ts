@@ -1,5 +1,5 @@
 import type { DungeonMapDirection } from '../../map/dungeonMap.types';
-import { createEntityDataId } from '../entity.utils';
+import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types';
 
 export interface IDungeonEntranceComponent extends IComponent {

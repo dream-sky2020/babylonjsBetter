@@ -4,14 +4,15 @@ import { readDungeonActorAction, validateDungeonActorReferences } from './dungeo
 import { collectDungeonSharedVariables } from './dungeonSharedVariables.ts';
 import { validateSharedVariableOperation } from '../entity/components/shared-variable.component.ts';
 /** Execution validation is deliberately stricter than authoring/storage validation. */
-export function validateDungeonInteractionDocument(document: DungeonMapDocumentV2): string[] {
+export function validateDungeonInteractionDocument(document: DungeonMapDocumentV2, phase: 'save' | 'runtime' = 'runtime'): string[] {
   const { definitions, issues } = collectDungeonSharedVariables(document);
   const errors = issues.map(issue => `${issue.path}: ${issue.message}`);
   for (const raw of document.components.event ?? []) {
     const event = raw as unknown as IEventComponent;
     const entity = document.entities.find(row => row.id === raw.entityId);
     if (event.enabled === false || entity?.enabled === false || event.version === 1 || event.action?.type === 'legacy') continue;
-    errors.push(...validateInteractionEvent(event).map(error => `${raw.id}: ${error}`));
+    // A dialogue may be saved before the author chooses its entry point.
+    errors.push(...validateInteractionEvent(event, true, phase === 'save').map(error => `${raw.id}: ${error}`));
     const actorAction = readDungeonActorAction(event.action);
     if (actorAction) errors.push(...validateDungeonActorReferences(document, actorAction).map(error => raw.id + ': ' + error));
     if (event.action?.type === 'shared-variable') {

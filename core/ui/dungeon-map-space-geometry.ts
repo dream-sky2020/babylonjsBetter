@@ -1,4 +1,4 @@
-/** Map-space proportions shared by the ordinary Canvas and the Three.js editor view. */
+/** Map-space proportions shared by the ordinary Canvas and the Babylon.js editor view. */
 export const dungeonMapTopologyColors = {
   background: '#0b1713',
   tile: '#172c25',

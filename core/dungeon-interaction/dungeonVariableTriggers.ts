@@ -4,7 +4,7 @@ import type { DungeonMapDocumentV2 } from '../map-document/dungeonMapDocument.ty
 import { readDungeonActorAction, validateDungeonActorReferences } from './dungeonActorAction.ts';
 import { collectDungeonSharedVariables } from './dungeonSharedVariables.ts';
 
-export function collectDungeonVariableTriggers(document: DungeonMapDocumentV2, complete = false) {
+export function collectDungeonVariableTriggers(document: DungeonMapDocumentV2, complete = false, allowDialogueDraft = false) {
   const rules: (IVariableTriggerComponent & { entityId: string })[] = [];
   const issues: { path: string; message: string }[] = [];
   const rows = document.components['variable-trigger'] ?? [];
@@ -14,7 +14,7 @@ export function collectDungeonVariableTriggers(document: DungeonMapDocumentV2, c
     const rule = raw as unknown as IVariableTriggerComponent & { entityId: string };
     const owner = document.entities.find(entity => entity.id === raw.entityId);
     const enabled = raw.enabled !== false && owner?.enabled !== false;
-    const errors = validateVariableTrigger(rule, complete && enabled);
+    const errors = validateVariableTrigger(rule, complete && enabled, allowDialogueDraft);
     if (owner?.entityType !== 'map') errors.push('变量变化触发必须挂在地图实体上。');
     if (complete && enabled) {
       const actorAction = readDungeonActorAction(rule.action);

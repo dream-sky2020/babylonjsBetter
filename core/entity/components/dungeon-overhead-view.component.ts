@@ -1,4 +1,4 @@
-import { createEntityDataId } from '../entity.utils';
+import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types';
 import { DEFAULT_OVERHEAD_VIEW, parseOverheadView, type DungeonOverheadViewConfig } from '../../dungeon-view/dungeonOverheadView.ts';
 

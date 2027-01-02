@@ -123,9 +123,9 @@ app.whenReady().then(async () => {
       near((await state()).e, beforeSwitch.e);
       near((await state()).a, beforeSwitch.a);
     }
-    await button('实体展开 3D');
+    await button('3D');
     await delay(900);
-    await button('概览');
+    await button('2D');
     const restored = await state();
     near(restored.a, beforeSwitch.a);
     near(restored.e, beforeSwitch.e);

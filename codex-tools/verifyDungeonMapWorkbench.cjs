@@ -94,9 +94,9 @@ app.whenReady().then(async () => {
       change(search, '工作台验证箱子');await wait(100);
       const chosen = [...document.querySelectorAll('.editor-hierarchy-row[data-object-id]')].find(row => row.textContent.includes('工作台验证箱子'));
       require(chosen, 'Selected entity could not be found after batch selection');chosen.click();await wait(100);change(search, '');
-      [...document.querySelectorAll('.selection-mode-toolbar button')].find(button => button.textContent.includes('实体展开')).click();await wait(500);
+      [...document.querySelectorAll('.selection-mode-toolbar button')].find(button => button.textContent.includes('3D')).click();await wait(500);
       require(document.querySelector('.dungeon-map-3d__canvas')?.width > 0, '3D view failed after layout change');
-      [...document.querySelectorAll('.selection-mode-toolbar button')].find(button => button.textContent === '概览').click();await wait(150);
+      [...document.querySelectorAll('.selection-mode-toolbar button')].find(button => button.textContent === '2D').click();await wait(150);
       button('✓ 校验通过')?.click();await wait(100);require(document.querySelector('.map-workbench-issues'), 'Validation drawer missing');button('关闭').click();
       field('玩家接触响应').scrollIntoView({ block: 'center', behavior: 'instant' });await wait(100);
       require(document.querySelector('#root').scrollTop === 0 && rect('.map-workbench-document-bar').top === 0, 'Inspector scrolled the whole workbench');

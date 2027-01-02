@@ -1,4 +1,4 @@
-import { createEntityDataId } from '../entity.utils';
+import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types';
 
 export interface IVisualComponent extends IComponent {

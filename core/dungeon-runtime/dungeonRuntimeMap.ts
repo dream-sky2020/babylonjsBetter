@@ -1,3 +1,4 @@
+import { validateMapComponents } from '../map-document/dungeonMapComponentValidation.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import { migrateDungeonSpatialDefinitions } from '../map-document/dungeonMapDocument.spatialMigration.ts';
 import { compileSpatialDefinitions, type SpatialBodyDefinition } from '../dungeon-spatial/dungeonSpatialDefinition.ts';
@@ -25,6 +26,8 @@ export const createDungeonRuntimeMap = (document: DungeonMapDocumentV2): Dungeon
   const converted = migrateDungeonSpatialDefinitions(document);
   if (!converted.document) throw new Error(converted.issues.map(issue => issue.path + ': ' + issue.message).join('\n'));
   document = converted.document;
+  const issues = validateMapComponents(document, 'runtime');
+  if (issues.length) throw new Error(issues.map(issue => issue.path + ': ' + issue.message).join('\n'));
   const definitions = compileSpatialDefinitions(document);
   return {
     spatialDefinitions: definitions.bodies,

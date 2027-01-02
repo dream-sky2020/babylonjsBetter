@@ -41,7 +41,7 @@ export const parseDungeonMapDocumentV2 = (
   else delete document.legacy;
   const issues = validateDungeonMapDocumentV2(document);
   if (issues.length > 0) {
-    throw new Error(`地图 V2 文档校验失败：${issues[0].message}${issues.length > 1 ? `（另有 ${issues.length - 1} 项）` : ''}`);
+    throw new Error(`地图 V2 文档校验失败：${issues[0].path ?? "document"} ${issues[0].message}${issues.length > 1 ? `（另有 ${issues.length - 1} 项）` : ''}`);
   }
   return document;
 };

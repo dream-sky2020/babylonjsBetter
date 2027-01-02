@@ -1,6 +1,7 @@
 import { RegularGrid, cloneDocument, editorDocument } from '../../../core/map-document/dungeonMapDocument.regular.ts';
 import { viewportLookup, viewportGrid } from '../../../core/map-document/dungeonMapDocument.projection.ts';
-import { readDungeonActorAction, validateDungeonActorAction, validateDungeonActorReferences } from '@/core/dungeon-interaction/dungeonActorAction';
+import { validateMapForSave } from '../../kit/mapSaveValidation';
+import { validateMapComponents } from '@/core/map-document/dungeonMapComponentValidation';
 import { prepareDungeonMapEditorDocument } from './dungeonMapEditorDocument';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { validateDungeonTransitionMap, validateDungeonTransitionDocument } from '@/core/dungeon-transition';
@@ -336,7 +337,9 @@ const [selectedSuite, setSelectedSuite] = useState(minimalSuite?.name ?? '');
 
 const [patternRendering, setPatternRendering] = useState<DungeonMapPatternRendering>('canvas');
 
-const [entityViewMode, setEntityViewMode] = useState<DungeonMapEntityViewMode>('overview');
+const [dimension, setDimension] = useState<'2d' | '3d'>('2d');
+const [contentMode, setContentMode] = useState<'logic' | 'game'>('logic');
+const entityViewMode: DungeonMapEntityViewMode = dimension === '2d' && contentMode === 'logic' ? 'overview' : 'entities';
 
 const [patterns, setPatterns] = useState(() => ({
     wall: minimalSuite?.wall ?? patternOptions('walls')[0]?.url ?? '', floor: minimalSuite?.floor ?? patternOptions('tiles')[0]?.url ?? '',
@@ -854,26 +857,22 @@ const saveMapPresets = async () => {
       presetKey: key,
       name: preset.name.trim() || key,
     }])) as DungeonMapPresetLibrary;
-    const runtimeDocuments = encodeDungeonMapDocumentLibraryV2(Object.fromEntries(
-      Object.entries(normalizedLegacyLibrary).map(([key, preset]) => {
-        const source = key === activePresetKey && mapDocument
-          ? mapDocument
-          : mapDocuments[key] ?? migrateDungeonMapToDocumentV2(preset).document;
-        return [key, {
-          ...source,
-          identity: { ...source.identity, presetKey: key, name: preset.name },
-        }];
-      }),
-    ));
     setPresetSaving(true);
     try {
+      const runtimeDocuments = encodeDungeonMapDocumentLibraryV2(Object.fromEntries(
+        Object.entries(normalizedLegacyLibrary).map(([key, preset]) => {
+          const source = key === activePresetKey && mapDocument
+            ? mapDocument
+            : mapDocuments[key] ?? migrateDungeonMapToDocumentV2(preset).document;
+          return [key, {
+            ...source,
+            identity: { ...source.identity, presetKey: key, name: preset.name },
+          }];
+        }),
+      ));
       for (const document of Object.values(runtimeDocuments)) {
-        for (const row of [...document.components.event ?? [], ...document.components['variable-trigger'] ?? []]) {
-          const action = readDungeonActorAction(row.action);
-          if (!action || row.enabled === false || document.entities.some(entity => entity.id === row.entityId && entity.enabled === false)) continue;
-          const errors = [...validateDungeonActorAction(action, true), ...validateDungeonActorReferences(document, action)];
-          if (errors.length) throw new Error(document.identity.name + ' / ' + row.id + '：' + errors.join(' '));
-        }
+        const issue = validateMapForSave(document)[0];
+        if (issue) throw new Error(document.identity.name + ' / ' + issue.path + ' / ' + issue.message);
       }
       const documentPayload = encodeDungeonMapDocumentLibraryV3(runtimeDocuments);
       const response = await requestDevServer('/api/dungeon-map-presets', {
@@ -1076,7 +1075,10 @@ const selectEntityAt = (entityId: string, location: DungeonMapSelection) => {
   setCanvasSelections([location]);
 };
 
-const validationIssues = useMemo(() => mapDocument && viewportGrid(map) ? validateDungeonTransitionDocument(mapDocument) : [
+const validationIssues = useMemo(() => mapDocument && viewportGrid(map) ? [
+    ...validateDungeonTransitionDocument(mapDocument),
+    ...validateMapComponents(mapDocument, 'edit'),
+  ] : [
     ...validateDungeonMapData(map),
     ...validateDungeonTransitionMap(map),
   ], [map,mapDocument]);
@@ -1816,7 +1818,7 @@ return {
   setEdgeEditMode,
   setEdgeThicknessRatio,
   setEntityTypeToAdd,
-  setEntityViewMode,
+  dimension, setDimension, contentMode, setContentMode,
   setFogEnabled,
   setMapPresets,
   setMinCanvasHeight,

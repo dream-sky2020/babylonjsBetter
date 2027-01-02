@@ -39,6 +39,23 @@ class DungeonInteractionTests(unittest.TestCase):
                 self.assertEqual(client.put('/api/dungeon-map-presets', json={'dungeon_interaction_test': bad}).status_code, 400)
                 self.assertEqual(client.get('/api/dungeon-map-presets/dungeon_interaction_test').json['data'], source)
 
+    def test_component_validation_uses_shared_typescript_rules(self):
+        source = self.source()
+        payload = {'dungeon_interaction_test': source}
+        event = next(row for row in source['components']['event'] if row['trigger'] == 'interact')
+        action = {'type': 'actor-move-step', 'direction': 'north-east', 'targetEntityId': '$dungeon-player'}
+        event['action'] = action
+        source['components']['variable-trigger'][0]['action'] = action
+        self.assertEqual(validate_dungeon_map_preset_payload(payload), [])
+        action['direction'] = 'invalid'
+        self.assertTrue(validate_dungeon_map_preset_payload(payload))
+        action['direction'] = 'north'
+        lamp = next(c for c in source['components']['visual-objects'] if c['entityId'] == 'room-agent-lamp')
+        lamp['objects'][0]['material'] = {'mode': 'bad'}
+        self.assertTrue(validate_dungeon_map_preset_payload(payload))
+        with patch('interaction_schema.shutil.which', return_value=None):
+            self.assertTrue(validate_dungeon_map_preset_payload({'dungeon_interaction_test': self.source()}))
+
     def test_shared_variable_declarations_and_action_types(self):
         source = self.source()
         payload = {'dungeon_interaction_test': source}

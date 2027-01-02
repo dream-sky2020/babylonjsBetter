@@ -10,7 +10,7 @@ core/visual-object/visualObjects.ts 采用 sceneEnvironment.types 的几何体�
 
 地图 V2/V3 在克隆后执行 dungeonMapDocument.visualMigration.ts。V1 名称成为稳定 ID，visual-state 通过 ID 控制。位置用 position，光源使用 light.position，缩放用 scaling，几何体尺寸使用世界单位。材质颜色沿用 color，material 提供 lit/unlit、alpha、emissiveColor、backFaceCulling 和纹理。地面保留 geometry.tiledTexture。display.compensation 分 grid、position-only、none，followFacing 和 followStackPriority 独立。旧多格实体迁移为 grid 且不跟随朝向，单格默认仅位置补偿。
 
-core/scene-environment-editor 提供通用对象创建、属性字段、VisualProperty 和 ModelBindings。tools/entity-container-editor/VisualObjectsField.tsx 连接实体容器和地图 Inspector。场景 Lab 沿用原事务，地牢实时编辑使用 LiveVisualInspector 同步可热更新的材质与灯光。地图 3D 通过 visualPreview.ts 将声明投影到 Three.js，使用共享模型贴图解析。阵列布局、动画、阴影与游戏渲染效果以 Babylon.js 运行时为准。
+core/scene-environment-editor 提供通用对象创建、属性字段、VisualProperty 和 ModelBindings。tools/entity-container-editor/VisualObjectsField.tsx 连接实体容器和地图 Inspector。场景 Lab 沿用原事务，地牢实时编辑使用 LiveVisualInspector 同步可热更新的材质与灯光。地图编辑器通过 mapScenePreview.ts 复用 Babylon.js 场景与实体构建器。
 
 地图工作台 CellEditor.tsx 在格子碰撞组件中编辑局部范围。设置锚点会平移当前组件的局部坐标，实体挂载点和其他组件不变。应用后统一撤销。mapCells.ts 为观察模式和 3D 编辑提供轮廓、越界和重叠提示，允许有意堆叠。
 
@@ -383,7 +383,7 @@ Loader 从当前 Agent 系统读取逻辑朝向和转向忙碌状态，静态空
 
 新增 core/dungeon-interaction（无 DOM/Lab 的仲裁、当前空间查询与执行校验）、dungeon-interaction 模块（唯一按键/完成格步 order 100/受阻尝试入口）和可选 dungeon-dialogue-interaction 适配模块（调用 LAB_DIALOGUE）。Loader 提供 interaction-control。动态目标读取当前空间权威位置，移动/禁用目标被排除并保留墙体遮挡。一次触发只执行一个动作，最高同优先级/位置并列时报错，异步互斥和 loadId 防止跨地图串用。
 
-地图仍磁盘 V3 / Runtime V2，原 event 升级组件 v2；旧 v1 无损升级 legacy，不自动执行。新增无碰撞 interaction-point，NPC 沿用 dungeon-agent 附加 event。编辑允许草稿，执行前严格检查当前地图必填项、位置及对话/入口/UI 引用；Python interaction_schema 校验保存结构。once 只在当前地图 Session 内记录，不混入地图或永久存档。
+地图仍磁盘 V3 / Runtime V2，原 event 升级组件 v2；旧 v1 无损升级 legacy，不自动执行。新增无碰撞 interaction-point，NPC 沿用 dungeon-agent 附加 event。编辑允许草稿，执行前严格检查当前地图必填项、位置及对话/入口/UI 引用；Python 通过 Node 调用同一份保存校验。once 只在当前地图 Session 内记录，不混入地图或永久存档。
 
 原 dungeon-transition 改为出口候选提供者，不再重复监听 E/格步/受阻；目标和 triggers 仍由 dungeon-exit 唯一定义，运行开关读取 LabConfig。格步顺序为统一交互 100 → Agent 200，命中停止后续续步规则。独立 dungeon-interaction-lab、两张测试地图和无外部资源的场景已登记首页/Vite/config，仅该新 Lab 安装对话适配器。说明和验证见 labs/modules/dungeon/dungeon-interaction/README.md。保存配置不重载；测试构建仍包含工作台，不是完成裁剪的发行包。
 
@@ -1711,15 +1711,13 @@ Vite 新增 `/api/scene-environment-presets` GET/PUT：共享 parser 校验、�
 
 ## 2026-09-25：Dungeon Map Canvas Lab 的 Activity / View 分工
 
-`labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvasLab.tsx` 只连接页面 Activity 与 View。`DungeonMapCanvasLabActivity.ts` 拥有编辑状态、初始化、加载保存和地图操作；`DungeonMapCanvasLabView.tsx` 承接面板、表单、Inspector 与 Canvas 布局，通过由 Activity 返回值推导的 `DungeonMapCanvasLabViewModel` 取得数据和操作。Lab 普通概览继续使用共享的 `core/ui/DungeonMapCanvas.tsx` 绘制 2D 地图；实体展开切换到 `DungeonMapCanvas3D.tsx` 的 Three.js 场景。两种视图的地图修改仍由 `DungeonMapDocumentStore` 提交。
+`labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvasLab.tsx` 只连接页面 Activity 与 View。`DungeonMapCanvasLabActivity.ts` 拥有编辑状态、初始化、加载保存和地图操作；`DungeonMapCanvasLabView.tsx` 承接面板、表单、Inspector 与 Canvas 布局，通过由 Activity 返回值推导的 `DungeonMapCanvasLabViewModel` 取得数据和操作。Lab 普通概览继续使用共享的 `core/ui/DungeonMapCanvas.tsx` 绘制 2D 地图；3D 逻辑和 2D、3D 完整场景共用 `DungeonMapCanvas3D.tsx`。所有视图的地图修改仍由 `DungeonMapDocumentStore` 提交。
 
 `DungeonMapCanvas` 的 `overview` 与 `entities` 模式共用格子、单格边、公用边、公用点的几何和 SVG 着色绘制路径。展开模式按 Entity 稳定 ID 排序，首个实体位于原结构绘制位置，其后每层向左上各偏移 6 个 Canvas 单位；`core/ui/dungeon-map-entity-stack.ts` 只生成显示与命中坐标，不改变 Entity 所属空间或文档数据。SVG 染色预热在展开模式按单个 Entity 进行。
 
-Lab 的 3D 展开沿用 `createDungeonMapCanvasView()` 的 V2/V1 空间视图和 `visibleDungeonMapEntities()` 的过滤、稳定 ID 顺序。`core/ui/dungeon-map-space-geometry.ts` 提供 2D 概览和 3D 底图共同消费的结构颜色、格子/边/点间距与单格边梯形轮廓；3D 底图按 2D 的方格底色、格子中心、四侧梯形、公用边长条和公用点方块绘制，3D 命中按点、共有边、单格边、格子的优先顺序及 5 像素边缘余量选出同一空间目标。`layoutDungeonMapEntityDepthStack()` 将同一容器的 Entity 沿 Z 轴分层；`dungeonMapCanvas3DVisual.ts` 只按格子、单格边、公用边、交汇点和地图级空间生成不同几何，同一空间内不同 Entity Type 保持相同形状，类型只影响颜色和标签。地图级 Entity 使用地图边缘的独立基座。正交相机、光照和 OrbitControls 提供观察，Raycaster 将拾取结果转回原 Entity ID 与空间选择。叠放位置只存在于显示层。共享 Canvas 原有 2D `entities` 接口继续可供其他调用方使用，Lab 不再通过该接口绘制展开模式。
+地图组件定义集中在 core/entity/componentCatalog.ts，编辑器与 Node.js 使用同一注册表。core/map-document/dungeonMapComponentValidation.ts 区分 edit、save 和 runtime，复用组件、角色动作、共享变量及视觉引用校验。labs/kit/mapSaveValidation.ts 追加已声明服务的字段和地图引用检查。nodejs/validation/presets.mjs 先解析 V2/V3 并在副本上迁移，再调用共享保存检查。python/interaction_schema.py 按请求通过标准输入调用 nodejs/validation/validateDungeonMaps.mjs，缺少 Node 或校验异常时禁止写入。npm run test:backend:node 包括定义覆盖检查、全图回归、八方向动作及四角修改后的写回测试。
 
-3D 拖动在目标空间显示半透明实体及沿场景 Z 轴的落点引导线，预览层级按目标已有 Entity 的稳定 ID 顺序求解；松手仍交给 Activity/Store 校验和提交。实体与空间的选中态直接改变材质颜色，不再绘制选区圆圈。
-
-3D 场景、相机和 OrbitControls 只在进入视图时创建；文档变化通过稳定 Entity ID 对照现有模型，位置变化只更新对应对象的变换，空间种类、标签或颜色变化才替换该实体模型。拓扑或显示设置变化只重建空间基座，不重建场景和相机；视角只在首次进入或用户按下“重置视角”时初始化。
+地图编辑器的 babylonMapViewport.ts 在第一次需要时建立一个 Engine。mapLogicScene.ts 用独立逻辑 Scene 显示网格和实体实例。地面与 2D 画布共用 core/ui/dungeon-map-ground.ts，在一张循环纹理上绘制单格四边、公用边和交点。mapViewport.ts 提供格子、边、点与多格占地命中，mapGizmos.ts 负责视口标注。完整场景按需建立第二个 Scene，mapScenePreview.ts 按 index.json 读取地图场景及其继承链，复用场景构建器、实体视觉和初始状态。两个 Scene 按需渲染，切出完整场景后缓存一分钟，可手动释放。这里只浏览和编辑，未接入游戏运行。npm run test:dungeon-map-scenes-webgl 验证切换、释放、多格拖动和撤销。
 
 ## 2026-09-23：Dungeon 可选八方向格步移动
 

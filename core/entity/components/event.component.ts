@@ -43,7 +43,7 @@ export interface IEventComponent extends IComponent {
 }
 export const EVENT_ENTITY_TYPES = ['tile', 'tile-edge', 'shared-edge', 'shared-point', 'dungeon-agent', 'spatial-object', 'obstacle', 'interaction-point'] as const;
 const nonempty = (value: unknown) => typeof value === 'string' && !!value.trim() && value.length <= 256;
-export function validateInteractionEvent(component: IEventComponent, complete = true): string[] {
+export function validateInteractionEvent(component: IEventComponent, complete = true, allowDialogueDraft = false): string[] {
   if (component.version === 1) return [];
   const errors: string[] = [];
   const movementRule = component.trigger === 'move-attempt';
@@ -81,12 +81,13 @@ export function validateInteractionEvent(component: IEventComponent, complete = 
   if (complete && movementRule && (action?.type === 'visual-state' || action?.type === 'shared-variable' || action?.type === 'service' || isDungeonActorActionType(action?.type))) {
     errors.push('此地图动作只支持进入格子或主动交互。');
   }
-  return [...errors, ...validateDungeonMapAction(action, complete)];
+  return [...errors, ...validateDungeonMapAction(action, complete && !(allowDialogueDraft && action?.type === 'dialogue'))];
 }
 export function validateDungeonMapAction(action: IEventComponent['action'], complete = true): string[] {
   const errors: string[] = [];
   if (action && isDungeonActorActionType(action.type)) return validateDungeonActorAction(action as DungeonActorAction, complete);
   if (action?.type === 'message') {
+    if ('light' in action && typeof action.light !== 'boolean') errors.push('消息 light 必须为布尔值。');
     if ((complete || action.text !== undefined) && (typeof action.text !== 'string' || action.text.length > 256 || complete && !nonempty(action.text))) errors.push('消息文字不能为空且不能超过 256 字符。');
     if (action.durationSeconds !== undefined && (!Number.isFinite(action.durationSeconds) || action.durationSeconds < .5 || action.durationSeconds > 15)) errors.push('消息停留时间必须在 0.5 至 15 秒之间。');
   } else if (action?.type === 'visual-state') {

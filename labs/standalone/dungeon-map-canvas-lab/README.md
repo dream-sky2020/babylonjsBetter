@@ -1,12 +1,12 @@
 # Dungeon Map Canvas Lab 调用与维护指南
 
-本文面向需要维护 `labs/standalone/dungeon-map-canvas-lab` 的开发者。这个 Lab 按 Activity / View 分工：Activity 管编辑状态和操作，View 管界面；普通概览使用共享 2D Canvas，实体展开使用 Three.js 场景。
+地图编辑器由 Activity 管理文档与操作，View 管理布局。视角可选 2D 或 3D，显示内容可选逻辑或完整场景。默认进入 2D 逻辑画布。
 
 ## 自由画布
 
 - 2D 概览下，滚轮围绕指针缩放，中键或空格加左键平移。底栏输入百分比，回车确认，Esc 放弃。1 回到 100%，F 把选区中心移到窗口中心，Shift + F 适应全图并跟随窗口大小。手动倍率 5% 到 1600%，超大地图可继续缩到全图适配倍率。
 - 左键点击或框选，Shift 追加，右键单击取消命中项，右键拖动批量取消。Tab 切换画布全屏，Esc 退出。表单输入期间保留原生键盘操作。
-- 视角按当前标签页、预设和 2D / 3D 模式分别记忆，保存在 sessionStorage 中，不写入地图或编辑历史。3D 保留 OrbitControls 的 35% 到 600% 范围。
+- 原生 2D 逻辑画布和 Babylon 视口分别记忆视角。Babylon 的三种浏览组合共享格子中心和缩放，返回 3D 时恢复旋转角度。视角保存在当前标签页的 sessionStorage 中。
 - core/ui/useDungeonViewport.ts 管理相机、窗口测量和帧调度。core/ui/dungeonViewport.ts 提供范围查询、共享空间索引和按最近使用顺序淘汰的缓存。2D 底图与选区画布仅分配视口像素。缓存按缩放档位和区块划分，像素预算约 64 MiB，不含索引、图片及浏览器额外开销。文档变化后按可见块比较外观，近距离直接绘制可见几何。规则网格按视口生成格子和共享空间，观察层只索引已挂载实体。
 - 启动本地 1184 服务后执行 npm run test:dungeon-map-viewport-webgl。测试会阻止写请求，并用 200 × 200 的临时数据检查画布、缓存复用及局部更新。
 
@@ -14,7 +14,7 @@
 
 V3 预设和新建地图使用 `core/map-document/dungeonMapDocument.regular.ts`。格子按行编号，单格边顺序为北、东、南、西。公用边先排内部边，再排左右、上下接缝。循环边界两端共享同一 ID，显示时保留两端位置。
 
-日常查询使用 DungeonMapDocumentQuery。显式读取 grid.sides 等兼容表、序列化完整版 V2、插入或删除行列仍会展开对应数据。保存使用 V3 编码，复制文档使用 cloneDocument。编辑器视口数组仅用于按下标读取，不能直接 structuredClone。3D 展开仍按场景内容构建几何体。
+日常查询使用 DungeonMapDocumentQuery。显式读取 grid.sides 等兼容表、序列化完整版 V2、插入或删除行列仍会展开对应数据。保存使用 V3 编码，复制文档使用 cloneDocument。编辑器视口数组仅用于按下标读取，不能直接 structuredClone。3D 逻辑视图只索引已有挂载和碰撞单元。
 
 运行 `npm run test:dungeon-map-document` 可验证四种拓扑、百万格局部读写和插列后的挂载位置。
 
@@ -72,15 +72,18 @@ labs/standalone/dungeon-map-canvas-lab/
 ├─ DungeonMapCanvasLab.tsx            连接 Activity 和 View
 ├─ DungeonMapCanvasLabActivity.ts     状态、初始化、地图编辑、保存、事件操作
 ├─ DungeonMapCanvasLabView.tsx        面板、表单、按钮、Inspector 和 Canvas 布局
-├─ DungeonMapCanvas3D.tsx             Three.js 场景、实体增量同步、相机、拾取和交互
-├─ dungeonMapCanvas3DVisual.ts        只按所属空间槽位生成 3D 几何
+├─ DungeonMapCanvas3D.tsx             Babylon 视口入口和辅助显示选项
+├─ babylonMapViewport.ts              引擎、双场景、相机、帧调度和交互
+├─ mapLogicScene.ts                   循环地面纹理和实例化实体标记
+├─ mapViewport.ts / mapGizmos.ts        空间索引、命中、碰撞轮廓和标注
+├─ mapScenePreview.ts                 完整场景与静态实体视觉
 └─ dungeon-map-canvas-lab.css          Lab 面板和工具栏样式
 
 core/ui/
 ├─ DungeonMapCanvas.tsx                共享 2D 地图 Canvas
 ├─ dungeon-map-canvas-view.ts          V2 文档转换为最小绘制视图
-├─ dungeon-map-space-geometry.ts       2D/3D 共用结构颜色、间距和单格边梯形轮廓
-└─ dungeon-map-entity-stack.ts         2D/3D 共用实体排序和叠放层级
+├─ dungeon-map-space-geometry.ts       空间间距、颜色和轮廓
+└─ dungeon-map-entity-stack.ts         共享 Canvas 的实体排序和叠放层级
 
 core/map-document/                     V2 地图文档、查询和 Store
 core/entity/                            Entity/Component 类型、注册表、批量编辑
@@ -89,7 +92,7 @@ tools/entity-container-editor/         Entity 和 Component 的编辑定义及 L
 
 `DungeonMapCanvasLabActivity.ts` 中的 `useDungeonMapCanvasLabActivity()` 相当于此页面的 Activity。它返回的类型 `DungeonMapCanvasLabViewModel` 是 Activity 与 View 之间的契约。View 解构了不存在的字段，或用错了操作参数，TypeScript 会报错；组件名、属性名同样由 TSX 检查。需要直接访问 DOM 的地图视口和面板滚动区使用有类型的 ref；必需 ref 或面板缺失时会在浏览器控制台给出警告。不要新增字符串 ID 加 `getElementById` 来连接普通按钮。
 
-Lab 的 `entityViewMode="overview"` 渲染 `DungeonMapCanvas`；`entityViewMode="entities"` 渲染 `DungeonMapCanvas3D`。共享 2D Canvas 原有的 `entities` 接口仍保留给其他调用方，Lab 不再使用它。
+只有 2D 逻辑模式使用共享 DungeonMapCanvas。其余组合共用 DungeonMapCanvas3D，通过 active 挂起后台绘制。
 
 ## 2. 实际调用链
 
@@ -106,7 +109,7 @@ V2 DungeonMapDocument
        DungeonMapCanvasLabView
               │
               ├─ overview：<DungeonMapCanvas /> 绘制 2D 聚合外观
-              └─ entities：<DungeonMapCanvas3D /> 按 ID 沿 Z 轴叠放 3D Entity
+              └─ Babylon 视口按内容选择逻辑或完整场景
                                │
                                ├─ onEntitySelect(entityId, location)
                                └─ onEntityMove({ entityId, from, to, copy })
@@ -119,7 +122,7 @@ V2 DungeonMapDocument
                               mapDocument 更新、校验、保存
 ```
 
-View 的模式切换位于 `DungeonMapCanvasLabView.tsx`。普通概览保留原来的 `<DungeonMapCanvas>` 调用；3D 展开传入同一份 `mapDocument` 或兼容 `map`、选区、Entity ID 和编辑回调。
+View 传入同一份 mapDocument、选区、Entity ID 和编辑回调。2D 逻辑画布还提供绘制、隔离与观察工具。
 
 ```tsx
 <DungeonMapCanvas
@@ -143,7 +146,7 @@ View 的模式切换位于 `DungeonMapCanvasLabView.tsx`。普通概览保留原
 />
 ```
 
-V1 兼容调用可以传 `map={legacyMap}`，新代码优先传 `document={mapDocument}`；3D 视图也遵循这个数据来源顺序。
+V1 地图通过 Activity 转换成 V2 文档后再交给 Babylon 视口。
 
 ## 3. 2D Canvas 与 3D 展开的接口
 
@@ -161,7 +164,7 @@ type DungeonMapEntityViewMode = 'overview' | 'entities';
 ```
 
 - `overview`：每个空间容器只画一个聚合色块或素材，适合看地图结构。
-- `entities`：共享 2D Canvas 保留的旧展开接口；此 Lab 的展开按钮使用 Three.js。
+- entities 是兼容共享画布的内部状态。视角和内容由 dimension、contentMode 独立控制。
 - `entityTypeColors`：`Record<entityType, color>`，来自 `ENTITY_TYPE_DEFINITIONS[].labAppearance.color`。
 - `selectedEntityId`：控制当前实体的高亮。
 
@@ -177,28 +180,25 @@ onEntityMove?: (move: {
 }) => void;
 ```
 
-3D 视图中，点击实体同步 Inspector，并通过实体本身变色标出选中态；点击空间结构时基座变色。拖动实体时，目标位置出现与目标空间形状匹配的半透明实体及沿场景 Z 轴的落点引导线，预览层级按目标容器现有 Entity ID 顺序计算。松开后请求移动，按住 `Alt` 松开则请求复制；最终仍由 Activity 和 Store 判断目标是否合法。左键拖动空白处旋转，右键平移，滚轮缩放，“重置视角”恢复初始相机。
+点击实体同步 Inspector，拖动显示目标和占地轮廓。按住 Alt 松开可复制。左键拖动空白处旋转 3D 相机，右键或中键平移，滚轮围绕指针缩放。完整场景的 2D 视角也可以左键平移。
 
-## 4. 3D 实体展开模式怎样绘制
+## 4. 逻辑与完整场景
 
-核心位置：`labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvas3D.tsx`。
+首次进入 Babylon 视口创建一个 Engine。逻辑 Scene 使用正交相机、一张循环地面纹理和批量实例标记。地面与 2D 复用 core/ui/dungeon-map-ground.ts 的同一套梯形边、描边、公用边与交点绘制函数。缩远后用稀疏点代替立体标记。网格命中使用逆投影，规则地图的边与点按索引计算。辅助画布按 32 × 32 格分区检索实体和碰撞，巡逻线只连接声明的目标点。
 
-1. `visibleDungeonMapEntities(data)` 过滤只有 `legacy-data` 的纯拓扑占位 Entity，并按稳定 ID 排序。
-2. `layoutDungeonMapEntityDepthStack()` 复用相同排序，把同一空间结构内的实体按固定间距放在逐层升高的 Z 坐标。层级只是场景位置，不写入地图文档。
-3. V2 地图仍经过 `createDungeonMapCanvasView()`。2D 概览和 3D 底图共用 `dungeon-map-space-geometry.ts` 的格子间距、单格边厚度、公用边厚度、交汇点尺寸、结构颜色和单格边梯形轮廓；3D 底图逐格绘制背景方块、格子中心方块与四侧梯形，并在格子之间放置公用边长条和公用点方块。3D 实体模型也只按所属空间使用方形立块、梯形棱柱、长条或小方块；Entity Type 只提供颜色和标签。地图级 Entity 的基座单独放在地图上边缘。
-4. Three.js Raycaster 把实体模型和空间底图分别映射回原 Entity ID 与 `DungeonMapSelection`。公用点、公用边、单格边和格子沿用 2D 自动选择的优先顺序，边与点的命中区也沿用 2D 的 5 像素余量；拖动预览复用这份目标位置和稳定排序，再调用 Activity 的选中、移动和复制操作。
-
-普通模式的 2D Canvas 使用共享几何公式与颜色，按视口绘制。3D 展开使用正交相机、环境光和方向光；OrbitControls 提供旋转、平移、缩放。Three 场景、相机和控制器只在进入该视图时创建；后续文档更新按 Entity ID 复用模型并更新位置。空间种类、名称或颜色变化时仅替换受影响的实体模型，拓扑或显示设置变化时仅重建结构底图。当前视角在这些更新中保留；切换回来会恢复上次视角，按“重置视角”回到初始视角。静止时暂停渲染。
+完整场景首次打开时创建独立 Scene。场景环境和实体分别使用 createSceneEnvironmentAsync、createVisualObjects。相机切换复用模型和贴图。2D 采用地图俯视配置的正交视角与比例补偿，3D 还原原始布局。预览读取初始朝向、启用状态和视觉状态，不执行游戏控制器、交互或服务。
+切回逻辑后完整场景停止绘制，保留 60 秒。3D 逻辑视口可以手动释放。切换地图时销毁旧视口，取消异步任务。隐藏和显示逻辑标注不会写入地图。
+启动本地开发服务后可运行 npm run test:dungeon-map-scenes-webgl 验证四种组合、场景释放和多格箱子拖动撤销。报告与截图保存在 node_modules/.cache。
 
 ## 5. 维护时应该改哪里
 
 ### 调整展开叠放的视觉
 
-- 叠放顺序和 Z 间距：`core/ui/dungeon-map-entity-stack.ts`。
-- 3D 实体形状、材质、标签：`dungeonMapCanvas3DVisual.ts`；场景同步、相机和拾取：`DungeonMapCanvas3D.tsx`。
+- 3D 叠放与空间索引见 mapViewport.ts，网格和标记见 mapLogicScene.ts。
+- 辅助标注见 mapGizmos.ts，视角、拾取和拖动见 babylonMapViewport.ts。
 - 2D 概览的几何和 SVG 染色：`core/ui/DungeonMapCanvas.tsx` 与 `core/ui/dungeon-map-svg-tint/`。
 
-CSS 只控制 3D 视口和浮层，不决定 Three 场景中的几何形状。3D 材质使用 Entity Registry 的类型色；SVG 主题素材仍属于 2D 概览。
+类型主色用于逻辑实体标记，完整场景复用地图绑定的场景预设和实体视觉。
 
 ### 调整 Entity 的业务外观
 
@@ -260,13 +260,13 @@ V2 文档中 Entity 身份、Component 记录和空间挂载是分开的。Canva
 
 ## 7. 绘图和数据的边界
 
-叠放规则只计算场景中的 Z 坐标；保存、撤销、移动和复制仍使用 Entity 的原始 ID 与空间挂载。不要把叠放后的坐标写进地图文档，也不要为展开模式另外保存一份 Entity 容器。3D 场景与普通 2D Canvas 共用地图视图适配器、实体过滤顺序和编辑回调；新增空间结构时，需要分别提供两种视图中的可见几何与拾取映射。
+叠放高度只影响显示，移动和复制使用原始 ID 与空间挂载。新增空间结构时，同时检查共享 Canvas 和 mapViewport.ts 的几何与拾取。
 
 ## 8. 后续人工检查清单
 
 每次改展开模式后，至少手动验证：
 
-- `overview` 和 `entities` 来回切换，2D 数据与 3D 实体均正确刷新。
+- 来回切换视角和显示内容，确认选区、文档和 Inspector 同步。
 - 一个格子有 1、2、4、超过 4 个 Entity 时，各层沿 Z 轴可辨，前层在重叠处优先命中。
 - 地图、格子、单格边、公用边、公用点五种容器都能展开。
 - Entity 名称为空、很长、未注册类型时仍有可辨的立体板和标签。
@@ -274,7 +274,7 @@ V2 文档中 Entity 身份、Component 记录和空间挂载是分开的。Canva
 - 拖动时半透明实体和落点引导线跟随目标变化，同一空间松开不产生虚假的移动；选中实体和基座通过变色显示。
 - 普通拖动移动，`Alt` 拖动复制；非法容器目标会被拒绝。
 - 撤销、重做、保存、刷新后 Entity 位置和 Component 不丢失。
-- 相机旋转、平移、缩放和重置可用；关闭 Entity 展开后不再命中旧的 3D 对象。
+- 相机旋转、平移、缩放和重置可用，隐藏的场景不再响应输入。
 - 移动实体和撤销/重做后，当前相机角度、平移与缩放保持不变；同一空间种类的实体始终使用同一种形状。
 
 相关入口文件：
@@ -282,7 +282,7 @@ V2 文档中 Entity 身份、Component 记录和空间挂载是分开的。Canva
 - `labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvasLabActivity.ts`
 - `labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvasLabView.tsx`
 - `labs/standalone/dungeon-map-canvas-lab/DungeonMapCanvas3D.tsx`
-- `labs/standalone/dungeon-map-canvas-lab/dungeonMapCanvas3DVisual.ts`
+- `labs/standalone/dungeon-map-canvas-lab/babylonMapViewport.ts`
 - `core/ui/DungeonMapCanvas.tsx`
 - `core/ui/dungeon-map-entity-stack.ts`
 - `core/ui/dungeon-map-space-geometry.ts`
