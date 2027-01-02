@@ -1,6 +1,6 @@
 import { Texture, type Scene } from '@babylonjs/core';
 import { LoadFile } from '@babylonjs/core/Misc/fileTools';
-import { resolvePublicResourceUrl } from '../../resources/appAssetUrl.ts';
+import { modelDependencyUrl } from '../../resources/modelDependencyUrl.ts';
 export type TextureSettings = { gamma: boolean; noMipmap: boolean; samplingMode: number; wrapU: number; wrapV: number; useSRGBBuffer: boolean };
 type Entry = { refs: number; promise: Promise<Texture> };
 type Cache = { entries: Map<string, Entry>; bytes: Map<string, { refs: number; promise: Promise<ArrayBuffer> }>; pending: Set<() => void>; requests: number; hits: number; uploads: number; disposed: boolean };
@@ -11,14 +11,7 @@ function cacheFor(scene: Scene): Cache {
   scene.onDisposeObservable.addOnce(() => { cache!.disposed = true; for (const cancel of [...cache!.pending]) cancel(); cache!.pending.clear(); for (const e of cache!.entries.values()) void e.promise.then(t => t.dispose(), () => {}); cache!.entries.clear(); cache!.bytes.clear(); });
   return cache;
 }
-export function resolveModelDependencyUrl(url: string): Promise<string> {
-  const marker = '/__shared_textures__/'; const at = url.lastIndexOf(marker);
-  if (at < 0) return Promise.resolve(url);
-  const name = url.slice(at + marker.length);
-  // Author directories mirror GLB/artist_*; a single optional directory retains legacy URI support.
-  if (!/^(?:artist_[a-z0-9][a-z0-9_-]{0,79}\/)?[a-f0-9]{64}\.(png|jpg)$/.test(name)) return Promise.reject(new Error('无效共享贴图标记'));
-  return Promise.resolve(resolvePublicResourceUrl(`resources/Model/SharedTextures/${name}`));
-}
+export async function resolveModelDependencyUrl(url: string): Promise<string> { return modelDependencyUrl(url); }
 /** A returned wrapper is exclusively owned by its caller; dispose it to release its lease. */
 export async function acquireModelTexture(scene: Scene, url: string, settings: TextureSettings, signal?: AbortSignal): Promise<Texture> {
   signal?.throwIfAborted();

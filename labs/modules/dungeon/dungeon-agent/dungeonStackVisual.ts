@@ -11,10 +11,14 @@ export function identifyStackMesh(mesh: AbstractMesh, entityId: string) {
 }
 
 /** Called once per loaded object, never on its shared entity anchor. */
-export function identifyStackObject(node: Node, entityId: string, followStackPriority = true) {
+export function identifyStackObject(node: Node, entityId: string, followStackPriority = true, declarations?: ReadonlySet<Node>) {
   if (!followStackPriority) return;
   if (node instanceof AbstractMesh) identifyStackMesh(node, entityId);
-  for (const mesh of node.getChildMeshes()) identifyStackMesh(mesh, entityId);
+  for (const mesh of node.getChildMeshes()) {
+    let owner: Node | null = mesh;
+    while (owner && owner !== node && !declarations?.has(owner)) owner = owner.parent;
+    if (owner === node) identifyStackMesh(mesh, entityId);
+  }
 }
 
 type Occupancy = Pick<DungeonTraversalStorage, 'actors' | 'occupantIdsByTile'>;

@@ -675,253 +675,235 @@
         "id": "art-stair-guide:spatial-collider",
         "entityId": "art-stair-guide",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-tile-center:spatial-collider",
         "entityId": "art-tile-center",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "art-tile-full:spatial-collider",
         "entityId": "art-tile-full",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-side-north:spatial-collider",
         "entityId": "art-side-north",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-side-east:spatial-collider",
         "entityId": "art-side-east",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-side-south:spatial-collider",
         "entityId": "art-side-south",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-side-west:spatial-collider",
         "entityId": "art-side-west",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-edge-east-west:spatial-collider",
         "entityId": "art-edge-east-west",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-edge-north-south:spatial-collider",
         "entityId": "art-edge-north-south",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-boundary-north:spatial-collider",
         "entityId": "art-boundary-north",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-boundary-east:spatial-collider",
         "entityId": "art-boundary-east",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-boundary-south:spatial-collider",
         "entityId": "art-boundary-south",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-boundary-west:spatial-collider",
         "entityId": "art-boundary-west",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-shared-point:spatial-collider",
         "entityId": "art-shared-point",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "point",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "art-enclosure-north:spatial-collider",
         "entityId": "art-enclosure-north",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-enclosure-east:spatial-collider",
         "entityId": "art-enclosure-east",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-enclosure-south:spatial-collider",
         "entityId": "art-enclosure-south",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "art-enclosure-west:spatial-collider",
         "entityId": "art-enclosure-west",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "boundary",
-        "radius": 0.25,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       }
     ]
   }

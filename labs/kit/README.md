@@ -76,6 +76,10 @@ position.replace({ x: 2, y: 3 });       // 校验新值并替换；其他模块�
 
 模块在 setup 用 `services.set(token, service, actions?)` 发布服务一次。需要持有引用时声明依赖并使用 `get/find`；一次性调用用 `services.invoke(token, method, args, origin?)`，从当前 Lab 按 Token 查找，不添加持有关系。地图等配置数据通过 `services.invokeAction(id, parameters, origin?)` 触发服务在 `actions` 中显式开放的操作。公开操作可以同步返回布尔值，或在异步完成后返回布尔值；调用记录保留来源、目标和执行状态，服务返回 `false` 记为拒绝，抛出或异步拒绝记为失败。
 
+地图和对话可触发的操作放在所属模块的 `*.service-actions.ts` 文件中，默认导出以指令 ID 为键的 `ServiceDescriptions`。声明包含 owner、category、label、description 和 fields。编辑器只加载声明，文件中不要创建运行时实例或访问 DOM。字段支持实体、玩家或 Agent、地图格、方向、控制器、基础类型、枚举、JSON 对象和嵌套数组。可参考 [地牢服务声明](../modules/dungeon/dungeon-map-loader/dungeon.service-actions.ts)。
+
+在 setup 中通过 `services.set(token, service, bindServiceActions(descriptions, handlers))` 发布对应实现。编辑器能列出尚未装配的服务，执行时仍由当前 Lab 的注册表查找。表单和运行时共用参数校验，涉及地图会话、占位、预约等动态条件的检查由处理函数承担。保留已有指令 ID 和参数格式，自定义服务仍可手写 ID 和 JSON。
+
 选模块可查看申请的内存及当前摘要，并打开该模块已有功能面板。选内存默认使用“有限嵌套”：最多展示两层，可切换三层；第一层对象默认展开，其他分组按需展开，超过层数的对象通过“进入”按钮在独立详情中查看，面包屑返回上级。对象、数组、Map、Set 每页 20 项，当前视图最多 200 行；仍可切换“平铺路径”。筛选作用于当前页和允许展示的层级，平铺模式按完整路径筛选。
 
 可选的 4Hz 采样只读取当前详情，关闭工作台即停止采样；它不驱动业务行为，手动刷新和 `markChanged()` 仍可更新显示。详情保留展开状态、分页和导航，按行更新变化的值，不因每次采样重建整张表或丢失焦点。折叠及超过显示层数的子对象不会继续遍历字段；`inspect` 自身也应按需生成轻量投影。

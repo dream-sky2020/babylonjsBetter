@@ -1,9 +1,10 @@
-import { DirectionalLight, PointLight, TransformNode } from '@babylonjs/core';
+import { LiveVisualInspector } from '@/core/scene-environment-editor/LiveVisualInspector';
+import { Color3,Light,Mesh,StandardMaterial,HemisphericLight,DirectionalLight, PointLight, TransformNode } from '@babylonjs/core';
 import { createElement } from 'react';
 import type { TransformChannel } from '@/core/scene-editor/types';
 import { orderedEnvironmentEntries } from '@/core/scene/sceneEnvironment.hierarchy';
 import { readEnvironmentTransform, syncEnvironmentTransform } from '@/core/scene/sceneEnvironment.transforms';
-import { syncGroundObject } from '@/core/scene/groundMaterial';
+import { syncGroundObject,syncGroundMaterial } from '@/core/scene/groundMaterial';
 import { isGroundMaterialOnlyChange } from '@/core/scene-environment-editor/groundFields';
 import { GroundInspector } from '@/core/scene-environment-editor/GroundInspector';
 import { SceneDraft as DungeonSceneDraft } from '@/core/scene-environment-editor/sceneDraft';
@@ -23,7 +24,15 @@ export function createDungeonSceneEditing(instance: SceneEnvironmentInstance, dr
   const sync = (id?: string) => {
     if (disposed || instance.root.isDisposed()) return;
     for (const entry of orderedEnvironmentEntries(draft.preset)) if (!id || id === entry.id) {
-      if ('geometry' in entry.definition) syncGroundObject(instance, entry.definition);
+      const live=instance.nodes.get(entry.id), def=entry.definition;
+      if ('geometry' in def){
+        if(def.geometry.primitive==='ground') syncGroundObject(instance, def);
+        else if(live instanceof Mesh && live.material instanceof StandardMaterial)syncGroundMaterial(live.material,def);
+      }else if('light' in def && live instanceof Light){
+        live.diffuse=Color3.FromHexString(def.color);live.intensity=def.intensity;
+        if(live instanceof HemisphericLight && def.light.primitive==='hemispheric')live.groundColor=Color3.FromHexString(def.light.groundColor);
+        if(live instanceof PointLight && def.light.primitive==='point')live.range=def.light.range??Number.MAX_VALUE;
+      }
       syncEnvironmentTransform(instance, entry.id, readEnvironmentTransform(draft.preset, entry.id), proxies.get(entry.id));
     }
     options.display(draft.preset);
@@ -87,9 +96,15 @@ export function createDungeonSceneEditing(instance: SceneEnvironmentInstance, dr
                   syncGroundObject(instance, draft.preset.objects.find(item => 'object:' + item.id === id)!);
                 },
               });
-            } : undefined,
+            } : 'light' in definition || 'geometry' in definition ? (disabled:boolean)=>{
+              const preset=draft.preset;
+              return createElement(LiveVisualInspector,{id,preset,key:id+JSON.stringify(definition),disabled:disabled||!options.canEdit(),write(next){
+                if(disposed||!options.canEdit()||draft.preset!==preset)throw Error('场景已变化，请重新编辑。');
+                draft.write(next);sync(id);options.changed();
+              }});
+            }:undefined,
             parentId: definition.parentId ? `${instance.presetKey}/${definition.parentId}` : rootId,
-            kind: id.startsWith('model:') ? '模型' : id.startsWith('light:') ? '灯光' : id.startsWith('object:') ? '几何体' : '节点', edit: edits.get(id) }] : [];
+            kind: id.startsWith('model:') ? '模型' : id.startsWith('light:') ? '灯光' : id.startsWith('object:') ? '几何体' : '节点', edit: edits.get(id) ?? ('light' in definition?{...rootEdit,target:node instanceof TransformNode?node:instance.root}:undefined) }] : [];
         })];
     },
     dispose() { disposed = true; proxies.forEach(proxy => proxy.dispose()); proxies.clear(); },

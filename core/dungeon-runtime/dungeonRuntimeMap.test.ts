@@ -1,3 +1,4 @@
+import { allCorners } from '../dungeon-space/index.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inspectDungeonPlayerMovement } from '../dungeon-player-movement/dungeonPlayerMovement.ts';
@@ -85,7 +86,7 @@ test('V2 ECS 阻碍扫描与旧嵌套地图产生相同绑定', () => {
   const legacy = scanDungeonObstacles(map);
   const document = documentFrom(map);
   const native = scanDungeonDocumentObstacles(document);
-  const physical = (rows: readonly DungeonObstacleBinding[]) => rows.map(({entity,component,placement})=>({id:entity.id,placement,active:component.activeByDefault,footprint:component.spatialFootprint??'full-tile'}));
+  const physical = (rows: readonly DungeonObstacleBinding[]) => rows.map(({entity,component,placement})=>({id:entity.id,placement,active:component.activeByDefault,openCorners:component.openCorners ?? allCorners(false)}));
   assert.deepEqual(physical(native), physical(legacy));
 
   const obstacleStates = new Map(native.map(({ entity, component }) => [entity.id, component.activeByDefault]));

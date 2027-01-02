@@ -10,6 +10,7 @@ import {
 import '@babylonjs/loaders/glTF';
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader';
 import '../material/sharedTextureLoader.ts';
+import { limitModelLights, modelLightBudget } from './modelLightBudget.ts';
 import { resolveModelDependencyUrl } from '../material/modelTextureCache.ts';
 import { resolvePublicResourceUrl } from '@/core/resources/appAssetUrl.ts';
 import { createModelInstanceBatch, supportsModelInstanceBatch } from './modelInstanceBatch.ts';
@@ -63,6 +64,7 @@ const getSceneCache = (scene: Scene): ScenePrefabCache => {
 
 const loadPrefab = (scene: Scene, sourcePath: string, cache: ScenePrefabCache): PrefabEntry => {
   cache.loadCount += 1;
+  const lightBudget = modelLightBudget(scene.getEngine());
   const entry: PrefabEntry = {
     activeInstances: 0,
     batches: new Map(),
@@ -70,7 +72,14 @@ const loadPrefab = (scene: Scene, sourcePath: string, cache: ScenePrefabCache): 
     // each instance's autoPlayAnimation/playAnimation, never the hidden prefab.
     containerPromise: LoadAssetContainerAsync(sourcePath, scene, { pluginOptions: { gltf: {
       preprocessUrlAsync: resolveModelDependencyUrl, animationStartMode: GLTFLoaderAnimationStartMode.NONE
-    } } }).catch((error: unknown) => {
+    } } }).then(container => {
+      limitModelLights(container.materials, lightBudget);
+      return container;
+    }).finally(() => {
+      // Babylon's glTF loader raises the limit on *all* scene materials to the
+      // scene light count during import, including materials from earlier loads.
+      limitModelLights(scene.materials, lightBudget);
+    }).catch((error: unknown) => {
       if (cache.entries.get(sourcePath) === entry) cache.entries.delete(sourcePath);
       throw error;
     })

@@ -35,7 +35,7 @@ test('migration separates spatial facts and decision timing, preserves input and
   assert.deepEqual(compiled.bodies.map(row => row.id), ['obstacle', 'agent-grid']);
   assert.equal(compiled.bodies[0].initial.activeByDefault, false);
   assert.equal(compiled.bodies[0].initial.pushable, false);
-  assert.deepEqual(compiled.bodies.map(row => row.colliders[0].footprint), ['full-tile', 'center']);
+  assert.deepEqual(compiled.bodies.map(row => row.colliders[0].openCorners.northWest), [false, true]);
   assert.deepEqual(migrateDungeonSpatialDefinitions(document).document, document);
   assert.deepEqual(migrateDungeonSpatialDefinitions(source).document, document);
 });
@@ -72,10 +72,10 @@ test('generated IDs avoid collisions; physics and disabled component data surviv
   assert.ok(result.notes.some(note => note.includes('physics')));
 });
 
-test('compiler rejects orphan collider, illegal geometry, missing anchors and duplicate IDs', () => {
+test('compiler rejects orphan collider, invalid corners, missing anchors and duplicate IDs', () => {
   for (const mutate of [
     (doc: ReturnType<typeof fixture>) => { doc.components['spatial-body'] = []; },
-    (doc: ReturnType<typeof fixture>) => { doc.components['spatial-collider'][0].radius = NaN; },
+    (doc: ReturnType<typeof fixture>) => { doc.components['spatial-collider'][0].openCorners = {northWest: 1}; },
     (doc: ReturnType<typeof fixture>) => { doc.components['spatial-attachment'][0].targets = [{ kind: 'tile', tileId: 'missing' }]; },
     (doc: ReturnType<typeof fixture>) => { doc.components['spatial-collider'][0].id = 'obstacle'; },
     (doc: ReturnType<typeof fixture>) => { doc.components['spatial-body'][0].tileX = 2; },
@@ -112,7 +112,23 @@ test('new fields participate in editor undo, redo, validation and Delta without 
   assert.deepEqual(store.getDocument(), changed);
 });
 
-test('Side, Edge and Point retain their own topology identity; boundary geometry is not a tile', () => {
+test('四角通行编辑可撤销、重做并保存到地图差异', () => {
+  const document = migrateDungeonSpatialDefinitions(fixture()).document!;
+  const store = new DungeonMapDocumentStore(document);
+  const id = document.components['spatial-collider'][0].id;
+  const openCorners = { northWest: true, northEast: false, southWest: false, southEast: true };
+  store.updateComponent(id, {openCorners});
+  const changed = structuredClone(store.getDocument());
+  assert.deepEqual(changed.components['spatial-collider'][0].openCorners, openCorners);
+  assert.ok(store.undo());
+  assert.deepEqual(store.getDocument(), document);
+  assert.ok(store.redo());
+  assert.deepEqual(store.getDocument(), changed);
+  const delta = createDungeonMapDocumentDelta('spatial', document, changed)!;
+  assert.deepEqual(applyDungeonMapDocumentDelta(document, delta), changed);
+});
+
+test('Side, Edge and Point retain their own topology identity', () => {
   for (const kind of ['side', 'edge', 'point'] as const) {
     const source = fixture();
     const anchor = kind === 'side' ? { kind, sideId: source.grid.sides[0].id }
@@ -123,7 +139,7 @@ test('Side, Edge and Point retain their own topology identity; boundary geometry
     assert.deepEqual(result.issues, []);
     const compiled = compileSpatialDefinitions(result.document!);
     assert.deepEqual(compiled.bodies[0].anchor, anchor);
-    assert.equal(compiled.bodies[0].colliders[0].shape, kind === 'point' ? 'point' : 'boundary');
+    assert.equal(compiled.bodies[0].anchor.kind, kind);
   }
 });
 

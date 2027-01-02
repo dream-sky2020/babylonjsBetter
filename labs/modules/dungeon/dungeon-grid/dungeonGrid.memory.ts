@@ -7,6 +7,7 @@ export type DungeonGridData = DungeonMapTileLayoutSettings & {
   loadId: number;
   presetKey: string;
   mapId: string;
+  topologyMode?: string;
   width: number;
   height: number;
   tileIds: readonly string[];
@@ -36,9 +37,9 @@ export const DUNGEON_GRID_MEMORY = defineLabSharedData({
 /** Session-static identity/dimensions; arrays are the original Core topology and spatial settings. */
 export const createDungeonGridData = (
   loadId: number, presetKey: string,
-  map: Pick<DungeonRuntimeMap, 'id' | 'width' | 'height'> & { topology: Pick<DungeonRuntimeMap['topology'], 'tileIds'> },
+  map: Pick<DungeonRuntimeMap, 'id' | 'width' | 'height'> & { document?: DungeonRuntimeMap['document']; topology: Pick<DungeonRuntimeMap['topology'], 'tileIds'> },
   settings: DungeonMapTileLayoutSettings,
 ): DungeonGridData => ({
-  loadId, presetKey, mapId: map.id, width: map.width, height: map.height, tileIds: map.topology.tileIds,
+  loadId, presetKey, mapId: map.id, topologyMode: map.document?.grid.topologyMode, width: map.width, height: map.height, tileIds: map.topology.tileIds,
   mapAnchorMode: settings.mapAnchorMode, mapOffset: settings.mapOffset, tileSpacing: settings.tileSpacing, tileSize: settings.tileSize,
 });

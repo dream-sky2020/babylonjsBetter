@@ -1,8 +1,8 @@
 import { bucketEntries, sparseReservations, reserve, release, peekBucket, validSlot } from '../dungeon-spatial/sparseBuckets.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonTraversalWorld } from '../dungeon-traversal/index.ts';
+import { PushContacts } from './pushKinematics.ts';
 import { requestSpatialGroup, advanceSpatialGroups, spatialGroupProgress, configurePushTiming, configureSwapTiming, DEFAULT_SWAP_DURATION_SECONDS, type SpatialActionGroup, type PushOptions, type SwapOptions } from './dungeonActionGroup.ts';
-import { indexSpatialBody, sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import type { SpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
 import { spatialPresentationPose } from '../dungeon-spatial/dungeonSpatialState.ts';
 import type { DungeonMovementDirection } from '../dungeon-movement/dungeonMovement.direction.ts';
@@ -47,6 +47,7 @@ export type DungeonActorActionState =
 export class DungeonActionEngine {
   readonly traversal: DungeonTraversalWorld;
   readonly storage: DungeonMovementStorage;
+  readonly pushContacts = new PushContacts();
   externallyDriven = false;
   private readonly groupListeners = new Set<(group: SpatialActionGroup) => void>();
   subscribeGroupCompleted(run: (group: SpatialActionGroup) => void) { this.groupListeners.add(run);return()=>{this.groupListeners.delete(run);}; }
@@ -71,46 +72,19 @@ export class DungeonActionEngine {
   worldPositionFor?: (x: number, y: number) => [number, number, number];
   /** Cosmetic distance in tile units; zero gives a plain 2D crossing. */
   swapPresentationOffset = .12;
-  sweepBlockingIds(body: SpatialBody, from: { x: number; y: number }, to: { x: number; y: number },
-    ignore: ReadonlySet<string> = new Set(), recovering = false): string[] {
-    const ids = new Set(ignore);
-    for (const id of this.traversal.overlapEscapeIgnoreIds(body.id, from, to, recovering)) ids.add(id);
-    return sweepSpatialBody(this.traversal.spatial, body, from, to, ids);
-  }
   projectBody(body: SpatialBody) { if (this.worldPositionFor) { const pose=spatialPresentationPose(body);body.worldPosition = this.worldPositionFor(pose.x, pose.y); } }
   /** The duration of walking one tile; contact distance adds time instead of accelerating the push. */
   requestPush(actorId: string, direction: DungeonMovementDirection, secondsPerTile = .6, options?: PushOptions) {
-    if (!this.isBusy(actorId)) this.traversal.captureCharacterOverlaps(actorId);
     return requestSpatialGroup(this, 'push', actorId, direction, secondsPerTile, secondsPerTile, true, options);
   }
   /** Presented path follows initiator speed by default; tile timing can ignore the cosmetic detour. */
   requestSwap(actorId: string, otherId: string, minimumDuration = DEFAULT_SWAP_DURATION_SECONDS,
     secondsPerTile = .6, includePresentationDistance = true,
     options?: SwapOptions) {
-    if (!this.isBusy(actorId)) this.traversal.captureCharacterOverlaps(actorId);
     return requestSpatialGroup(this, 'swap', actorId, otherId, minimumDuration, secondsPerTile, includePresentationDistance, options);
   }
   private advanceGroups(delta: number, ready: () => boolean) { advanceSpatialGroups(this, delta, ready); }
   get samples() { return this.storage.samples!; }
-  /** A committed move owns its destination; its old tile may be entered while its pose finishes travelling. */
-  private releasedTileHandoffIds(request: DungeonMoveRequest): Set<string> {
-    const partners = new Set<string>();
-    if (request.state === 'rollback') return partners;
-    if (request.state === 'forward-after-commit') for (const actorId of request.releasedTileHandoffActorIds ?? []) {
-      const body = this.traversal.body(actorId);
-      const next = this.getActiveRequest(actorId);
-      if (body?.tileIndex === request.fromTileIndex
-        || (next?.state !== 'rollback' && (next?.fromTileIndex === request.fromTileIndex
-          || next?.toTileIndex === request.fromTileIndex))) partners.add(actorId);
-    }
-    for (const other of this.requests.values()) {
-      if (other.actorId === request.actorId || other.state === 'rollback') continue;
-      const handoff = (other.state === 'forward-after-commit' && other.fromTileIndex === request.toTileIndex)
-        || (request.state === 'forward-after-commit' && request.fromTileIndex === other.toTileIndex);
-      if (handoff) partners.add(other.actorId);
-    }
-    return partners;
-  }
   /** Only this method advances physical requests in a composed session. Projectors read samples. */
   tick(delta: number, project: (delta: number) => void = () => {}, ready: () => boolean = () => true,
     options: { maxBoundaries?: number } = {}): DungeonActionTickResult {
@@ -148,7 +122,7 @@ export class DungeonActionEngine {
         if (Number.isFinite(until) && until > 1e-9) slice = Math.min(slice, until);
       }
       for (const group of this.storage.groups!.values()) if (group.status === 'running') {
-        const marks=[...new Set([...(group.segmentEndProgress??[]),...(group.recovering||group.kind==='swap'?[]:[.5]),1])].sort((a,b)=>a-b);
+        const marks=[...new Set([...(group.segmentEndProgress??[]),...(group.recovering||group.kind==='swap'?[]:[group.commitProgress??.5]),1])].sort((a,b)=>a-b);
         for(const mark of marks){const until=group.duration*mark-group.elapsed;if(until>1e-9){slice=Math.min(slice,until);break;}}
       }
       for (const request of this.requests.values()) {
@@ -163,25 +137,11 @@ export class DungeonActionEngine {
       for (const actorId of actors) {
         if (!ready()) return finish(false,true);
         const request = this.getActiveRequest(actorId); if (!request) continue;
-        let waiting = false;
-        const body=this.traversal.body(actorId);
-        if(!request.ignoreDynamicOccupancy&&body&&request.fromTileIndex>=0) {
-          const vector=getDungeonMovementDirectionVector(request.direction);
-          const progress=request.state==='rollback'
-            ? (request.rollbackStartProgress??0)*(1-Math.min(1,((request.rollbackElapsedSeconds??0)+slice)/Math.max(1e-9,request.rollbackDurationSeconds??0)))
-            : Math.min(1,(request.elapsedSeconds+slice)/Math.max(1e-9,request.durationSeconds));
-          const target={x:request.fromTileIndex%this.traversal.map.width+vector.x*progress,y:Math.floor(request.fromTileIndex/this.traversal.map.width)+vector.y*progress};
-          const hits=this.sweepBlockingIds(body,body.pose,target,this.releasedTileHandoffIds(request),request.state==='rollback');
-          if(hits.length){
-            if(request.state==='forward-before-commit')this.beginRollback(request);
-            else waiting=true;
-          }
-        }
-        this.samples.set(actorId, this.advanceRequest(actorId, waiting ? 0 : slice));
+        this.samples.set(actorId, this.advanceRequest(actorId, slice));
         this.updatePose(request);
       }
+      this.pushContacts.advance(this, slice);
       this.advanceGroups(slice, ready);
-      this.traversal.refreshOverlapEscapes();
       this.storage.simulationSeconds! += slice;
       consumed+=slice;
       const nextRemaining=Math.max(0,remaining-slice);
@@ -234,8 +194,7 @@ export class DungeonActionEngine {
     const x = request.fromTileIndex % this.traversal.map.width, y = Math.floor(request.fromTileIndex / this.traversal.map.width);
     body.pose = { x: x + vector.x * p, y: y + vector.y * p };
     if(sample?.completed&&!sample.rolledBack&&request.toTileIndex>=0)body.pose={x:body.logicalPosition.tileX,y:body.logicalPosition.tileY};
-    indexSpatialBody(this.traversal.spatial, body); this.projectBody(body);
-    this.traversal.refreshOverlapEscapes();
+    this.projectBody(body);
   }
   advanceActor(actorId: string, deltaSeconds: number): DungeonMoveAdvanceResult {
     if (!this.externallyDriven || (deltaSeconds === 0 && this.getActiveRequest(actorId)?.durationSeconds === 0)) {
@@ -351,7 +310,7 @@ export class DungeonActionEngine {
     return request?{kind:'move',request}:{kind:'idle'};
   }
   get hasActiveRequests(): boolean {
-    return this.requests.size > 0 || [...this.storage.groups!.values()].some(group => group.status === 'running');
+    return this.pushContacts.pending || this.requests.size > 0 || [...this.storage.groups!.values()].some(group => group.status === 'running');
   }
   /** Live request records for shared diagnostics; no snapshot or per-frame copy. */
   get activeRequests(): ReadonlyMap<string, DungeonMoveRequest> { return this.requests; }
@@ -359,6 +318,22 @@ export class DungeonActionEngine {
   priorityOf(request: DungeonMoveRequest): number {
     const progress = request.durationSeconds <= 0 ? 1 : clamp01(request.elapsedSeconds / request.durationSeconds);
     return request.basePriority + request.progressWeight * progress;
+  }
+
+  placementReserved(actorId: string, anchor: number, ignore: ReadonlySet<string> = new Set()) {
+    const world = this.traversal;
+    for (const tile of world.reservedTiles(actorId, anchor)) {
+      for (const owner of peekBucket(this.movementReservationsByTile,tile)?.keys() ?? []) {
+        const request = this.getActiveRequest(owner);
+        if (!ignore.has(owner) && request && world.placementConflict(actorId,anchor,owner,request.toTileIndex)) return true;
+      }
+      for (const owner of peekBucket(world.pathReservationsByTile,tile)?.keys() ?? []) {
+        if (!ignore.has(owner) && world.shouldActorsBlock(actorId,owner)) return true;
+      }
+    }
+    return [...this.storage.groups!.values()].some(g => g.status === 'running' && g.members.some(m =>
+      !ignore.has(m.actorId) && (world.placementConflict(actorId,anchor,m.actorId,m.from) ||
+        world.placementConflict(actorId,anchor,m.actorId,m.to))));
   }
 
   private conflictingReservations(request: DungeonMoveRequest): DungeonMoveRequest[] {
@@ -370,16 +345,19 @@ export class DungeonActionEngine {
         if (existing && this.traversal.shouldActorsBlock(request.actorId, owner)) conflicts.add(existing);
       }
     };
-    if (!request.ignoreDynamicOccupancy) collect(peekBucket(this.movementReservationsByTile, request.toTileIndex));
-    if (request.crossingPointIndex !== undefined) collect(peekBucket(this.movementReservationsByPoint, request.crossingPointIndex));
+    if (!request.ignoreDynamicOccupancy) for (const tile of request.reservedTiles ?? [request.toTileIndex]) {
+      for (const [owner,id] of peekBucket(this.movementReservationsByTile,tile) ?? []) {
+        const other = this.requests.get(id);
+        if (other && this.traversal.placementConflict(request.actorId,request.toTileIndex,owner,other.toTileIndex)) conflicts.add(other);
+      }
+    }
+    for (const point of request.crossingPoints ?? []) collect(peekBucket(this.movementReservationsByPoint, point));
     return [...conflicts];
   }
 
   private releaseReservation(request: DungeonMoveRequest): void {
-    release(this.movementReservationsByTile, request.toTileIndex, request.actorId);
-    if (request.crossingPointIndex !== undefined) {
-      release(this.movementReservationsByPoint, request.crossingPointIndex, request.actorId);
-    }
+    for (const tile of request.reservedTiles ?? [request.toTileIndex]) release(this.movementReservationsByTile,tile,request.actorId);
+    for (const point of request.crossingPoints ?? []) release(this.movementReservationsByPoint,point,request.actorId);
   }
 
   /** Called only after a replacement swap has passed all collision and reservation checks. */
@@ -406,6 +384,13 @@ export class DungeonActionEngine {
       fromTileIndex: request.fromTileIndex, toTileIndex: request.toTileIndex });
   }
 
+  crossingPoint(tile: number, direction: DungeonMovementDirection): number | undefined {
+    if (!isDungeonDiagonalDirection(direction)) return undefined;
+    const corner = getDungeonDiagonalCornerIndex(direction);
+    return regularGrid(this.traversal.map.document.grid)?.corner(tile, corner)
+      ?? this.traversal.map.topology.pointIndices[tile * 4 + corner];
+  }
+
   requestMove(options: DungeonMoveRequestOptions): DungeonMoveRequestResult {
     if (!Number.isFinite(options.durationSeconds) || options.durationSeconds < 0) {
       throw new RangeError('移动时长必须是非负有限数。');
@@ -416,14 +401,13 @@ export class DungeonActionEngine {
     }
     const actor = this.traversal.actors.get(options.actorId);
     if (!actor) throw new Error(`不存在通行 Actor“${options.actorId}”。`);
-    this.traversal.captureCharacterOverlaps(options.actorId);
     if(!actor.enabled||this.traversal.body(options.actorId)?.mobility==='fixed')return this.rejected(options.actorId,
       {accepted:false,blockedReason:'movement-obstacle',blockingEntityIds:[actor.id]});
     const outsideTarget = options.outsideMapStep?.toTileIndex;
     if (outsideTarget !== undefined && (outsideTarget !== -1 && (!Number.isInteger(outsideTarget) || !validSlot(this.traversal.occupantIdsByTile,outsideTarget)))) throw new RangeError('地图外移动的目标索引无效。');
     const inspection = outsideTarget !== undefined ? {
       toTileIndex: outsideTarget,
-      blockingEntityIds: options.ignoreDynamicOccupancy ? [] : this.traversal.blockingOccupants(outsideTarget, actor.id),
+      blockingEntityIds: options.ignoreDynamicOccupancy ? [] : this.traversal.landingBlockers(outsideTarget, actor.id),
       blockedReason: undefined,
     } : this.traversal.inspectStep(actor.id, actor.tileIndex, options.direction, {
       checkStaticObstacles: options.checkStaticObstacles,
@@ -444,13 +428,13 @@ export class DungeonActionEngine {
       direction: options.direction,
       fromTileIndex: actor.tileIndex,
       toTileIndex: inspection.toTileIndex,
+      reservedTiles: this.traversal.reservedTiles(actor.id, inspection.toTileIndex),
       ...(isDungeonDiagonalDirection(options.direction)
         && !options.ignoreDynamicOccupancy && outsideTarget === undefined
         && resolveDungeonMovementProfile(actor.movementProfileId).reserveDiagonalCrossing
         ? {
-          crossingPointIndex: regularGrid(this.traversal.map.document.grid)?.corner(actor.tileIndex,getDungeonDiagonalCornerIndex(options.direction)) ?? this.traversal.map.topology.pointIndices[
-            actor.tileIndex * 4 + getDungeonDiagonalCornerIndex(options.direction)
-          ],
+          crossingPointIndex: this.crossingPoint(this.traversal.reservedTiles(actor.id,actor.tileIndex)[0] ?? actor.tileIndex, options.direction),
+          crossingPoints: this.traversal.reservedTiles(actor.id,actor.tileIndex).map(tile => this.crossingPoint(tile,options.direction)!),
         }
         : {}),
       durationSeconds: options.durationSeconds,
@@ -458,13 +442,16 @@ export class DungeonActionEngine {
       basePriority: options.basePriority ?? 0,
       progressWeight: options.progressWeight ?? this.config.progressWeight,
       ignoreDynamicOccupancy: options.ignoreDynamicOccupancy,
+      checkStaticObstacles: options.checkStaticObstacles,
       allowOutsideMap: outsideTarget !== undefined,
       state: 'forward-before-commit',
       elapsedSeconds: 0,
     };
     const groupConflict = [...this.storage.groups!.values()].find(group => group.status === 'running'
       && (group.members.some(member => member.actorId === options.actorId
-        || (member.from === request.toTileIndex || member.to === request.toTileIndex)
+        || (this.traversal.placementConflict(request.actorId, request.toTileIndex, member.actorId, member.from)
+          || this.traversal.placementConflict(request.actorId, request.toTileIndex, member.actorId, member.to)
+          || request.crossingPoints?.some(point => group.crossingPoints.includes(point)))
           && this.traversal.shouldActorsBlock(request.actorId, member.actorId))));
     if (groupConflict) return this.rejected(options.actorId, { accepted: false, blockedReason: 'reservation-conflict',
       blockingEntityIds: groupConflict.members.map(member => member.actorId) });
@@ -483,20 +470,10 @@ export class DungeonActionEngine {
       }
     }
     winners.forEach((winner) => this.beginRollback(winner));
-    for (const other of this.requests.values()) {
-      // World listeners run inside moveActor(), before the request state flips.
-      const committed = other.state === 'forward-after-commit'
-        || (other.state === 'forward-before-commit'
-          && this.traversal.body(other.actorId)?.tileIndex === other.toTileIndex);
-      if (!committed || other.fromTileIndex !== request.toTileIndex) continue;
-      (other.releasedTileHandoffActorIds ??= []).push(request.actorId);
-    }
     this.requests.set(request.id, request);
     this.activeRequestIdByActor.set(request.actorId, request.id);
-    if (!options.ignoreDynamicOccupancy) reserve(this.movementReservationsByTile, request.toTileIndex, request.actorId, request.id);
-    if (request.crossingPointIndex !== undefined && request.crossingPointIndex >= 0) {
-      reserve(this.movementReservationsByPoint, request.crossingPointIndex, request.actorId, request.id);
-    }
+    if (!options.ignoreDynamicOccupancy) for (const tile of request.reservedTiles!) reserve(this.movementReservationsByTile, tile, request.actorId, request.id);
+    for (const point of request.crossingPoints ?? []) reserve(this.movementReservationsByPoint, point, request.actorId, request.id);
     this.changed({ kind: 'request-accepted', actorId: request.actorId, requestId: request.id,
       fromTileIndex: request.fromTileIndex, toTileIndex: request.toTileIndex,
       crossingPointIndex: request.crossingPointIndex });
@@ -509,12 +486,15 @@ export class DungeonActionEngine {
   }
 
   cancelActor(actorId: string): void {
+    this.pushContacts.forget(actorId);
+    const actor = this.traversal.body(actorId);
+    if (actor?.presentationOffset) { actor.presentationOffset = undefined; this.projectBody(actor); }
     // Explicit teleport/despawn API: abort the whole group at its committed anchors.
     // Normal gameplay interruptions use cancelGroup's continuous recovery instead.
     for(const group of this.storage.groups!.values())if(group.status==='running'&&group.members.some(m=>m.actorId===actorId)){
       group.status='cancelled';for(const member of group.members){const body=this.traversal.body(member.actorId);if(body){
           body.presentationOffset=undefined;
-          body.pose={x:body.logicalPosition.tileX,y:body.logicalPosition.tileY};indexSpatialBody(this.traversal.spatial,body);this.projectBody(body);}}
+          body.pose={x:body.logicalPosition.tileX,y:body.logicalPosition.tileY};this.projectBody(body);}}
       this.groupChanged(group,'cancelled');
     }
     const request = this.getActiveRequest(actorId);
@@ -561,7 +541,9 @@ export class DungeonActionEngine {
       visualProgress = request.durationSeconds <= 0 ? 1 : clamp01(request.elapsedSeconds / request.durationSeconds);
       if (request.state === 'forward-before-commit' && visualProgress >= request.commitProgress) {
         // A debug/teleporting actor can enter an already reserved tile between request and commit.
-        if (!request.ignoreDynamicOccupancy && this.traversal.blockingOccupants(request.toTileIndex, request.actorId).length) {
+        if (!request.ignoreDynamicOccupancy && (request.allowOutsideMap
+          ? this.traversal.landingBlockers(request.toTileIndex, request.actorId).length
+          : this.traversal.inspectStep(request.actorId, request.fromTileIndex, request.direction, {checkStaticObstacles:request.checkStaticObstacles}).blockedReason)) {
           this.beginRollback(request);
           return { active: true, completed: false, committed: false, rolledBack: false, state: request.state, request, visualProgress, consumedSeconds, remainingSeconds: 0 };
         }

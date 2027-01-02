@@ -441,10 +441,6 @@ export class DungeonMapDocumentStore {
           const current = components[component.type];
           const table = current === document.components[component.type] ? [...(current ?? [])] : current;
           const record = { ...cloneRecord(component), entityId: source.id } as DungeonMapDocumentComponent;
-          if (record.type === 'spatial-collider') {
-            if (target.kind === 'side' || target.kind === 'edge') record.shape = 'boundary';
-            else if (target.kind === 'point') record.shape = 'point';
-          }
           table.push(record);
           components[component.type] = table;
         });

@@ -1,3 +1,4 @@
+import { solidTiles } from '../dungeon-spatial/spatialCells.ts';
 import type { SpatialState } from '../dungeon-spatial/dungeonSpatialState.ts';
 
 export type DungeonMinimapModel = {
@@ -31,10 +32,13 @@ export function projectDungeonMinimap(
     const { tileIndex } = body;
     if (!body.enabled || body.mobility !== 'fixed') continue;
     if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= width * height) continue;
+    if (body.coverage) {
+      for (const tile of solidTiles(body.coverage)) blocked.add(tile);
+      continue;
+    }
     if (body.colliderIds.some(id => {
       const collider = spatial.colliders.get(id);
-      return collider?.response === 'block' && collider.enabled !== false
-        && (collider.footprint === 'center' || collider.footprint === 'full-tile');
+      return collider?.response === 'block' && collider.enabled !== false;
     })) blocked.add(tileIndex);
   }
   return { width, height, blockedTiles: [...blocked].sort((a, b) => a - b) };

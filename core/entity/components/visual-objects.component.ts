@@ -1,50 +1,93 @@
 import { createEntityDataId } from '../entity.utils.ts';
 import type { ComponentDefinition, IComponent } from '../entity.types.ts';
 
-type Offset = [number, number, number];
-type VisualSlot = { name: string; offset: Offset; enabled?: boolean; followStackPriority?: boolean };
-export type VisualObjectDefinition = VisualSlot & (
-  | { kind: 'point-light'; color: string; intensity: number; range: number }
-  | { kind: 'sphere'; color: string; diameter: number }
-  | { kind: 'model'; modelPath: string; scale?: number }
-);
+import { parseVisualCollection, type VisualObjectDefinition } from '../../visual-object/visualObjects.ts';
+import { upgradeVisualComponent } from '../../map-document/dungeonMapDocument.visualMigration.ts';
+export type { VisualObjectDefinition };
+export type VisualDisplay = {
+  compensation?: 'grid' | 'position-only' | 'none';
+  followFacing?: boolean;
+  followStackPriority?: boolean;
+};
 export interface IVisualObjectsComponent extends IComponent {
   type: 'visual-objects';
+  display?: VisualDisplay;
   objects: VisualObjectDefinition[];
 }
 export const validVisualId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(value) && !['constructor', 'prototype'].includes(value);
-const color = (value: unknown) => typeof value === 'string' && /^#[a-fA-F0-9]{6}$/.test(value);
-const positive = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0;
-
+  typeof value === 'string' &&
+  /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(value) &&
+  !['constructor', 'prototype'].includes(value);
 export function validateVisualObjects(component: IVisualObjectsComponent): string[] {
-  if (component.version !== 1 || !Array.isArray(component.objects)) return ['视觉对象组件需要 V1 对象列表。'];
-  const names = new Set<string>();
-  const errors: string[] = [];
-  for (const entry of component.objects) {
-    if (!entry || !validVisualId(entry.name) || names.has(entry.name)) { errors.push('视觉对象名称无效或重复。'); continue; }
-    names.add(entry.name);
-    if (entry.followStackPriority !== undefined && typeof entry.followStackPriority !== 'boolean') {
-      errors.push(`视觉对象 ${entry.name} 的 followStackPriority 必须是布尔值。`);
+  try {
+    const { version, objects, display } = upgradeVisualComponent(component) as IVisualObjectsComponent;
+    if (version !== 2 || !Array.isArray(objects) || !objects.length) return ['视觉对象组件需要非空 V2 对象列表。'];
+    if (
+      display !== undefined &&
+      (!display ||
+        typeof display !== 'object' ||
+        Array.isArray(display) ||
+        (display.compensation !== undefined &&
+          !['grid', 'position-only', 'none'].includes(display.compensation)) ||
+        [display.followFacing, display.followStackPriority].some((v) => v !== undefined && typeof v !== 'boolean'))
+    )
+      return ['实体显示设置无效'];
+    for (const entry of objects) {
+      if (!entry || !validVisualId(entry.id)) return ['视觉对象 ID 无效'];
+      if (entry.followStackPriority !== undefined && typeof entry.followStackPriority !== 'boolean')
+        return ['followStackPriority 必须是布尔值'];
+      if (
+        entry.kind === 'model' &&
+        (!/^resources\/[^?#]+\.(glb|gltf)$/i.test(entry.modelPath) ||
+          entry.modelPath.includes('\\') ||
+          entry.modelPath.split('/').some((p) => !p || p === '..' || p === '.'))
+      )
+        return ['模型必须使用 resources 内的 GLB 或 GLTF'];
     }
-    const validTransform = Array.isArray(entry.offset) && entry.offset.length === 3 && entry.offset.every(Number.isFinite);
-    const validEnabled = entry.enabled === undefined || typeof entry.enabled === 'boolean';
-    const validShape = entry.kind === 'point-light' ? color(entry.color) && Number.isFinite(entry.intensity) && entry.intensity >= 0 && positive(entry.range)
-      : entry.kind === 'sphere' ? color(entry.color) && positive(entry.diameter)
-      : entry.kind === 'model' && typeof entry.modelPath === 'string' && /^resources\/[^?#]+\.(glb|gltf)$/i.test(entry.modelPath)
-        && !entry.modelPath.includes('\\') && entry.modelPath.split('/').every(part => part && part !== '.' && part !== '..')
-        && (entry.scale === undefined || positive(entry.scale));
-    if (!validTransform || !validEnabled || !validShape) errors.push(`视觉对象 ${entry.name} 的类型、偏移或参数无效。`);
+    parseVisualCollection(objects);
+    return [];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
   }
-  return errors;
 }
 
 export const componentDefinition: ComponentDefinition<IVisualObjectsComponent> = {
-  type: 'visual-objects', version: 1, label: '加载视觉对象', description: '按本地名称加载灯光、几何体或模型。',
-  allowedEntityTypes: ['visual-object', 'dungeon-agent'], allowMultiple: false,
-  fields: [{ path: 'objects', label: '对象列表（JSON）', control: 'json' }],
-  createDefault: () => ({ id: createEntityDataId('component'), type: 'visual-objects', version: 1, objects: [
-    { name: 'light', kind: 'point-light', offset: [0, 0.5, 0], color: '#ffdc75', intensity: 1.2, range: 3 },
-  ] }),
+  type: 'visual-objects',
+  version: 2,
+  label: '加载视觉对象',
+  description: '按稳定 ID 管理视觉层级、几何体、灯光和模型。',
+  allowedEntityTypes: ['visual-object', 'dungeon-agent'],
+  allowMultiple: false,
+  fields: [
+    {
+      path: 'display.compensation',
+      label: '俯视补偿',
+      control: 'select',
+      options: [
+        { value: 'position-only', label: '仅位置' },
+        { value: 'grid', label: '网格对齐' },
+        { value: 'none', label: '不补偿' },
+      ],
+    },
+    { path: 'display.followFacing', label: '跟随实体朝向', control: 'checkbox' },
+    { path: 'display.followStackPriority', label: '跟随堆叠优先级', control: 'checkbox' },
+    { path: 'objects', label: '视觉对象', control: 'json' },
+  ],
+  createDefault: () => ({
+    id: createEntityDataId('component'),
+    type: 'visual-objects',
+    version: 2,
+    display: { compensation: 'position-only', followFacing: true, followStackPriority: true },
+    objects: [
+      {
+        id: 'light',
+        name: '点光源',
+        kind: 'light',
+        light: { primitive: 'point', position: [0, 0.5, 0], range: 3 },
+        color: '#ffdc75',
+        intensity: 1.2,
+      },
+    ],
+  }),
   validate: validateVisualObjects,
 };

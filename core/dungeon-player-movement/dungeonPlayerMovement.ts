@@ -423,8 +423,10 @@ export const startDungeonPlayerMovement = (
             runtime.playerFacing = resolveDungeonCardinalFacing(direction);
             runtime.playerWorldRotationY = getDungeonMovementDirectionYaw(direction);
           }
+          const group = result.actionId && runtime.movementResolver.storage.groups?.get(result.actionId);
+          const stayed = group && group.members[0].from === group.members[0].to;
           return { started: true, completed: false, direction, from,
-            to: actionKind === 'push' && selection.stay ? from : to, actionId: result.actionId,
+            to: stayed ? from : to, actionId: result.actionId,
             actionKind, actionDurationSeconds: result.durationSeconds ?? duration };
         }
         interactionFailure = { kind: actionKind, reason: result.reason ?? 'blocked', blockingEntityIds: result.blockingEntityIds };

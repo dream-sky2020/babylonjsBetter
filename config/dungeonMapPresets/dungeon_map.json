@@ -745,157 +745,146 @@
     "spatial-collider": [
       {
         "entityId": "entity:6324a312-dfb5-460d-94c1-e43e208c49c4",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "component:1a29599d-5677-4007-a239-c9700471602d:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "boundary",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "entityId": "entity:bfbfd710-0656-43cd-b3c1-e8c61d893dea",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "component:c5c3a4b8-bed2-4c1a-bbfb-800b0794ca5e:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "boundary",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "entityId": "obstacle:test:tile:0,3",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "obstacle:test:tile:0,3:movement:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "box",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "entityId": "obstacle:test:tile-edge:0,5:east",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "obstacle:test:tile-edge:0,5:east:movement:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "boundary",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "entityId": "obstacle:test:shared-edge:0,7:south",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "obstacle:test:shared-edge:0,7:south:movement:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "boundary",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "entityId": "obstacle:corridor:center-post:5,4",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "obstacle:corridor:center-post:5,4:movement:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "entityId": "obstacle:corridor:center-post:9,7",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "obstacle:corridor:center-post:9,7:movement:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "entityId": "agent:corridor:gate-sentry",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "agent:corridor:gate-sentry:grid-agent:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "entityId": "agent:corridor:patrol",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "agent:corridor:patrol:grid-agent:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "entityId": "agent:corridor:hunter",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "agent:corridor:hunter:grid-agent:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "entityId": "agent:corridor:full-tile-hunter",
-        "footprint": "full-tile",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "agent:corridor:full-tile-hunter:grid-agent:collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "box",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       }
     ],
     "spatial-interaction": [

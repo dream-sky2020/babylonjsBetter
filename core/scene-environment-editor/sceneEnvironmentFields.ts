@@ -17,12 +17,18 @@ export function environmentFields(preset: SceneEnvironmentPreset, id: string | n
   const target = environmentTarget(preset, id);
   const common = [field('name', '名称', 'text')];
   if (!id || id === 'scene') return [...common, field('clearColor', '背景颜色', 'color'), field('renderWarmup.enabled', '加载时预热全部场景', 'boolean', true)];
+  common.push(field('enabled','启用','boolean',true));
   if (id.startsWith('transform:')) return [...common, field('role', '用途', 'select', true, ['empty', 'rig', 'socket']), field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true)];
   if (id.startsWith('object:')) {
     const geometry = target.geometry as { primitive: string };
-    const sizes = geometry.primitive === 'ground' ? ['width', 'height'] : geometry.primitive === 'box' ? ['width', 'height', 'depth'] : ['height', 'diameterTop', 'diameterBottom', 'tessellation'];
+    const sizes = geometry.primitive === 'ground' ? ['width', 'height'] : geometry.primitive === 'sphere' ? ['diameter','segments'] : geometry.primitive === 'box' ? ['width', 'height', 'depth'] : ['height', 'diameterTop', 'diameterBottom', 'tessellation'];
     return [...common, field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true), field('color', '颜色', 'color'),
-      ...sizes.map(path => ({ ...field(`geometry.${path}`, ({ width: '宽度', height: '高度 / 地面深度', depth: '深度', diameterTop: '顶部直径', diameterBottom: '底部直径', tessellation: '圆周细分' })[path] ?? path, 'number', path === 'tessellation'), min: path === 'diameterTop' ? 0 : path === 'tessellation' ? 3 : Number.MIN_VALUE, integer: path === 'tessellation' })), ...shadowFlags];
+      ...sizes.map(path => ({ ...field(`geometry.${path}`, ({ diameter:'直径',segments:'球体细分',width: '宽度', height: '高度 / 地面深度', depth: '深度', diameterTop: '顶部直径', diameterBottom: '底部直径', tessellation: '圆周细分' })[path] ?? path, 'number', (path === 'tessellation' || path === 'segments')), min: path === 'diameterTop' ? 0 : (path === 'tessellation' || path === 'segments') ? 3 : Number.MIN_VALUE, integer: (path === 'tessellation' || path === 'segments') })),
+      field('material.mode','着色模式','select',true,['lit','unlit']),
+      {...field('material.alpha','不透明度','number',true),min:0},
+      field('material.emissiveColor','自发光颜色','color',true),
+      field('material.backFaceCulling','背面剔除','boolean',true),
+      ...(geometry.primitive==='ground'?[]:[field('material.texture','纹理','json',true)]), ...shadowFlags];
   }
   if (id.startsWith('model:')) return [...common, field('modelPath', '模型路径（GLB / GLTF）', 'text'), field('position', '位置', 'vector'), field('rotation', '旋转（弧度）', 'vector', true), field('scaling', '缩放', 'vector', true), { ...field('array.count', '阵列数量', 'vector', true), min: 1, integer: true },
     field('grid.step', '网格步长', 'vector', true), field('grid.origin', '网格原点', 'vector', true),
@@ -69,14 +75,14 @@ export function commonEnvironmentFields(preset: SceneEnvironmentPreset, ids: rea
       integer: variants.some(candidate => candidate.integer), options: field.options?.filter(option => variants.every(candidate => candidate.options?.includes(option))) };
   });
 }
-function assign(target: Record<string, unknown>, path: string[], value: unknown) {
+export function assign(target: Record<string, unknown>, path: string[], value: unknown) {
   const [key, ...tail] = path;
   if (!tail.length) { if (value === undefined) delete target[key]; else target[key] = value; return; }
   const child = (target[key] ?? {}) as Record<string, unknown>;
   assign(child, tail, value);
   if (Object.keys(child).length) target[key] = child; else delete target[key];
 }
-function parseField(f: EnvironmentField, text: string): unknown {
+export function parseField(f: EnvironmentField, text: string): unknown {
   let value: unknown = text;
   if (!text) { if (!f.optional) throw new Error(`${f.label}不能为空`); value = undefined; }
   else if (f.type === 'number') {

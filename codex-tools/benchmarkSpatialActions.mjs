@@ -11,7 +11,7 @@ for(let i=0;i<count;i++){
   doc.entities.push({id,entityType:'spatial-object'});
   (doc.components['spatial-attachment']??=[]).push({id:id+':attachment',entityId:id,type:'spatial-attachment',version:1,targets:[{kind:'tile',tileId:doc.grid.tileIds[y*64+x]}]});
   (doc.components['spatial-body']??=[]).push({id:id+':body',entityId:id,type:'spatial-body',version:1,activeByDefault:true,mobility:'fixed',pushable:false,initialFacing:'south',movementProfileId:'ground'});
-  (doc.components['spatial-collider']??=[]).push({id:id+':collider',entityId:id,type:'spatial-collider',version:1,response:'block',footprint:'full-tile',shape:'box',radius:.25,halfWidth:.5,halfHeight:.5,offsetX:0,offsetY:0});
+  (doc.components['spatial-collider']??=[]).push({id:id+':collider',entityId:id,type:'spatial-collider',version:2,response:'block',openCorners:{northWest:false,northEast:false,southEast:false,southWest:false}});
 }
 const start=performance.now(),runtime=createDungeonRuntime(doc,{tilePosition:{x:1,y:1},worldPosition:[1,0,1]},'east'),prepareMs=performance.now()-start;
 const old=new DungeonObstacleIndex(runtime.obstacles,runtime.obstacleStates),from={tileX:1,tileY:1},to={tileX:2,tileY:1};

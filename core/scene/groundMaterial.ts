@@ -43,10 +43,17 @@ export async function prepareGroundImage(settings: GroundTexture, maxSize: numbe
 
 /** UV edits reuse the texture. Replace only this material's owned texture on a source change. */
 export function syncGroundMaterial(material: StandardMaterial, object: SceneEnvironmentObject) {
-  const ground = object.geometry;
-  if (ground.primitive !== 'ground') return;
-  material.diffuseColor.copyFrom(Color3.FromHexString(object.color));
-  const settings = ground.tiledTexture;
+  const {geometry,material:style}=object;
+  const color=Color3.FromHexString(object.color);
+  const unlit=style?.mode==='unlit';
+  material.disableLighting=unlit;
+  material.alpha=style?.alpha??1;
+  material.backFaceCulling=style?.backFaceCulling??true;
+  material.diffuseColor.copyFrom(color);
+  material.emissiveColor.copyFrom(style?.emissiveColor ? Color3.FromHexString(style.emissiveColor) : unlit ? color : Color3.Black());
+  const ground:Ground=geometry.primitive==='ground'?geometry:{primitive:'ground',width:1,height:1};
+  const settings = ground.tiledTexture ?? style?.texture;
+
   const old = material.diffuseTexture;
   if (!settings) {
     sources.delete(material);

@@ -1,3 +1,5 @@
+import { combinedCorners } from '../dungeon-space/index.ts';
+import type { ISpatialColliderComponent } from '../entity/components/spatial-collider.component.ts';
 import type {
   IAgentControllerComponent,
   IFactionComponent,
@@ -43,12 +45,12 @@ export const scanDungeonDocumentAgents = (
     .map((entity) => {
       const body = requireSingle(enabled(query.getComponents(entity.id, 'spatial-body')), entity.id, 'spatial-body');
       const timing = requireSingle(enabled(query.getComponents(entity.id, 'agent-timing')), entity.id, 'agent-timing');
-      const shapes = enabled(query.getComponents(entity.id, 'spatial-collider'));
+      const shapes = enabled(query.getComponents<ISpatialColliderComponent & DungeonMapDocumentComponent>(entity.id, 'spatial-collider'));
       // Read-only controller description; all live position and collision data belongs to Body.
       const gridAgent: IGridAgentComponent = { id: body.id, type: 'grid-agent', version: 1,
         initialFacing: body.initialFacing as IGridAgentComponent['initialFacing'],
         blocksMovement: shapes.some(shape => shape.response === 'block'),
-        spatialFootprint: shapes.some(shape => shape.response === 'block' && shape.footprint === 'full-tile') ? 'full-tile' : 'center',
+        openCorners: combinedCorners(shapes),
         actionPeriod: timing.actionPeriod as number, priority: timing.priority as number,
         stackPriority: timing.stackPriority === undefined ? 0 : timing.stackPriority as number,
         movementProfileId: body.movementProfileId as string };

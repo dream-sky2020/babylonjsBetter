@@ -14,6 +14,17 @@ test('视觉对象兼容旧地图，保留显式关闭并拒绝非布尔值', ()
   assert.match(validateVisualObjects(saved).join(), /followStackPriority/);
 });
 
+test('长方体视觉对象要求宽高深均为正的有限数', () => {
+  const box = { name: 'crate', kind: 'box', width: 15, height: 0.6, depth: 7, color: '#e6a249', offset: [4, 0.3, 0] };
+  const check = object => validateVisualObjects({ version: 1, objects: [object] });
+  assert.deepEqual(check(box), []);
+  for (const field of ['width', 'height', 'depth']) {
+    for (const invalid of [undefined, 0, -1, Infinity, NaN]) {
+      assert.ok(check({ ...box, [field]: invalid }).length);
+    }
+  }
+});
+
 for (const alpha of [1, 0.5]) {
   test(`同一实体仅开启跟随的模型随优先级切换，分开后恢复默认顺序 (alpha=${alpha})`, async () => {
     const engine = new NullEngine();

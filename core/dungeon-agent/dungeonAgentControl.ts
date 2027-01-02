@@ -7,6 +7,7 @@ import { setDungeonAgentControllerOverride, clearDungeonAgentControllerOverride,
 /** Agent's existing domain state is retained while its map dependency is migrated. */
 export type DungeonAgentCommands = Pick<DungeonAgentSystem, 'state' | 'settings' | 'update' | 'afterPlayerStep'> & {
   move(...args: Parameters<typeof startDungeonAgentMovement> extends [unknown, unknown, ...infer Rest] ? Rest : never): ReturnType<typeof startDungeonAgentMovement>;
+  push(entityId: string, direction: import('../dungeon-movement/dungeonMovement.direction.ts').DungeonMovementDirection, secondsPerTile?: number): import('../dungeon-actions/dungeonActionGroup.ts').GroupResult;
   teleport(entityId: string, tileIndex: number): void;
   setController(entityId: string, controller: DungeonAgentController, parameters?: Readonly<Record<string, unknown>>): void;
   resetController(entityId: string): void;
@@ -31,6 +32,11 @@ export const createDungeonAgentControl = (read: () => Session | null): DungeonAg
       update: delta => requireCurrent().system.update(delta),
       afterPlayerStep: event => requireCurrent().system.afterPlayerStep(event),
       move: (...args) => { const current = requireCurrent(); return startDungeonAgentMovement(current.system.state, current.map, ...args); },
+      push: (entityId, direction, secondsPerTile) => {
+        const { state } = requireCurrent().system;
+        if (!state.agentIndexByEntityId.has(entityId)) throw Error('不存在该 Agent。');
+        return state.movementResolver.requestPush(entityId, direction, secondsPerTile);
+      },
       teleport: (entityId, tileIndex) => teleportDungeonAgent(requireCurrent().system.state, entityId, tileIndex),
       turn: (entityId, turn, duration) => startDungeonAgentTurn(requireCurrent().system.state, entityId, turn, duration),
       interact: entityId => requestDungeonAgentInteraction(requireCurrent().system.state, entityId),

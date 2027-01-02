@@ -1,3 +1,10 @@
+import {visualDeclarations} from '../../../core/visual-object/visualObjects.ts';
+import {parseSceneEnvironmentPresetLibrary} from '../../../core/scene/sceneEnvironment.parser.ts';
+import {resolveDungeonMapTileWorldLayout,type DungeonMapTileLayoutSettings} from '../../../core/scene/dungeonMapSceneLayout.ts';
+import { previewVisuals } from './visualPreview';
+import { readDungeonEntityVisuals } from '../../../core/dungeon-visual-object/dungeonVisualDocument.ts';
+import { mapCells } from './mapCells';
+import { offsetTile } from '../../../core/dungeon-space/dungeonCells.ts';
 import type { ViewportControls } from '@/core/ui/useDungeonViewport';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -43,6 +50,7 @@ type Props = {
 };
 
 type EntityPick = {
+  offset?: {x:number;y:number};
   kind: 'entity';
   entityId: string;
   entityType: string;
@@ -69,6 +77,7 @@ type EntityInstance = {
   pick: EntityPick;
 };
 type SceneInputs = Props & {
+  showScene:boolean; showLights:boolean; showVisuals:boolean; showCollisions:boolean; showAnchors:boolean;
   view: DungeonMapCanvasView | null;
 };
 
@@ -183,6 +192,11 @@ export const DungeonMapCanvas3D = (props: Props) => {
     reset: () => void;
     invalidate: () => void;
   } | null>(null);
+  const [showScene,toggleScene]=useState(false);
+  const [showLights,toggleLights]=useState(false);
+  const [showVisuals,toggleVisuals]=useState(true);
+  const [showCollisions,toggleCollisions]=useState(true);
+  const [showAnchors,toggleAnchors]=useState(false);
   const [hover, setHover] = useState('');
   const [error, setError] = useState('');
   const view = useMemo(() => {
@@ -190,8 +204,8 @@ export const DungeonMapCanvas3D = (props: Props) => {
     if (props.map) return createLegacyDungeonMapCanvasView(props.map);
     return null;
   }, [props.document, props.map]);
-  const latestRef = useRef<SceneInputs>({ ...props, view });
-  latestRef.current = { ...props, view };
+  const latestRef = useRef<SceneInputs>({ ...props, view,showVisuals,showCollisions,showAnchors,showScene,showLights });
+  latestRef.current = { ...props, view,showVisuals,showCollisions,showAnchors,showScene,showLights };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -304,6 +318,10 @@ export const DungeonMapCanvas3D = (props: Props) => {
     resize();
 
     const picks = new WeakMap<THREE.Object3D, ScenePick>();
+    let environment:ReturnType<typeof previewVisuals>|undefined;
+    let environmentKey='';
+    let environmentVersion=0;
+    const previews=new Map<string, ReturnType<typeof previewVisuals>&{signature:string}>();
     const entities = new Map<string, EntityInstance>();
     let entityMeshes: THREE.Object3D[] = [];
     let spaceMeshes: THREE.Object3D[] = [];
@@ -481,7 +499,56 @@ export const DungeonMapCanvas3D = (props: Props) => {
       }
     };
 
+    let coverage: ReturnType<typeof mapCells>;
+    type CoverMesh = THREE.Mesh<THREE.ShapeGeometry,THREE.MeshBasicMaterial>;
+    const covers: CoverMesh[] = [], ghosts: CoverMesh[] = [];
+    function removeCells(list: CoverMesh[]) {
+      for (const mesh of list) {
+        scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose();
+      }
+      list.length = 0;
+    }
+    function drawCells(inputs:SceneInputs, drag?:EntityPick, at?:DungeonMapSelection) {
+      const list = drag ? ghosts : covers;
+      removeCells(list);
+      if (!inputs.view || !coverage) return;
+      const metrics = dungeonMapSpaceMetrics(1,inputs.edgeThicknessRatio,inputs.sharedEdgeThicknessRatio);
+      const rows = drag ? coverage.layout(drag.entityId,at) : coverage.entries;
+      for (const entry of rows) {
+        const instance = entities.get(visualKey(entry.id,{mode:'tile',...entry.source}));
+        if (!instance) continue;
+        const shape = new THREE.Shape(entry.outline.map(([x,y])=>new THREE.Vector2(x-.5,.5-y)));
+        const color = drag ? entry.outside ? '#ff3535' : entry.conflict ? '#ff9e30' : '#53efba'
+          : entry.trigger ? '#62cfff' : '#ff9665';
+        const material = new THREE.MeshBasicMaterial({color, transparent:true, opacity:drag?.entityId ? .75 : .44,
+          side:THREE.DoubleSide, depthWrite:false});
+        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape),material);
+        const xy = tileXY(inputs.view,metrics,entry.x,entry.y);
+        mesh.position.set(xy.x,xy.y,drag ? .09 : .04);
+        mesh.userData.tint = color;
+        if(!drag){mesh.material.colorWrite=inputs.showCollisions;mesh.renderOrder=3;mesh.material.depthTest=!inputs.showCollisions;}
+        list.push(mesh);
+        scene.add(mesh);
+        if (!drag) {
+          entityMeshes.push(mesh);
+          picks.set(mesh,{...instance.pick,offset:entry.p});
+        }
+      }
+    }
+    function dropTarget(entity:EntityPick, space:DungeonMapSelection):DungeonMapSelection {
+      if (!entity.offset || space.mode !== 'tile') return space;
+      const grid = latestRef.current.document!.grid;
+      const x = space.x - entity.offset.x, y = space.y - entity.offset.y;
+      const tile = offsetTile(grid,space.y*grid.width+space.x,{x:-entity.offset.x,y:-entity.offset.y});
+      return tile < 0 ? {mode:'tile',x,y} : {mode:'tile',x:tile%grid.width,y:Math.floor(tile/grid.width)};
+    }
     const highlight = (inputs: SceneInputs) => {
+      for (const mesh of covers) {
+        const pick = picks.get(mesh);
+        const selected = pick?.kind === 'entity' && pick.entityId === inputs.selectedEntityId;
+        mesh.material.color.set(selected ? '#51f3dd' : mesh.userData.tint);
+        mesh.material.opacity = selected ? .7 : .44;
+      }
       entities.forEach(({ visual, pick }) => {
         const selected = pick.entityId === inputs.selectedEntityId;
         visual.surfaces.forEach((surface) => {
@@ -493,8 +560,11 @@ export const DungeonMapCanvas3D = (props: Props) => {
       spaceMaterials.forEach((materials, key) => materials.forEach((surface) => {
         const selected = selectedSpaces.has(key);
         surface.color.set(selected ? '#ffd166' : String(surface.userData.baseColor));
+        const overlay = inputs.showScene && key.startsWith('tile:');
+        const transparent=overlay || Number(surface.userData.baseOpacity)<1;
+        if(surface.transparent!==transparent){surface.transparent=transparent;surface.needsUpdate=true}
         surface.opacity = selected && surface.userData.baseOpacity === 0
-          ? 0.8 : Number(surface.userData.baseOpacity);
+          ? 0.8 : Number(surface.userData.baseOpacity) * (overlay ? .14 : 1);
       }));
     };
 
@@ -508,6 +578,32 @@ export const DungeonMapCanvas3D = (props: Props) => {
       const desiredKeys = new Set(collected.slots.map((slot) => slot.key));
       const unused = [...entities.values()];
       const nextEntities = new Map<string, EntityInstance>();
+      const binding=inputs.document?.components['scene-environment']?.[0];
+      const sceneKey=inputs.showScene&&binding?.presetKey?JSON.stringify([binding,inputs.view.width,inputs.view.height,metrics.pitch,inputs.showLights]):'';
+      if(sceneKey!==environmentKey){
+        environmentKey=sceneKey;
+        const version=++environmentVersion;
+        environment?.dispose();environment=undefined;setError('');
+        if(sceneKey&&binding){
+          const layout=binding as unknown as DungeonMapTileLayoutSettings;
+          const {width,height}=inputs.view;
+          void import('../../../core/scene/sceneEnvironment.loader.ts').then(async mod=>{
+            const data=await mod.loadSceneEnvironmentDeclarations();
+            if(version!==environmentVersion)return;
+            const preset=parseSceneEnvironmentPresetLibrary(data)[String(binding.presetKey)];
+            if(!preset)throw Error('找不到场景预设 '+binding.presetKey);
+            const [x,y,z]=resolveDungeonMapTileWorldLayout(layout,width,height,(width-1)/2,(height-1)/2).center;
+            environment=previewVisuals({objects:visualDeclarations(preset)},layout.tileSpacing,metrics.pitch,invalidate,inputs.showLights);
+            const scale=environment.root.scale;
+            environment.root.position.set(-x*scale.x,z*scale.z,-.045+(layout.tileSize[1]/2-y)*scale.y);
+            scene.add(environment.root);invalidate();
+          }).catch(error=>{if(version===environmentVersion)setError(String(error))});
+        }
+      }
+      const definitions=inputs.showVisuals&&inputs.document?readDungeonEntityVisuals(inputs.document).definitions:undefined;
+      const spacing=inputs.document?.components['scene-environment']?.[0]?.tileSpacing;
+      const step=Array.isArray(spacing)&&spacing.length===2&&spacing.every(n=>n>0)?spacing:[1,1];
+      for(const [key,preview] of previews)if(!desiredKeys.has(key)){preview.dispose();previews.delete(key)}
       entityMeshes = [];
       collected.slots.forEach((slot) => {
         let instance = entities.get(slot.key);
@@ -542,6 +638,19 @@ export const DungeonMapCanvas3D = (props: Props) => {
         if (position.x !== slot.x || position.y !== slot.y || position.z !== slot.z) {
           position.set(slot.x, slot.y, slot.z);
         }
+        const def=definitions?.get(slot.entity.id);
+        const signature=JSON.stringify([def,step,metrics.pitch,inputs.showLights]);
+        let display=previews.get(slot.key);
+        if(display && display.signature!==signature){display.dispose();previews.delete(slot.key);display=undefined}
+        if(def && slot.location.mode==='tile'){
+          if(!display){
+            display={signature,...previewVisuals(def,step,metrics.pitch,invalidate,inputs.showLights)};
+            previews.set(slot.key,display);scene.add(display.root);
+          }
+          const center=tileXY(inputs.view!,metrics,slot.location.x,slot.location.y);
+          display.root.position.set(center.x,center.y,.06);
+        }
+        instance.visual.group.visible=!display||inputs.showAnchors;
         nextEntities.set(slot.key, instance);
         entityMeshes.push(...instance.visual.meshes);
       });
@@ -551,6 +660,8 @@ export const DungeonMapCanvas3D = (props: Props) => {
       });
       entities.clear();
       nextEntities.forEach((instance, key) => entities.set(key, instance));
+      coverage = mapCells(inputs.document);
+      drawCells(inputs);
       scene.updateMatrixWorld(true);
       highlight(inputs);
     };
@@ -594,6 +705,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
     let preview: DungeonMapEntityVisual | null = null;
     let previewShapeKey = '';
     const hidePreview = () => {
+      removeCells(ghosts);
       if (preview) preview.group.visible = false;
       dropGuide.visible = false;
     };
@@ -618,6 +730,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
         previewShapeKey = shapeKey;
         scene.add(preview.group);
       }
+      if (coverage?.large.has(entity.entityId)) drawCells(latestRef.current, entity, destination);
       const ids = idsByLocation.get(locationKey(destination)) ?? [];
       const existingIndex = ids.indexOf(entity.entityId);
       const index = existingIndex >= 0 ? existingIndex : ids.filter((id) => id < entity.entityId).length;
@@ -659,9 +772,15 @@ export const DungeonMapCanvas3D = (props: Props) => {
       if (dragging) {
         invalidate();
         dragging.moved ||= Math.hypot(event.clientX - dragging.startX, event.clientY - dragging.startY) > 4;
-        const target = pick(event, spaceMeshes);
+        const target = pick(event, spaceMeshes, coverage?.large.has(dragging.entity.entityId) ? 'tile' : undefined);
         if (dragging.moved && target?.kind === 'space') {
-          showPreview(dragging.entity, target.location);
+          const destination = dropTarget(dragging.entity,target.location);
+          showPreview(dragging.entity, destination);
+          const areas = coverage?.large.has(dragging.entity.entityId) && coverage.layout(dragging.entity.entityId,destination);
+          if (areas && areas.some(c=>c.outside || c.conflict)) {
+            setHover(areas.some(c=>c.outside) ? '占用范围越界，无法放置' : '阻挡格重叠，请检查堆叠与碰撞层');
+            return;
+          }
           setHover(locationKey(dragging.entity.location) === locationKey(target.location)
             ? '当前位置：松开后保持不变'
             : `${event.altKey ? '复制' : '移动'}到 ${target.location.mode} (${target.location.x}, ${target.location.y})`);
@@ -685,13 +804,15 @@ export const DungeonMapCanvas3D = (props: Props) => {
       controls.enabled = true;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       if (!active || cancelled || !active.moved) return;
-      const destination = pick(event, spaceMeshes);
+      const destination = pick(event, spaceMeshes, coverage?.large.has(active.entity.entityId) ? 'tile' : undefined);
       if (destination?.kind !== 'space') return;
-      if (locationKey(active.entity.location) === locationKey(destination.location)) return;
+      const to = dropTarget(active.entity,destination.location);
+      if (locationKey(active.entity.location) === locationKey(to)) return;
+      if (coverage?.large.has(active.entity.entityId) && coverage.layout(active.entity.entityId,to).some(c=>c.outside)) return;
       latestRef.current.onEntityMove({
         entityId: active.entity.entityId,
         from: active.entity.location,
-        to: destination.location,
+        to,
         copy: event.altKey,
       });
     };
@@ -716,8 +837,11 @@ export const DungeonMapCanvas3D = (props: Props) => {
       canvas.removeEventListener('pointercancel', pointerCancel);
       observer.disconnect();
       controls.dispose();
+      environmentVersion++;environment?.dispose();
+      previews.forEach(instance=>instance.dispose());
       entities.forEach((instance) => instance.visual.dispose());
       topologyResources.forEach((resource) => resource.dispose());
+      removeCells(covers); removeCells(ghosts);
       preview?.dispose();
       guideGeometry.dispose();
       guideMaterial.dispose();
@@ -730,7 +854,7 @@ export const DungeonMapCanvas3D = (props: Props) => {
   useEffect(() => {
     runtimeRef.current?.sync(latestRef.current);
     runtimeRef.current?.invalidate();
-  }, [view, props.document, props.map, props.entityTypeColors, props.showGrid, props.showCoordinates, props.cellSize, props.edgeThicknessRatio, props.sharedEdgeThicknessRatio]);
+  }, [view,showScene,showLights,showVisuals, showCollisions,showAnchors, props.document, props.map, props.entityTypeColors, props.showGrid, props.showCoordinates, props.cellSize, props.edgeThicknessRatio, props.sharedEdgeThicknessRatio]);
 
   useEffect(() => {
     runtimeRef.current?.highlight(latestRef.current);
@@ -743,6 +867,13 @@ export const DungeonMapCanvas3D = (props: Props) => {
     <div className="dungeon-map-3d__help">左键拖动空白处旋转 · 右键平移 · 滚轮缩放 · 拖动实体移动 · Alt 拖动复制</div>
     {hover ? <div className="dungeon-map-3d__hover">{hover}</div> : null}
     {error ? <div className="dungeon-map-3d__error" role="alert">{error}</div> : null}
+    <div className="map-visual-toggles">
+      <label><input type="checkbox" checked={showScene} onChange={e=>toggleScene(e.target.checked)}/>场景环境</label>
+      <label><input type="checkbox" checked={showLights} onChange={e=>toggleLights(e.target.checked)}/>灯光辅助</label>
+      <label><input type="checkbox" checked={showVisuals} onChange={e=>toggleVisuals(e.target.checked)}/>实体视觉</label>
+      <label><input type="checkbox" checked={showCollisions} onChange={e=>toggleCollisions(e.target.checked)}/>多格碰撞</label>
+      <label><input type="checkbox" checked={showAnchors} onChange={e=>toggleAnchors(e.target.checked)}/>视觉锚点</label>
+    </div>
     <button type="button" className="dungeon-map-3d__reset" onClick={() => runtimeRef.current?.reset()}>重置视角</button>
   </div>;
 };

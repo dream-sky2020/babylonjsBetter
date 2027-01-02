@@ -6,6 +6,7 @@ import type { ShadowQualityReference } from './shadowQualityPreset.types';
 export type SceneEnvironmentVector3 = readonly [number, number, number];
 
 export type SceneEnvironmentHierarchy = {
+  enabled?: boolean;
   /** Stable, type-prefixed declaration ID. Missing/null means the environment root. */
   parentId?: string | null;
   order?: number;
@@ -35,6 +36,7 @@ export type GroundTexture = {
 };
 export type SceneEnvironmentGeometry =
   | { primitive: 'ground'; width: number; height: number; tiledTexture?: GroundTexture }
+  | { primitive: 'sphere'; diameter: number; segments?: number }
   | { primitive: 'box'; width: number; height: number; depth: number }
   | {
       primitive: 'cylinder';
@@ -49,6 +51,7 @@ export type SceneEnvironmentObject = SceneEnvironmentHierarchy & {
   /** 仅供人和编辑器辨认，不参与渲染分派。 */
   name: string;
   geometry: SceneEnvironmentGeometry;
+  material?: { mode?: 'lit' | 'unlit'; alpha?: number; emissiveColor?: string; backFaceCulling?: boolean; texture?: GroundTexture };
   position: SceneEnvironmentVector3;
   rotation?: SceneEnvironmentVector3;
   scaling?: SceneEnvironmentVector3;
@@ -157,6 +160,7 @@ export type SceneEnvironmentPresetLibrary = Record<string, SceneEnvironmentPrese
 export type SceneEnvironmentInstance = {
   presetKey: string;
   root: TransformNode;
+  shadowGenerators?: readonly import('@babylonjs/core').ShadowGenerator[];
   models: readonly { definition: SceneEnvironmentModel; entity: ModelEntity }[];
   /** Same declaration and parent, new layout. Prepare offscreen before swapping. */
   replaceArrayModel?(definition: SceneEnvironmentModel, signal: AbortSignal,

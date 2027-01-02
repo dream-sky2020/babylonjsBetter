@@ -1,3 +1,4 @@
+import { allCorners } from '../../../../core/dungeon-space/index.ts';
 import { resolveDungeonAgentStackPriority } from '../../../../core/dungeon-agent/dungeonAgent.runtime.ts';
 import { defineLabMemoryType, defineLabSharedData } from '../../../kit/shared-memory/LabMemory.ts';
 import type { DungeonRuntimeAgent, DungeonAgentMovement } from '../../../../core/dungeon-agent/dungeonAgent.types.ts';
@@ -6,7 +7,7 @@ import type { DungeonMovementDirection } from '../../../../core/dungeon-movement
 export type DungeonAgentDescription = {
   entityId: string; name: string; factionId: string; initialTileIndex: number;
   blocksMovement: boolean; actionPeriod: number; initialPriority: number;
-  movementProfileId: string; spatialFootprint: string;
+  movementProfileId: string; openCorners: ReturnType<typeof allCorners>;
   debugColor?: string;
 };
 export type DungeonAgentState = {
@@ -73,7 +74,7 @@ export const createDungeonAgentMemoryData = (loadId: number, presetKey: string, 
       get actionPeriod() { return agent.binding.gridAgent.actionPeriod; },
       get initialPriority() { return agent.binding.gridAgent.priority; },
       get movementProfileId() { return agent.binding.gridAgent.movementProfileId; },
-      get spatialFootprint() { return agent.binding.gridAgent.spatialFootprint ?? 'center'; },
+      get openCorners() { return agent.binding.gridAgent.openCorners ?? allCorners(true); },
     });
     runtime.set(entityId, {
       entityId,

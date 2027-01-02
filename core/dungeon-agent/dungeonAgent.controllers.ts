@@ -1,3 +1,5 @@
+import { offsetTile } from '../dungeon-space/dungeonCells.ts';
+import { solidCell } from '../dungeon-spatial/spatialCells.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import {
   getDungeonMovementDirectionsForMode,
@@ -99,6 +101,27 @@ const distance = (map: DungeonRuntimeMap, from: number, to: number, eight: boole
   if (dungeonMapWrapsY(map.document.grid.topologyMode)) dy = Math.min(dy, map.height - dy);
   return eight ? Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy) : dx + dy;
 };
+/** For large chasers, measure from the nearest solid cell even if the anchor is empty. */
+function chaseMetric(context: Pick<DungeonAgentControllerContext,'state'|'map'|'agent'>, target:number, eight:boolean) {
+  const {state,map,agent} = context;
+  const cells = state.traversal.body(agent.binding.entity.id)?.coverage;
+  if (!cells || (cells.size === 1 && cells.has(agent.tileIndex))) return;
+  const offsets = [...cells.values()].filter(solidCell);
+  if (!offsets.length) return;
+  return (anchor:number) => {
+    let best = Infinity;
+    for (const p of offsets) {
+      const tile = offsetTile(map.document.grid,anchor,p);
+      if (tile < 0) return Infinity;
+      let dx = Math.abs(tile % map.width - target % map.width);
+      let dy = Math.abs(Math.floor(tile/map.width) - Math.floor(target/map.width));
+      if (dungeonMapWrapsX(map.document.grid.topologyMode)) dx = Math.min(dx,map.width-dx);
+      if (dungeonMapWrapsY(map.document.grid.topologyMode)) dy = Math.min(dy,map.height-dy);
+      best = Math.min(best,eight ? Math.max(dx,dy) : dx+dy);
+    }
+    return best;
+  };
+}
 const hasRegularTopology = (map: DungeonRuntimeMap): boolean => {
   if (regularGrid(map.document.grid)) return true;
   const cached = regularTopology.get(map); if (cached !== undefined) return cached;
@@ -398,7 +421,7 @@ const createContext = (
       const started = options.onPathSearch ? performance.now() : 0;
       const mode = resolveDungeonMovementProfile(state.traversal.actors.get(agent.binding.entity.id)?.movementProfileId ?? 'ground').directionMode;
       const directions = getDungeonMovementDirectionsForMode(mode);
-      const metric = (tile: number) => distance(map, tile, target, mode === 'eight-way');
+      const metric = chaseMetric({state,map,agent},target,mode==='eight-way') ?? ((tile:number) => distance(map,tile,target,mode==='eight-way'));
       const initialDistance = metric(entryTile);
       const previous = new Map<number, { tile: number; direction: DungeonMovementDirection }>();
       const depths = new Map<number, number>([[agent.tileIndex, 0]]);
@@ -442,13 +465,18 @@ const createContext = (
       pathSearchBudget.remaining -= 1;
       const mode = resolveDungeonMovementProfile(state.traversal.actors.get(agent.binding.entity.id)?.movementProfileId ?? 'ground').directionMode;
       const started = options.onPathSearch ? performance.now() : 0;
+      const metric = planningOptions.allowOccupiedTarget ? chaseMetric({state,map,agent},toTileIndex,mode==='eight-way') : undefined;
+      const stop = Math.max(0,Math.trunc(numberParameter(agent,'stopDistance',1)));
       const result = findDungeonPath({
       map,
       fromTileIndex: agent.tileIndex,
       toTileIndex,
       seed: Math.floor(random() * 0x1_0000_0000),
       directionMode: mode,
-      ...(hasRegularTopology(map) ? { getHeuristicCost: (from: number, to: number) => distance(map, from, to, mode === 'eight-way') } : {}),
+      ...(metric ? {
+        acceptsGoal: (tile:number) => metric(tile) <= stop,
+        getHeuristicCost: (tile:number) => Math.max(0,metric(tile)-stop),
+      } : hasRegularTopology(map) ? { getHeuristicCost: (from: number, to: number) => distance(map, from, to, mode === 'eight-way') } : {}),
       maxVisited: planningOptions.maxVisited,
       canTraverse: (fromTileIndex, _nextTileIndex, direction) => !inspectDungeonAgentStepTraversal(
         state,
@@ -458,7 +486,7 @@ const createContext = (
         direction,
         {
           ignoreAgentOccupancy: planningOptions.ignoreAgentOccupancy,
-          allowOccupiedTileIndex: planningOptions.allowOccupiedTarget ? toTileIndex : undefined,
+          allowOccupiedTileIndex: planningOptions.allowOccupiedTarget && !metric ? toTileIndex : undefined,
         },
       ).blockedReason,
       getStepCost: (_fromTileIndex, toTileIndex, direction) => {
@@ -637,7 +665,7 @@ const ensureNavigationPlan = (
   const current = context.agent.navigationPlan;
   if (current?.targetTileIndex === targetTileIndex
     && current.tileIndices[current.nextStepIndex] === context.agent.tileIndex) return 'ready';
-  if (current?.targetTileIndex !== targetTileIndex && tryReusePlanForTarget(context, targetTileIndex)) {
+  if (current?.targetTileIndex !== targetTileIndex && !(planningOptions.allowOccupiedTarget && chaseMetric(context,targetTileIndex,false)) && tryReusePlanForTarget(context, targetTileIndex)) {
     return 'ready';
   }
   const runtimeState = controllerState(context.agent);
@@ -682,6 +710,7 @@ const repairNavigationPlan = (
   if (anchorIndex <= plan.nextStepIndex) return 'unreachable';
   const result = context.findPathTo(plan.tileIndices[anchorIndex], {
     ...planningOptions,
+    allowOccupiedTarget: chaseMetric(context,plan.targetTileIndex,false) ? false : planningOptions.allowOccupiedTarget,
     maxVisited: LOCAL_REPAIR_MAX_VISITED,
   });
   if (result.reason === 'budget-exhausted') return 'deferred';
@@ -1038,12 +1067,13 @@ const followLightweightChase = (context: DungeonAgentControllerContext, target: 
   const runtime = controllerState(agent);
   const mode = resolveDungeonMovementProfile(state.traversal.actors.get(agent.binding.entity.id)?.movementProfileId ?? 'ground').directionMode;
   const directions = getDungeonMovementDirectionsForMode(mode);
-  const metric = (index: number) => distance(map, index, target, mode === 'eight-way');
+  const nearest = chaseMetric(context,target,mode==='eight-way');
+  const metric = nearest ?? ((index: number) => distance(map, index, target, mode === 'eight-way'));
   const currentDistance = metric(agent.tileIndex);
   const xDistance = Math.abs(agent.tileIndex % map.width - target % map.width), yDistance = Math.abs(Math.floor(agent.tileIndex / map.width) - Math.floor(target / map.width));
   const dx = dungeonMapWrapsX(map.document.grid.topologyMode) ? Math.min(xDistance, map.width - xDistance) : xDistance;
   const dy = dungeonMapWrapsY(map.document.grid.topologyMode) ? Math.min(yDistance, map.height - yDistance) : yDistance;
-  const steps = mode === 'eight-way' ? Math.max(dx, dy) : dx + dy;
+  const steps = nearest ? currentDistance : mode === 'eight-way' ? Math.max(dx, dy) : dx + dy;
   if (steps <= Math.trunc(numberParameter(agent, 'stopDistance', 1))) {
     if (runtime.wallFollow?.fallback && agent.navigationPlan) { agent.navigationPlan = undefined; syncDungeonAgentPathReservation(state, agent); }
     runtime.wallFollow = undefined; return null;
@@ -1162,7 +1192,8 @@ const chasePlayerController: DungeonAgentController = {
     if (planStatus === 'unreachable') return context.idle();
     const plan = context.agent.navigationPlan!;
     const remainingSteps = plan.directions.length - plan.nextStepIndex;
-    if (remainingSteps <= Math.trunc(numberParameter(context.agent, 'stopDistance', 1))) {
+    const threshold = chaseMetric(context,context.playerTileIndex,false) ? 0 : Math.trunc(numberParameter(context.agent, 'stopDistance', 1));
+    if (remainingSteps <= threshold) {
       context.agent.navigationPlan = undefined;
       state.satisfiedTargetTileIndex = context.playerTileIndex;
       state.satisfiedAtTileIndex = context.agent.tileIndex;

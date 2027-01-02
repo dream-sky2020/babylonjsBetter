@@ -1,3 +1,7 @@
+import { debugCells } from '../../../../core/dungeon-spatial/spatialCells.ts';
+import type { SpatialBody } from '../../../../core/dungeon-spatial/dungeonSpatialState.ts';
+import { DUNGEON_TRAVERSAL_STATE_MEMORY } from '../dungeon-traversal/dungeonTraversal.memory';
+import { cornerDebugMesh } from '../dungeon-traversal/cornerDebugMesh';
 import { createDungeonObstaclePanel } from './dungeonObstacle.panel';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
 import { DUNGEON_GRID_MEMORY } from '../dungeon-grid/dungeonGrid.memory';
@@ -21,14 +25,9 @@ const placementLabel = (binding: DungeonObstacleData): string => {
   return `公用边 ${placement.sharedEdgeId}`;
 };
 
-const footprintLabels: Record<DungeonObstacleData['spatialFootprint'], string> = {
-  center: '中心占位',
-  'full-tile': '整格占位',
-  'edge-boundary': '边界阻挡',
-  point: '点碰撞',
-};
 
 export const setupDungeonObstacleSystem: LabModule['setup'] = context => {
+  const traversalMemory = context.memory.acquire(DUNGEON_TRAVERSAL_STATE_MEMORY);
   const assembly = context.services.get(DUNGEON_RUNTIME_ASSEMBLY_SERVICE_KEY);
   const uninstall = assembly.install('obstacles', scanDungeonDocumentObstacles);
   const obstaclesMemory = context.memory.acquire(DUNGEON_OBSTACLES_MEMORY);
@@ -67,14 +66,22 @@ export const setupDungeonObstacleSystem: LabModule['setup'] = context => {
     materials.push(inactiveMaterial);
     inactiveMaterial.diffuseColor = Color3.FromHexString('#71808c');
     inactiveMaterial.alpha = 0.14;
-    inactiveMaterial.wireframe = true;
+
     loaded.items.forEach(binding => {
       const active = state.states.get(binding.entityId) === true;
-      const layout = resolveDungeonObstacleDebugLayout(binding,
+      const traversal = traversalMemory.current;
+      const body = traversal?.loadId === loaded.loadId ? traversal.actors.get(binding.entityId) as SpatialBody | undefined : undefined;
+      const areas = binding.placement.kind === 'tile' && body?.coverage
+        ? debugCells(grid,body.coverage).map(({tile,openCorners}) => ({
+            ...binding, openCorners, placement:{kind:'tile' as const,tileX:tile%grid.width,tileY:Math.floor(tile/grid.width)}
+          })) : [binding];
+      for (const area of areas) {
+      const layout = resolveDungeonObstacleDebugLayout(area,
         grid, grid.width, grid.height);
-      const box = MeshBuilder.CreateBox(`obstacle_${loaded.loadId}_${binding.entityId}`, {
-        width: layout.size[0], height: layout.size[1], depth: layout.size[2],
-      }, context.scene);
+      const name = 'obstacle_' + loaded.loadId + '_' + binding.entityId;
+      const box = area.openCorners ? cornerDebugMesh(name, area.openCorners, context.scene)
+        : MeshBuilder.CreateBox(name, {size: 1}, context.scene);
+      box.scaling.set(...layout.size);
       box.position.set(...layout.center);
       box.material = active ? activeMaterial : inactiveMaterial;
       box.parent = root; box.isPickable = false;
@@ -83,6 +90,7 @@ export const setupDungeonObstacleSystem: LabModule['setup'] = context => {
       box.enableEdgesRendering();
       box.edgesColor.set(active ? 1 : 0.45, active ? 0.25 : 0.55, active ? 0.18 : 0.62, active ? 1 : 0.5);
       box.edgesWidth = active ? 4 : 2;
+      }
     });
   };
   const refresh = () => {
@@ -93,7 +101,7 @@ export const setupDungeonObstacleSystem: LabModule['setup'] = context => {
     json.textContent = JSON.stringify({ loadId: loaded.loadId,
       obstacles: loaded.items.map(binding => ({ entityId: binding.entityId,
         placement: binding.placement,
-        spatialFootprint: binding.spatialFootprint,
+        openCorners: binding.openCorners,
         active: state.states.get(binding.entityId) === true })),
     }, null, 2);
     list.replaceChildren(...loaded.items.map(binding => {
@@ -111,7 +119,8 @@ export const setupDungeonObstacleSystem: LabModule['setup'] = context => {
         refresh();
       });
       const detail = document.createElement('small');
-      const footprint = footprintLabels[binding.spatialFootprint];
+      const footprint = binding.openCorners ? '开放 ' + Object.values(binding.openCorners).filter(Boolean).length + ' 角'
+        : binding.placement.kind === 'shared-point' ? '点阻挡' : '边界阻挡';
       detail.textContent = `${placementLabel(binding)} · ${footprint} · ${binding.entityId}`;
       label.append(text, checkbox); item.append(label, detail);
       return item;

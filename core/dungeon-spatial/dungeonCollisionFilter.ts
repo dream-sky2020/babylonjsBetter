@@ -1,3 +1,4 @@
+import type { DungeonCorner } from '../dungeon-space/index.ts';
 import type { SpatialBody, SpatialCollider, SpatialState } from './dungeonSpatialState.ts';
 
 export const ALL_COLLISION_LAYERS = 0xffffffff;
@@ -26,14 +27,14 @@ export function shouldCollidersCollide(a: Filter, b: Filter): boolean {
     || ((b.collisionMask ?? ALL_COLLISION_LAYERS) & (a.collisionLayer ?? DEFAULT_COLLISION_LAYER)) !== 0;
 }
 
-export function shouldBodiesBlock(state: SpatialState, a: SpatialBody, b: SpatialBody, corner = false): boolean {
+export function shouldBodiesBlock(state: SpatialState, a: SpatialBody, b: SpatialBody, corner?: DungeonCorner): boolean {
   if (a === b || !a.enabled || !b.enabled) return false;
   for (const left of a.colliderIds) {
     const own = state.colliders.get(left);
     if (!own) continue;
     for (const right of b.colliderIds) {
       const other = state.colliders.get(right);
-      if (other && (!corner || b.colliderIds.length === 1 || other.footprint === 'full-tile') && shouldCollidersCollide(own, other)) return true;
+      if (other && (!corner || !other.openCorners[corner]) && shouldCollidersCollide(own, other)) return true;
     }
   }
   return false;

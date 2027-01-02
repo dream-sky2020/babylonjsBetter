@@ -7,7 +7,6 @@ import { createDungeonRuntime, setDungeonRuntimePlayerPosition } from '../dungeo
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
 import { resolveDungeonPlayerArrival } from '../dungeon-player-spawn/dungeonPlayerArrival.ts';
 import { createDungeonAgentRuntimeState } from '../dungeon-agent/dungeonAgent.runtime.ts';
-import { indexSpatialBody } from './dungeonSpatialGeometry.ts';
 
 function fixture(width = 7, height = 7, topologyMode: 'bounded' | 'loop-horizontal' = 'bounded') {
   const agent = { id: 'guard', entityType: 'dungeon-agent', components: [
@@ -56,20 +55,17 @@ test('arrival does not cross walls to find an empty tile', () => {
   assert.deepEqual(runtime.playerPosition, { tileX: x, tileY: y - 1 });
 });
 
-test('bounded search falls back to the occupied entrance with pair-specific escape', () => {
+test('bounded search falls back to the occupied entrance and allows leaving the stack', () => {
   const { runtime, world, engine, x, y } = fixture();
   resolveDungeonPlayerArrival(runtime, { radius: 0 });
   assert.deepEqual(runtime.playerPosition, { tileX: x, tileY: y });
-  assert.ok(world.overlapEscapeIgnoreIds('$dungeon-player', { x, y }, { x: x + .1, y }).has('guard'));
   const move = engine.requestMove({ actorId: '$dungeon-player', direction: 'east', durationSeconds: 1 });
   assert.equal(move.accepted, true);
   engine.tick(.2);
   assert.ok(world.body('$dungeon-player')!.pose.x > x);
   assert.equal(world.body('$dungeon-player')!.tileIndex, y * 7 + x);
-  assert.ok(world.overlapEscapeIgnoreIds('$dungeon-player', world.body('$dungeon-player')!.pose, { x: x + .3, y }).has('guard'));
   engine.tick(.8);
   assert.equal(world.body('$dungeon-player')!.tileIndex, y * 7 + x + 1);
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x: x + 1, y }, { x, y }).size, 0);
   assert.equal(engine.requestMove({ actorId: '$dungeon-player', direction: 'west', durationSeconds: 1 }).blockedReason, 'occupied');
 });
 
@@ -78,11 +74,9 @@ test('either character may escape, including multiple overlapping partners', () 
   world.registerActor({ id: 'second', kind: 'agent', tileIndex: 0, enabled: true, blocksMovement: true, movementProfileId: 'ground' });
   world.moveActor('second', y * 7 + x, undefined, { ignoreDynamicOccupancy: true });
   resolveDungeonPlayerArrival(runtime, { radius: 0 });
-  assert.equal(world.overlapEscapeIgnoreIds('guard', { x, y }, { x, y: y + .1 }).size, 2);
   assert.equal(engine.requestMove({ actorId: 'guard', direction: 'south', durationSeconds: 1 }).accepted, true);
   engine.tick(1);
   assert.equal(world.body('guard')!.tileIndex, (y + 1) * 7 + x);
-  assert.equal(world.overlapEscapeIgnoreIds('guard', { x, y: y + 1 }, { x, y }).size, 0);
 });
 
 test('escape does not disable collision against a third character or a fixed prop', () => {
@@ -93,42 +87,22 @@ test('escape does not disable collision against a third character or a fixed pro
   assert.equal(engine.requestMove({ actorId: '$dungeon-player', direction: 'east', durationSeconds: 1 }).blockedReason, 'occupied');
   world.unregisterActor('third');
   world.registerActor({ id: 'wall', kind: 'dynamic', tileIndex: 0, enabled: true, blocksMovement: true, movementProfileId: 'ground' });
-  const wall = world.body('wall')!; wall.mobility = 'fixed'; wall.pose = { x: x + .3, y }; indexSpatialBody(world.spatial, wall);
-  assert.equal(engine.requestMove({ actorId: '$dungeon-player', direction: 'east', durationSeconds: 1 }).accepted, true);
-  engine.tick(1);
-  assert.equal(world.body('$dungeon-player')!.tileIndex, y * 7 + x);
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x, y }, { x: x + .1, y }).has('wall'), false);
+  const wall = world.body('wall')!; wall.mobility = 'fixed'; world.moveActor('wall', y * 7 + x + 1);
+  assert.equal(engine.requestMove({actorId: '$dungeon-player', direction: 'east', durationSeconds: 1}).accepted, false);
 });
 
 test('a fully occupied tiny map remains loadable without a timer forcing collisions back on', () => {
   const { runtime, world, engine } = fixture(1, 1);
   resolveDungeonPlayerArrival(runtime);
   engine.tick(10);
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x: 0, y: 0 }, { x: .1, y: 0 }).has('guard'), true);
+  assert.equal(world.body('$dungeon-player')!.tileIndex, 0);
 });
 
-test('overlap permissions are local to a session and removed when a partner is deleted', () => {
-  const { runtime, world, x, y } = fixture();
-  resolveDungeonPlayerArrival(runtime, { radius: 0 });
+test('removing a stacked actor immediately frees the entrance', () => {
+  const {runtime, world, x, y} = fixture();
+  resolveDungeonPlayerArrival(runtime, {radius: 0});
   world.unregisterActor('guard');
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x, y }, { x: x + .1, y }).size, 0);
-  const fresh = fixture();
-  assert.equal(fresh.world.overlapEscapeIgnoreIds('$dungeon-player', { x, y }, { x: x + .1, y }).size, 0);
-});
-
-test('permissions persist until physical separation even after logical commit', () => {
-  const { runtime, world, engine, x, y } = fixture();
-  const guard = world.body('guard')!;
-  const collider = world.spatial.colliders.get(guard.colliderIds[0])!;
-  collider.shape = 'box'; collider.halfWidth = .5; collider.halfHeight = .5;
-  indexSpatialBody(world.spatial, guard);
-  resolveDungeonPlayerArrival(runtime, { radius: 0 });
-  assert.equal(engine.requestMove({ actorId: '$dungeon-player', direction: 'east', durationSeconds: 1 }).accepted, true);
-  engine.tick(.5);
-  assert.equal(world.body('$dungeon-player')!.tileIndex, y * 7 + x + 1);
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x: x + .5, y }, { x: x + .6, y }).has('guard'), true);
-  engine.tick(.3);
-  assert.equal(world.overlapEscapeIgnoreIds('$dungeon-player', { x: x + .8, y }, { x: x + .9, y }).size, 0);
+  assert.deepEqual(world.landingBlockers(y * 7 + x, '$dungeon-player'), []);
 });
 
 test('an interrupted escape rolls back without getting stuck against its original partner', () => {
@@ -192,6 +166,6 @@ test('an invalid static entrance cannot be excused by character overlap permissi
   world.registerActor({ id: 'wall', kind: 'dynamic', tileIndex: 0,
     enabled: true, blocksMovement: true, movementProfileId: 'ground' });
   const wall = world.body('wall')!;
-  wall.mobility = 'fixed'; wall.pose = { x, y }; indexSpatialBody(world.spatial, wall);
+  wall.mobility = 'fixed'; world.moveActor('wall', y * 7 + x, undefined, {ignoreDynamicOccupancy:true});
   assert.throws(() => resolveDungeonPlayerArrival(runtime, { radius: 0 }), /没有合法落点/);
 });

@@ -1,6 +1,6 @@
 import { identifyStackObject } from '../dungeon-agent/dungeonStackVisual';
-import { Color3, MeshBuilder, PointLight, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
-import { createModelEntity } from '@/core/model';
+import { TransformNode } from '@babylonjs/core';
+import { createVisualObjects } from '@/core/visual-object/createVisualObjects';
 import { createServiceToken } from '@/core/system-runtime/ServiceToken';
 import { readDungeonEntityVisuals, type DungeonEntityVisualDefinition } from '@/core/dungeon-visual-object/dungeonVisualDocument';
 import { resolveDungeonMapTileWorldLayout } from '@/core/scene/dungeonMapSceneLayout';
@@ -30,7 +30,7 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
   const initializers = new Set<(entities: DungeonLoadedVisualEntities) => void>();
   const releases = new Set<() => void>();
 
-  async function prepare({ loadId, document, layout, root, signal }: DungeonMapVisualCandidate) {
+  async function prepare({ loadId, document, layout, root, signal, shadowQualityPresets,shadowGenerators }: DungeonMapVisualCandidate) {
     const { definitions, errors } = readDungeonEntityVisuals(document);
     if (errors.length) throw new Error(errors.join('\n'));
     const entities = new Map<string, { definition: DungeonEntityVisualDefinition; objects: Map<string, LoadedVisual> }>();
@@ -38,11 +38,14 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
     const group = new TransformNode(`entity-visuals:${loadId}`, context.scene);
     group.parent = root;
     const placements: { root: TransformNode; position: [number, number, number] }[] = [];
+    const rawAnchors = new Set<TransformNode>();
+    const gridAnchors = new Set<TransformNode>();
     const movingAnchors = new Map<string, TransformNode>();
     const { width, height } = document.grid;
     const resources: (() => void)[] = [];
     const syncView = (view: ResolvedDungeonView | null) => {
-      for (const entry of placements) entry.root.position.set(...mapDungeonDisplayPosition(view, entry.position));
+      for (const anchor of gridAnchors) anchor.scaling.set(view?.scaleX ?? 1, 1, view?.scaleZ ?? 1);
+      for (const entry of placements) entry.root.position.set(...mapDungeonDisplayPosition(rawAnchors.has(entry.root)?null:view, entry.position));
     };
     const offView = overhead.subscribe(() => syncView(overhead.displayedView));
     const syncAgents = () => {
@@ -55,8 +58,8 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
         if (anchor.isEnabled(false) !== (agent?.enabled === true)) anchor.setEnabled(agent?.enabled === true);
         if (!agent?.enabled) continue;
         const { position, yaw } = resolveDungeonAgentPose(agent, layout, width, height);
-        anchor.position.set(...mapDungeonDisplayPosition(view, [position[0], position[1] + layout.tileSize[1] / 2, position[2]]));
-        anchor.rotation.y = yaw;
+        anchor.position.set(...mapDungeonDisplayPosition(rawAnchors.has(anchor)?null:view, [position[0], position[1] + layout.tileSize[1] / 2, position[2]]));
+        anchor.rotation.y = definitions.get(entityId)?.display.followFacing === false ? 0 : yaw;
       }
     };
     const release = () => {
@@ -72,6 +75,8 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
       for (const definition of definitions.values()) {
         const anchor = new TransformNode(`visual-entity:${definition.entityId}`, context.scene);
         anchor.parent = group;
+        if (definition.display.compensation==='grid') gridAnchors.add(anchor);
+        if (definition.display.compensation==='none') rawAnchors.add(anchor);
         if (definition.entityType === 'dungeon-agent') {
           anchor.setEnabled(false);
           movingAnchors.set(definition.entityId, anchor);
@@ -80,38 +85,14 @@ export const setupDungeonEntityVisualLoaderSystem: LabModule['setup'] = context 
           placements.push({ root: anchor, position: [tile.center[0], tile.center[1] + tile.size[1] / 2, tile.center[2]] });
         }
         const objects = new Map<string, LoadedVisual>();
+        const visuals = await createVisualObjects(context.scene, anchor, definition.objects, { signal, shadowGenerators,shadowQualityPresets:shadowQualityPresets??{} });
+        if(signal.aborted || !releases.has(release)){visuals.dispose();throw Error('实体视觉加载已取消');}
+        resources.push(visuals.dispose);
         for (const object of definition.objects) {
-          signal.throwIfAborted();
-          const name = `${definition.entityId}:${object.name}`;
-          const defaultEnabled = object.enabled !== false;
-          let node;
-          if (object.kind === 'model') {
-            const model = await createModelEntity(context.scene, object.modelPath, { parent: anchor, name, signal });
-            if (signal.aborted || !releases.has(release)) { model.dispose(); throw new Error('实体视觉加载已取消。'); }
-            resources.push(() => model.dispose());
-            if (object.scale !== undefined) model.root.scaling.setAll(object.scale);
-            node = model.root;
-          } else if (object.kind === 'point-light') {
-            const light = new PointLight(name, Vector3.Zero(), context.scene);
-            light.diffuse = Color3.FromHexString(object.color);
-            light.intensity = object.intensity;
-            light.range = object.range;
-            node = light;
-          } else {
-            const mesh = MeshBuilder.CreateSphere(name, { diameter: object.diameter, segments: 12 }, context.scene);
-            const material = new StandardMaterial(`${name}:material`, context.scene);
-            material.disableLighting = true;
-            material.emissiveColor = Color3.FromHexString(object.color);
-            mesh.material = material;
-            mesh.isPickable = false;
-            node = mesh;
-          }
-          node.parent = anchor;
-          if (object.kind !== 'point-light') identifyStackObject(node, definition.entityId, object.followStackPriority);
-          node.position.set(...object.offset);
-          node.setEnabled(defaultEnabled);
-          const visual = node;
-          objects.set(object.name, { defaultEnabled, setEnabled: enabled => visual.setEnabled(enabled) });
+          const node = visuals.get(object.id)!;
+          const follow = object.followStackPriority ?? definition.display.followStackPriority ?? true;
+          if (object.kind === 'geometry' || object.kind === 'model') identifyStackObject(node, definition.entityId, follow, visuals.declaredNodes);
+          objects.set(object.id, { defaultEnabled: object.enabled !== false, setEnabled: enabled => visuals.setEnabled(object.id,enabled) });
         }
         entities.set(definition.entityId, { definition, objects });
       }

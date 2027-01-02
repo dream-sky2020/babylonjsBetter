@@ -1,3 +1,4 @@
+import { mapCells } from './mapCells';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { IEntityContainer } from '@/core/entity';
 import type { DungeonMapSelection as Slot } from '@/core/ui/DungeonMapCanvas';
@@ -37,6 +38,7 @@ export function useMapObservation(model: DungeonMapCanvasLabViewModel, controls:
   const miniDot = useRef<HTMLDivElement>(null);
   const geometry = useRef<Grid | undefined>(undefined);
   const { cell, edgeThickness: thickness, pitch } = dungeonMapSpaceMetrics(cellSize, edgeThicknessRatio, sharedEdgeThicknessRatio);
+  const coverage = useMemo(() => mapCells(model.mapDocument), [model.mapDocument]);
   const index = useMemo(() => buildMarks(map), [map]);
   const spaceOpacity = useMemo(() => solo ? {tile:0, edge:0, shared:0, point:0, [solo]:1} : opacity, [solo, opacity]);
   const filterContainer = useMemo(() => {
@@ -150,6 +152,20 @@ export function useMapObservation(model: DungeonMapCanvasLabViewModel, controls:
     geometry.current = grid;
     const { scale, width, height } = view;
     const pos = canvasSelection && slotPosition(canvasSelection,grid,cell,thickness);
+    if (coverage && spaceOpacity.tile) for (const entry of coverage.entries) {
+      const selected = selectedEntity?.id === entry.id;
+      if (!selected && preset !== 'collision' && preset !== 'all') continue;
+      const x = grid.originX + entry.x * grid.pitch, y = grid.originY + entry.y * grid.pitch;
+      if (Math.abs(x-view.x)>width/(2*scale)+cell || Math.abs(y-view.y)>height/(2*scale)+cell) continue;
+      ctx.save();
+      ctx.globalAlpha = spaceOpacity.tile;
+      ctx.strokeStyle = selected ? '#5bf3da' : entry.trigger ? '#54cbe8' : '#ff9c76';
+      ctx.fillStyle = ctx.strokeStyle + (selected ? '55' : '32');
+      ctx.lineWidth = (selected ? 2 : 1) / scale;
+      ctx.beginPath();
+      for (const [u,v] of entry.outline) ctx.lineTo(x+u*cell,y+v*cell);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
     drawDetails(ctx,view,grid,{cell,thickness,preset,hidden,opacity:spaceOpacity,isolated,index,
       colors:ENTITY_TYPE_COLORS,entityLabel});
     if (miniPanel.current && miniRect.current && miniDot.current) {
@@ -237,6 +253,14 @@ export function useMapObservation(model: DungeonMapCanvasLabViewModel, controls:
     </section>}
     {menu}
   </>;
-  return { toolbar, overlays, surface, locate, inspect, lockedSelection, unlock: () => setLocked(locked.filter(key => !canvasSelections.some(item => item.mode === key))), openInspector, closeIsolation, isolated,
+  function selectCovered(slot: Slot) {
+    if (slot.mode !== 'tile' || !coverage || !canPick(slot) || !spaceOpacity.tile || isolated) return false;
+    const entry = coverage.entries.find(e => e.x === slot.x && e.y === slot.y && e.id === selectedEntity?.id)
+      ?? coverage.entries.find(e => e.x === slot.x && e.y === slot.y);
+    if (!entry || !['all','collision'].includes(preset)) return false;
+    model.selectEntityAt(entry.id,{mode:'tile', ...entry.source});
+    return true;
+  }
+  return { selectCovered, toolbar, overlays, surface, locate, inspect, lockedSelection, unlock: () => setLocked(locked.filter(key => !canvasSelections.some(item => item.mode === key))), openInspector, closeIsolation, isolated,
     props:{spaceOpacity,filterContainer,canPick,paintDetails,onIsolate} };
 }

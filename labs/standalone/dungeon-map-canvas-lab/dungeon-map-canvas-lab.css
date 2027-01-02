@@ -392,3 +392,6 @@ h1 { margin: 0; font-size: 23px; }
   .editor-command-bar { flex-wrap: wrap; }
   .editor-command-bar__actions { width: 100%; justify-content: flex-end; }
 }
+
+.map-visual-toggles{flex-wrap:wrap;max-width:calc(100% - 36px);position:absolute;z-index:2;top:48px;right:12px;display:flex;gap:8px;padding:5px;border-radius:4px;background:#14242efa;color:#c5e7f5;font-size:12px}
+.map-visual-toggles label{display:flex;align-items:center;gap:3px}

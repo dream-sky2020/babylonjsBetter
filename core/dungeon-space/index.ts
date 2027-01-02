@@ -1,1 +1,1 @@
-export * from './dungeonSpatialFootprint.ts';
+export * from './dungeonCorners.ts';

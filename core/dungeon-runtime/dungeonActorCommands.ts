@@ -1,9 +1,7 @@
-import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import type { DungeonRuntime } from './dungeonRuntime.types.ts';
 import type { DungeonAgentCommands } from '../dungeon-agent/dungeonAgentControl.ts';
 import type { DungeonPlayerCommands } from '../dungeon-player-movement/dungeonPlayerControl.ts';
 import { validateDungeonActorAction, DUNGEON_PLAYER_TARGET_ID, type DungeonActorAction } from '../dungeon-interaction/dungeonActorAction.ts';
-import { sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 
 export function executeDungeonActorAction(action: DungeonActorAction, session: {
   runtime: DungeonRuntime;
@@ -32,13 +30,10 @@ export function executeDungeonActorAction(action: DungeonActorAction, session: {
     const tileIndex = map.topology.tileIndexById.get(action.tileId) ?? -1;
     if (tileIndex < 0) throw new Error(`当前地图没有落点格「${action.tileId}」。`);
     const pose = { x: tileIndex % map.width, y: Math.floor(tileIndex / map.width) };
-    const occupants = traversal.blockingOccupants(tileIndex, actorId);
-    if (occupants.length || sweepSpatialBody(traversal.spatial, body, pose, pose, new Set([actorId])).length) {
+    if (traversal.landingBlockers(tileIndex, actorId).length) {
       throw new Error('传送落点被占用或与阻碍碰撞。');
     }
-    if ([...(peekBucket(engine.movementReservationsByTile,tileIndex)?.keys() ?? []), ...(peekBucket(traversal.pathReservationsByTile,tileIndex)?.keys() ?? [])]
-      .some(owner => traversal.shouldActorsBlock(actorId, owner)) || [...engine.storage.groups!.values()]
-      .some(group => group.status === 'running' && group.members.some(m => (m.from === tileIndex || m.to === tileIndex) && traversal.shouldActorsBlock(actorId, m.actorId)))) {
+    if (engine.placementReserved(actorId,tileIndex)) {
       throw new Error('传送落点已被其他角色预留。');
     }
     if (tileIndex === body.tileIndex) return true;

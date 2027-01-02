@@ -163,3 +163,46 @@ html, body, #root { height: 100%; overflow: hidden; }
 .map-navigation span { margin-right: auto; color: #a6abb2; font-size: 11px; }
 @container (max-width: 460px) { .map-navigation span { display: none; } }
 .dungeon-map-workbench .dungeon-map-3d { min-height: 0; }
+
+.dungeon-map-workbench .map-corners {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  line-height: 1.7;
+}
+.dungeon-map-workbench .map-corners__tile {
+  position: relative;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  width: 84px;
+  height: 84px;
+  background: #171b20;
+}
+.dungeon-map-workbench .map-corners__tile svg { position: absolute; inset: 0; pointer-events: none; }
+.dungeon-map-workbench .map-corners__tile button {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #ffbd99;
+}
+.dungeon-map-workbench .map-corners__tile button[aria-pressed="true"] { color: #74e2ce; }
+.dungeon-map-workbench .map-corners__tile button:is(:hover,:focus-visible) { background: #ffffff18; }
+.dungeon-map-workbench .map-corners__tools { display: flex; gap: 3px; margin-top: 4px; }
+.dungeon-map-workbench .map-corners__tools button { padding: 2px 6px; min-width: 0; }
+
+.dungeon-map-workbench .cell-editor { grid-column: 1/-1; min-width: 0; padding: 6px; background: #1a2027; }
+.cell-editor summary { cursor: pointer; color: #b5e5ff; }
+.cell-editor > div { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:7px 0; }
+.dungeon-map-workbench .cell-editor input { width: 42px; min-width: 0; }
+.dungeon-map-workbench .cell-editor button { padding: 3px 6px; min-width: 0; }
+.cell-editor__grid { display:grid; grid-template-columns:repeat(9,1fr); gap:2px; touch-action:none; user-select:none; }
+.dungeon-map-workbench .cell-editor__grid button { padding:0; width:100%; height:auto; aspect-ratio:1; color:#ffe588; background:#303c46; border:1px solid #49545c; }
+.dungeon-map-workbench .cell-editor button[aria-pressed=true] { background:#196a83; border-color:#58cbe7; }
+.dungeon-map-workbench .cell-editor__grid button[data-outside=true] { border-color:#995650; }
+.dungeon-map-workbench .cell-editor__grid button:hover { border-color:white; }
+.cell-editor [role=alert] { color:#ffa399; }

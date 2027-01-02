@@ -6,7 +6,6 @@ import { createDungeonRuntime } from '../dungeon-runtime/dungeonRuntime.ts';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
 import { createDungeonRuntimeSaveState,applyDungeonRuntimeSaveState } from '../dungeon-runtime-save/dungeonRuntimeSave.ts';
 import { createSpatialExampleDocument } from './dungeonSpatialExample.ts';
-import { indexSpatialBody } from './dungeonSpatialGeometry.ts';
 
 function fixture(duration=.25) {
   const doc=migrateDungeonMapToDocumentV2({presetKey:'budget',name:'budget',map:createDungeonMapData({id:'budget',width:6,height:1})}).document;
@@ -82,15 +81,15 @@ test('genuine unchanged boundary/time records a diagnostic and pauses rather tha
   assert.equal(again.consumedSeconds,0);assert.equal(f.engine.storage.simulationSeconds,elapsed);
 });
 
-test('a mirrored move track and a legitimate collision wait are not mistaken for a stuck independent clock',()=>{
+test('a mirrored move track and a cosmetic overlap are not mistaken for a stuck independent clock',()=>{
   const f=fixture(1);f.start();const request=f.engine.getActiveRequest('$dungeon-player')!;
   f.engine.storage.tracks!.set('$dungeon-player',{kind:'move',requestId:request.id,elapsedSeconds:.9999999,durationSeconds:1});
   const moving=f.engine.tick(.99);assert.equal(moving.stall,undefined);assert.equal(moving.boundaries,2);
   const world=f.runtime.traversal;
   world.registerActor({id:'intruder',kind:'dynamic',tileIndex:3,enabled:true,blocksMovement:true,movementProfileId:'ground'});
-  const intruder=world.body('intruder')!;intruder.pose={x:2.2,y:0};indexSpatialBody(world.spatial,intruder);
+  const intruder=world.body('intruder')!;intruder.pose={x:2.2,y:0};
   const waiting=f.engine.tick(.1,undefined,undefined,{maxBoundaries:2});
-  assert.equal(waiting.stall,undefined);assert.equal(waiting.yielded,true);assert.equal(request.elapsedSeconds,.99);
+  assert.equal(waiting.stall,undefined);assert.equal(request.elapsedSeconds,1);
 });
 
 test('an expired zero-duration independent track must also clear instead of remaining active forever',()=>{

@@ -93,6 +93,8 @@ export type DungeonPathRequest = Readonly<{
   map: DungeonRuntimeMap;
   fromTileIndex: number;
   toTileIndex: number;
+  /** Optional acceptance region, e.g. any anchor placing a large actor beside the target. */
+  acceptsGoal?: (tile: number) => boolean;
   seed?: number;
   directionMode?: DungeonMovementDirectionMode;
   /** 搜索最多展开的格子数；用于局部修补和逐帧计算预算。 */
@@ -162,7 +164,9 @@ export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult 
   if (!Number.isInteger(toTileIndex) || toTileIndex < 0 || toTileIndex >= tileCount) {
     return invalid('invalid-goal');
   }
-  if (fromTileIndex === toTileIndex) {
+  const accepts = request.acceptsGoal ?? ((tile: number) => tile === toTileIndex);
+  let reached: number | undefined;
+  if (accepts(fromTileIndex)) {
     return { found: true, tileIndices: [fromTileIndex], directions: [], totalCost: 0, visitedCount: 1 };
   }
 
@@ -216,7 +220,7 @@ export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult 
     visited.add(current);
     
     visitedCount += 1;
-    if (current === toTileIndex) break;
+    if (accepts(current)) { reached = current; break; }
     if (visitedCount >= maxVisited) {
       return { ...invalid('search-limit'), visitedCount };
     }
@@ -270,13 +274,13 @@ export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult 
     }
   }
 
-  if (!gScores.has(toTileIndex)) {
+  if (reached === undefined) {
     return { ...invalid('unreachable'), visitedCount };
   }
 
-  const reversedTiles = [toTileIndex];
+  const reversedTiles = [reached];
   const reversedDirections: DungeonMovementDirection[] = [];
-  let cursor = toTileIndex;
+  let cursor = reached;
   
   while (cursor !== fromTileIndex) {
     const directionIndex = previousDirections.get(cursor);
@@ -292,7 +296,7 @@ export const findDungeonPath = (request: DungeonPathRequest): DungeonPathResult 
     found: true,
     tileIndices: reversedTiles.reverse(),
     directions: reversedDirections.reverse(),
-    totalCost: gScores.get(toTileIndex)!,
+    totalCost: gScores.get(reached)!,
     visitedCount,
   };
 };

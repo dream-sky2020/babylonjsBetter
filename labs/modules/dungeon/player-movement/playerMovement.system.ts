@@ -562,7 +562,11 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
         );
         if (nextDirection) move(nextDirection);
       }
-      if (!current.player.playerMovement) return;
+      if (!current.player.playerMovement) {
+        // Continuous contact eases out after the logical step has completed.
+        if (markerRoot) markerRoot.position.set(...current.player.playerWorldPosition);
+        return;
+      }
       let remainingSeconds = deltaSeconds;
       let continuationCount = 0;
       while (current.player.playerMovement && continuationCount++ < 8) {
@@ -679,7 +683,7 @@ export const setupPlayerMovementSystem: LabModule['setup'] = context => {
     controlSetting('keyboard-prevent-default', '阻止浏览器默认行为', keyboardPreventDefaultToggle.input),
     controlSetting('movement-timing-mode', '移动计时模式', movementTimingSelect),
     timingSetting('movement-timing-values', '移动速度 / 每格耗时（分别记住）', movementTimingInput, movementTimingValues, () => timing.activeMovementTimingMode),
-    controlSetting('push-strategy', '堆叠推动策略', pushStrategySelect),
+    controlSetting('push-strategy', '推动策略调试覆盖', pushStrategySelect),
     controlSetting('swap-duration', '换位最短耗时', swapDurationInput),
     controlSetting('swap-sidestep', '换位时轻微错身', swapSidestepToggle.input),
     controlSetting('swap-ignore-presentation', '换位计时忽略错身距离', swapIgnorePresentationDistanceToggle.input),

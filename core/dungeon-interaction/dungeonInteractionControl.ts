@@ -13,6 +13,7 @@ import { interactionArrivalSide, interactionOnceKey, oppositeInteractionSide, re
 
 export type InteractionMatch = { id: string; entityId: string; label: string; priority: number; rank: number;
   once: boolean; onceKey: string; directional: boolean; action: ExecutableInteractionAction; actorLabel?: string;
+  contact?: {entityId:string; colliderId:string; anchorTileIndex:number; contactTileIndex:number; localX:number; localY:number};
   contactBlockers?: readonly string[]; claimsMovement?: boolean };
 export type InteractionDiagnostic = { id: string; entityId: string; label: string; reason: string; matched: boolean;
   onceKey: string; side?: string; facing?: string };
@@ -48,10 +49,19 @@ export function createDungeonInteractionControl(read: () => Session | null): Dun
       const errors = validateDungeonInteractionDocument(map.document); if (errors.length) throw new Error(errors.join('\n'));
       query = new DungeonMapDocumentQuery(map.document); indexes.set(map, query);
     }
-    const front = getDungeonRuntimeNeighbor(map, input.position, input.facing);
-    const ownId = query.getTileIdAt(input.position.tileX, input.position.tileY);
-    const frontId = front && query.getTileIdAt(front.tileX, front.tileY);
-    const side = ownId && query.getSide(ownId, input.facing);
+    const origin = input.position.tileY * map.width + input.position.tileX;
+    const previous = input.from && input.from.tileY * map.width + input.from.tileX;
+    const oldCells = input.trigger === 'enter' && agent && previous !== undefined ? world.cellsAt(actorId,previous) : undefined;
+    const occupied = world.cellsAt(actorId,origin);
+    const positions = occupied.size ? [...occupied.keys()] : [origin];
+    const front = positions.flatMap(index => {
+      const tileX = index % map.width, tileY = Math.floor(index/map.width);
+      const next = getDungeonRuntimeNeighbor(map,{tileX,tileY},input.facing);
+      const target = next ? next.tileY * map.width + next.tileX : -1;
+      if (occupied.has(target) && target !== index) return [];
+      const id = query!.getTileIdAt(tileX,tileY);
+      return [{index, target, side:id ? query!.getSide(id,input.facing) : undefined}];
+    });
     const actorLabel = agent ? query.getEntity(actorId)?.name ?? actorId : undefined;
     const matchesEntity = (mode: IEventComponent['mover'], id: string | undefined, owner: string, actual: string) =>
       mode === 'self' ? actual === owner : mode === 'entity' ? actual === id : true;
@@ -76,6 +86,7 @@ export function createDungeonInteractionControl(read: () => Session | null): Dun
       if (!collision && body && session.moving(ownerId)) { row.reason = '目标正在移动或转向'; continue; }
       if (entity?.entityType === 'dungeon-agent' && !body) { row.reason = '目标尚未进入当前空间'; continue; }
       if (agent && !collision && (ownerId === actorId || input.trigger === 'interact' && event.targetRule !== 'front')) { row.reason = 'Agent 主动交互只检查面前的其他实体'; continue; }
+      let contact: InteractionMatch['contact'];
       let matchedBlockers: readonly string[] = [];
       if (collision) {
         const rulePhase = event.movementPhase ?? (actionRule || agent ? 'blocked' : 'contact');
@@ -86,20 +97,34 @@ export function createDungeonInteractionControl(read: () => Session | null): Dun
         if (phase === 'contact' && !event.movementPhase && body && session.moving(ownerId)) { row.reason = '目标正在移动或转向'; continue; }
       }
       if (!collision) {
-        const wanted = event.targetRule === 'front' ? frontId : ownId;
         const targets = query.getComponents(ownerId, 'spatial-attachment').filter(item => item.enabled !== false)
           .flatMap(item => (item.targets ?? []) as { kind: string; tileId?: string; sideId?: string; edgeId?: string }[]);
-        const hit = body && targets.some(target => target.kind === 'tile')
-          ? !!wanted && map.topology.tileIndexById.get(wanted) === body.logicalPosition.tileY * map.width + body.logicalPosition.tileX
-          : targets.some(target => target.kind === 'tile' ? target.tileId === wanted
-            : event.targetRule === 'front' && !!side && (target.kind === 'side' ? target.sideId === side.id : target.kind === 'edge' && target.edgeId === side.edgeId));
-        if (!hit) { row.reason = '目标不在面前或当前所在格'; continue; }
-      }
-      if (event.targetRule === 'front' && !collision) {
-        const inspection = world.inspectStep(actorId, input.position.tileY * map.width + input.position.tileX, input.facing,
-          { ignoreBodyIds: [ownerId], ignoreDynamicOccupancy: true });
-        if (inspection.blockedReason && inspection.blockingEntityIds.some(id => id !== ownerId)) { row.reason = '被其他墙体或物体遮挡'; continue; }
-        if (inspection.blockedReason === 'map-boundary' && !side) { row.reason = '地图边界外没有目标'; continue; }
+        const matchesTile = (index:number) => index >= 0 && (body
+          ? !!body.coverage?.has(index)
+          : targets.some(t => t.kind === 'tile' && t.tileId && map.topology.tileIndexById.get(t.tileId) === index));
+        let tile: number | undefined;
+        if (event.targetRule === 'front') {
+          let hidden = false;
+          for (const probe of front) {
+            const side = probe.side;
+            const boundary = side && targets.some(t => t.kind === 'side' ? t.sideId === side.id :
+              t.kind === 'edge' && t.edgeId === side.edgeId);
+            if (!boundary && !matchesTile(probe.target)) continue;
+            const source = occupied.get(probe.index);
+            const inspection = source ? world.inspectContact(actorId,source,input.facing,ownerId)
+              : world.inspectStep(actorId,origin,input.facing,{ignoreBodyIds:[ownerId],ignoreDynamicOccupancy:true});
+            if (inspection.blockingEntityIds.some(id => id !== ownerId)) { hidden = true; continue; }
+            tile = probe.target;
+            break;
+          }
+          if (tile === undefined && hidden) { row.reason = '被其他墙体或物体遮挡'; continue; }
+        } else {
+          tile = positions.find(index => !oldCells?.has(index) && matchesTile(index));
+        }
+        if (tile === undefined) { row.reason = '目标不在面前或当前所在格'; continue; }
+        const cell = body?.coverage?.get(tile);
+        if (body && cell?.colliders.length) contact = {entityId:ownerId, colliderId:cell.colliders[0].id,
+          anchorTileIndex:body.tileIndex, contactTileIndex:cell.tile, localX:cell.x, localY:cell.y};
       }
       const movementIndex = collision ? DUNGEON_EIGHT_WAY_MOVEMENT_DIRECTIONS.indexOf(input.movementDirection ?? input.facing) : -1;
       const approach: DungeonMovementDirection | null = movementIndex >= 0
@@ -129,6 +154,7 @@ export function createDungeonInteractionControl(read: () => Session | null): Dun
           ? `${event.action.groupId} · ${visualRotationLabels[event.action.operation]}` : `切换为 ${event.action.stateId}`}`
         : event.action.type === 'service' ? `命中规则 → 服务指令 ${event.action.commandId}` : event.action.type === 'shared-variable' ? `命中规则 → 修改变量 ${event.action.variableId}` : isDungeonActorActionType(event.action.type) ? '命中规则 → ' + dungeonActorActionOptions.find(option => option.value === event.action!.type)!.label : '命中规则 → 显示地图提示';
       matches.push({ id: event.id, entityId: ownerId, label, priority: event.priority ?? 0,
+        ...(contact ? {contact} : {}),
         rank: collision || event.targetRule === 'front' ? 0 : 1, once: event.once === true, onceKey: row.onceKey, directional,
         action: structuredClone(event.action), actorLabel: actionRule && !playerOwner ? ownerName : actorLabel,
         contactBlockers: collision && phase === 'blocked' && event.oncePerContact ? matchedBlockers : undefined,

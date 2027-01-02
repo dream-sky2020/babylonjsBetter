@@ -1,6 +1,6 @@
 {
   "presetKey": "interaction-main-ground",
-  "name": "交互测试场 · 16×20 测试地面",
+  "name": "交互测试场 · 16×30 测试地面",
   "clearColor": "#182a3a",
   "renderWarmup": {
     "enabled": true
@@ -59,7 +59,7 @@
       "geometry": {
         "primitive": "ground",
         "width": 128,
-        "height": 80,
+        "height": 160,
         "tiledTexture": {
           "path": "resources/dungeon-map/tiles/checker-ivory-navy-64.png",
           "tileSize": 8,
@@ -70,7 +70,7 @@
       "position": [
         60,
         0,
-        116
+        156
       ],
       "color": "#ffffff"
     }

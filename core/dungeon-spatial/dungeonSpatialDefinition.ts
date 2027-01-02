@@ -1,3 +1,4 @@
+import { offsetTile, validCells } from '../dungeon-space/dungeonCells.ts';
 import { regularGrid } from '../map-document/dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentComponent, DungeonMapDocumentV2, DungeonMapSpatialAttachmentComponent, DungeonMapSpatialTarget } from '../map-document/dungeonMapDocument.types.ts';
 import { validateSpatialBody, type ISpatialBodyComponent } from '../entity/components/spatial-body.component.ts';
@@ -76,8 +77,13 @@ export function compileSpatialDefinitions(document: DungeonMapDocumentV2): {
     if (row.mobility === 'movable' && anchor.kind !== 'tile') add(path, '可移动物体必须挂载 Tile。');
     const shapes = colliders.get(row.entityId) ?? [];
     for (const shape of shapes) {
-      const expected = anchor.kind === 'point' ? ['point'] : anchor.kind === 'tile' ? ['box', 'disc'] : ['boundary'];
-      if (!expected.includes(shape.shape)) add(`components.spatial-collider.${shape.id}`, `形状与 ${anchor.kind} 挂载不兼容。`);
+      if (!validCells(shape.cells)) continue;
+      const key = 'components.spatial-collider.' + shape.id;
+      if (anchor.kind !== 'tile') { add(key, '占用范围只能配置在格子挂载上。'); continue; }
+      const index = indexes?.tileIndexById.get(anchor.tileId) ?? document.grid.tileIds.indexOf(anchor.tileId);
+      const tiles = shape.cells.map(p => offsetTile(document.grid, index, p));
+      if (tiles.includes(-1)) add(key, '占用范围超出地图边界。');
+      if (new Set(tiles).size !== tiles.length) add(key, '占用范围在地图上重复。');
     }
     const interaction = interactions.get(row.entityId);
     if (interaction?.enabled !== false && interaction && interaction.onPlayerPush !== 'block') {
@@ -87,7 +93,7 @@ export function compileSpatialDefinitions(document: DungeonMapDocumentV2): {
       }
       if (interaction.onPlayerPush === 'push' && row.pushable !== true) add(interactionPath, '推动响应需要在空间物体组件中开启“允许推动”。');
       if (interaction.onPlayerPush === 'guide' && !shapes.some(shape => shape.enabled !== false && shape.response === 'block')) {
-        add(interactionPath, '导向响应需要启用的阻挡型空间碰撞形状。');
+        add(interactionPath, '导向响应需要启用的阻挡型格子碰撞组件。');
       }
     }
     bodies.push({ id: row.id, entityId: row.entityId, anchor: structuredClone(anchor), initial: structuredClone(row) as DungeonMapDocumentComponent & ISpatialBodyComponent,

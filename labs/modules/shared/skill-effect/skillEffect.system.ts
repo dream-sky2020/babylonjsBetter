@@ -1,3 +1,5 @@
+import { bindServiceActions } from '../../../kit/serviceActions';
+import descriptions from './skillEffect.service-actions';
 import { skillEffectActions } from './skillEffect.actions';
 import type { LabModule } from '@/labs/kit/labKit.types';
 import { publishSkillEffectState } from './skillEffect.memory';
@@ -11,7 +13,7 @@ export const setupSkillEffectSystem: LabModule['setup'] = context => {
   const config = registerSkillEffectConfig(context.config);
   const runtime = createSkillEffectManager(config, createSkillEffectBackend(context, config), !!context.ui);
   const { service } = runtime;
-  context.services.set(LAB_SKILL_EFFECT, service, skillEffectActions(service));
+  context.services.set(LAB_SKILL_EFFECT, service, bindServiceActions(descriptions, skillEffectActions(service)));
   const unpublish = publishSkillEffectState(context.memory, service, runtime.summary);
   const suspended = () => document.hidden || context.scheduler.isPaused || context.viewport.isBabylonRenderingPaused;
   const visibility = () => runtime.tick(0, suspended());

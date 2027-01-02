@@ -149,7 +149,6 @@ export function useMapPainting(model:DungeonMapCanvasLabViewModel, controls:View
     const def=entityTypeRegistry.get(entity.entityType);
     if (!def?.batch?.create || !def.allowedContainers.includes('tile')) throw Error('此实体不支持批量绘制到格子。');
     const copy=structuredClone(entity);
-    for (const c of copy.components) if (c.type==='spatial-collider' && ['boundary','point'].includes(String(c.shape))) c.shape='disc';
     setSample({name:entity.name || def.label,entity:copy});setChoice('sample');choose('brush');report('已取样，可直接绘制或存入预制体库。');
   };
   const pick=(cell:Cell)=>{

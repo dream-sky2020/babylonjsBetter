@@ -43,7 +43,7 @@ test('填充在同实体类型四向扩展，遵守循环边界和阻挡边',()=
     const target=resolveSlot(query(),{...tile(0,0),mode:'shared',direction});
     store.addEntityAt(target,{...stamp.entity,id:direction,components:[
       {...stamp.entity.components[0],id:'body'+direction},
-      {id:'c'+direction,type:'spatial-collider',version:1,shape:'boundary',response:'block',footprint:'center',radius:.25,halfWidth:.5,halfHeight:.5,offsetX:0,offsetY:0}
+      {id:'c'+direction,type:'spatial-collider',version:2,response:'block',openCorners:{northWest:true,northEast:true,southEast:true,southWest:true}}
     ]});
   }
   assert.equal(flood(query(),tile(0,0)).length,1);

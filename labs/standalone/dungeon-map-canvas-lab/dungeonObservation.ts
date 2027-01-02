@@ -1,3 +1,4 @@
+import { cornerOutline, isOpenCorners } from '../../../core/dungeon-space/index.ts';
 import { viewportGrid } from '../../../core/map-document/dungeonMapDocument.projection.ts';
 import type { IEntity, IEntityContainer } from '../../../core/entity/entity.types.ts';
 import type { DungeonMapData } from '../../../core/map/dungeonMap.types.ts';
@@ -147,13 +148,25 @@ export function drawDetails(ctx: CanvasRenderingContext2D, view: View, grid: Gri
     ctx.globalAlpha = opacity[slot.mode];
     if (preset === 'collision') {
       for (const item of visible) for (const c of item.components) {
-        if (c.type !== 'spatial-collider' || c.enabled === false) continue;
-        const cx = x + Number(c.offsetX ?? 0) * px, cy = y + Number(c.offsetY ?? 0) * px;
-        const w = Number(c.halfWidth ?? .5) * px, h = Number(c.halfHeight ?? .5) * px;
+        if (c.type !== 'spatial-collider' || c.enabled === false || (Array.isArray(c.cells) && c.cells.some(p => p.x || p.y))) continue;
         ctx.beginPath();
-        if (c.shape === 'disc') ctx.arc(cx,cy,Math.max(0,Number(c.radius ?? .25)) * px,0,Math.PI * 2);
-        else ctx.rect(cx-w,cy-h,2*w,2*h);
-        ctx.fillStyle = '#ff765340'; ctx.strokeStyle = '#ff9c76'; ctx.lineWidth = 1.5;
+        if (slot.mode === 'tile' && isOpenCorners(c.openCorners)) {
+          cornerOutline(c.openCorners).forEach(([u, v], i) => {
+            const a = x + (u - .5) * px, b = y + (v - .5) * px;
+            if (i) ctx.lineTo(a, b);
+            else ctx.moveTo(a, b);
+          });
+          ctx.closePath();
+        } else if (slot.mode === 'point') ctx.arc(x, y, Math.max(2, thickness * scale / 2), 0, 2 * Math.PI);
+        else if (slot.direction) {
+          const vertical = vectors[slot.direction][0] !== 0;
+          const w = vertical ? thickness * scale : px, h = vertical ? px : thickness * scale;
+          ctx.rect(x - w / 2, y - h / 2, w, h);
+        }
+        const trigger = c.response === 'trigger';
+        ctx.fillStyle = trigger ? '#54cbe83b' : '#ff765340';
+        ctx.strokeStyle = trigger ? '#54cbe8' : '#ff9c76';
+        ctx.lineWidth = 1.5;
         ctx.fill(); ctx.stroke();
       }
     }

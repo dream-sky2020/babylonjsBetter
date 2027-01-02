@@ -7,7 +7,6 @@ import {
   type DungeonMovementDirection,
 } from '../dungeon-movement/index.ts';
 import { scanDungeonDocumentAgents } from './dungeonAgent.scan.ts';
-import { resolveDungeonSpatialFootprint } from '../dungeon-space/index.ts';
 import { createDungeonMovementAttemptId, isDungeonMovementArbitrationRejection } from '../dungeon-movement/dungeonMovementAttempt.ts';
 import type {
   DungeonAgentInteractionIntent,
@@ -48,10 +47,7 @@ export const createDungeonAgentRuntimeState = (
       tileIndex: agent.tileIndex,
       enabled: agent.enabled,
       blocksMovement: agent.binding.gridAgent.blocksMovement,
-      spatialFootprint: resolveDungeonSpatialFootprint(
-        agent.binding.gridAgent.spatialFootprint,
-        'center',
-      ),
+      openCorners: agent.binding.gridAgent.openCorners,
       movementProfileId: agent.binding.gridAgent.movementProfileId,
     });
     // Registration may reuse a map Body. Keep its view tied to the live Agent.
@@ -74,7 +70,7 @@ export const createDungeonAgentRuntimeState = (
   });
   const turnCounter = storage?.turnCounter ?? { turnNumber: 0 };
   movementResolver.subscribeGroupCompleted(group => {
-    if(group.kind!=='swap')return;
+    // Push and inertial steps also clear stale routes and notify tile triggers.
     for(const member of group.members) {
       const index=agents.findIndex(agent=>agent.binding.entity.id===member.actorId);
       if(index<0)continue;

@@ -151,9 +151,9 @@ export const setupDungeonContactResponseDebugSystem: LabModule['setup'] = contex
         const lift = .25 * Math.min(...loaded.tileSpacing);
         for (const body of entries) {
           const kind = body.onPlayerPush;
-          const edge = body.boundaries?.[0];
-          const x = edge ? (edge.ax + edge.bx) / 2 : body.pose.x;
-          const y = edge ? (edge.ay + edge.by) / 2 : body.pose.y;
+          const side = body.sideDirection && getDungeonMovementDirectionVector(body.sideDirection);
+          const x = body.pose.x + (side?.x ?? 0) / 2;
+          const y = body.pose.y + (side?.y ?? 0) / 2;
           const point = project(x, y, lift);
           if (!point) continue;
           ctx.globalAlpha = body.enabled && body.blocksMovement ? 1 : .38;

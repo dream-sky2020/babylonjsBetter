@@ -7,7 +7,7 @@
   },
   "grid": {
     "width": 16,
-    "height": 20,
+    "height": 30,
     "topologyMode": "bounded"
   },
   "entities": [
@@ -238,6 +238,204 @@
       "entityType": "dungeon-agent",
       "name": "堆叠球 · 湖蓝",
       "enabled": true
+    },
+    {
+      "id": "ball-stack-switch",
+      "entityType": "interaction-point",
+      "name": "重新堆叠并停留",
+      "enabled": true
+    },
+    {
+      "id": "ball-stack-switch-marker",
+      "entityType": "visual-object",
+      "name": "重新堆叠并停留指示灯",
+      "enabled": true
+    },
+    {
+      "id": "ball-patrol-switch",
+      "entityType": "interaction-point",
+      "name": "重置并恢复相向巡逻",
+      "enabled": true
+    },
+    {
+      "id": "ball-patrol-switch-marker",
+      "entityType": "visual-object",
+      "name": "重置并恢复相向巡逻指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-west-top",
+      "entityType": "dungeon-agent",
+      "name": "西组 · 上层 A",
+      "enabled": true
+    },
+    {
+      "id": "push-west-base",
+      "entityType": "dungeon-agent",
+      "name": "西组 · 底层 B",
+      "enabled": true
+    },
+    {
+      "id": "push-west-change",
+      "entityType": "interaction-point",
+      "name": "西组 · 切至整组",
+      "enabled": true
+    },
+    {
+      "id": "push-west-change-marker",
+      "entityType": "visual-object",
+      "name": "西组 · 切至整组指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-west-reset",
+      "entityType": "interaction-point",
+      "name": "西组 · 复位",
+      "enabled": true
+    },
+    {
+      "id": "push-west-reset-marker",
+      "entityType": "visual-object",
+      "name": "西组 · 复位指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-east-top",
+      "entityType": "dungeon-agent",
+      "name": "东组 · 上层 A",
+      "enabled": true
+    },
+    {
+      "id": "push-east-base",
+      "entityType": "dungeon-agent",
+      "name": "东组 · 底层 B",
+      "enabled": true
+    },
+    {
+      "id": "push-east-change",
+      "entityType": "interaction-point",
+      "name": "东组 · 切至上层",
+      "enabled": true
+    },
+    {
+      "id": "push-east-change-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 切至上层指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-east-reset",
+      "entityType": "interaction-point",
+      "name": "东组 · 复位",
+      "enabled": true
+    },
+    {
+      "id": "push-east-reset-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 复位指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-player-boost",
+      "entityType": "interaction-point",
+      "name": "玩家 · 强化推动",
+      "enabled": true
+    },
+    {
+      "id": "push-player-boost-marker",
+      "entityType": "visual-object",
+      "name": "玩家 · 强化推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-player-reset",
+      "entityType": "interaction-point",
+      "name": "玩家 · 恢复推动",
+      "enabled": true
+    },
+    {
+      "id": "push-player-reset-marker",
+      "entityType": "visual-object",
+      "name": "玩家 · 恢复推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-step",
+      "entityType": "interaction-point",
+      "name": "东组 · 分段推动",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-step-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 分段推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-sync",
+      "entityType": "interaction-point",
+      "name": "东组 · 同步推动",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-continuous",
+      "entityType": "interaction-point",
+      "name": "东组 · 持续推动",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-sync-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 同步推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-continuous-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 持续推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-impulse",
+      "entityType": "interaction-point",
+      "name": "东组 · 冲击推动",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-impulse-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 冲击推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-inertia",
+      "entityType": "interaction-point",
+      "name": "东组 · 惯性推动",
+      "enabled": true
+    },
+    {
+      "id": "push-motion-inertia-marker",
+      "entityType": "visual-object",
+      "name": "东组 · 惯性推动指示灯",
+      "enabled": true
+    },
+    {
+      "id": "push-multi-crate",
+      "entityType": "dungeon-agent",
+      "name": "大箱子 · 2×2",
+      "enabled": true
+    },
+    {
+      "id": "push-multi-elbow",
+      "entityType": "dungeon-agent",
+      "name": "L 形 · 侧翼碰撞",
+      "enabled": true
+    },
+    {
+      "id": "push-multi-fork",
+      "entityType": "dungeon-agent",
+      "name": "U 形 · 空锚点",
+      "enabled": true
     }
   ],
   "components": {
@@ -285,7 +483,7 @@
         "targets": [
           {
             "kind": "tile",
-            "tileId": "tile:1,3"
+            "tileId": "tile:1,7"
           }
         ]
       },
@@ -709,6 +907,402 @@
             "tileId": "tile:9,14"
           }
         ]
+      },
+      {
+        "id": "ball-stack-switch:spatial-attachment",
+        "entityId": "ball-stack-switch",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:6,12"
+          }
+        ]
+      },
+      {
+        "id": "ball-stack-switch-marker:spatial-attachment",
+        "entityId": "ball-stack-switch-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:6,12"
+          }
+        ]
+      },
+      {
+        "id": "ball-patrol-switch:spatial-attachment",
+        "entityId": "ball-patrol-switch",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,12"
+          }
+        ]
+      },
+      {
+        "id": "ball-patrol-switch-marker:spatial-attachment",
+        "entityId": "ball-patrol-switch-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,12"
+          }
+        ]
+      },
+      {
+        "id": "push-west-top:spatial-attachment",
+        "entityId": "push-west-top",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,14"
+          }
+        ]
+      },
+      {
+        "id": "push-west-base:spatial-attachment",
+        "entityId": "push-west-base",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,14"
+          }
+        ]
+      },
+      {
+        "id": "push-west-change:spatial-attachment",
+        "entityId": "push-west-change",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:2,12"
+          }
+        ]
+      },
+      {
+        "id": "push-west-change-marker:spatial-attachment",
+        "entityId": "push-west-change-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:2,12"
+          }
+        ]
+      },
+      {
+        "id": "push-west-reset:spatial-attachment",
+        "entityId": "push-west-reset",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:4,12"
+          }
+        ]
+      },
+      {
+        "id": "push-west-reset-marker:spatial-attachment",
+        "entityId": "push-west-reset-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:4,12"
+          }
+        ]
+      },
+      {
+        "id": "push-east-top:spatial-attachment",
+        "entityId": "push-east-top",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:11,14"
+          }
+        ]
+      },
+      {
+        "id": "push-east-base:spatial-attachment",
+        "entityId": "push-east-base",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:11,14"
+          }
+        ]
+      },
+      {
+        "id": "push-east-change:spatial-attachment",
+        "entityId": "push-east-change",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:10,12"
+          }
+        ]
+      },
+      {
+        "id": "push-east-change-marker:spatial-attachment",
+        "entityId": "push-east-change-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:10,12"
+          }
+        ]
+      },
+      {
+        "id": "push-east-reset:spatial-attachment",
+        "entityId": "push-east-reset",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:12,12"
+          }
+        ]
+      },
+      {
+        "id": "push-east-reset-marker:spatial-attachment",
+        "entityId": "push-east-reset-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:12,12"
+          }
+        ]
+      },
+      {
+        "id": "push-player-boost:spatial-attachment",
+        "entityId": "push-player-boost",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:6,17"
+          }
+        ]
+      },
+      {
+        "id": "push-player-boost-marker:spatial-attachment",
+        "entityId": "push-player-boost-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:6,17"
+          }
+        ]
+      },
+      {
+        "id": "push-player-reset:spatial-attachment",
+        "entityId": "push-player-reset",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,17"
+          }
+        ]
+      },
+      {
+        "id": "push-player-reset-marker:spatial-attachment",
+        "entityId": "push-player-reset-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,17"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-step:spatial-attachment",
+        "entityId": "push-motion-step",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:9,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-step-marker:spatial-attachment",
+        "entityId": "push-motion-step-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:9,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-sync:spatial-attachment",
+        "entityId": "push-motion-sync",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-continuous:spatial-attachment",
+        "entityId": "push-motion-continuous",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:10,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-sync-marker:spatial-attachment",
+        "entityId": "push-motion-sync-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:8,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-continuous-marker:spatial-attachment",
+        "entityId": "push-motion-continuous-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:10,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-impulse:spatial-attachment",
+        "entityId": "push-motion-impulse",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:11,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-impulse-marker:spatial-attachment",
+        "entityId": "push-motion-impulse-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:11,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-inertia:spatial-attachment",
+        "entityId": "push-motion-inertia",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:12,10"
+          }
+        ]
+      },
+      {
+        "id": "push-motion-inertia-marker:spatial-attachment",
+        "entityId": "push-motion-inertia-marker",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:12,10"
+          }
+        ]
+      },
+      {
+        "id": "push-multi-crate:spatial-attachment",
+        "entityId": "push-multi-crate",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:2,23"
+          }
+        ]
+      },
+      {
+        "id": "push-multi-elbow:spatial-attachment",
+        "entityId": "push-multi-elbow",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:6,23"
+          }
+        ]
+      },
+      {
+        "id": "push-multi-fork:spatial-attachment",
+        "entityId": "push-multi-fork",
+        "type": "spatial-attachment",
+        "version": 1,
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:12,24"
+          }
+        ]
       }
     ],
     "scene-environment": [
@@ -935,6 +1529,96 @@
         "pushable": true,
         "initialFacing": "west",
         "movementProfileId": "ground-four-way"
+      },
+      {
+        "id": "push-west-top:spatial-body",
+        "entityId": "push-west-top",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "east",
+        "movementProfileId": "ground-four-way",
+        "receivedPushStrategy": "top-only",
+        "pushPriority": 20
+      },
+      {
+        "id": "push-west-base:spatial-body",
+        "entityId": "push-west-base",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "east",
+        "movementProfileId": "ground-four-way",
+        "receivedPushStrategy": "all",
+        "pushPriority": 10
+      },
+      {
+        "id": "push-east-top:spatial-body",
+        "entityId": "push-east-top",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "east",
+        "movementProfileId": "ground-four-way",
+        "receivedPushStrategy": "top-only",
+        "pushPriority": 20,
+        "receivedPushMode": "sync"
+      },
+      {
+        "id": "push-east-base:spatial-body",
+        "entityId": "push-east-base",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "east",
+        "movementProfileId": "ground-four-way",
+        "receivedPushStrategy": "all",
+        "pushPriority": 40,
+        "receivedPushMode": "sync"
+      },
+      {
+        "id": "push-multi-crate:spatial-body",
+        "entityId": "push-multi-crate",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "south",
+        "movementProfileId": "ground-four-way",
+        "receivedPushMode": "sync"
+      },
+      {
+        "id": "push-multi-elbow:spatial-body",
+        "entityId": "push-multi-elbow",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "south",
+        "movementProfileId": "ground-four-way",
+        "receivedPushMode": "sync"
+      },
+      {
+        "id": "push-multi-fork:spatial-body",
+        "entityId": "push-multi-fork",
+        "type": "spatial-body",
+        "version": 1,
+        "activeByDefault": true,
+        "mobility": "movable",
+        "pushable": true,
+        "initialFacing": "south",
+        "movementProfileId": "ground-four-way",
+        "receivedPushMode": "sync"
       }
     ],
     "spatial-collider": [
@@ -942,216 +1626,370 @@
         "id": "guide:spatial-collider",
         "entityId": "guide",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-agent-patrol:spatial-collider",
         "entityId": "room-agent-patrol",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-agent-obstacle-check:spatial-collider",
         "entityId": "room-agent-obstacle-check",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-agent-operator:spatial-collider",
         "entityId": "room-agent-operator",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-contact-guard:spatial-collider",
         "entityId": "room-contact-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-side-guard:spatial-collider",
         "entityId": "room-side-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-contact-barrier:spatial-collider",
         "entityId": "room-contact-barrier",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "room-guard:spatial-collider",
         "entityId": "room-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "test-player-tracker:spatial-collider",
         "entityId": "test-player-tracker",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "enabled": true,
         "entityId": "test-push-agent",
-        "footprint": "center",
-        "halfHeight": 0.5,
-        "halfWidth": 0.5,
         "id": "test-push-agent:spatial-collider",
-        "offsetX": 0,
-        "offsetY": 0,
-        "radius": 0.25,
         "response": "block",
-        "shape": "disc",
         "type": "spatial-collider",
-        "version": 1
+        "version": 2,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "test-random-chest-interact:spatial-collider",
         "entityId": "test-random-chest-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "test-effect-chest-interact:spatial-collider",
         "entityId": "test-effect-chest-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "test-thunder-chest-interact:spatial-collider",
         "entityId": "test-thunder-chest-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "stack-ball-west:spatial-collider",
         "entityId": "stack-ball-west",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
         "collisionLayer": 32,
-        "collisionMask": 4294967263
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "stack-ball-east:spatial-collider",
         "entityId": "stack-ball-east",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0,
         "collisionLayer": 32,
-        "collisionMask": 4294967263
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
+      },
+      {
+        "id": "push-west-top:spatial-collider",
+        "entityId": "push-west-top",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "collisionLayer": 32,
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
+      },
+      {
+        "id": "push-west-base:spatial-collider",
+        "entityId": "push-west-base",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "collisionLayer": 32,
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
+      },
+      {
+        "id": "push-east-top:spatial-collider",
+        "entityId": "push-east-top",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "collisionLayer": 32,
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
+      },
+      {
+        "id": "push-east-base:spatial-collider",
+        "entityId": "push-east-base",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "collisionLayer": 32,
+        "collisionMask": 4294967263,
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
+      },
+      {
+        "id": "push-multi-crate:spatial-collider",
+        "entityId": "push-multi-crate",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        },
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "push-multi-elbow:spatial-collider",
+        "entityId": "push-multi-elbow",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        },
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "push-multi-fork:spatial-collider",
+        "entityId": "push-multi-fork",
+        "type": "spatial-collider",
+        "version": 2,
+        "response": "block",
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        },
+        "cells": [
+          {
+            "x": -1,
+            "y": -1
+          },
+          {
+            "x": 1,
+            "y": -1
+          },
+          {
+            "x": -1,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": -1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
       }
     ],
     "spatial-interaction": [
@@ -1229,6 +2067,55 @@
       {
         "id": "stack-ball-east:spatial-interaction",
         "entityId": "stack-ball-east",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-west-top:spatial-interaction",
+        "entityId": "push-west-top",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-west-base:spatial-interaction",
+        "entityId": "push-west-base",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-east-top:spatial-interaction",
+        "entityId": "push-east-top",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-east-base:spatial-interaction",
+        "entityId": "push-east-base",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-multi-crate:spatial-interaction",
+        "entityId": "push-multi-crate",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-multi-elbow:spatial-interaction",
+        "entityId": "push-multi-elbow",
+        "type": "spatial-interaction",
+        "version": 1,
+        "onPlayerPush": "push"
+      },
+      {
+        "id": "push-multi-fork:spatial-interaction",
+        "entityId": "push-multi-fork",
         "type": "spatial-interaction",
         "version": 1,
         "onPlayerPush": "push"
@@ -1325,6 +2212,66 @@
         "actionPeriod": 1,
         "priority": 0,
         "stackPriority": 0
+      },
+      {
+        "id": "push-west-top:agent-timing",
+        "entityId": "push-west-top",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 20
+      },
+      {
+        "id": "push-west-base:agent-timing",
+        "entityId": "push-west-base",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 10
+      },
+      {
+        "id": "push-east-top:agent-timing",
+        "entityId": "push-east-top",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 20
+      },
+      {
+        "id": "push-east-base:agent-timing",
+        "entityId": "push-east-base",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0,
+        "stackPriority": 10
+      },
+      {
+        "id": "push-multi-crate:agent-timing",
+        "entityId": "push-multi-crate",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0
+      },
+      {
+        "id": "push-multi-elbow:agent-timing",
+        "entityId": "push-multi-elbow",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0
+      },
+      {
+        "id": "push-multi-fork:agent-timing",
+        "entityId": "push-multi-fork",
+        "type": "agent-timing",
+        "version": 1,
+        "actionPeriod": 1,
+        "priority": 0
       }
     ],
     "agent-controller": [
@@ -1515,6 +2462,69 @@
           "pathPolicy": "locked"
         },
         "debugColor": "#16baff"
+      },
+      {
+        "id": "push-west-top:agent-controller",
+        "entityId": "push-west-top",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#ffc038"
+      },
+      {
+        "id": "push-west-base:agent-controller",
+        "entityId": "push-west-base",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#ff7629"
+      },
+      {
+        "id": "push-east-top:agent-controller",
+        "entityId": "push-east-top",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#b98aff"
+      },
+      {
+        "id": "push-east-base:agent-controller",
+        "entityId": "push-east-base",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#36cfeb"
+      },
+      {
+        "id": "push-multi-crate:agent-controller",
+        "entityId": "push-multi-crate",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#d59448"
+      },
+      {
+        "id": "push-multi-elbow:agent-controller",
+        "entityId": "push-multi-elbow",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#2ed6a1"
+      },
+      {
+        "id": "push-multi-fork:agent-controller",
+        "entityId": "push-multi-fork",
+        "type": "agent-controller",
+        "version": 1,
+        "controllerId": "stationary",
+        "parameters": {},
+        "debugColor": "#be88ff"
       }
     ],
     "event": [
@@ -2112,6 +3122,421 @@
           "presetKey": "thunder_chest_demo",
           "entryNodeId": "intro"
         }
+      },
+      {
+        "id": "ball-stack-switch:event",
+        "entityId": "ball-stack-switch",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "重新堆叠并停留",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "stack-ball-west",
+                "controllerId": "stationary",
+                "tileId": "tile:7,14",
+                "resetFacing": true
+              },
+              {
+                "entityId": "stack-ball-east",
+                "controllerId": "stationary",
+                "tileId": "tile:7,14",
+                "resetFacing": true
+              }
+            ]
+          },
+          "successMessage": "两球已在 (7,14) 堆叠停留。"
+        }
+      },
+      {
+        "id": "ball-patrol-switch:event",
+        "entityId": "ball-patrol-switch",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "重置并恢复相向巡逻",
+        "action": {
+          "type": "service",
+          "commandId": "agent.reset",
+          "parameters": {
+            "entityIds": [
+              "stack-ball-west",
+              "stack-ball-east"
+            ],
+            "resetPosition": true,
+            "resetFacing": true,
+            "resetController": true,
+            "resetStackPriority": false
+          },
+          "successMessage": "两球已回到起点并恢复巡逻控制器。"
+        }
+      },
+      {
+        "id": "push-west-change:event",
+        "entityId": "push-west-change",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "西组 · 切至整组",
+        "action": {
+          "type": "service",
+          "commandId": "agent.set-push-policy",
+          "parameters": {
+            "entityId": "push-west-base",
+            "pushPriority": 40
+          },
+          "successMessage": "西组底层优先级改为 40，整组推动。"
+        }
+      },
+      {
+        "id": "push-west-reset:event",
+        "entityId": "push-west-reset",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "西组 · 复位",
+        "action": {
+          "type": "service",
+          "commandId": "agent.reset",
+          "parameters": {
+            "entityIds": [
+              "push-west-top",
+              "push-west-base"
+            ],
+            "resetPushPolicy": true,
+            "resetStackPriority": true
+          },
+          "successMessage": "西组已回到起点，恢复地图推动规则。"
+        }
+      },
+      {
+        "id": "push-east-change:event",
+        "entityId": "push-east-change",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 切至上层",
+        "action": {
+          "type": "service",
+          "commandId": "agent.set-push-policy",
+          "parameters": {
+            "entityId": "push-east-base",
+            "pushPriority": 10
+          },
+          "successMessage": "东组底层优先级改为 10，只推上层。"
+        }
+      },
+      {
+        "id": "push-east-reset:event",
+        "entityId": "push-east-reset",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 复位",
+        "action": {
+          "type": "service",
+          "commandId": "agent.reset",
+          "parameters": {
+            "entityIds": [
+              "push-east-top",
+              "push-east-base"
+            ],
+            "resetPushPolicy": true,
+            "resetStackPriority": true
+          },
+          "successMessage": "东组已回到起点，恢复地图推动规则。"
+        }
+      },
+      {
+        "id": "push-player-boost:event",
+        "entityId": "push-player-boost",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "玩家 · 强化推动",
+        "action": {
+          "type": "service",
+          "commandId": "player.set-push-policy",
+          "parameters": {
+            "pushStrategy": "all",
+            "pushPriority": 100
+          },
+          "successMessage": "玩家优先级 100，整组推动。"
+        }
+      },
+      {
+        "id": "push-player-reset:event",
+        "entityId": "push-player-reset",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "玩家 · 恢复推动",
+        "action": {
+          "type": "service",
+          "commandId": "player.reset-push-policy",
+          "parameters": {},
+          "successMessage": "已恢复玩家推动规则。"
+        }
+      },
+      {
+        "id": "push-motion-step:event",
+        "entityId": "push-motion-step",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 分段推动",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "push-east-top",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 20,
+                "receivedPushMode": "step",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              },
+              {
+                "entityId": "push-east-base",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 40,
+                "receivedPushMode": "step",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              }
+            ]
+          },
+          "successMessage": "东组已复位至 (11,14)，分段推动。"
+        }
+      },
+      {
+        "id": "push-motion-sync:event",
+        "entityId": "push-motion-sync",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 同步推动",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "push-east-top",
+                "pushPriority": 20,
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "receivedPushMode": "sync",
+                "pushSpeed": 1
+              },
+              {
+                "entityId": "push-east-base",
+                "pushPriority": 40,
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "receivedPushMode": "sync",
+                "pushSpeed": 1
+              }
+            ]
+          },
+          "successMessage": "东组已复位至 (11,14)，角色与球同步起步、同速移动。"
+        }
+      },
+      {
+        "id": "push-motion-continuous:event",
+        "entityId": "push-motion-continuous",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 持续推动",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "push-east-top",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 20,
+                "receivedPushMode": "continuous",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              },
+              {
+                "entityId": "push-east-base",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 40,
+                "receivedPushMode": "continuous",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              }
+            ]
+          },
+          "successMessage": "东组已复位至 (11,14)，持续推动。按住方向连续推。"
+        }
+      },
+      {
+        "id": "push-motion-impulse:event",
+        "entityId": "push-motion-impulse",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 冲击推动",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "push-east-top",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 20,
+                "receivedPushMode": "impulse",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              },
+              {
+                "entityId": "push-east-base",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 40,
+                "receivedPushMode": "impulse",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              }
+            ]
+          },
+          "successMessage": "东组已复位至 (11,14)，冲击推动。"
+        }
+      },
+      {
+        "id": "push-motion-inertia:event",
+        "entityId": "push-motion-inertia",
+        "type": "event",
+        "version": 2,
+        "trigger": "interact",
+        "targetRule": "self",
+        "priority": 5,
+        "actorScope": "player",
+        "ruleName": "东组 · 惯性推动",
+        "action": {
+          "type": "service",
+          "commandId": "agent.configure-group",
+          "parameters": {
+            "agents": [
+              {
+                "entityId": "push-east-top",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 20,
+                "receivedPushMode": "inertia",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              },
+              {
+                "entityId": "push-east-base",
+                "resetPosition": true,
+                "resetFacing": true,
+                "resetStackPriority": true,
+                "receivedPushStrategy": "all",
+                "pushPriority": 40,
+                "receivedPushMode": "inertia",
+                "pushSpeed": 1,
+                "pushContactSpeed": 1.25,
+                "pushReleaseSpeed": 1.5,
+                "pushSlideTiles": 3,
+                "pushDeceleration": 0.35
+              }
+            ]
+          },
+          "successMessage": "东组已复位至 (11,14)，惯性推动。最多滑行 3 格。"
+        }
       }
     ],
     "dungeon-exit": [
@@ -2155,148 +3580,1078 @@
         "id": "test-player-tracker:visual-objects",
         "entityId": "test-player-tracker",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "modelPath": "resources/Model/GLB/artist_elbolilloduro/Characters/Killer_01_Killer_01_d11adb34.glb",
+            "id": "guard-model",
             "name": "guard-model",
             "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_elbolilloduro/Characters/Killer_01_Killer_01_d11adb34.glb",
-            "scale": 5,
-            "offset": [
+            "position": [
               0,
               -0.49,
               0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
             ]
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "room-agent-lamp:visual-objects",
         "entityId": "room-agent-lamp",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "id": "bulb",
             "name": "bulb",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               0.25,
               0
             ],
-            "diameter": 0.48,
-            "color": "#ffdc75"
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 0.48,
+              "segments": 12
+            },
+            "color": "#ffdc75",
+            "material": {
+              "mode": "unlit"
+            }
           },
           {
+            "id": "light",
             "name": "light",
-            "kind": "point-light",
-            "offset": [
-              0,
-              0.25,
-              0
-            ],
+            "kind": "light",
             "color": "#ffdc75",
             "intensity": 1.2,
-            "range": 3
+            "light": {
+              "primitive": "point",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "range": 3
+            }
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "test-random-chest:visual-objects",
         "entityId": "test-random-chest",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
+            "id": "supply-box",
             "name": "supply-box",
             "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
-            "scale": 5,
-            "offset": [
+            "position": [
               0,
               -0.49,
               0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
             ]
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "test-effect-chest:visual-objects",
         "entityId": "test-effect-chest",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox02.glb",
+            "id": "guard-chest",
             "name": "guard-chest",
             "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox02.glb",
-            "scale": 5,
-            "offset": [
+            "position": [
               0,
               -0.49,
               0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
             ]
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "test-thunder-chest:visual-objects",
         "entityId": "test-thunder-chest",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox04.glb",
+            "id": "thunder-chest",
             "name": "thunder-chest",
             "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox04.glb",
-            "scale": 5,
-            "offset": [
+            "position": [
               0,
               -0.49,
               0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
             ]
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "stack-ball-west:visual-objects",
         "entityId": "stack-ball-west",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "followStackPriority": true,
+            "id": "ball",
             "name": "ball",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               2.7,
               0
             ],
-            "diameter": 5.4,
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
             "color": "#ff5048",
-            "followStackPriority": true
+            "material": {
+              "mode": "unlit"
+            }
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "stack-ball-east:visual-objects",
         "entityId": "stack-ball-east",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "followStackPriority": true,
+            "id": "ball",
             "name": "ball",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               2.7,
               0
             ],
-            "diameter": 5.4,
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
             "color": "#16baff",
-            "followStackPriority": true
+            "material": {
+              "mode": "unlit"
+            }
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "ball-stack-switch-marker:visual-objects",
+        "entityId": "ball-stack-switch-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#ffc23d",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "ball-patrol-switch-marker:visual-objects",
+        "entityId": "ball-patrol-switch-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#38e996",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-west-top:visual-objects",
+        "entityId": "push-west-top",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "followStackPriority": true,
+            "id": "ball",
+            "name": "ball",
+            "kind": "geometry",
+            "position": [
+              0,
+              2.7,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
+            "color": "#ffc038",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-west-base:visual-objects",
+        "entityId": "push-west-base",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "followStackPriority": true,
+            "id": "ball",
+            "name": "ball",
+            "kind": "geometry",
+            "position": [
+              0,
+              2.7,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
+            "color": "#ff7629",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-west-change-marker:visual-objects",
+        "entityId": "push-west-change-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#ff7629",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-west-reset-marker:visual-objects",
+        "entityId": "push-west-reset-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#38e996",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-east-top:visual-objects",
+        "entityId": "push-east-top",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "followStackPriority": true,
+            "id": "ball",
+            "name": "ball",
+            "kind": "geometry",
+            "position": [
+              0,
+              2.7,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
+            "color": "#b98aff",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-east-base:visual-objects",
+        "entityId": "push-east-base",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "followStackPriority": true,
+            "id": "ball",
+            "name": "ball",
+            "kind": "geometry",
+            "position": [
+              0,
+              2.7,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 5.4,
+              "segments": 12
+            },
+            "color": "#36cfeb",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-east-change-marker:visual-objects",
+        "entityId": "push-east-change-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#b98aff",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-east-reset-marker:visual-objects",
+        "entityId": "push-east-reset-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#38e996",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-player-boost-marker:visual-objects",
+        "entityId": "push-player-boost-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#ff5caa",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-player-reset-marker:visual-objects",
+        "entityId": "push-player-reset-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#38e996",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-motion-step-marker:visual-objects",
+        "entityId": "push-motion-step-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#ffbe45",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-motion-sync-marker:visual-objects",
+        "entityId": "push-motion-sync-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#3dbaff",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-motion-continuous-marker:visual-objects",
+        "entityId": "push-motion-continuous-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#3cf3bd",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-motion-impulse-marker:visual-objects",
+        "entityId": "push-motion-impulse-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#ff5269",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-motion-inertia-marker:visual-objects",
+        "entityId": "push-motion-inertia-marker",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "switch",
+            "name": "switch",
+            "kind": "geometry",
+            "position": [
+              0,
+              -1.55,
+              0
+            ],
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 4,
+              "segments": 12
+            },
+            "color": "#9f72ff",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-multi-crate:visual-objects",
+        "entityId": "push-multi-crate",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "crate",
+            "name": "crate",
+            "kind": "geometry",
+            "position": [
+              4,
+              0.3,
+              4
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 15,
+              "height": 0.6,
+              "depth": 15
+            },
+            "color": "#e6a249",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "grid",
+          "followFacing": false,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-multi-elbow:visual-objects",
+        "entityId": "push-multi-elbow",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "cell-0",
+            "name": "cell-0",
+            "kind": "geometry",
+            "position": [
+              0,
+              0.3,
+              0
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#2ed6a1",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-1",
+            "name": "cell-1",
+            "kind": "geometry",
+            "position": [
+              0,
+              0.3,
+              8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#2ed6a1",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-2",
+            "name": "cell-2",
+            "kind": "geometry",
+            "position": [
+              0,
+              0.3,
+              16
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#2ed6a1",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-3",
+            "name": "cell-3",
+            "kind": "geometry",
+            "position": [
+              8,
+              0.3,
+              16
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#2ed6a1",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-4",
+            "name": "cell-4",
+            "kind": "geometry",
+            "position": [
+              16,
+              0.3,
+              16
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#2ed6a1",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "grid",
+          "followFacing": false,
+          "followStackPriority": true
+        }
+      },
+      {
+        "id": "push-multi-fork:visual-objects",
+        "entityId": "push-multi-fork",
+        "type": "visual-objects",
+        "version": 2,
+        "objects": [
+          {
+            "id": "cell-0",
+            "name": "cell-0",
+            "kind": "geometry",
+            "position": [
+              -8,
+              0.3,
+              -8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-1",
+            "name": "cell-1",
+            "kind": "geometry",
+            "position": [
+              8,
+              0.3,
+              -8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-2",
+            "name": "cell-2",
+            "kind": "geometry",
+            "position": [
+              -8,
+              0.3,
+              0
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-3",
+            "name": "cell-3",
+            "kind": "geometry",
+            "position": [
+              8,
+              0.3,
+              0
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-4",
+            "name": "cell-4",
+            "kind": "geometry",
+            "position": [
+              -8,
+              0.3,
+              8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-5",
+            "name": "cell-5",
+            "kind": "geometry",
+            "position": [
+              0,
+              0.3,
+              8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          },
+          {
+            "id": "cell-6",
+            "name": "cell-6",
+            "kind": "geometry",
+            "position": [
+              8,
+              0.3,
+              8
+            ],
+            "geometry": {
+              "primitive": "box",
+              "width": 7,
+              "height": 0.6,
+              "depth": 7
+            },
+            "color": "#be88ff",
+            "material": {
+              "mode": "unlit"
+            }
+          }
+        ],
+        "display": {
+          "compensation": "grid",
+          "followFacing": false,
+          "followStackPriority": true
+        }
       }
     ],
     "visual-state": [

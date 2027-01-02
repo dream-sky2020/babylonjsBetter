@@ -1,6 +1,10 @@
+import { CellEditor } from './CellEditor';
+import { CornerEditor } from './CornerEditor';
+import { PushMotionEditor } from '../shared/PushMotionEditor';
+import { motionPaths } from '@/core/dungeon-actions/pushMotion';
 import { CollisionBitsField } from '@/tools/entity-container-editor/CollisionBitsField';
 import { VisualObjectsField } from '@/tools/entity-container-editor/VisualObjectsField';
-import { isEffectAction } from '@/core/skill-effect/actions';
+import { switchService } from '../shared/serviceCatalog';
 import { useMapPainting } from './useMapPainting';
 import type { ViewportControls } from '@/core/ui/useDungeonViewport';
 import { createDungeonActorAction, isDungeonActorActionType, type DungeonActorAction } from '@/core/dungeon-interaction/dungeonActorAction';
@@ -231,10 +235,29 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
     }}><InspectorSection className="component-card" title={definition?.label ?? component.type} subtitle={`v${component.version}`}>
       <div className="component-card__header"><span className="inspector-heading"><strong>{definition?.label ?? component.type}</strong><small>{component.type} · v{component.version}{!isAllowed ? ' · 当前 Entity 类型不允许' : ''}</small></span><label className="component-enabled"><input type="checkbox" checked={component.enabled !== false} onChange={(event) => updateComponentById(entity.id, component.id, `切换 ${definition?.label ?? component.type} 启用状态`, (current) => ({ ...current, enabled: event.target.checked }))} />启用</label></div>
       {definition ? <div className="physics-fields">
+        {component.type === 'spatial-collider' && canvasSelection?.mode === 'tile' && mapDocument &&
+          <CellEditor key={component.id + JSON.stringify(valueAtPath(component,'cells'))}
+            grid={mapDocument.grid} anchor={canvasSelection.y * map.width + canvasSelection.x}
+            value={valueAtPath(component,'cells')} change={cells => updateComponentById(entity.id,component.id,
+              '修改占用范围', current => ({...current,cells}))} />}
         {definition.fields.map((field) => {
           if (field.visibleWhen) {
             const condition = field.visibleWhen, value = valueAtPath(component, condition.path);
             if ('equals' in condition ? value !== condition.equals : value === condition.notEquals) return null;
+          }
+          if ((component.type === 'spatial-body' || component.type === 'actor-spawn') && motionPaths.has(field.path)) {
+            return field.path === 'pushMode' ? <PushMotionEditor key="push-motion" value={component}
+              agent={component.type === 'spatial-body'}
+              change={next => updateComponentById(entity.id, component.id, '修改推动运动', () => next as IComponent)} /> : null;
+          }
+          if (field.path.startsWith('openCorners.')) {
+            if (field.path !== 'openCorners.northWest') return null;
+            if (component.type === 'spatial-collider' && (canvasSelections[0]?.mode !== 'tile'
+              || valueAtPath(component, 'response') === 'trigger')) return null;
+            return <CornerEditor key="corners" value={valueAtPath(component, 'openCorners')}
+              defaultOpen={component.type !== 'movement-obstacle'}
+              change={openCorners => updateComponentById(entity.id, component.id, '修改四角通行',
+                current => ({ ...current, openCorners }))} />;
           }
           const currentValue = valueAtPath(component, field.path);
           if (component.type === 'shared-variable' && field.path === 'valueType') {
@@ -292,7 +315,7 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
               if (field.path === 'action.commandId') return <DungeonServiceIdField key={field.path} value={action.commandId ?? ''}
                 onChange={value => updateComponentById(entity.id, component.id, '修改服务指令', current => {
                   const next = valueWithPath(current, field.path, value);
-                  return isEffectAction(value) || isEffectAction(action.commandId) ? valueWithPath(next, 'action.parameters', {}) : next;
+                  return valueWithPath(next, 'action.parameters', switchService(action.commandId, value, action.parameters));
                 })} />;
               if (field.path === 'action.parameters' && isKnownDungeonService(action.commandId)) {
                 return <DungeonKnownServiceParameters key={field.path} id={action.commandId} parameters={action.parameters}
@@ -385,7 +408,7 @@ const renderComponentCard = (entity: IEntity, component: IComponent) => {
             return <CollisionBitsField key={field.path} player={component.type === 'actor-spawn'} label={field.label} mask={field.path === 'collisionMask'} value={currentValue} onChange={value => setField(field, value)} />;
           }
           if (component.type === 'visual-objects' && field.path === 'objects') {
-            return <VisualObjectsField key={component.id} label={field.label} value={currentValue} checkClass="physics-check" onChange={value => setField(field, value)} />;
+            return <VisualObjectsField entity={entity} key={component.id} label={field.label} value={currentValue} checkClass="physics-check" onChange={value => setField(field, value)} />;
           }
           if (field.control === 'json') return <label key={`${component.id}-${field.path}-${JSON.stringify(currentValue)}`}><span>{field.label}</span><textarea rows={4} defaultValue={currentValue === undefined ? '' : JSON.stringify(currentValue, null, 2)} placeholder={field.placeholder} onInput={(event) => { event.currentTarget.dataset.dirty = 'true'; }} onBlur={(event) => { if (event.currentTarget.dataset.dirty !== 'true') return; const text = event.currentTarget.value.trim(); try { event.currentTarget.setCustomValidity(''); setField(field, text ? JSON.parse(text) : undefined); delete event.currentTarget.dataset.dirty; } catch { event.currentTarget.setCustomValidity('请输入合法 JSON'); event.currentTarget.reportValidity(); } }} /></label>;
           if (field.control === 'number') return <label key={`${field.path}-${String(currentValue)}`}><span>{field.label}</span><input type="number" min={field.min} max={field.max} step={field.step ?? 1} defaultValue={typeof currentValue === 'number' ? currentValue : ''} onInput={(event) => { event.currentTarget.dataset.dirty = 'true'; }} onBlur={(event) => { if (event.currentTarget.dataset.dirty !== 'true') return; setField(field, event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)); delete event.currentTarget.dataset.dirty; }} /></label>;
@@ -878,6 +901,7 @@ const renderBatchField = (field: ComponentFieldSchema) => {
               selectedEntityId={selectedEntityId}
               onSelectionsChange={next => {
                 if (painting.capturing || observation.isolated || pendingMutationPlan) return;
+                if (next.length === 1 && observation.selectCovered(next[0])) return;
                 setSelectedEntityId('');setSelectedComponentId('');handleCanvasSelectionsChange(next);
               }}
               onEntitySelect={selectEntityAt}

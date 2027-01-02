@@ -41,14 +41,15 @@ export type DungeonMoveRequest = {
   readonly toTileIndex: number;
   /** 斜向移动穿越的共享 Point；用于阻止两个 Actor 在途中交叉穿透。 */
   readonly crossingPointIndex?: number;
+  readonly crossingPoints?: number[];
+  readonly reservedTiles?: number[];
   readonly durationSeconds: number;
   readonly commitProgress: number;
   readonly basePriority: number;
   readonly progressWeight: number;
   readonly ignoreDynamicOccupancy?: boolean;
+  readonly checkStaticObstacles?: boolean;
   readonly allowOutsideMap?: boolean;
-  /** Actors admitted into this move's released origin; retained until this animation completes. */
-  releasedTileHandoffActorIds?: string[];
   state: DungeonMoveRequestState;
   elapsedSeconds: number;
   rollbackStartProgress?: number;

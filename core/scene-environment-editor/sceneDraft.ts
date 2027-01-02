@@ -1,3 +1,5 @@
+import {environmentTarget,fieldValue,environmentFields,assign} from './sceneEnvironmentFields.ts';
+
 import type { EditorTransform, TransformChannel } from '../scene-editor/types';
 import { orderedEnvironmentEntries } from '../scene/sceneEnvironment.hierarchy';
 import { readEnvironmentTransform, updateEnvironmentTransform } from '../scene/sceneEnvironment.transforms';
@@ -6,8 +8,13 @@ import type { SceneEnvironmentPreset } from '../scene/sceneEnvironment.types';
 import { SceneEnvironmentDocument } from './SceneEnvironmentDocument';
 import { editGround, readGround, type GroundFields } from './groundFields';
 
+export function liveField(id:string,path:string){
+  if(id.startsWith('light:'))return ['color','intensity','light.range','light.groundColor'].includes(path);
+  return id.startsWith('object:')&&(path==='color'||['material.mode','material.alpha','material.backFaceCulling','material.emissiveColor','material.texture'].includes(path));
+}
+
 /** Existing v1 snapshots contain just the three transform channels. */
-export type SceneTransformOverrides = Record<string, EditorTransform & { ground?: GroundFields }>;
+export type SceneTransformOverrides = Record<string, EditorTransform & { ground?: GroundFields; properties?:Record<string,unknown> }>;
 export function validateSceneTransformOverrides(raw: unknown): SceneTransformOverrides {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('场景草稿必须是对象。');
   for (const [id, value] of Object.entries(raw)) {
@@ -16,6 +23,7 @@ export function validateSceneTransformOverrides(raw: unknown): SceneTransformOve
       const vector = (value as EditorTransform)[channel];
       if (!vector || !['x', 'y', 'z'].every(axis => Number.isFinite(vector[axis as 'x']))) throw new Error('场景变换无效：' + id);
     }
+    if('properties' in value && (!value.properties||typeof value.properties!=='object'||Array.isArray(value.properties)||Object.keys(value.properties).some(p=>!liveField(id,p))))throw Error('无效视觉属性 '+id);
     if ('ground' in value && (!value.ground || typeof value.ground !== 'object' || !id.startsWith('object:'))) throw new Error('地面草稿无效');
   }
   return structuredClone(raw) as SceneTransformOverrides;
@@ -33,6 +41,15 @@ function differences(base: SceneEnvironmentPreset, current: SceneEnvironmentPres
         if (!equal(before[key], after[key])) value[key] = after[key];
       }
       result[id] = value;
+    }
+    if ('light' in definition || ('geometry' in definition && definition.geometry.primitive !== 'ground')) {
+      for(const f of environmentFields(current,id,[]).filter(f=>liveField(id,f.path))){
+        const old=fieldValue(environmentTarget(base,id),f.path), value=fieldValue(environmentTarget(current,id),f.path);
+        if(!equal(old,value)){
+          const row=result[id]??=readEnvironmentTransform(onto,id);
+          (row.properties??={})[f.path]=value??null;
+        }
+      }
     }
     if ('geometry' in definition && definition.geometry.primitive === 'ground') {
       const saved = readGround(base, id), edited = readGround(current, id);
@@ -69,6 +86,10 @@ export class SceneDraft {
     for (const [id, value] of Object.entries(validateSceneTransformOverrides(initial))) {
       if (!equal(readEnvironmentTransform(preset, id), { position: value.position, rotation: value.rotation, scaling: value.scaling })) {
         preset = updateEnvironmentTransform(preset, id, value);
+      }
+      if(value.properties){
+        preset=structuredClone(preset);
+        for(const [path,edited] of Object.entries(value.properties))assign(environmentTarget(preset,id),path.split('.'),edited??undefined);
       }
       if (value.ground) preset = editGround(preset, id, value.ground);
     }

@@ -1,3 +1,4 @@
+import { allCorners, isOpenCorners } from '../dungeon-space/index.ts';
 import { cloneDocument } from './dungeonMapDocument.regular.ts';
 import type { DungeonMapDocumentComponent, DungeonMapDocumentV2 } from './dungeonMapDocument.types.ts';
 import { validateDungeonMapDocumentV2 } from './dungeonMapDocument.validation.ts';
@@ -25,18 +26,13 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
     allIds.add(candidate); return candidate;
   };
   const append = (row: DungeonMapDocumentComponent) => (document.components[row.type] ??= []).push(row);
-  const firstAttachment = new Map<string, DungeonMapDocumentComponent>();
-  if (document.components['movement-obstacle'] || document.components['grid-agent']) {
-    for (const row of document.components['spatial-attachment'] ?? [])
-      if (!firstAttachment.has(row.entityId)) firstAttachment.set(row.entityId,row);
-  }
   const owners = new Set((document.components['spatial-body'] ?? []).map(row => row.entityId));
   for (const type of ['movement-obstacle', 'grid-agent'] as const) {
     for (const row of document.components[type] ?? []) {
       const path = `components.${type}.${row.id}`;
       if (owners.has(row.entityId)) { issues.push({ path, message: '同一 Entity 存在多份空间定义，不能自动选择权威。' }); continue; }
       owners.add(row.entityId);
-      const known = new Set(['id', 'entityId', 'type', 'version', 'enabled', 'slot', 'spatialFootprint', ...(type === 'movement-obstacle' ? ['activeByDefault'] : ['initialFacing', 'blocksMovement', 'actionPeriod', 'priority', 'stackPriority', 'movementProfileId'])]);
+      const known = new Set(['id', 'entityId', 'type', 'version', 'enabled', 'slot', 'openCorners', 'spatialFootprint', ...(type === 'movement-obstacle' ? ['activeByDefault'] : ['initialFacing', 'blocksMovement', 'actionPeriod', 'priority', 'stackPriority', 'movementProfileId'])]);
       const unknown = Object.keys(row).filter(key => !known.has(key));
       if (unknown.length || row.version !== 1) {
         issues.push({ path, message: `无法无损解释版本或字段：${unknown.join(', ') || row.version}。` }); continue;
@@ -45,19 +41,19 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
       if (agent && (!Number.isInteger(row.actionPeriod) || (row.actionPeriod as number) < 1 || !Number.isInteger(row.priority) || (row.stackPriority !== undefined && !Number.isInteger(row.stackPriority)) || typeof row.blocksMovement !== 'boolean')) {
         issues.push({ path, message: 'Agent 周期、优先级或阻挡值无效。' }); continue;
       }
-      const attachment = firstAttachment.get(row.entityId);
-      const target = (attachment?.targets as { kind: string }[] | undefined)?.[0];
       const bodyId = row.id; // Existing references remain attached to the same component identity.
       const colliderId = allocateId(row.id, 'collider');
+      if (row.openCorners !== undefined && !isOpenCorners(row.openCorners)) {
+        issues.push({path, message: '四角通行配置无效。'});
+        continue;
+      }
       const footprint = row.spatialFootprint ?? (agent ? 'center' : 'full-tile');
       append({ id: bodyId, entityId: row.entityId, type: 'spatial-body', version: 1,
         ...(row.enabled === undefined ? {} : { enabled: row.enabled }), ...(row.slot === undefined ? {} : { slot: row.slot }),
         activeByDefault: agent ? true : row.activeByDefault, mobility: agent ? 'movable' : 'fixed', pushable: false,
         initialFacing: agent ? row.initialFacing : 'south', movementProfileId: agent ? row.movementProfileId : 'ground' });
-      append({ id: colliderId, entityId: row.entityId, type: 'spatial-collider', version: 1,
-        response: agent && !row.blocksMovement ? 'trigger' : 'block', footprint,
-        shape: target?.kind === 'tile' ? (footprint === 'center' ? 'disc' : 'box') : target?.kind === 'point' ? 'point' : 'boundary',
-        radius: 0.25, halfWidth: 0.5, halfHeight: 0.5, offsetX: 0, offsetY: 0 });
+      append({ id: colliderId, entityId: row.entityId, type: 'spatial-collider', version: 2,
+        response: agent && !row.blocksMovement ? 'trigger' : 'block', openCorners: row.openCorners ?? allCorners(footprint === 'center') });
       if (agent) append({ id: allocateId(row.id, 'timing'), entityId: row.entityId, type: 'agent-timing', version: 1, actionPeriod: row.actionPeriod, priority: row.priority,
         ...(row.stackPriority === undefined ? {} : { stackPriority: row.stackPriority }) });
       changes.push({ entityId: row.entityId, sourceId: row.id, bodyId, colliderId });
@@ -66,7 +62,7 @@ export function migrateDungeonSpatialDefinitions(source: DungeonMapDocumentV2): 
   }
   if (document.components.physics?.length) notes.push('physics 原样保留；迁移不激活方向、标签、条件或视线规则。');
   if (document.components['actor-spawn']?.length) notes.push('actor-spawn 仍是出生声明，不生成第二个玩家 Body；运行时装配负责实例化持久玩家。');
-  if (changes.length) notes.push('center/full-tile 离散占位原样保留；0.25 半径只定义新连续几何，不替代旧格步通行语义。旧障碍默认不可推动。');
+  if (changes.length) notes.push('center 开放四角，full-tile 关闭四角。旧障碍默认不可推动。');
   issues.push(...compileSpatialDefinitions(document).issues);
   return { ...(issues.length ? {} : { document }), issues, changes, notes };
 }

@@ -1,3 +1,5 @@
+import { allCorners } from '../../../../core/dungeon-space/index.ts';
+import { cornerDebugMesh } from '../dungeon-traversal/cornerDebugMesh';
 import { createDungeonSpatialActionsPanel } from './dungeonSpatialActions.panel';
 import { regularGrid } from '../../../../core/map-document/dungeonMapDocument.regular.ts';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
@@ -55,7 +57,8 @@ export const setupDungeonSpatialActionsSystem: LabModule['setup'] = context => {
     off=runtime.movementResolver.subscribe(change=>{status.textContent=`${change.kind} · ${change.actorId??''}`;
       void context.communication.publish(changed,{kind:change.kind,actionId:change.requestId,actorId:change.actorId});});
     for(const body of runtime.traversal.spatial.bodies.values()){
-      const mesh=MeshBuilder.CreateBox(`body:${body.id}`,{size:body.mobility==='fixed'?.95:.5},context.scene);
+      const mesh=cornerDebugMesh('body:' + body.id, body.openCorners ?? allCorners(true), context.scene);
+      mesh.scaling.y = .5;
       const material=new StandardMaterial(`material:${body.id}`,context.scene);
       material.diffuseColor=Color3.FromHexString(body.id==='$dungeon-player'?'#38bdf8':body.id==='box'?'#fb923c':body.id==='peer'?'#4ade80':'#64748b');
       mesh.material=material;materials.push(material);meshes.set(body.id,mesh);

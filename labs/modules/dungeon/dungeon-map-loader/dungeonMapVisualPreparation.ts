@@ -8,6 +8,8 @@ export type DungeonMapVisualCandidate = {
   document: DungeonMapDocumentV2;
   layout: DungeonMapTileLayoutSettings;
   root: TransformNode;
+  shadowGenerators?:readonly import('@babylonjs/core').ShadowGenerator[];
+  shadowQualityPresets?: import('@/core/scene/shadowQualityPreset.types').ShadowQualityPresetLibrary;
   signal: AbortSignal;
 };
 export type PrepareDungeonMapVisuals = (candidate: DungeonMapVisualCandidate) => void | (() => void) | Promise<void | (() => void)>;

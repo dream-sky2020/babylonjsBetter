@@ -66,7 +66,11 @@ import { DUNGEON_OVERHEAD_SETTINGS_MEMORY, createDungeonOverheadSettingsData } f
 import { DUNGEON_TRANSITION_DATA_MEMORY, createDungeonTransitionData } from '../dungeon-transition/dungeonTransition.memory';
 import { DUNGEON_TRANSITION_CONTROL_SERVICE_KEY, createDungeonTransitionControl } from '@/core/dungeon-transition/dungeonTransitionControl';
 import { executeDungeonActorAction } from '@/core/dungeon-runtime/dungeonActorCommands';
-import { dungeonActorActionFromService, dungeonActorActionOptions, type DungeonActorAction } from '@/core/dungeon-interaction/dungeonActorAction';
+import { bindServiceActions } from '../../../kit/serviceActions';
+import { actors, obstacles } from './dungeon.service-actions';
+import { agentActions, configureAgents, playerPushActions } from './agentActions';
+import { getDungeonMovementDirectionYaw } from '@/core/dungeon-movement/dungeonMovement.direction';
+import { dungeonActorActionFromService, DUNGEON_PLAYER_TARGET_ID, type DungeonActorAction } from '@/core/dungeon-interaction/dungeonActorAction';
 import { createServiceToken } from '@/core/system-runtime/ServiceToken';
 import type { DungeonPlayerSystem } from '@/core/dungeon-player-movement/dungeonPlayerSystem';
 import { DUNGEON_AGENT_CONTROL_SERVICE_KEY, createDungeonAgentControl } from '@/core/dungeon-agent/dungeonAgentControl';
@@ -244,13 +248,32 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
     agentCommandSession = { loadId: activeLoadId, map: activeRuntime.map, system };
     return agentCommandSession;
   });
-  context.services.set(DUNGEON_AGENT_CONTROL_SERVICE_KEY, agentControl);
   const interactionAgentSystem = (): DungeonAgentSystem | undefined => {
     if (!activeRuntime) return undefined;
     // Agent is optional in composed labs, and candidate sessions are not ready yet.
     try { return assembly.readPreparation<DungeonAgentSystem>(activeRuntime, 'dungeon-agent'); }
     catch { return undefined; }
   };
+  const publishActorChange = () => {
+    void commitRuntime('actor-position-teleported').catch(error => console.error('发布角色状态失败。', error));
+  };
+  const requireActorRuntime = (loadId = activeLoadId) => {
+    if (!activeRuntime || loadId !== activeLoadId || assembly.isPaused || context.scheduler.isPaused) {
+      throw new Error('角色命令所属地图会话不可用。');
+    }
+    if (activeRuntime.installedSystems?.movement === false || activeRuntime.installedSystems?.traversal === false) {
+      throw new Error('当前 Lab 未装配角色移动所需的系统。');
+    }
+    return activeRuntime;
+  };
+  const agentSession = (loadId = activeLoadId) => {
+    requireActorRuntime(loadId);
+    const system = interactionAgentSystem();
+    const commands = system && agentControl.acquire(loadId);
+    if (!system || !commands) throw new Error('当前地图未装配 Agent 系统。');
+    return { commands, registry: system.registry, changed: publishActorChange };
+  };
+  context.services.set(DUNGEON_AGENT_CONTROL_SERVICE_KEY, agentControl, agentActions(agentSession));
   context.services.set(DUNGEON_INTERACTION_CONTROL, createDungeonInteractionControl(() => activeRuntime ? {
     loadId: activeLoadId, map: activeRuntime.map, world: activeRuntime.traversal,
     moving: entityId => {
@@ -282,26 +305,37 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
   };
   const actorControl = {
     execute(loadId: number, action: DungeonActorAction) {
-      const runtime = activeRuntime;
-      if (!runtime || loadId !== activeLoadId || assembly.isPaused || context.scheduler.isPaused) {
-        throw new Error('角色命令所属地图会话不可用。');
-      }
-      if (runtime.installedSystems?.movement === false || runtime.installedSystems?.traversal === false) {
-        throw new Error('当前 Lab 未装配角色移动所需的系统。');
-      }
+      const runtime = requireActorRuntime(loadId);
       return executeDungeonActorAction(action, {
         runtime, signal: actorActionSession.signal,
         player: () => playerControl.acquire(loadId),
         agent: () => interactionAgentSystem() ? agentControl.acquire(loadId) : null,
-        onTeleport: () => { void commitRuntime('actor-position-teleported').catch(error => console.error('发布角色位置失败。', error)); },
+        onTeleport: publishActorChange,
       });
     },
   };
   const actorControlToken = createServiceToken<typeof actorControl>('dungeon:actor-control');
-  context.services.set(actorControlToken, actorControl, Object.fromEntries(dungeonActorActionOptions.map(({ commandId }) =>
-    [commandId, (parameters: Readonly<Record<string, unknown>>, { sessionId }: { sessionId?: number }) => actorControl.execute(sessionId ?? activeLoadId,
-      dungeonActorActionFromService(commandId, parameters)!)],
-  )));
+  context.services.set(actorControlToken, actorControl, {
+    ...playerPushActions(requireActorRuntime, publishActorChange),
+    ...bindServiceActions(actors, {
+      'actor.teleport': (p, o) => actorControl.execute(o.sessionId ?? activeLoadId, dungeonActorActionFromService('actor.teleport', p)!),
+      'actor.move-step': (p, o) => actorControl.execute(o.sessionId ?? activeLoadId, dungeonActorActionFromService('actor.move-step', p)!),
+      'actor.set-facing': (p, o) => {
+        const runtime = requireActorRuntime(o.sessionId);
+        const facing = p.facing as DungeonRuntime['playerFacing'];
+        if (p.entityId !== DUNGEON_PLAYER_TARGET_ID) {
+          return configureAgents(agentSession(o.sessionId), [{ entityId: p.entityId as string, facing }]);
+        }
+        if (playerControl.acquire(activeLoadId)?.isBusy !== false || runtime.movementResolver.isBusy(DUNGEON_PLAYER_TARGET_ID)) {
+          throw new Error('玩家不可用或正在移动。');
+        }
+        runtime.playerFacing = facing;
+        runtime.playerWorldRotationY = getDungeonMovementDirectionYaw(facing);
+        publishActorChange();
+        return true;
+      },
+    }),
+  });
   context.services.set(DUNGEON_MOVEMENT_CONTROL_SERVICE_KEY, createDungeonMovementControl(() =>
     activeRuntime && activeRuntime.installedSystems?.movement !== false
       ? { loadId: activeLoadId, resolver: activeRuntime.movementResolver } : null));
@@ -323,14 +357,14 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
       });
     },
   };
-  context.services.set(DUNGEON_OBSTACLE_CONTROL_SERVICE_KEY, obstacleControl, {
+  context.services.set(DUNGEON_OBSTACLE_CONTROL_SERVICE_KEY, obstacleControl, bindServiceActions(obstacles, {
     'obstacle.set-active'({ entityId, active }, { sessionId }) {
       if (typeof entityId !== 'string' || !entityId.trim() || entityId.length > 256 || typeof active !== 'boolean') {
         throw new Error('obstacle.set-active 需要有效的 entityId 和布尔值 active。');
       }
       return obstacleControl.setActive(sessionId ?? activeLoadId, entityId, active);
     },
-  });
+  }));
   const sceneView = createSceneEnvironmentViewController();
   const offSceneView = sceneView.subscribe(() => {
     const wasBusy = sceneEditingBusy;
@@ -605,7 +639,7 @@ export const setupDungeonMapLoaderSystem: LabModule['setup'] = context => {
           } };
           try {
             for (const prepare of visualPreparers) {
-              const release = await prepare({ loadId, document: liveDocument, layout: binding.component, root: instance.root, signal: abort.signal });
+              const release = await prepare({ loadId, shadowGenerators:instance.shadowGenerators,shadowQualityPresets: libraries.shadows, document: liveDocument, layout: binding.component, root: instance.root, signal: abort.signal });
               if (release) releases.push(release);
               if (abort.signal.aborted || loadId !== generation) { instance.dispose(); return false; }
             }

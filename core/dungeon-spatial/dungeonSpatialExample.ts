@@ -1,3 +1,4 @@
+import { allCorners } from '../dungeon-space/index.ts';
 import { createDungeonMapData } from '../map/dungeonMap.create.ts';
 import { migrateDungeonMapToDocumentV2 } from '../map-document/dungeonMapDocument.migrate.ts';
 
@@ -13,7 +14,7 @@ export function createSpatialExampleDocument(scenario: 'push'|'swap'|'narrow'='p
     doc.entities.push({id:row.id,entityType:'spatial-object',name:row.id});
     (doc.components['spatial-attachment']??=[]).push({id:row.id+':attachment',entityId:row.id,type:'spatial-attachment',version:1,targets:[{kind:'tile',tileId:doc.grid.tileIds[row.y*7+row.x]}]});
     (doc.components['spatial-body']??=[]).push({id:row.id+':body',entityId:row.id,type:'spatial-body',version:1,activeByDefault:true,mobility:row.movable?'movable':'fixed',pushable:row.pushable,initialFacing:'east',movementProfileId:'ground'});
-    (doc.components['spatial-collider']??=[]).push({id:row.id+':collider',entityId:row.id,type:'spatial-collider',version:1,response:'block',footprint:row.movable?'center':'full-tile',shape:row.movable?'disc':'box',radius:.25,halfWidth:.5,halfHeight:.5,offsetX:0,offsetY:0});
+    (doc.components['spatial-collider']??=[]).push({id:row.id+':collider',entityId:row.id,type:'spatial-collider',version:2,response:'block',openCorners:allCorners(!!row.movable)});
   }
   return doc;
 }

@@ -1,3 +1,4 @@
+import { allCorners, CORNERS, cornerOutline } from '../dungeon-space/index.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDungeonMapData } from '../map/dungeonMap.create.ts';
@@ -156,16 +157,16 @@ test('中心 Actor 只阻挡目标格，整格 Actor 还会阻挡侧邻格斜向
   const world = createWorld();
   world.registerActor({
     id: 'agent:mover', kind: 'agent', tileIndex: 0,
-    enabled: true, blocksMovement: true, spatialFootprint: 'center',
+    enabled: true, blocksMovement: true, openCorners: {northWest:true,northEast:true,southEast:true,southWest:true},
     movementProfileId: 'ground-eight-way',
   });
   world.registerActor({
     id: 'agent:blocker', kind: 'agent', tileIndex: 1,
-    enabled: true, blocksMovement: true, spatialFootprint: 'center',
+    enabled: true, blocksMovement: true, openCorners: {northWest:true,northEast:true,southEast:true,southWest:true},
     movementProfileId: 'ground',
   });
   assert.equal(world.inspectStep('agent:mover', 0, 'south-east').blockedReason, undefined);
-  world.actors.get('agent:blocker')!.spatialFootprint = 'full-tile';
+  world.actors.get('agent:blocker')!.openCorners = {northWest:false,northEast:false,southEast:false,southWest:false};
   const blocked = world.inspectStep('agent:mover', 0, 'south-east');
   assert.equal(blocked.blockedReason, 'corner-blocked');
   assert.deepEqual(blocked.blockingEntityIds, ['agent:blocker']);
@@ -187,7 +188,7 @@ test('Tile 障碍按空间占位区分中心和整格，但目标格始终阻挡
     entity: { id, entityType: 'obstacle', enabled: true, components: [] },
     component: {
       id: `${id}:movement`, type: 'movement-obstacle', version: 1,
-      activeByDefault: true, ...(spatialFootprint ? { spatialFootprint } : {}),
+      activeByDefault: true, ...(spatialFootprint ? { openCorners: allCorners(spatialFootprint === 'center') } : {}),
     },
     placement: { kind: 'tile', tileX, tileY },
   });
@@ -204,4 +205,37 @@ test('Tile 障碍按空间占位区分中心和整格，但目标格始终阻挡
   assert.equal(inspect(obstacle('full-side', 1, 0, 'full-tile')).blockedReason, 'corner-blocked');
   assert.equal(inspect(obstacle('legacy-side', 1, 0)).blockedReason, 'corner-blocked');
   assert.equal(inspect(obstacle('center-target', 1, 1, 'center')).blockedReason, 'movement-obstacle');
+});
+
+test('16 种开角逐一检查双向斜行、目标格和 Debug 面积', () => {
+  const world = createWorld();
+  world.registerActor({ id: 'mover', kind: 'agent', tileIndex: 7, enabled: true,
+    blocksMovement: true, movementProfileId: 'ground-eight-way' });
+  world.registerActor({ id: 'box', kind: 'dynamic', tileIndex: 12, enabled: true,
+    blocksMovement: true, movementProfileId: 'ground' });
+  const routes = [
+    [7, 'south-west', 11, 'north-east'],
+    [7, 'south-east', 13, 'north-west'],
+    [17, 'north-east', 13, 'south-west'],
+    [17, 'north-west', 11, 'south-east'],
+  ] as const;
+  for (let mask = 0; mask < 16; mask++) {
+    const open = allCorners(false);
+    CORNERS.forEach((key, i) => { open[key] = !!(mask & (1 << i)); });
+    world.actors.get('box')!.openCorners = open;
+    for (const [i, [from, forward, to, reverse]] of routes.entries()) {
+      const reason = open[CORNERS[i]] ? undefined : 'corner-blocked';
+      assert.equal(world.inspectStep('mover', from, forward).blockedReason, reason);
+      assert.equal(world.inspectStep('mover', to, reverse).blockedReason, reason);
+    }
+    assert.equal(world.inspectStep('mover', 7, 'south').blockedReason, 'occupied');
+    assert.equal(world.inspectStep('mover', 6, 'south-east').blockedReason, 'occupied');
+    const ring = cornerOutline(open);
+    const area = ring.reduce((sum, [x,y], i) => {
+      const [u,v] = ring[(i+1) % ring.length];
+      return sum + (x*v-y*u)/2;
+    }, 0);
+    assert.equal(area, 1 - Object.values(open).filter(Boolean).length / 8);
+    assert.equal(new Set(ring.map(p => p.join(','))).size, ring.length);
+  }
 });

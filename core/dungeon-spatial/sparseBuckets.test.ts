@@ -6,7 +6,6 @@ import { createDungeonRuntimeMap } from '../dungeon-runtime/dungeonRuntimeMap.ts
 import { createDungeonTraversalWorld } from '../dungeon-traversal/index.ts';
 import { createDungeonMovementResolver } from '../dungeon-movement/dungeonMovementResolver.ts';
 import { bucketEntries, sparseOccupants, sparseReservations, peekBucket } from './sparseBuckets.ts';
-import { indexSpatialBody } from './dungeonSpatialGeometry.ts';
 
 test('百万格运行时只为占用和预约的空间分配记录，移动完成和注销后回收', () => {
   const document = parseDungeonMapDocumentV3({
@@ -27,10 +26,6 @@ test('百万格运行时只为占用和预约的空间分配记录，移动完�
   assert.deepEqual(reservations(),[]);
   world.registerActor({id:'a',kind:'agent',tileIndex:999999,enabled:true,blocksMovement:true,movementProfileId:'ground'});
   assert.deepEqual(occupied(),[999999]);
-  const body = world.body('a')!;
-  const before = world.spatial.cellsByBody!.get(body.bodyId);
-  indexSpatialBody(world.spatial,body);
-  assert.equal(world.spatial.cellsByBody!.get(body.bodyId),before);
   world.replaceReservations('a',[999000,999001,999002],0);
   const retained = peekBucket(world.pathReservationsByTile,999001);
   world.replaceReservations('a',[999001,999003],0);
@@ -46,8 +41,6 @@ test('百万格运行时只为占用和预约的空间分配记录，移动完�
   world.unregisterActor('a');
   assert.deepEqual(occupied(),[]);
   assert.deepEqual(reservations(),[]);
-  assert.equal(world.spatial.bodyIdsByCell?.size,0);
-  assert.equal(world.spatial.cellsByBody?.size,0);
   assert.equal(regularGrid(document.grid)!.materialized.size,0);
 });
 

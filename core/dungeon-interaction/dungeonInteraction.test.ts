@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { parseDungeonMapDocumentV3, encodeDungeonMapDocumentV3 } from '../map-document/dungeonMapDocument.storageV3.ts';
 import { validateDungeonMapDocumentV2 } from '../map-document/dungeonMapDocument.validation.ts';
 import { DungeonMapDocumentQuery } from '../map-document/dungeonMapDocument.query.ts';
+import { resolveDungeonDocumentPlayerSpawn } from '../dungeon-player-spawn/dungeonPlayerSpawn.document.ts';
 import { createDungeonRuntime } from '../dungeon-runtime/dungeonRuntime.ts';
 import { createDungeonInteractionControl } from './dungeonInteractionControl.ts';
 import { DungeonInteractionRouter, type InteractionQuery } from './DungeonInteractionRouter.ts';
@@ -14,11 +15,15 @@ import { validateDungeonInteractionDocument } from './dungeonInteraction.validat
 const stored = () => JSON.parse(fs.readFileSync(new URL('../../config/dungeonMapPresets/dungeon_interaction_test.json', import.meta.url), 'utf8'));
 const input = (trigger: InteractionQuery['trigger'] = 'interact'): InteractionQuery => ({ loadId: 1, trigger, position: { tileX: 1, tileY: 2 }, facing: 'south' });
 const tick = () => new Promise(resolve => setImmediate(resolve));
-const layout = { mapAnchorMode: 'first-tile' as const, mapOffset: [0, 0, 0] as const, tileSize: [7.5, .5, 7.5] as const, tileSpacing: [8, 8] as const };
+const scenes = {
+  'interaction-main-ground': JSON.parse(fs.readFileSync(new URL('../../config/sceneEnvironmentPresets/interaction-main-ground.json', import.meta.url), 'utf8')),
+};
 function runtime(source = stored()) {
   const doc = parseDungeonMapDocumentV3(source);
-  const value = createDungeonRuntime(doc, { sceneEnvironmentComponent: layout, tilePosition: { x: 1, y: 2 }, worldPosition: [8, .25, 16] });
+  const value = createDungeonRuntime(doc, resolveDungeonDocumentPlayerSpawn(doc, scenes));
   value.traversal.registerActor({ id: 'guide', kind: 'agent', tileIndex: 3 * value.map.width + 1, enabled: true, blocksMovement: true, movementProfileId: 'ground-four-way' });
+  // A map-backed actor keeps its authored position on registration. Place it in front of the test player.
+  value.traversal.moveActor('guide', 3 * value.map.width + 1);
   return value;
 }
 test('V3 interactions roundtrip, authoring permits incomplete drafts, execution rejects them, and V1 data is preserved', () => {
@@ -137,7 +142,7 @@ test('a different wall occludes an NPC while the NPC own collision does not', ()
   source.entities.push({ id: 'wall', entityType: 'spatial-object', enabled: true });
   source.components['spatial-attachment'].push({ id: 'wall:attachment', entityId: 'wall', type: 'spatial-attachment', version: 1, targets: [{ kind: 'side', sideId: side.id }] });
   source.components['spatial-body'].push({ id: 'wall:body', entityId: 'wall', type: 'spatial-body', version: 1, activeByDefault: true, mobility: 'fixed', pushable: false, initialFacing: 'north', movementProfileId: 'ground' });
-  source.components['spatial-collider'].push({ id: 'wall:collider', entityId: 'wall', type: 'spatial-collider', version: 1, response: 'block', footprint: 'full-tile', shape: 'boundary', radius: .2, halfWidth: .5, halfHeight: .5, offsetX: 0, offsetY: 0 });
+  source.components['spatial-collider'].push({ id: 'wall:collider', entityId: 'wall', type: 'spatial-collider',version:2,response:'block',openCorners:{northWest:false,northEast:false,southEast:false,southWest:false} });
   const current = runtime(source);
   const control = createDungeonInteractionControl(() => ({ loadId: 1, map: current.map, world: current.traversal, moving: () => false }));
   assert.deepEqual(control.find(input()).map(item => item.entityId), ['notice']);
@@ -195,4 +200,22 @@ test('Agent messages execute independently of player dialogue and player-only pr
   finish();
   await tick();
   assert.equal(router.inspect().busy, false);
+});
+
+test('B2 面前格命中 NPC 副格，空锚点不匹配，多个组件只产生一次交互',()=>{
+  const source = stored();
+  const rows = source.components['spatial-collider'];
+  const guide = rows.find((c:{entityId:string})=>c.entityId==='guide');
+  guide.cells=[{x:1,y:0},{x:2,y:0}];
+  rows.push({...guide,id:'guide:area',response:'trigger'});
+  const current=runtime(source);
+  const control=createDungeonInteractionControl(()=>({loadId:1,map:current.map,world:current.traversal,moving:()=>false}));
+  assert.ok(!control.find(input()).some(item=>item.entityId==='guide'));
+  const query={...input(),position:{tileX:2,tileY:2}};
+  const hits=control.find(query).filter(item=>item.entityId==='guide');
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].contact?.localX,1);
+  assert.equal(hits[0].contact?.colliderId,guide.id);
+  current.traversal.moveActor('guide',3*current.map.width+4);
+  assert.ok(!control.find(query).some(item=>item.entityId==='guide'));
 });

@@ -1,3 +1,4 @@
+import { VectorField, VisualProperty } from '@/core/scene-environment-editor/VisualProperty';
 import { GroundInspector } from '@/core/scene-environment-editor/GroundInspector';
 import { InspectorActions, useInspectorPosition } from './InspectorActions';
 import { reparentEnvironmentNode } from './sceneEnvironmentHierarchy';
@@ -14,7 +15,7 @@ import { SceneEditorHierarchy, SceneEditorToolbar, useSceneEditor } from '@/core
 import { ObjectHierarchy, InspectorPanel as BaseInspectorPanel, InspectorSection, type EditorHierarchyDropIntent } from '@/core/ui/editor-kit';
 import { openCommandMenu, openCommandMenuAtPoint, type CommandMenuEntry } from '@/core/ui/menu';
 import { loadModelAssetManifestByExtension, readBundledModelAssetPaths } from '@/core/resources';
-import { readBundledResourceAssetPaths } from '@/core/resources/resourceManifest';
+import { ModelBindings } from '@/core/scene-environment-editor/ModelBindings';
 import type { SceneEnvironmentPreset } from '@/core/scene/sceneEnvironment.types';
 import { isLayoutField, applyEnvironmentBatchFields, applyEnvironmentFields, commonEnvironmentFields, environmentFields, environmentTarget, fieldValue, formatField, type EnvironmentField, type EnvironmentVectorChanges } from './sceneEnvironmentFields';
 import { createAssetIndex, assetStatus, type AssetInfo } from './modelLibrary';
@@ -24,7 +25,7 @@ import type { EnvironmentObjectKind } from './sceneEnvironmentObjects';
 import type { EnvironmentModelAssetProperties } from './sceneEnvironmentAdapter';
 import { environmentNodeEntries, environmentParentCandidates } from '@/core/scene/sceneEnvironment.hierarchy';
 import { EnvironmentSelection } from './sceneEnvironmentSelection';
-import { MODEL_TEXTURE_SLOTS, parseModelMaterialBindings, type ModelMaterialBindings } from '@/core/model/material/modelMaterialBindings';
+import { parseModelMaterialBindings } from '@/core/model/material/modelMaterialBindings';
 import { formatTextureBytes, type EnvironmentTextureStats } from './sceneEnvironmentTextureStats';
 import type { UvCoverage } from './sceneEnvironmentUvCoverage';
 import type { EnvironmentMaterialEntry } from './sceneEnvironmentMaterials';
@@ -120,7 +121,7 @@ export function openEnvironmentCreateMenu(x: number, y: number, host: Environmen
     search:{placeholder:'搜索模型名称、用途、描述或作者', results:query=>assets().search(query,addModel)},
     items:[
     entry('empty', '添加空节点'), entry('rig', '添加 Rig'), entry('socket', '添加 Socket 挂点'),
-    { id: 'geometry', label: '添加几何体', children: [entry('ground', '地面'), entry('box', '方盒'), entry('cylinder', '圆柱')] },
+    { id: 'geometry', label: '添加几何体', children: [entry('ground', '地面'), entry('box', '长方体'), entry('sphere', '球体'), entry('cylinder', '圆柱')] },
     { id:'model-by-use', label:'按作者和种类添加模型', children:()=>assets().menu(addModel) },
     { id: 'model', label: '添加模型', disabled: modelEntries.length === 0, children: modelEntries },
     { id: 'light', label: '添加光源', children: [entry('hemispheric', '半球光'), entry('directional', '方向光'), entry('point', '点光')] },
@@ -150,58 +151,10 @@ function ParentField({ editor, parent, setParent, preset, id }: { editor: SceneE
   </InspectorSection>;
 }
 
-const vectorDefaults = (path: string): [string, string, string] => path === 'scaling' ? ['1', '1', '1'] : ['0', '0', '0'];
-function VectorField({ field, value, onChange, locked = [] }: { locked?: number[]; field: EnvironmentField; value: string; onChange(value: string): void }) {
-  const defaults = vectorDefaults(field.path);
-  const [axes, setAxes] = useState<[string, string, string]>(() => {
-    if (!value) return defaults;
-    const parsed = JSON.parse(value) as [number, number, number];
-    return parsed.map(String) as [string, string, string];
-  });
-  const updateAxis = (index: number, text: string) => {
-    const next = [...axes] as [string, string, string];
-    next[index] = text;
-    setAxes(next);
-    const numbers = next.map(Number);
-    onChange(next.every(part => part.trim() !== '') && numbers.every(Number.isFinite)
-      ? JSON.stringify(numbers) : `[${next.join(',')}]`);
-  };
-  return <div className="environment-vector-field">
-    <div className="environment-vector-caption"><span>{field.label}</span>{field.optional && (value
-      ? <button type="button" title={`清空${field.label}，使用运行时默认值`} aria-label={`${field.label}使用默认值`} onClick={() => { setAxes(defaults); onChange(''); }}>默认</button>
-      : <small title="未设置，使用运行时默认值">默认</small>)}</div>
-    <div className="environment-vector-axes">
-      {(['X', 'Y', 'Z'] as const).map((axis, index) => <label key={axis} className="environment-vector-axis" data-axis={axis.toLowerCase()}>
-        <b>{axis}</b><input aria-label={`${field.label} ${axis}`} type="number" step={field.integer ? 1 : 'any'} min={field.min} disabled={locked.includes(index)} value={axes[index]} onChange={event => updateAxis(index, event.currentTarget.value)} />
-      </label>)}
-    </div>
-  </div>;
-}
 function MaterialForm({ editor, host, preset, id, advanced, setAdvanced }: { advanced: string; setAdvanced(value: string): void; editor: SceneEditor; host: EnvironmentEditorHost; preset: SceneEnvironmentPreset; id: string }) {
-  const [texturePaths] = useState(() => readBundledResourceAssetPaths().filter(path => /\.(png|jpe?g|webp)$/i.test(path)));
-  const model = preset.models.find(m => `model:${m.id}` === id)!;
-  const [bindings, setBindings] = useState<ModelMaterialBindings>(() => structuredClone(model.materialOverrides ?? []));
-  const set = (next: ModelMaterialBindings) => { setBindings(next); setAdvanced(JSON.stringify(next,null,2)); };
-  const edit = (index: number, slot: typeof MODEL_TEXTURE_SLOTS[number], path: string) => {
-    const next = structuredClone(bindings); let b = next.find(b => b.selector.gltfMaterialIndex === index);
-    if (!b) { b = { selector: { gltfMaterialIndex: index }, textures: {} }; next.push(b); }
-    b.textures ??= {}; if (!path) delete b.textures[slot]; else if (path === '__remove__') b.textures[slot] = null; else b.textures[slot] = { ...b.textures[slot], path };
-    set(next);
-  };
-  return <InspectorSection title="材质与共享贴图" subtitle="按 glTF 材质索引绑定；空路径继承原模型">
-    <fieldset disabled={!editor.enabled} className="environment-fields">
-      <datalist id="model-shared-texture-paths">{texturePaths.map(path => <option key={path} value={path} />)}</datalist>
-      {(host.modelMaterials?.(id) ?? []).map(material => <div key={material.gltfMaterialIndex}>
-        <b>#{material.gltfMaterialIndex} · {material.name}</b>
-        {MODEL_TEXTURE_SLOTS.map(slot => { const value = bindings.find(b => b.selector.gltfMaterialIndex === material.gltfMaterialIndex)?.textures?.[slot];
-          return <label key={slot}><span>{slot}</span><input list="model-shared-texture-paths" aria-label={`材质 ${material.gltfMaterialIndex} ${slot}`} placeholder={material.textures[slot] ?? '继承（无贴图）'} value={value?.path ?? ''} onChange={e => edit(material.gltfMaterialIndex,slot,e.target.value)} />
-            <small>{value === null ? '显式移除' : value ? '实例覆盖' : '继承模型'}</small>
-            <button onClick={() => edit(material.gltfMaterialIndex,slot,'')}>恢复继承</button><button onClick={() => edit(material.gltfMaterialIndex,slot,'__remove__')}>移除贴图</button></label>; })}
-      </div>)}
-      <details><summary>UV、采样、透明参数（JSON）</summary><textarea aria-label="材质覆盖 JSON" rows={10} value={advanced} onChange={e => setAdvanced(e.target.value)} />
-        <p>uvSet 0–5；offset/scale 为二元数组；rotation 为弧度；wrapU/V：0 裁切、1 重复、2 镜像；alphaMode：OPAQUE / MASK / BLEND。</p></details>
-      <button onClick={() => set([])}>全部恢复继承</button>
-    </fieldset>
+  const model = preset.models.find(m => 'model:'+m.id === id)!;
+  return <InspectorSection title="材质与共享贴图" subtitle="按 glTF 材质索引绑定，空路径继承原模型">
+    <ModelBindings initial={model.materialOverrides} materials={host.modelMaterials?.(id)} disabled={!editor.enabled} advanced={advanced} setAdvanced={setAdvanced}/>
   </InspectorSection>;
 }
 function SliceFields({ fields, values, change }: {
@@ -435,14 +388,7 @@ function DeclarationForm({ editor, host, preset }: { editor: SceneEditor; host: 
     <InspectorSection title={id && id !== 'scene' ? `声明 · ${type?.primitive ?? (id.startsWith('transform:') ? target.role ?? 'empty' : 'model')}` : '场景配置'} subtitle={String(target.id ?? preset.presetKey)}>
       <p>编辑后点击“应用并预览”。位置、旋转与缩放相对于父节点；旋转使用弧度。改父节点时保留编辑后的世界姿态。</p>
       <fieldset disabled={!editor.enabled || sizeDirty} className="environment-fields">
-        {fields.filter(f => !isLayoutField(f) && !(instance && type?.primitive === 'ground' && f.path === 'color')).map(f => f.type === 'vector'
-          ? <VectorField key={`${f.path}:${resetVersion}`} field={f} value={values[f.path]} onChange={value => setValues(current => ({ ...current, [f.path]: value }))} />
-          : <label key={f.path}><span>{f.label}{f.optional ? '（可选）' : ''}</span>
-          {f.type === 'boolean' || f.type === 'select' ? <select aria-label={f.label} value={values[f.path]} onChange={e => setValues({ ...values, [f.path]: e.target.value })}>
-            {f.optional && <option value="">默认 / 不设置</option>}{(f.type === 'boolean' ? ['true', 'false'] : f.options ?? []).map(option => <option key={option} value={option}>{option === 'true' ? '是' : option === 'false' ? '否' : option}</option>)}
-          </select> : f.type === 'json' ? <textarea aria-label={f.label} rows={5} value={values[f.path]} onChange={e => setValues({ ...values, [f.path]: e.target.value })} />
-            : <input aria-label={f.label} type={f.type === 'number' ? 'number' : 'text'} step={f.integer ? 1 : 'any'} min={f.min} value={values[f.path]} onChange={e => setValues({ ...values, [f.path]: e.target.value })} />}
-        </label>)}
+        {fields.filter(f => !isLayoutField(f) && !(instance && type?.primitive === 'ground' && f.path === 'color')).map(f => <VisualProperty key={f.path+':'+resetVersion} field={f} value={values[f.path]} onChange={value => setValues(current => ({...current,[f.path]:value}))}/>)}
         {id?.startsWith('model:') && <LayoutFields key={resetVersion} entity={target.uvTile ? host.resizeEntity?.(id) : undefined} fields={fields} values={values} change={patch => setValues(current => ({ ...current, ...patch }))} />}
       </fieldset>
       <p>应用后可撤销 / 重做；“保存预设”只保存当前场景。未应用输入不写入文件。</p>

@@ -1,3 +1,4 @@
+import { isOpenCorners } from '../../../../core/dungeon-space/index.ts';
 import { sparseOccupants, sparseReservations, bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { defineLabMemoryType, defineLabSharedData } from '../../../kit/shared-memory/LabMemory.ts';
 import type { DungeonTraversalWorld } from '@/core/dungeon-traversal/dungeonTraversal';
@@ -8,7 +9,7 @@ export type DungeonTraversalStateData = { loadId: number; presetKey: string } & 
   & Partial<Pick<DungeonTraversalStorage, 'pathReservationTileIndicesByActor' | 'bodies' | 'colliders'>>;
 export type DungeonTraversalOwnedData = DungeonTraversalStateData & DungeonTraversalStorage;
 export const allocateDungeonTraversalStateData = (loadId: number, presetKey: string, tileCount: number): DungeonTraversalOwnedData => ({
-  loadId, presetKey, bodies: new Map(), colliders: new Map(), bodyIdByEntity: new Map(), bodyIdsBySide: new Map(), bodyIdsByCell: new Map(), cellsByBody: new Map(), actors: new Map(), pathReservationTileIndicesByActor: new Map(),
+  loadId, presetKey, bodies: new Map(), colliders: new Map(), bodyIdByEntity: new Map(), bodyIdsBySide: new Map(), actors: new Map(), pathReservationTileIndicesByActor: new Map(),
   occupantIdsByTile: sparseOccupants(tileCount),
   pathReservationsByTile: sparseReservations<number>(tileCount),
 });
@@ -21,7 +22,7 @@ const stateType = defineLabMemoryType<DungeonTraversalStateData | null>('Dungeon
       for(const [id,body] of v.bodies)if(!record(body)||body.bodyId!==id||typeof body.entityId!=='string'
         ||!record(body.pose)||!Number.isFinite(body.pose.x)||!Number.isFinite(body.pose.y))return false;
       for(const [id,collider] of v.colliders)if(!record(collider)||collider.id!==id||!v.bodies.has(collider.bodyId)
-        ||!['disc','box','boundary','point'].includes(collider.shape as string))return false;
+        ||!isOpenCorners(collider.openCorners))return false;
     }
     if (!record(v) || !Number.isSafeInteger(v.loadId) || (v.loadId as number) <= 0 || typeof v.presetKey !== 'string'
       || !(v.actors instanceof Map) || !Array.isArray(v.occupantIdsByTile) || !Array.isArray(v.pathReservationsByTile)
@@ -36,7 +37,7 @@ const stateType = defineLabMemoryType<DungeonTraversalStateData | null>('Dungeon
       if (typeof id !== 'string' || !record(actor) || actor.id !== id || !['player', 'agent', 'dynamic'].includes(actor.kind as string)
         || !Number.isInteger(actor.tileIndex) || typeof actor.enabled !== 'boolean' || typeof actor.blocksMovement !== 'boolean'
         || typeof actor.movementProfileId !== 'string'
-        || (actor.spatialFootprint !== undefined && !['center', 'full-tile'].includes(actor.spatialFootprint as string))) return false;
+        || (actor.openCorners !== undefined && !isOpenCorners(actor.openCorners))) return false;
     }
     for (const [,ids] of bucketEntries(v.occupantIdsByTile)) {
       if (!(ids instanceof Set)) return false;

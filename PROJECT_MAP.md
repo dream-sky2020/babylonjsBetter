@@ -1,12 +1,52 @@
+## 地牢多格实体
+
+格子上的 spatial-attachment 记录锚点。每个 spatial-collider v2 用可选 cells 存储相对锚点的整数坐标数组，缺省为原点单格。允许负坐标、空锚点、孔洞和不连续区域。锚点须在地图内，数组不能为空，同组件内不可重复，环绕后也不可重叠。同一实体的多个组件可以重叠，各自保留响应、层掩码和四角设置，阻挡范围内部接边封角。
+
+core/dungeon-space/dungeonCells.ts 负责坐标投影和外角，core/dungeon-spatial/spatialCells.ts 维护每格命中的组件。DungeonSpatialWorld.getOccupiedTiles 查当前覆盖，cellsAt 试算指定锚点。移动、寻路、换位、位置恢复和预约检查整片范围。推动按接触格选择堆叠目标再按实体去重，整组一起提交。交互区分锚点和命中格。移动时保持局部坐标，朝向变化不会旋转占用。
+
+## 场景与实体共用视觉对象
+
+core/visual-object/visualObjects.ts 采用 sceneEnvironment.types 的几何体、模型、变换节点、灯光声明。场景继续使用分类数组与带类型前缀的父 ID，实体 visual-objects v2 使用本地 id、name、kind、parentId、order。visualCollection 在运行前转换父引用，复用场景解析、层级和循环校验。core/visual-object/createVisualCollection.ts 统一构建 Babylon.js 节点、材质、模型、灯光和阴影。core/scene/createSceneEnvironment.ts 保留现有 API。createVisualObjects.ts 为实体提供 get、setEnabled、dispose，实体根不修改场景背景，场景与模型加载继续使用原有资源缓存和设备灯光预算。
+
+地图 V2/V3 在克隆后执行 dungeonMapDocument.visualMigration.ts。V1 名称成为稳定 ID，visual-state 通过 ID 控制。位置用 position，光源使用 light.position，缩放用 scaling，几何体尺寸使用世界单位。材质颜色沿用 color，material 提供 lit/unlit、alpha、emissiveColor、backFaceCulling 和纹理。地面保留 geometry.tiledTexture。display.compensation 分 grid、position-only、none，followFacing 和 followStackPriority 独立。旧多格实体迁移为 grid 且不跟随朝向，单格默认仅位置补偿。
+
+core/scene-environment-editor 提供通用对象创建、属性字段、VisualProperty 和 ModelBindings。tools/entity-container-editor/VisualObjectsField.tsx 连接实体容器和地图 Inspector。场景 Lab 沿用原事务，地牢实时编辑使用 LiveVisualInspector 同步可热更新的材质与灯光。地图 3D 通过 visualPreview.ts 将声明投影到 Three.js，使用共享模型贴图解析。阵列布局、动画、阴影与游戏渲染效果以 Babylon.js 运行时为准。
+
+地图工作台 CellEditor.tsx 在格子碰撞组件中编辑局部范围。设置锚点会平移当前组件的局部坐标，实体挂载点和其他组件不变。应用后统一撤销。mapCells.ts 为观察模式和 3D 编辑提供轮廓、越界和重叠提示，允许有意堆叠。
+
+## 地牢格子碰撞与四角通行
+
+地牢计算单格或多格占用、边、共享点、通行角、层掩码和动作预约。位移动画的 pose 和 presentationOffset 只用于显示。spatial-collider v2 的 openCorners 按地图方向保存 northWest、northEast、southEast、southWest 四个布尔值。true 允许该侧邻格的相应角双向斜行，目标格占用仍生效。多个组件逐对应用碰撞过滤，任一匹配的启用阻挡组件封角即阻挡该路线。地图中的边和共享点单独判断。斜向换位和普通移动都检查交叉点预约。
+
+地图 V2/V3 解析在副本上迁移旧形状，center 全开，full-tile 全关。玩家从 actor-spawn 读取四角，缺省全开。地图检查器可点角、全开、全关或反选。地图碰撞观察、通行和障碍 Debug 共用 core/dungeon-space/dungeonCorners.ts 的轮廓，每开放一角切去八分之一格。运行时不执行几何扫掠或动画防穿模。
+
 ## 堆叠推动
 
-推动发起者在 `actor-spawn`（玩家）或 `spatial-body`（其他实体）配置 `pushStrategy`。玩家移动面板默认跟随地图，支持临时选择 A 或 B。未指定时使用 A（`top-only`），按实时堆叠优先级只推最上层可推动对象，存在其余阻挡者时原地发起，不产生玩家走格事件。B（`all`）要求全部阻挡者可推，统一检查每条轨迹、目标和预约后再创建一个协同动作。动作组沿用提交前撤销回原位、提交后完成剩余轨迹的规则。共格且与发起者互不阻挡的对象不参与选择。
+五个名字是 `core/dungeon-actions/pushMotion.ts` 的参数预设。运行时与地图属性面板共用 `pushPlan.ts` 的阶段轨迹和插值。未配置的值由所选预设提供，服务只修改显式传入的字段。服务编辑器可以一次填入整套预设。参数覆盖由发起和被推共用。地图对象、玩家出生和地图服务都可展开“推动运动”试播，使用空场示例（0.6 秒/格、间隙 0.45 格），不运行场景事件或碰撞查询。
+
+- `pushApproachDistance` 限制接近距离，0 为同步起步，1 为按动画上限 0.45 格靠近。接触后等待 `pushPause` 秒，按 `pushCurve` 插值，支持 linear、easeIn、easeOut、easeInOut。
+- `pushFollow` 控制是否跟进。跟进时可用 `pushFollowDelay` 延迟起步，零延迟可启用 `pushKeepContact`。不跟进时 `pushTargetSpeed` 乘以推动速度作为物体速度。
+- `pushGlide` 启用逐格惯性，`pushMinSpeed` 为最低速度相对初速度的比例。原有地图的预设 ID 与速度、滑行和减速字段继续生效。
+
+`pushMode` 配置发起者运动，`receivedPushMode` 配置实际被推目标的运动，默认继承。运动模式和推动策略独立按 `pushPriority` 仲裁，运动参数跟随运动模式胜出者。可在玩家出生、空间物体、玩家或 Agent 的 `set-push-policy` 和 `agent.configure-group` 中设置。速度倍率 `pushSpeed`、`pushContactSpeed`、`pushReleaseSpeed` 范围 0.05 到 20，默认 1。惯性总格数 `pushSlideTiles` 为 1 到 32，默认 3，含首格。`pushDeceleration` 为每格减速比例，范围 0 到 0.9，默认 0.3，默认最低保持发射速度的 15%。
+
+- `step` 逐格靠近、推动和分离，兼容旧地图。
+- `continuous` 跨格保持显示接触，每格照常做碰撞、预约和事件判定。玩家启用连续移动后长按方向，脚本可在每格完成时继续调用 Agent 命令 `push`。无法跟进时退回分段推动。
+- `impulse` 原地冲击，物体以推动速度的 2.5 倍前进一格。`inertia` 在冲击后让实际目标逐格减速滑行，任一成员受阻整组停止。
+- `sync` 同步推动从第一帧起让发起者和所有目标共享一格直线位移和进度，保持原有中心间距。无法跟进时沿用原地分段推动。
+- 测试场东组默认同步推动。第 10 行 x=8 到 12 的机关依次复位东组并切换为同步、分段、持续、冲击、惯性。从 (11,13) 向南推动。第 12 行 x=12 恢复东组地图配置。
+
+`agent.set-push-policy` 和 `player.set-push-policy` 可单独覆盖发起策略和优先级，Agent 还支持被推动策略。对应的 `reset-push-policy` 指令清除本次运行的覆盖。`agent.configure-group` 支持相同字段，和 `agent.reset` 一样可指定 `resetPushPolicy`。推动策略优先级与上下层顺序独立。
+
+交互测试场西组 (3,14) 上层 A 优先级 20、底层 B 优先级 10，东组 (11,14) 上层 A 优先级 20、底层 B 优先级 40。第 12 行站上机关按 E，x=2 将西组底层调至 40，x=10 将东组底层调至 10，x=4、12 分别恢复位置与配置。第 17 行 x=6 将玩家改为 B、优先级 100，x=8 恢复玩家配置。
+
+推动发起者在 `actor-spawn`（玩家）或 `spatial-body`（其他实体）配置 `pushStrategy`。发起者和被推动物体共用各自的 `pushPriority`（默认 0）。可推动目标的 `receivedPushStrategy` 默认为 `inherit`，此时不参与竞争。显式策略按优先级从高到低选择，同分先选目标，再按实时堆叠顺序从上到下选择。玩家移动面板可强制覆盖本次选择。未指定时使用 A（`top-only`），按实时堆叠优先级只推最上层可推动对象，存在其余阻挡者时原地发起，不产生玩家走格事件。B（`all`）要求全部阻挡者可推，统一检查每条轨迹、目标和预约后再创建一个协同动作。动作组沿用提交前撤销回原位、提交后完成剩余轨迹的规则。共格且与发起者互不阻挡的对象不参与选择。
 
 ## 地牢移动碰撞过滤
 
-`core/dungeon-spatial/dungeonCollisionFilter.ts` 统一判断 Collider 对与 Body 对是否阻挡。实体编辑器和地图画布共用 `CollisionBitsField` 与 `config/dungeonCollisionLayers.json` 的 32 层名称，按位序保存无符号整数。地图形状在 `spatial-collider` 上配置，玩家由 `actor-spawn` 向运行时碰撞形状传入配置。省略掩码时检测全部层。两个启用的阻挡形状只要任意一方检测另一方就会阻挡。触发器不参与移动阻挡。
+`core/dungeon-spatial/dungeonCollisionFilter.ts` 统一判断 Collider 对与 Body 对是否阻挡。实体编辑器和地图画布共用 `CollisionBitsField` 与 `config/dungeonCollisionLayers.json` 的 32 层名称，按位序保存无符号整数。地图格子碰撞在 `spatial-collider` 上配置，玩家由 `actor-spawn` 向运行时碰撞组件传入配置。省略掩码时检测全部层。两个启用的阻挡组件只要任意一方检测另一方就会阻挡。触发器不参与移动阻挡。
 
-`DungeonSpatialWorld.shouldActorsBlock` 为移动检查、斜角、寻路、路径预约计数、移动预约、占位提交提供同一判定，连续轨迹逐对调用相同的形状过滤。目标格和交叉点可并存多份互不阻挡的预约。动作引擎按现有请求顺序处理，先确认能赢过全部冲突预约，再执行回滚。共格排序仍独立读取全部启用的占位实体。交互场南侧棋盘的红蓝球都在第 6 层，且掩码均排除了该层。地图预设用镜像往返路线控制两球，从 (5,14) 和 (9,14) 相向出发，在 (7,14) 重叠停留 3 秒后穿过彼此。组合式 Lab 的 `stackBallDemo.ts` 显示实时位置和上下层，支持固定重叠与回到两侧同步重启。
+`DungeonSpatialWorld.shouldActorsBlock` 为移动检查、斜角、寻路、路径预约计数、移动预约、占位提交提供同一判定，连续轨迹逐对调用相同的形状过滤。目标格和交叉点可并存多份互不阻挡的预约。动作引擎按现有请求顺序处理，先确认能赢过全部冲突预约，再执行回滚。共格排序仍独立读取全部启用的占位实体。交互场南侧棋盘的红蓝球都在第 6 层，且掩码均排除了该层。地图预设用镜像往返路线控制两球，从 (5,14) 和 (9,14) 相向出发，在 (7,14) 重叠停留 3 秒后穿过彼此。玩家站在金色机关 (6,12) 按 E 触发 `agent.configure-group`，两球在中心重叠停留。站在绿色机关 (8,12) 按 E 触发 `agent.reset`，两球回到两侧恢复巡逻。两项操作均保留运行时堆叠优先级。
 
 ## Dungeon Agent 共格绘制顺序
 
@@ -148,7 +188,7 @@ UI 布局编辑器的「视图设置 → 运行时视口预览」可切换模拟
 
 ## 地牢小地图 Lab
 
-`labs/composable/dungeon-minimap-lab/` 装配 `dungeon-minimap`，默认打开 Agent 寻路测试广场。`dungeon_map_2` 的东北侧设有折角墙、U 形墙、环形墙、独立墙柱和整格墙块。模块按同一 `loadId` 读取 `dungeon.grid` 和 `dungeon.spatial-world`，切图或障碍启停时提取固定、已启用且带有已启用 `block + center` 或 `block + full-tile` Collider 的格子。两种阻碍都按占格参与拼接。UI 预设 `dungeon_minimap` 把占格数据绑定到可编辑的地牢小地图组件，从 `public/autotile_transparent.png` 取墙砖和凹角贴片，先合成 16×16 图块再整格缩放。UI Layout Lab 的预览数据直接保存在该 UI 预设中。
+`labs/composable/dungeon-minimap-lab/` 装配 `dungeon-minimap`，默认打开 Agent 寻路测试广场。`dungeon_map_2` 的东北侧设有折角墙、U 形墙、环形墙、独立墙柱和整格墙块。模块按同一 `loadId` 读取 `dungeon.grid` 和 `dungeon.spatial-world`，切图或障碍启停时提取固定、已启用且带有已启用 `block` Collider 的格子。通行角不改变小地图拼接。UI 预设 `dungeon_minimap` 把占格数据绑定到可编辑的地牢小地图组件，从 `public/autotile_transparent.png` 取墙砖和凹角贴片，先合成 16×16 图块再整格缩放。UI Layout Lab 的预览数据直接保存在该 UI 预设中。
 
 「模块操作」中的「地牢小地图」面板显示当前地图、格网尺寸和阻碍格数。小地图预设默认 384×384，面板可调整显示比例和显隐，也可开启「仅显示图像」隐藏外框与底色。位置可在居中与预设位置之间切换，再用横向和纵向偏移细调。「水平反转」「垂直反转」各自重排小地图的占格坐标，再按新邻接关系选砖。这些设置可保存到 Lab 配置。
 
@@ -232,7 +272,7 @@ Dungeon Overhead View Lab 和 Dungeon Interaction Lab 均装配可选 `player-ap
 
 `dungeon_interaction_test` 的 (4,3) 有一个静止的可推动 Agent。从 (3,3) 向东走入其所在格，可以将它推到 (5,3)。 在 (3,3) 面向它按 E 也可以启动「对白头像」测试。对话依次展示测试图集的 14 种表情，在第二种之后插入一条无头像对白。「对白演出测试」由另一名 Agent「踏板巡逻员」触发，面向它按 E。它沿 (6,0) 到 (6,3) 巡逻，可在 (5,0) 面向东，等它在北端停下后交谈。测试依次展示气泡、顶部、居中、底部四组，每组三句，按无头像、左侧头像、右侧头像顺序排列。
 
-地图与对话编辑器共用「传送角色」和「让角色走一格」的动作配置，地图装载器通过 `dungeon:actor-control` 公开 `actor.teleport`、`actor.move-step`。两种动作和通用「触发服务」均由地图动作执行器调用同一服务。传送检查落点碰撞、占位和预约，不产生走格事件；脚本走格等格步完成，不自动推动或换位。切图使未完成的请求失效；一次性地图规则在成功后使用。两个编辑器复用已知服务的参数表单，对话参考地图只提供编辑选项。
+地图与对话编辑器共用「传送角色」和「让角色走一格」的动作配置，地图装载器通过 `dungeon:actor-control` 公开 `actor.teleport`、`actor.move-step`。两种动作和通用「触发服务」均由地图动作执行器调用同一服务。传送检查落点碰撞、占位和预约，不产生走格事件；脚本走格等格步完成，不自动推动或换位。切图使未完成的请求失效；一次性地图规则在成功后使用。两个编辑器通过 `labs/standalone/shared/serviceCatalog.ts` 自动发现模块的 `*.service-actions.ts` 声明，复用已知服务的参数表单，对话参考地图只提供编辑选项。`labs/kit/serviceActions.ts` 将声明和模块显式提供的处理函数绑定。`dungeon-map-loader` 还提供 `actor.set-facing`、Agent 控制器和堆叠优先级的设置与恢复，以及整组配置和重置。批量变更在提交前检查成员、控制器、落点冲突与预约。
 
 主测试场 (2,4) 按 E 将可推动 Agent 传送到 (5,3)，(3,4) 的对话台让它向东走一格；(2,5) 按 E 将玩家传送至地图东侧的 (12,5)。
 
@@ -301,7 +341,7 @@ Lab 模块用 `services.set` 发布服务，`get/find` 适用于声明依赖后�
 
 ## 2026-11-10：地图实体视觉加载与状态控制
 
-`visual-object` 格子实体通过 `visual-objects` 声明点光源、发光球或 GLB/GLTF，通过 `visual-state` 声明初始状态与本地对象开关。地图加载器在候选场景不可见期间等待视觉准备；`dungeon-entity-visual-loader` 创建、登记并释放实例，`dungeon-visual-object-control` 应用状态并提供面板测试。状态随地图实例重置，省略的开关恢复对象默认值。场景预设加载与 Debug 绘制仍各自负责。
+`visual-object` 格子实体通过 `visual-objects` 声明局部视觉层级、几何体、灯光或 GLB/GLTF，通过 `visual-state` 声明初始状态与本地对象开关。地图加载器在候选场景不可见期间等待视觉准备；`dungeon-entity-visual-loader` 创建、登记并释放实例，`dungeon-visual-object-control` 应用状态并提供面板测试。状态随地图实例重置，省略的开关恢复对象默认值。场景预设加载与 Debug 绘制仍各自负责。
 
 模型项可声明正数 `scale` 统一缩放三轴，省略时使用原尺寸。缩放作用于模型根节点，各状态模型保留各自在格子内的偏移。返回房间 (2,1) 的开合纸箱两个模型均使用 5 倍缩放。
 
@@ -424,6 +464,8 @@ Python 新增 /api/lab-configs/<labId> GET/PUT，结构/版本/ID 校验、内�
 样例数据仍由 `labs/data/` 持有。Press Turn 与 Clash 的战斗流程保持原样，Press Turn 后续逻辑由用户手写。本条取代下方历史记录中的旧目录位置。
 
 ## 2026-10-29：地牢切图模型实例源清理
+
+`core/model/prefab/modelLightBudget.ts` 按 WebGL 2 顶点、片元 uniform 块和绑定点的最小上限为每个材质预留 4 个非灯光块。glTF 加载器会自动提高全场材质灯光数，模型缓存加载完成时对场景与容器材质应用该预算。WebGPU 和未使用 UBO 的引擎沿用原配置。
 
 `core/model/prefab/modelPrefabCache.ts` 在预制体最后一个活动实例释放后销毁该预制体的硬件实例批次，从当前 Scene 移除隐藏源 Mesh 与独立材质；脱离 Scene 的原始资源容器继续缓存以便返回地图时复用。`modelInstanceBatch.ts` 同时释放批次 AssetContainer 的上下文恢复监听，并显式移除 Babylon 9.11 构造时添加、dispose 未移除的 Scene 销毁监听，避免容器闭包残留。并存的新旧地图仍通过活动引用计数共享批次。
 
@@ -617,7 +659,7 @@ createLab 通过 labs/kit/labFrameClock.ts 消费前台帧时间：document.hidd
 
 ## 2026-10-18：普通格步提交后的旧格交接
 
-`DungeonActionEngine` 在普通移动提交点只迁移 `DungeonSpatialWorld` 的逻辑占位，不再把移动中 Body 的连续 `pose` 瞬移到目标格；传送等显式 `moveActor` 调用仍同步姿态。提交后进入离开者旧格的普通移动请求记在离开者活动请求中，双方在该交接期间的逐帧扫掠互相豁免，但其余碰撞、目标占位和预约检查保留。即使后来者动画先完成，离开者仍继续原动画；取消或传送使交接关系失效。玩家、Agent、同步提交事件和整格碰撞体均有 Core 回归覆盖。
+`DungeonActionEngine` 在普通移动提交点只迁移 `DungeonSpatialWorld` 的逻辑占位，不再把移动中 Body 的连续 `pose` 瞬移到目标格；传送等显式 `moveActor` 调用仍同步姿态。提交后旧格可立即进入，移动中的动画不参与后续占用和预约判定。
 
 ## 2026-10-18：动作执行器统一移动状态与换位准入
 
@@ -635,13 +677,13 @@ createLab 通过 labs/kit/labFrameClock.ts 消费前台帧时间：document.hidd
 
 ## 2026-10-18：推动速度上限
 
-推动请求的第三参数现在明确为推动者普通移动一格的耗时，而非整段动画耗时。SpatialActionGroup 在现有共享 dungeon.spatial-actions 内保存 secondsPerTile 与按各段最大移动距离派生的 segmentEndProgress，接触前距离额外增加耗时，取消恢复也按同一速度上限重新计时。玩家到目标格心即停，不再越过终点回收；物体在同一速度上限内补齐剩余位移。推动保持50%原子提交、连续扫掠与接触事件。GroupResult 返回实际 durationSeconds，玩家结果透传给 Lab 续步逻辑。世界单位速度与每格耗时两种模式都使用原移动计时解析，Core 不申请新内存或复制玩家状态。见 docs/dungeon-push-speed-validation-2026-10-18.md。
+推动请求的第三参数现在明确为推动者普通移动一格的耗时，而非整段动画耗时。SpatialActionGroup 在现有共享 dungeon.spatial-actions 内保存 secondsPerTile 与按各段最大移动距离派生的 segmentEndProgress，接触前距离额外增加耗时，取消恢复也按同一速度上限重新计时。玩家到目标格心即停，不再越过终点回收；物体在同一速度上限内补齐剩余位移。推动保持50%原子提交、格子复查与接触事件。GroupResult 返回实际 durationSeconds，玩家结果透传给 Lab 续步逻辑。世界单位速度与每格耗时两种模式都使用原移动计时解析，Core 不申请新内存或复制玩家状态。见 docs/dungeon-push-speed-validation-2026-10-18.md。
 
 ## 2026-10-18：相邻直线换位与表现错身
 
 新增 config/dungeonMapPresets/dungeon_push_test.json（推动测试场 · 极简城市），在同目录 index.json 注册，编辑器与组合式 Lab 通过现有目录加载。17×17、6单位格距、minimal-city 场景；出生(8,8)，道路上24个 movable/pushable/onPlayerPush=push 的静止测试实体，使用现有 dungeon-agent 标记呈现，stationary Controller 不自行移动或转向，无额外固定碰撞障碍或传送出口。场景建筑作为 minimal-city 的背景模型保留，未转换为空间 Body。四向出生对象、单体、相邻对及边界组覆盖成功/阻挡；空格供物体位移，不填满每个格子。真实运行验证加入 verifyAgentInteractionRuntime.cjs 的既有页面，检查24个权威 Body、场景、出生、玩家按钮推动及画面同步。
 
-换位的 Body.pose 沿双方连线平滑推进，仅双方互相忽略阻挡；双方间墙体、第三方扫掠和动作预约仍检查。动作只锁定两个格子，完成时才原子交换逻辑锚点并触发一次玩家格步。中途取消连续返回原锚点，存档保存已提交锚点。推动仍在50%提交。
+换位的 Body.pose 沿双方连线平滑推进，仅双方互相忽略阻挡；双方间墙体、第三方占格和动作预约仍检查。动作只锁定两个格子，完成时才原子交换逻辑锚点并触发一次玩家格步。中途取消连续返回原锚点，存档保存已提交锚点。推动仍在50%提交。
 
 SpatialBody.presentationOffset 是动作派生的可清除表现偏移，不参与碰撞、占位或存档；默认最多0.12格正弦错身，贴墙/边界按0.12、0.06、0减小，不因视觉绕行拒绝合法换位。engine.swapPresentationOffset=0 可用于2D表现。projectBody、Agent 的派生 poseX/Y 和空间动作示例读取同一表现姿态，取消/瞬移/恢复清除偏移。最初换位单独按0.25秒推进；现已改为按发起者速度计时，详见上面的换位规则。真实 Agent Lab 与构建版空间动作 Lab 的验证均覆盖新行为；报告见 docs/dungeon-direct-swap-validation-2026-10-18.md。
 
@@ -689,7 +731,7 @@ DungeonMapWorkbench.tsx 管理面板显隐、指针/键盘调宽、窄屏抽屉�
 
 ## 2026-10-17：Dungeon 统一空间世界与动作执行
 
-地图使用 spatial-body、多 spatial-collider、agent-timing；旧文档在 Runtime/编辑器入口一次规范化，不覆盖原预设。core/dungeon-spatial/ 编译定义并提供唯一 Body 世界、局部几何索引与扫掠查询；core/dungeon-actions/ 提供唯一动作执行器，推进普通移动、接触推动、绕行换位和连续恢复。旧 traversal/resolver 文件只导出兼容别名。
+地图使用 spatial-body、多 spatial-collider、agent-timing；旧文档在 Runtime/编辑器入口一次规范化，不覆盖原预设。core/dungeon-spatial/ 编译定义并提供唯一 Body 世界、格子占用与边、点索引；core/dungeon-actions/ 提供唯一动作执行器，推进普通移动、接触推动、绕行换位和连续恢复。旧 traversal/resolver 文件只导出兼容别名。
 
 组合式 Lab 的领域 .memory.ts 分配 dungeon.spatial-world 与 dungeon.spatial-actions，Loader 将同一候选引用注入 Core，在同 loadId 的暂停期发布并预热。player/agent/obstacle 原字段为 Body/动作的门面。Loader 只注册一次 simulation；玩家与 Agent 注册有序投影，同步格步规则在续步之前执行。存档 v2 仅保存整组已提交锚点，接受 v1 读取，不保存半个动作。
 
@@ -1683,7 +1725,7 @@ Lab 的 3D 展开沿用 `createDungeonMapCanvasView()` 的 V2/V1 空间视图和
 
 Dungeon 地图的 Side、Edge、出口和编译拓扑继续保持 NESW 四方向；`core/dungeon-movement/dungeonMovement.direction.ts` 新增独立的八方向移动步类型和 Movement Profile。旧 `ground` 与 `ground-four-way` 默认维持四方向，`ground-eight-way` 为单个玩家或 Agent 开启斜向能力，因此同一地图可混合两种角色而不迁移地图文档。
 
-`core/dungeon-space/` 定义移动系统共享的格内空间占位属性。`center` 只阻挡进入所在目标格，`full-tile` 还会作为侧邻整格实体阻挡斜向切角；旧 Agent 缺省解析为 `center`，旧 Tile 障碍缺省解析为 `full-tile`。`grid-agent` 与 `movement-obstacle` 均可在地图 Inspector 中显式选择该属性，Side/Edge 障碍继续由空间挂载位置表达边界阻挡，不重复保存形状。
+格内四角通行规则见本文开头的地牢格子碰撞说明。
 
 `DungeonTraversalWorld.inspectStep()` 是方向能力与斜向通行的权威入口。严格禁止切角会验证斜向的两条正交分解路线，动态占位只检查最终目标格；Movement Resolver 除目标格虚占位外还预约斜向经过的共享 Point，避免目标不同的两条对角移动在中途交叉穿透。寻路器按请求的方向模式枚举四或八邻居，正交代价为 1、斜向代价为 √2，并继续叠加路径预约拥堵代价。
 

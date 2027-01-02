@@ -48,7 +48,7 @@ export function createPlayerMovementPanel(context: LabContext) {
   ]);
   const movementTimingInput = createNumberInput(60, 0.01, 0.1);
   const pushStrategySelect = createModeSelect<'map' | 'top-only' | 'all'>([
-    ['map', '跟随地图（默认 A）'], ['top-only', 'A · 只推最上层'], ['all', 'B · 整组推动'],
+    ['map', '使用实体配置'], ['top-only', '强制 A · 只推最上层'], ['all', '强制 B · 整组推动'],
   ]);
   const swapDurationInput = createNumberInput(0, 0, .01);
   const swapSidestepToggle = createLabSwitch('换位时轻微错身', true);
@@ -162,7 +162,7 @@ export function createPlayerMovementPanel(context: LabContext) {
     keyboardOwnershipStatus,
     createLabField('移动计时模式', movementTimingSelect),
     movementTimingField,
-    createLabField('堆叠推动策略', pushStrategySelect),
+    createLabField('推动策略调试覆盖', pushStrategySelect),
     createLabField('换位最短耗时（秒，0 为自动）', swapDurationInput),
     swapSidestepToggle.row,
     swapIgnorePresentationDistanceToggle.row,

@@ -1,3 +1,4 @@
+import { debugCells } from '../../../../core/dungeon-spatial/spatialCells.ts';
 import { createDungeonTraversalPanel } from './dungeonTraversal.panel';
 import { bucketEntries } from '../../../../core/dungeon-spatial/sparseBuckets.ts';
 import { controlSetting } from '@/labs/kit/settings/LabSettingsStore';
@@ -10,7 +11,8 @@ import { createDungeonTraversalWorld } from '@/core/dungeon-traversal';
 import { Color3, MeshBuilder, StandardMaterial, TransformNode } from '@babylonjs/core';
 import { applyDungeonViewToNode, createDungeonViewConsumer, type ResolvedDungeonView } from '@/core/dungeon-view/dungeonOverheadView.ts';
 import { type DungeonMovementDirection } from '@/core/dungeon-movement';
-import { resolveDungeonSpatialFootprint } from '@/core/dungeon-space';
+import { allCorners, type OpenCorners } from '@/core/dungeon-space';
+import { cornerDebugMesh } from './cornerDebugMesh';
 import { resolveDungeonMapTileWorldLayout } from '@/core/scene/dungeonMapSceneLayout';
 import { type LabModule } from '@/labs/kit';
 import { dungeonMapChangedEvent } from '../dungeon-map-loader/dungeonMapLoader.protocol';
@@ -39,14 +41,16 @@ export const setupDungeonTraversalSystem: LabModule['setup'] = context => {
   const pendingActors = new Set<string>();
   const pendingTiles = new Set<number>();
   const boxes = new Map<string, Mesh>();
+  const actorKeys = new Map<string,string[]>();
   const viewConsumer = createDungeonViewConsumer(next => {
     view = next;
     if (root) applyDungeonViewToNode(root, view);
   });
   const disposeMarkers = () => {
-    root?.dispose(false, false); root = null; boxes.clear();
+    root?.dispose(false, false); root = null; boxes.clear(); actorKeys.clear();
     materials.forEach(material => material.dispose()); materials = [];
   };
+  const loadedCells = (id:string) => (current?.actors.get(id) as import('../../../../core/dungeon-spatial/dungeonSpatialState.ts').SpatialBody | undefined)?.coverage;
   const refreshSummary = () => {
     if (!current || panel.content.hidden) return;
     const traversal = current;
@@ -54,7 +58,7 @@ export const setupDungeonTraversalSystem: LabModule['setup'] = context => {
       loadId: current.loadId,
       actors: [...traversal.actors.values()].map(actor => ({ id: actor.id, kind: actor.kind,
         tileIndex: actor.tileIndex, enabled: actor.enabled, blocksMovement: actor.blocksMovement,
-        footprint: resolveDungeonSpatialFootprint(actor.spatialFootprint, 'center') })),
+        occupied: [...(loadedCells(actor.id)?.keys() ?? [])], openCorners: actor.openCorners })),
       occupiedTiles: [...bucketEntries(traversal.occupantIdsByTile)].flatMap(([index,ids]) => ids.size
         ? [{ tileIndex: index, actorIds: [...ids] }] : []),
       pathReservations: [...bucketEntries(traversal.pathReservationsByTile)].flatMap(([index,ids]) => ids.size
@@ -74,23 +78,33 @@ export const setupDungeonTraversalSystem: LabModule['setup'] = context => {
         const material = new StandardMaterial('traversal_' + name + '_' + loaded.loadId, context.scene);
         material.diffuseColor = Color3.FromHexString(color!);
         material.alpha = 0.24;
-        material.wireframe = true;
+        material.wireframe = name === 'route';
         materials.push(material);
       }
     }
     if (full) {
       loaded.actors.forEach(actor => pendingActors.add(actor.id));
-      boxes.forEach((_, key) => { if (key.startsWith('actor:')) pendingActors.add(key.slice(6)); });
+      actorKeys.forEach((_, id) => pendingActors.add(id));
       for (const key of boxes.keys()) if (key.startsWith('tile:')) pendingTiles.add(Number(key.slice(5)));
       for (const [index] of bucketEntries(loaded.pathReservationsByTile)) pendingTiles.add(index);
     }
-    const update = (key: string, tileIndex: number | undefined, scale: number, materialIndex: number) => {
-      if (tileIndex === undefined) { boxes.get(key)?.dispose(); boxes.delete(key); return; }
+    const update = (key: string, tileIndex: number | undefined, scale: number, materialIndex: number, corners?: OpenCorners) => {
+      if (tileIndex === undefined || tileIndex < 0) { boxes.get(key)?.dispose(); boxes.delete(key); return; }
       const layout = resolveDungeonMapTileWorldLayout(map, map.width, map.height,
         tileIndex % map.width, Math.floor(tileIndex / map.width));
       let box = boxes.get(key);
-      if (!box) {
-        box = MeshBuilder.CreateBox('traversal_' + loaded.loadId + '_' + key, { size: 1 }, context.scene);
+      const signature = corners && JSON.stringify(corners);
+      if (!box || box.metadata !== signature) {
+        box?.dispose();
+        const name = 'traversal_' + loaded.loadId + '_' + key;
+        box = corners ? cornerDebugMesh(name, corners, context.scene)
+          : MeshBuilder.CreateBox(name, {size: 1}, context.scene);
+        box.metadata = signature;
+        if (corners) {
+          box.enableEdgesRendering();
+          box.edgesColor.set(1, .65, .1, 1);
+          box.edgesWidth = 3;
+        }
         box.material = materials[materialIndex]!;
         box.parent = root;
         box.isPickable = false;
@@ -101,8 +115,16 @@ export const setupDungeonTraversalSystem: LabModule['setup'] = context => {
     };
     pendingActors.forEach(id => {
       const actor = loaded.actors.get(id);
-      update('actor:' + id, actor?.enabled && actor.blocksMovement ? actor.tileIndex : undefined,
-        actor && resolveDungeonSpatialFootprint(actor.spatialFootprint, 'center') === 'full-tile' ? 0.9 : 0.48, 0);
+      const cells = loadedCells(id);
+      const entries = !actor?.enabled || !actor.blocksMovement ? [] : cells ? debugCells(map,cells)
+        : [{tile:actor.tileIndex,openCorners:actor.openCorners ?? allCorners(true)}];
+      const keys = entries.map(({tile,openCorners},i) => {
+        const key = 'actor:' + id + ':' + i;
+        update(key,tile,1,0,openCorners);
+        return key;
+      });
+      for (const key of actorKeys.get(id)?.slice(keys.length) ?? []) update(key,undefined,1,0);
+      if (keys.length) actorKeys.set(id,keys); else actorKeys.delete(id);
     });
     pendingTiles.forEach(index => update('tile:' + index,
       loaded.pathReservationsByTile[index]?.size ? index : undefined, 0.34, 1));

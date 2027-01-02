@@ -60,7 +60,7 @@ export const resolveDungeonTileDebugLayout = (
       tile.center[1] + tile.size[1] / 2 + height / 2,
       tile.center[2],
     ],
-    size: [tile.size[0] * 0.65, height, tile.size[2] * 0.65],
+    size: [tile.size[0], height, tile.size[2]],
   };
 };
 

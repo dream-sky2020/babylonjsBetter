@@ -27,7 +27,7 @@ test('all three cardboard boxes compile to fixed full-tile blockers', () => {
     assert.equal(body.initial.mobility, 'fixed');
     assert.equal(body.initial.pushable, false);
     assert.equal(body.initial.activeByDefault, true);
-    assert.ok(body.colliders.some(collider => collider.response === 'block' && collider.footprint === 'full-tile'));
+    assert.ok(body.colliders.some(collider => collider.response === 'block' && Object.values(collider.openCorners).every(open => !open)));
   }
 });
 

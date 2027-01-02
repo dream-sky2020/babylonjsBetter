@@ -160,7 +160,7 @@ test('八方向绕行不能从两个被占据方块的角之间穿过', () => {
   const { map, state } = createRuntime(CHASE_PLAYER_CONTROLLER_ID, 1, 3, 3);
   const registry = createDefaultDungeonAgentControllerRegistry(), id = state.agents[0].binding.entity.id;
   state.traversal.setActorMovementProfile(id, 'ground-eight-way');
-  for (const [actorId, tileIndex] of [['east-blocker', 1], ['south-blocker', 3]] as const) state.traversal.registerActor({ id: actorId, kind: 'dynamic', tileIndex, enabled: true, blocksMovement: true, spatialFootprint: 'full-tile', movementProfileId: 'ground' });
+  for (const [actorId, tileIndex] of [['east-blocker', 1], ['south-blocker', 3]] as const) state.traversal.registerActor({ id: actorId, kind: 'dynamic', tileIndex, enabled: true, blocksMovement: true, openCorners: {northWest:false,northEast:false,southEast:false,southWest:false}, movementProfileId: 'ground' });
   setDungeonAgentControllerOverride(state.agents[0], registry.get(CHASE_PLAYER_CONTROLLER_ID)!, { navigationStrategy: 'wall-follow', stopDistance: 0, moveDurationSeconds: 0 });
   for (let i = 0; i < 10; i++) updateDungeonAgentControllers(state, map, registry, .1, { playerTileIndex: 8 });
   assert.equal(state.agents[0].tileIndex, 0);
@@ -592,4 +592,18 @@ test('静态障碍与移动者双方排除后才可通过，复合形状只要�
   assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, 'movement-obstacle');
   extra.response = 'trigger';
   assert.equal(world.inspectStep(mover.id, 0, 'east').blockedReason, undefined);
+});
+
+test('B2 大型 Agent 以最靠近玩家的占用格计算停止距离',()=>{
+  const registry = createDefaultDungeonAgentControllerRegistry();
+  for(const navigationStrategy of ['path','direct','wall-follow']){
+    const {map,state}=createRuntime(CHASE_PLAYER_CONTROLLER_ID,1,6,2);
+    const body=state.traversal.body('agent:test')!;
+    state.traversal.spatial.colliders.get(body.colliderIds[0])!.cells=[{x:1,y:0},{x:2,y:0}];
+    state.traversal.reindex(body);
+    setDungeonAgentControllerOverride(state.agents[0], registry.get(CHASE_PLAYER_CONTROLLER_ID)!, {navigationStrategy,stopDistance:1,moveDurationSeconds:0});
+    for(let i=0;i<6;i++) updateDungeonAgentControllers(state,map,registry,.1,{playerTileIndex:5});
+    assert.equal(state.agents[0].tileIndex,2,navigationStrategy);
+    assert.deepEqual(state.traversal.getOccupiedTiles(body.id),[3,4]);
+  }
 });

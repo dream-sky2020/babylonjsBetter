@@ -1,0 +1,85 @@
+.vo-editor {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 12px;
+}
+.vo-editor :is(button, input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+.vo-editor label,
+.vo-bar,
+.vo-item,
+.vo-editor .environment-vector-caption,
+.visual-scalar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.vo-editor label > span:first-child {
+  flex: 0 1 36%;
+  overflow-wrap: anywhere;
+}
+.vo-editor label > :last-child,
+.vo-item button,
+.vo-bar select,
+.visual-scalar input:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.visual-scalar input[type='color'] {
+  width: 24px;
+  flex: none;
+  padding: 1px;
+}
+.vo-bar {
+  flex-wrap: wrap;
+}
+.vo-editor .environment-vector-axes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.vo-editor .environment-vector-axis b {
+  font-size: 10px;
+  color: #82c9ee;
+}
+.vo-tree {
+  background: #0002;
+  border: 1px solid #80889055;
+  max-height: 190px;
+  overflow: auto;
+}
+.vo-item button {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  padding: 5px;
+}
+.vo-item button[aria-pressed='true'] {
+  background: #40779666;
+  color: #a6e7ff;
+}
+.vo-item input[type='checkbox'] {
+  width: auto;
+  flex: none;
+}
+.vo-editor small {
+  color: #91b3cb;
+  overflow-wrap: anywhere;
+}
+.vo-editor [role='alert'] {
+  color: #ffae80;
+  overflow-wrap: anywhere;
+}
+.vo-editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+}

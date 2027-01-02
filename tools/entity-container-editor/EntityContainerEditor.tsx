@@ -115,7 +115,7 @@ export const EntityContainerEditor = ({
       return <CollisionBitsField key={field.path} player={component.type === 'actor-spawn'} label={field.label} mask={field.path === 'collisionMask'} value={currentValue} onChange={setField} />;
     }
     if (component.type === 'visual-objects' && field.path === 'objects') {
-      return <VisualObjectsField key={component.id} label={field.label} value={currentValue} checkClass="ece-check" onChange={setField} />;
+      return <VisualObjectsField entity={entity} key={component.id} label={field.label} value={currentValue} checkClass="ece-check" onChange={setField} />;
     }
     if (field.control === 'json') return <label key={`${component.id}-${field.path}-${JSON.stringify(currentValue)}`}><span>{field.label}</span><textarea rows={5} defaultValue={currentValue === undefined ? '' : JSON.stringify(currentValue, null, 2)} onBlur={(event) => { try { event.target.setCustomValidity(''); setField(event.target.value.trim() ? JSON.parse(event.target.value) : undefined); } catch { event.target.setCustomValidity('请输入合法 JSON'); event.target.reportValidity(); } }} /></label>;
     if (field.control === 'number') return <label key={`${component.id}-${field.path}-${String(currentValue)}`}><span>{field.label}</span><input type="number" min={field.min} max={field.max} step={field.step ?? 1} defaultValue={typeof currentValue === 'number' ? currentValue : ''} onBlur={(event) => setField(event.target.value === '' ? undefined : Number(event.target.value))} /></label>;

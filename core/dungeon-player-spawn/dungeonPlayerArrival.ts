@@ -1,8 +1,6 @@
-import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import type { DungeonRuntime } from '../dungeon-runtime/dungeonRuntime.types.ts';
 import { setDungeonRuntimePlayerPosition } from '../dungeon-runtime/dungeonRuntime.ts';
 import { DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID } from '../dungeon-traversal/index.ts';
-import { sweepSpatialBody } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import { scanDungeonDocumentExits } from '../dungeon-transition/dungeonTransition.document.ts';
 import type { DungeonMapDirection } from '../map/dungeonMap.types.ts';
 
@@ -17,18 +15,12 @@ export function resolveDungeonPlayerArrival(runtime: DungeonRuntime, options: {
   const player = world.body(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID);
   if (!player) return;
   const origin = player.tileIndex;
-  const characterIds = new Set([...world.spatial.bodies.values()]
-    .filter(body => world.isCharacter(body.id)).map(body => body.id));
   const exits = new Set(scanDungeonDocumentExits(runtime.map.document).flatMap(({ location }) =>
     location.kind === 'tile' ? [location.tileY * runtime.map.width + location.tileX] : []));
   const point = (tile: number) => ({ x: tile % runtime.map.width, y: Math.floor(tile / runtime.map.width) });
-  const staticallySafe = (tile: number) => {
-    const pose = point(tile);
-    return !sweepSpatialBody(world.spatial, player, pose, pose, characterIds).length;
-  };
-  const safe = (tile: number) => staticallySafe(tile)
-    && ![...(peekBucket(world.occupantIdsByTile,tile) ?? [])].some(id => world.shouldActorsBlock(player.id, id) && world.isCharacter(id) && world.body(id)?.enabled)
-    && !sweepSpatialBody(world.spatial, player, point(tile), point(tile), new Set([player.id])).length;
+  const staticallySafe = (tile: number) =>
+    world.landingBlockers(tile, player.id).every(id => world.isCharacter(id));
+  const safe = (tile: number) => !world.landingBlockers(tile, player.id).length;
 
   let destination = safe(origin) ? origin : undefined;
   const directions: DungeonMapDirection[] = [runtime.playerFacing, 'north', 'east', 'south', 'west'];
@@ -41,10 +33,6 @@ export function resolveDungeonPlayerArrival(runtime: DungeonRuntime, options: {
       const step = world.inspectStep(player.id, tile, direction, { ignoreDynamicOccupancy: true });
       const next = step.toTileIndex;
       if (step.blockedReason || next === undefined || visited.has(next)) continue;
-      // Check the complete static trajectory as well as discrete edges.
-      const from = point(tile), vector = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }[direction];
-      const to = { x: from.x + vector[0], y: from.y + vector[1] };
-      if (sweepSpatialBody(world.spatial, player, from, to, characterIds).length) continue;
       visited.add(next);
       if (!exits.has(next) && safe(next)) { destination = next; break; }
       // Do not route a fallback through another portal or an impassable tile.
@@ -53,7 +41,7 @@ export function resolveDungeonPlayerArrival(runtime: DungeonRuntime, options: {
   }
   if (destination === undefined) {
     if (!staticallySafe(origin)) throw new Error('目标入口没有合法落点，请检查入口附近的障碍。');
-    // An occupied but otherwise valid entrance is usable with pair-specific escape permissions.
+    // An occupied but otherwise valid entrance is usable because departure only checks the next cell.
     destination = origin;
   }
   if (destination !== origin) {
@@ -63,5 +51,4 @@ export function resolveDungeonPlayerArrival(runtime: DungeonRuntime, options: {
       ?? (runtime.installedSystems?.movement !== false ? runtime.movementResolver.worldPositionFor : undefined);
     if (resolveWorldPosition) runtime.playerWorldPosition = [...resolveWorldPosition(pose.x, pose.y)];
   }
-  for (const id of characterIds) world.captureCharacterOverlaps(id);
 }

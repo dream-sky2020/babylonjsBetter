@@ -1,3 +1,5 @@
+import { migrateVisualObjects } from './dungeonMapDocument.visualMigration.ts';
+import { migrateColliderCorners } from './dungeonMapDocument.cornerMigration.ts';
 import { regularGrid, cloneDocument } from './dungeonMapDocument.regular.ts';
 import { migrateDungeonMapInteractionRules } from './dungeonMapDocument.interactionMigration.ts';
 import { migrateLegacyDungeonSpawnAttachments } from './dungeonMapDocument.spawnMigration.ts';
@@ -32,6 +34,8 @@ export const parseDungeonMapDocumentV2 = (
   }
   const document = migrateLegacyDungeonSpawnAttachments(cloneDocument(candidate));
   Reflect.deleteProperty(document, 'terrain');
+  migrateColliderCorners(document);
+  migrateVisualObjects(document);
   migrateDungeonMapInteractionRules(document);
   if (document.legacy?.markers !== undefined) document.legacy = { markers: document.legacy.markers };
   else delete document.legacy;

@@ -1,3 +1,4 @@
+import { readMotion } from '../dungeon-actions/pushMotion.ts';
 import type { DungeonRuntimeFactories } from './dungeonRuntimeAssembly';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
 import { createDungeonObstacleStatesFromBindings, scanDungeonDocumentObstacles } from '../dungeon-obstacle/dungeonObstacle.ts';
@@ -63,13 +64,15 @@ export const createDungeonRuntime = (
   traversal?.registerActor({
     id: DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID,
     kind: 'player',
+    pushMotion: readMotion(playerSpawn.actorSpawnComponent, false),
+    pushPriority: playerSpawn.actorSpawnComponent?.pushPriority ?? 0,
     pushStrategy: playerSpawn.actorSpawnComponent?.pushStrategy ?? 'top-only',
+    openCorners: playerSpawn.actorSpawnComponent?.openCorners,
     collisionLayer: playerSpawn.actorSpawnComponent?.collisionLayer,
     collisionMask: playerSpawn.actorSpawnComponent?.collisionMask,
     tileIndex: playerTileIndex,
     enabled: true,
     blocksMovement: true,
-    spatialFootprint: 'center',
     movementProfileId: options.playerMovementProfileId ?? 'ground',
   });
   if (traversal) {

@@ -497,28 +497,48 @@
         "entityId": "room-supply-box-east-interact",
         "type": "spatial-attachment",
         "version": 1,
-        "targets": [{ "kind": "tile", "tileId": "tile:1,0" }]
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:1,0"
+          }
+        ]
       },
       {
         "id": "room-supply-box-east:spatial-attachment",
         "entityId": "room-supply-box-east",
         "type": "spatial-attachment",
         "version": 1,
-        "targets": [{ "kind": "tile", "tileId": "tile:1,0" }]
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:1,0"
+          }
+        ]
       },
       {
         "id": "room-supply-box-west-interact:spatial-attachment",
         "entityId": "room-supply-box-west-interact",
         "type": "spatial-attachment",
         "version": 1,
-        "targets": [{ "kind": "tile", "tileId": "tile:3,0" }]
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,0"
+          }
+        ]
       },
       {
         "id": "room-supply-box-west:spatial-attachment",
         "entityId": "room-supply-box-west",
         "type": "spatial-attachment",
         "version": 1,
-        "targets": [{ "kind": "tile", "tileId": "tile:3,0" }]
+        "targets": [
+          {
+            "kind": "tile",
+            "tileId": "tile:3,0"
+          }
+        ]
       },
       {
         "id": "room-cardboard-box-interact:spatial-attachment",
@@ -711,155 +731,144 @@
         "id": "room-agent-patrol:spatial-collider",
         "entityId": "room-agent-patrol",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-agent-obstacle-check:spatial-collider",
         "entityId": "room-agent-obstacle-check",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-agent-operator:spatial-collider",
         "entityId": "room-agent-operator",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-contact-guard:spatial-collider",
         "entityId": "room-contact-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-side-guard:spatial-collider",
         "entityId": "room-side-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-contact-barrier:spatial-collider",
         "entityId": "room-contact-barrier",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "room-console:spatial-collider",
         "entityId": "room-console",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "room-guard:spatial-collider",
         "entityId": "room-guard",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       },
       {
         "id": "room-supply-box-east-interact:spatial-collider",
         "entityId": "room-supply-box-east-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "room-supply-box-west-interact:spatial-collider",
         "entityId": "room-supply-box-west-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       },
       {
         "id": "room-cardboard-box-interact:spatial-collider",
         "entityId": "room-cardboard-box-interact",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       }
     ],
     "spatial-interaction": [
@@ -1524,14 +1533,33 @@
         "priority": 0,
         "actorScope": "player",
         "directionSpace": "world",
-        "worldSides": ["north", "east", "south", "west"],
+        "worldSides": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ],
         "action": {
           "type": "dialogue",
           "presetKey": "structured_supply_demo",
           "entryNodeId": "start",
           "inputs": {
-            "队伍": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["text"] },
-            "补给": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["toml"] }
+            "队伍": {
+              "kind": "entity-component-field",
+              "entity": "interaction-owner",
+              "component": "entity-data",
+              "path": [
+                "text"
+              ]
+            },
+            "补给": {
+              "kind": "entity-component-field",
+              "entity": "interaction-owner",
+              "component": "entity-data",
+              "path": [
+                "toml"
+              ]
+            }
           }
         }
       },
@@ -1546,14 +1574,34 @@
         "priority": 0,
         "actorScope": "player",
         "directionSpace": "world",
-        "worldSides": ["north", "east", "south", "west"],
+        "worldSides": [
+          "north",
+          "east",
+          "south",
+          "west"
+        ],
         "action": {
           "type": "dialogue",
           "presetKey": "structured_supply_demo",
           "entryNodeId": "start",
           "inputs": {
-            "队伍": { "kind": "entity-component-field", "entity": "interaction-owner", "component": "entity-data", "path": ["text"] },
-            "补给": { "kind": "entity-component-field", "entity": "specified", "entityId": "room-supply-box-west", "component": "entity-data", "path": ["toml"] }
+            "队伍": {
+              "kind": "entity-component-field",
+              "entity": "interaction-owner",
+              "component": "entity-data",
+              "path": [
+                "text"
+              ]
+            },
+            "补给": {
+              "kind": "entity-component-field",
+              "entity": "specified",
+              "entityId": "room-supply-box-west",
+              "component": "entity-data",
+              "path": [
+                "toml"
+              ]
+            }
           }
         }
       },
@@ -1617,152 +1665,264 @@
         "id": "room-supply-box-east:visual-objects",
         "entityId": "room-supply-box-east",
         "type": "visual-objects",
-        "version": 1,
-        "objects": [{ "name": "supply-box", "kind": "model", "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb", "scale": 5, "offset": [0, -0.49, 0] }]
+        "version": 2,
+        "objects": [
+          {
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
+            "id": "supply-box",
+            "name": "supply-box",
+            "kind": "model",
+            "position": [
+              0,
+              -0.49,
+              0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
+            ]
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "room-supply-box-west:visual-objects",
         "entityId": "room-supply-box-west",
         "type": "visual-objects",
-        "version": 1,
-        "objects": [{ "name": "supply-box", "kind": "model", "modelPath": "resources/Model/GLB/artist_t4kum/OpenBoxes/OpenBox03.glb", "scale": 5, "offset": [0, -0.49, 0] }]
+        "version": 2,
+        "objects": [
+          {
+            "modelPath": "resources/Model/GLB/artist_t4kum/OpenBoxes/OpenBox03.glb",
+            "id": "supply-box",
+            "name": "supply-box",
+            "kind": "model",
+            "position": [
+              0,
+              -0.49,
+              0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
+            ]
+          }
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "room-agent-lamp:visual-objects",
         "entityId": "room-agent-lamp",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "id": "bulb",
             "name": "bulb",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               0.25,
               0
             ],
-            "diameter": 0.48,
-            "color": "#ffdc75"
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 0.48,
+              "segments": 12
+            },
+            "color": "#ffdc75",
+            "material": {
+              "mode": "unlit"
+            }
           },
           {
+            "id": "light",
             "name": "light",
-            "kind": "point-light",
-            "offset": [
-              0,
-              0.25,
-              0
-            ],
+            "kind": "light",
             "color": "#ffdc75",
             "intensity": 1.2,
-            "range": 3
+            "light": {
+              "primitive": "point",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "range": 3
+            }
           },
           {
+            "enabled": false,
+            "id": "bulb-blue",
             "name": "bulb-blue",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               0.25,
               0
             ],
-            "diameter": 0.48,
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 0.48,
+              "segments": 12
+            },
             "color": "#68bfff",
-            "enabled": false
+            "material": {
+              "mode": "unlit"
+            }
           },
           {
+            "enabled": false,
+            "id": "light-blue",
             "name": "light-blue",
-            "kind": "point-light",
-            "offset": [
-              0,
-              0.25,
-              0
-            ],
+            "kind": "light",
             "color": "#68bfff",
             "intensity": 1.2,
-            "range": 3,
-            "enabled": false
+            "light": {
+              "primitive": "point",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "range": 3
+            }
           },
           {
+            "enabled": false,
+            "id": "bulb-green",
             "name": "bulb-green",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               0.25,
               0
             ],
-            "diameter": 0.48,
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 0.48,
+              "segments": 12
+            },
             "color": "#71ed9f",
-            "enabled": false
+            "material": {
+              "mode": "unlit"
+            }
           },
           {
+            "enabled": false,
+            "id": "light-green",
             "name": "light-green",
-            "kind": "point-light",
-            "offset": [
-              0,
-              0.25,
-              0
-            ],
+            "kind": "light",
             "color": "#71ed9f",
             "intensity": 1.2,
-            "range": 3,
-            "enabled": false
+            "light": {
+              "primitive": "point",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "range": 3
+            }
           },
           {
+            "enabled": false,
+            "id": "bulb-red",
             "name": "bulb-red",
-            "kind": "sphere",
-            "offset": [
+            "kind": "geometry",
+            "position": [
               0,
               0.25,
               0
             ],
-            "diameter": 0.48,
+            "geometry": {
+              "primitive": "sphere",
+              "diameter": 0.48,
+              "segments": 12
+            },
             "color": "#ff746c",
-            "enabled": false
+            "material": {
+              "mode": "unlit"
+            }
           },
           {
+            "enabled": false,
+            "id": "light-red",
             "name": "light-red",
-            "kind": "point-light",
-            "offset": [
-              0,
-              0.25,
-              0
-            ],
+            "kind": "light",
             "color": "#ff746c",
             "intensity": 1.2,
-            "range": 3,
-            "enabled": false
+            "light": {
+              "primitive": "point",
+              "position": [
+                0,
+                0.25,
+                0
+              ],
+              "range": 3
+            }
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       },
       {
         "id": "room-cardboard-box:visual-objects",
         "entityId": "room-cardboard-box",
         "type": "visual-objects",
-        "version": 1,
+        "version": 2,
         "objects": [
           {
+            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
+            "id": "closed-box",
             "name": "closed-box",
             "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_t4kum/ClosedBoxes/ClosedBox03.glb",
-            "scale": 5,
-            "offset": [
-              0,
-              -0.49,
-              0
-            ]
-          },
-          {
-            "name": "open-box",
-            "kind": "model",
-            "modelPath": "resources/Model/GLB/artist_t4kum/OpenBoxes/OpenBox03.glb",
-            "scale": 5,
-            "offset": [
+            "position": [
               0,
               -0.49,
               0
             ],
-            "enabled": false
+            "scaling": [
+              5,
+              5,
+              5
+            ]
+          },
+          {
+            "modelPath": "resources/Model/GLB/artist_t4kum/OpenBoxes/OpenBox03.glb",
+            "enabled": false,
+            "id": "open-box",
+            "name": "open-box",
+            "kind": "model",
+            "position": [
+              0,
+              -0.49,
+              0
+            ],
+            "scaling": [
+              5,
+              5,
+              5
+            ]
           }
-        ]
+        ],
+        "display": {
+          "compensation": "position-only",
+          "followFacing": true,
+          "followStackPriority": true
+        }
       }
     ],
     "visual-state": [

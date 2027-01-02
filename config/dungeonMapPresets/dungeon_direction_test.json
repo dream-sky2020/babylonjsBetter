@@ -155,15 +155,14 @@
         "id": "guide:spatial-collider",
         "entityId": "guide",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "center",
-        "shape": "disc",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": true,
+          "northEast": true,
+          "southEast": true,
+          "southWest": true
+        }
       }
     ],
     "spatial-interaction": [

@@ -1,3 +1,4 @@
+import { combinedCorners } from '../dungeon-space/index.ts';
 import { compileSpatialDefinitions } from '../dungeon-spatial/dungeonSpatialDefinition.ts';
 import { migrateDungeonSpatialDefinitions } from '../map-document/dungeonMapDocument.spatialMigration.ts';
 import {
@@ -133,7 +134,7 @@ export const scanDungeonDocumentObstacles = (
     return [{ entity: query.getEntitySnapshot(body.entityId)!, placement,
       component: { id:body.id,type:'movement-obstacle' as const,version:1,
         activeByDefault:body.initial.enabled !== false && body.initial.activeByDefault,
-        spatialFootprint:body.colliders.some(c=>c.response==='block'&&c.footprint==='full-tile')?'full-tile' as const:'center' as const } }];
+        openCorners: combinedCorners(body.colliders) } }];
   });
 };
 

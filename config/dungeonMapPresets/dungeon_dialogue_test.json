@@ -300,15 +300,14 @@
         "id": "dialogue-gate:spatial-collider",
         "entityId": "dialogue-gate",
         "type": "spatial-collider",
-        "version": 1,
+        "version": 2,
         "response": "block",
-        "footprint": "full-tile",
-        "shape": "box",
-        "radius": 0.3,
-        "halfWidth": 0.5,
-        "halfHeight": 0.5,
-        "offsetX": 0,
-        "offsetY": 0
+        "openCorners": {
+          "northWest": false,
+          "northEast": false,
+          "southEast": false,
+          "southWest": false
+        }
       }
     ]
   }

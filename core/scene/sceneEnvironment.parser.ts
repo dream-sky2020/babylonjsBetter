@@ -69,6 +69,27 @@ const parsePreviewCamera = (value: unknown, path: string): SceneEnvironmentPrevi
   };
 };
 
+function parseVisualTexture(texture:unknown,path:string):GroundTexture {
+    if (!isRecord(texture)) throw new Error(`${path} 必须是对象`);
+    const wrap = texture.wrap as GroundTexture['wrap'];
+    if (wrap !== undefined && !['repeat', 'mirror', 'clamp'].includes(wrap)) throw new Error(`${path}.wrap 无效`);
+    const sampling = texture.sampling as GroundTexture['sampling'];
+    if (sampling !== undefined && !groundSamplingModes.includes(sampling)) throw new Error(`${path}.sampling 无效`);
+    for (const key of ['offsetU', 'offsetV', 'rotationDeg']) {
+    if (texture[key] !== undefined && !Number.isFinite(texture[key])) throw new Error(`${path}.${key} 必须为有限数字`);
+    }
+    return {
+    path: readString(texture.path, `${path}.path`),
+    tileSize: readPositiveNumber(texture.tileSize, `${path}.tileSize`),
+    tileDepth: readOptionalPositiveNumber(texture.tileDepth, `${path}.tileDepth`),
+    offsetU: texture.offsetU as number | undefined,
+    offsetV: texture.offsetV as number | undefined,
+    rotationDeg: texture.rotationDeg as number | undefined,
+    wrap, sampling,
+    mipmaps: readOptionalBoolean(texture.mipmaps, `${path}.mipmaps`),
+    };
+}
+
 const parseGeometry = (value: unknown, path: string): SceneEnvironmentGeometry => {
   if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
   if (value.primitive === 'ground') {
@@ -77,28 +98,12 @@ const parseGeometry = (value: unknown, path: string): SceneEnvironmentGeometry =
       width: readPositiveNumber(value.width, `${path}.width`),
       height: readPositiveNumber(value.height, `${path}.height`),
     };
-    const texture = value.tiledTexture;
-    if (texture !== undefined) {
-      if (!isRecord(texture)) throw new Error(`${path}.tiledTexture 必须是对象`);
-      const wrap = texture.wrap as GroundTexture['wrap'];
-      if (wrap !== undefined && !['repeat', 'mirror', 'clamp'].includes(wrap)) throw new Error(`${path}.tiledTexture.wrap 无效`);
-      const sampling = texture.sampling as GroundTexture['sampling'];
-      if (sampling !== undefined && !groundSamplingModes.includes(sampling)) throw new Error(`${path}.tiledTexture.sampling 无效`);
-      for (const key of ['offsetU', 'offsetV', 'rotationDeg']) {
-        if (texture[key] !== undefined && !Number.isFinite(texture[key])) throw new Error(`${path}.tiledTexture.${key} 必须为有限数字`);
-      }
-      ground.tiledTexture = {
-        path: readString(texture.path, `${path}.tiledTexture.path`),
-        tileSize: readPositiveNumber(texture.tileSize, `${path}.tiledTexture.tileSize`),
-        tileDepth: readOptionalPositiveNumber(texture.tileDepth, `${path}.tiledTexture.tileDepth`),
-        offsetU: texture.offsetU as number | undefined,
-        offsetV: texture.offsetV as number | undefined,
-        rotationDeg: texture.rotationDeg as number | undefined,
-        wrap, sampling,
-        mipmaps: readOptionalBoolean(texture.mipmaps, `${path}.tiledTexture.mipmaps`),
-      };
-    }
+    if(value.tiledTexture!==undefined)ground.tiledTexture=parseVisualTexture(value.tiledTexture,path+'.tiledTexture');
     return ground;
+  }
+  if (value.primitive === 'sphere') {
+    if (value.segments !== undefined && (!Number.isInteger(value.segments) || Number(value.segments) < 3)) throw new Error(path + '.segments 必须是至少 3 的整数');
+    return { primitive: 'sphere', diameter: readPositiveNumber(value.diameter, path + '.diameter'), segments: value.segments as number | undefined };
   }
   if (value.primitive === 'box') {
     return { primitive: 'box', width: readPositiveNumber(value.width, `${path}.width`), height: readPositiveNumber(value.height, `${path}.height`), depth: readPositiveNumber(value.depth, `${path}.depth`) };
@@ -113,11 +118,12 @@ const parseGeometry = (value: unknown, path: string): SceneEnvironmentGeometry =
       tessellation: readOptionalPositiveNumber(value.tessellation, `${path}.tessellation`),
     };
   }
-  throw new Error(`${path}.primitive 只允许 ground、box 或 cylinder`);
+  throw new Error(`${path}.primitive 只允许 ground、box、sphere 或 cylinder`);
 };
 
 const parseHierarchy = (value: Record<string, unknown>, path: string): SceneEnvironmentHierarchy => {
   const result: SceneEnvironmentHierarchy = {};
+  if (value.enabled !== undefined) result.enabled = readOptionalBoolean(value.enabled, path + ".enabled");
   if (value.parentId !== undefined) result.parentId = value.parentId === null ? null : readString(value.parentId, `${path}.parentId`);
   if (value.order !== undefined) {
     if (typeof value.order !== 'number' || !Number.isFinite(value.order)) throw new Error(`${path}.order 必须是有限数字`);
@@ -139,6 +145,17 @@ const parseTransformNode = (value: unknown, path: string): SceneEnvironmentTrans
   };
 };
 
+function parseVisualMaterial(raw: unknown, path: string): SceneEnvironmentObject['material'] {
+  if (raw === undefined) return;
+  if (!isRecord(raw) || (raw.mode !== undefined && raw.mode !== 'lit' && raw.mode !== 'unlit')) throw Error(path + ' 材质模式无效');
+  const alpha = raw.alpha === undefined ? undefined : readNonNegativeNumber(raw.alpha, path + '.alpha');
+  if (alpha !== undefined && alpha > 1) throw Error(path + '.alpha 不能超过 1');
+  const texture = raw.texture===undefined?undefined:parseVisualTexture(raw.texture,path+'.texture');
+  return { mode: raw.mode, alpha, backFaceCulling: readOptionalBoolean(raw.backFaceCulling,path+'.backFaceCulling'),
+    emissiveColor: raw.emissiveColor === undefined ? undefined : readColor(raw.emissiveColor, path+'.emissiveColor'),
+    texture };
+}
+
 const parseObject = (value: unknown, path: string): SceneEnvironmentObject => {
   if (!isRecord(value)) throw new Error(`${path} 必须是对象`);
   const shadow = value.shadow;
@@ -147,6 +164,7 @@ const parseObject = (value: unknown, path: string): SceneEnvironmentObject => {
     ...parseHierarchy(value, path),
     id: readString(value.id, `${path}.id`),
     name: readString(value.name, `${path}.name`),
+    ...(value.material === undefined ? {} : {material: parseVisualMaterial(value.material, path + ".material")}),
     geometry: parseGeometry(value.geometry, `${path}.geometry`),
     scaling: value.scaling === undefined ? undefined : readVector3(value.scaling, `${path}.scaling`),
     position: readVector3(value.position, `${path}.position`),

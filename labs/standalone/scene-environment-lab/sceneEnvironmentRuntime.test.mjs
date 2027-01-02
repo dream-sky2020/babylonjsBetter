@@ -78,6 +78,22 @@ test('real factory builds forward references, parent transforms and isolated nes
     candidate.root.setEnabled(true); assert.equal(candidate.nodes.get('object:box').isEnabled(), true);
     assert.equal(candidate.nodes.get('light:lamp').isEnabled(), true);
     candidate.dispose(); candidate.dispose();
+    const { createVisualObjects } = await server.ssrLoadModule('/core/visual-object/createVisualObjects.ts');
+    const owner=new TransformNode('visual-entity:test',scene);
+    const entity=await createVisualObjects(scene,owner,[
+      {kind:'geometry',id:'shape',parentId:'root',name:'球体',geometry:{primitive:'sphere',diameter:2},material:{mode:'unlit',alpha:.7},color:'#33ee66',position:[1,0,0]},
+      {kind:'transform',id:'root',name:'根',position:[3,0,0]},
+      {kind:'light',id:'point',name:'点光',light:{primitive:'point',position:[0,1,0]},color:'#ffffff',intensity:1,enabled:false}
+    ],{shadowQualityPresets:{}});
+    assert.equal(scene.clearColor,beforeStaging);
+    assert.equal(entity.get('shape').parent,entity.get('root'));
+    assert.equal(entity.get('shape').material.disableLighting,true);
+    assert.equal(entity.get('shape').material.alpha,.7);
+    assert.equal(entity.get('point').isEnabled(),false);
+    entity.setEnabled('root',false);
+    assert.equal(entity.get('shape').isEnabled(),false);
+    entity.dispose();entity.dispose();owner.dispose();
+    assert.equal(scene.meshes.length,0);assert.equal(scene.lights.length,0);
     const model = new TransformNode('grid', scene);
     let grid = { ...preset, lights: [], objects: [], transformNodes: [], models: [{ id: 'grid', position: [0,0,0], grid: {step: [2,0,2]} }] };
     const snapped = createEnvironmentAdapter({ root: model, nodes: new Map([['model:grid', model]]), models: [] },

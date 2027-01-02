@@ -34,7 +34,7 @@ export class DungeonPlayerSystem {
     if (!runtime.traversal.actors.has(DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID)) runtime.traversal.registerActor({
       id: DUNGEON_PLAYER_TRAVERSAL_ACTOR_ID, kind: 'player',
       tileIndex: runtime.playerPosition.tileY * runtime.map.width + runtime.playerPosition.tileX,
-      enabled: true, blocksMovement: true, spatialFootprint: 'center', movementProfileId: 'ground',
+      enabled: true, blocksMovement: true, movementProfileId: 'ground',
     });
   }
 

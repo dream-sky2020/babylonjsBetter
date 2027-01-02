@@ -1,3 +1,4 @@
+import { allCorners } from '../../../../core/dungeon-space/index.ts';
 import { resolveDungeonAgentStackPriority } from '../../../../core/dungeon-agent/dungeonAgent.runtime.ts';
 import type { DungeonAgentBinding, DungeonAgentMovement, DungeonAgentNavigationPlan, DungeonRuntimeAgent } from '../../../../core/dungeon-agent/dungeonAgent.types.ts';
 import type { DungeonAgentSystemStorage } from '../../../../core/dungeon-agent/dungeonAgentSystem.ts';
@@ -75,7 +76,7 @@ export const allocateDungeonAgentStorage = (loadId: number, presetKey: string, w
       get actionPeriod() { return binding.gridAgent.actionPeriod; },
       get initialPriority() { return binding.gridAgent.priority; },
       get movementProfileId() { return binding.gridAgent.movementProfileId; },
-      get spatialFootprint() { return binding.gridAgent.spatialFootprint ?? 'center'; },
+      get openCorners() { return binding.gridAgent.openCorners ?? allCorners(true); },
     });
     const body = world?.traversal.body(entityId);
     if (body) {

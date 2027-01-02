@@ -1,4 +1,4 @@
-import { isEffectAction } from '@/core/skill-effect/actions';
+import { needsReferenceMap, switchService } from '../shared/serviceCatalog';
 import { createDungeonActorAction, dungeonActorActionOptions } from '@/core/dungeon-interaction/dungeonActorAction';
 import { DialogueActionReferenceMap, DungeonActorActionFields, DungeonKnownServiceParameters, DungeonServiceIdField, isKnownDungeonService } from '../shared/DungeonActionFields';
 import { actionFields } from '@/core/dialogue-map/dialogueParameters';
@@ -84,8 +84,8 @@ export function DialogueActionEditor({ action, selection, bindings, onChange }: 
       {map => <DungeonActorActionFields action={action} map={map} onChange={onChange} />}
     </DialogueActionReferenceMap> : null}
     {action?.type === 'service' ? <>
-      <DungeonServiceIdField value={action.commandId} onChange={commandId => onChange({ ...action, commandId, parameters: isEffectAction(commandId) || isEffectAction(action.commandId) ? {} : action.parameters })} />
-      {isKnownDungeonService(action.commandId) ? action.commandId.startsWith('actor.') ? <DialogueActionReferenceMap>
+      <DungeonServiceIdField value={action.commandId} onChange={commandId => onChange({ ...action, commandId, parameters: switchService(action.commandId, commandId, action.parameters) })} />
+      {isKnownDungeonService(action.commandId) ? needsReferenceMap(action.commandId) ? <DialogueActionReferenceMap>
         {map => <DungeonKnownServiceParameters id={action.commandId} parameters={action.parameters} map={map}
           onChange={parameters => onChange({ ...action, parameters })} />}
       </DialogueActionReferenceMap> : <DungeonKnownServiceParameters id={action.commandId} parameters={action.parameters}

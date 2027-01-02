@@ -1,6 +1,5 @@
-import { shouldBodiesBlock } from '../dungeon-spatial/dungeonCollisionFilter.ts';
-import type { SpatialBody as SavedSpatialBody } from '../dungeon-spatial/dungeonSpatialState.ts';
-import { release, occupy, peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
+import { cellConflict, type CoveredCell } from '../dungeon-spatial/spatialCells.ts';
+import { peekBucket } from '../dungeon-spatial/sparseBuckets.ts';
 import { createDungeonObstacleStatesFromBindings } from '../dungeon-obstacle/dungeonObstacle.ts';
 import type { DungeonPlayerSpawnBinding } from '../dungeon-player-spawn';
 import { setDungeonRuntimePlayerPosition } from '../dungeon-runtime/dungeonRuntime.ts';
@@ -8,7 +7,6 @@ import type { DungeonRuntime } from '../dungeon-runtime/dungeonRuntime.types.ts'
 import type { DungeonMapDirection } from '../map';
 import { isDungeonRuntimePositionInside } from '../dungeon-runtime/dungeonRuntimeMap.ts';
 import { DUNGEON_EIGHT_WAY_MOVEMENT_DIRECTIONS } from '../dungeon-movement/dungeonMovement.direction.ts';
-import { indexSpatialBody, sweepSpatialBody, sweepSpatialPair } from '../dungeon-spatial/dungeonSpatialGeometry.ts';
 import type {
   ApplyDungeonRuntimeSaveStateResult,
   DungeonRuntimeSaveState,
@@ -55,7 +53,7 @@ export const applyDungeonRuntimeSaveState = (
       runtime.movementResolver.cancelActor(body.id);
       body.presentationOffset = undefined;
       body.pose = { x: body.logicalPosition.tileX, y: body.logicalPosition.tileY };
-      indexSpatialBody(runtime.traversal.spatial, body);
+
     }
     runtime.movementResolver.storage.tracks!.clear();
     runtime.movementResolver.storage.samples!.clear();
@@ -89,30 +87,28 @@ export const applyDungeonRuntimeSaveState = (
     } else if (saveState.playerPosition) invalid = true;
     const owned = new Set(rows.map(item=>item.body.id));
     // Compare the saved enabled state before mutating any live Body.
-    const targets = new Map<number, SavedSpatialBody[]>();
+    const targets = new Map<number, CoveredCell[]>();
     const valid = !invalid && rows.every(({ row, body, to }) => {
+      const cells = world.cellsAt(body.id,to);
+      if (cells.has(-1)) return false;
       if (!row.enabled || !body.blocksMovement) return true;
-      const incoming = body.enabled ? body : { ...body, enabled: true };
-      const peers = targets.get(to) ?? [];
-      if (peers.some(peer => shouldBodiesBlock(world.spatial, incoming, peer))) return false;
-      for (const id of peekBucket(world.occupantIdsByTile, to) ?? []) {
-        const other = world.body(id);
-        if (!owned.has(id) && other && shouldBodiesBlock(world.spatial, incoming, other)) return false;
+      for (const cell of cells.values()) {
+        const peers = targets.get(cell.tile) ?? [];
+        if (peers.some(peer => cellConflict(cell,peer))) return false;
+        for (const id of peekBucket(world.occupantIdsByTile, cell.tile) ?? []) {
+          const other = world.body(id);
+          const existing = other?.coverage?.get(cell.tile);
+          if (!owned.has(id) && other?.enabled && existing && cellConflict(cell,existing)) return false;
+        }
+        peers.push(cell);
+        targets.set(cell.tile, peers);
       }
-      peers.push(incoming);
-      targets.set(to, peers);
       return true;
     });
-    const geometryValid = valid && rows.every((item,index) => !item.row.enabled || (
-      !sweepSpatialBody(world.spatial,item.body,{x:item.row.tileX,y:item.row.tileY},{x:item.row.tileX,y:item.row.tileY},owned).length
-      && rows.slice(index+1).every(other => !other.row.enabled || !sweepSpatialPair(world.spatial,item.body,
-        {x:item.row.tileX,y:item.row.tileY},{x:item.row.tileX,y:item.row.tileY},other.body,
-        {x:other.row.tileX,y:other.row.tileY},{x:other.row.tileX,y:other.row.tileY}))));
-    if (!geometryValid) { restorePlayer = false; warnings.push('空间存档存在冲突，整组位置保持恢复前状态。'); }
+    if (!valid) { restorePlayer = false; warnings.push('空间存档存在冲突，整组位置保持恢复前状态。'); }
     else {
-      for(const {body} of rows)release(world.occupantIdsByTile,body.tileIndex,body.id);
       for(const {body,row,to} of rows){body.tileIndex=to;body.enabled=row.enabled;body.facing=row.facing;
-        body.pose={x:row.tileX,y:row.tileY};occupy(world.occupantIdsByTile,to,body.id);indexSpatialBody(world.spatial,body);}
+        body.pose={x:row.tileX,y:row.tileY};world.reindex(body);}
     }
   }
   if (saveState.playerPosition && restorePlayer) {

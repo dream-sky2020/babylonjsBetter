@@ -1,3 +1,4 @@
+import { allCorners } from '../../../../core/dungeon-space/index.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LabMemoryRegistry } from '../../../kit/shared-memory/LabMemory.ts';
@@ -6,7 +7,7 @@ import { DUNGEON_OBSTACLES_MEMORY, createDungeonObstaclesData } from './dungeonO
 import { resolveDungeonObstacleDebugLayout } from './dungeonObstacleDebugLayout.ts';
 
 const binding = (placement: DungeonObstacleBinding['placement']): DungeonObstacleBinding => ({
-  entity: { id: 'door', name: 'Door' }, component: { spatialFootprint: 'center' }, placement,
+  entity: { id: 'door', name: 'Door' }, component: { openCorners: allCorners(true) }, placement,
 } as DungeonObstacleBinding);
 const settings = { mapAnchorMode: 'first-tile' as const, mapOffset: [0, 0, 0] as const,
   tileSpacing: [8, 8] as const, tileSize: [6, 2, 6] as const };
@@ -14,11 +15,11 @@ const settings = { mapAnchorMode: 'first-tile' as const, mapOffset: [0, 0, 0] as
 test('obstacle descriptors retain live placement and scalar fields without exposing entity/component graphs', () => {
   const source = binding({ kind: 'tile', tileX: 1, tileY: 2 });
   const data = createDungeonObstaclesData(1, 'a', [source]), item = data.items[0];
-  assert.equal(item.placement, source.placement); assert.equal(item.spatialFootprint, 'center');
-  source.entity.name = 'Gate'; source.component.spatialFootprint = 'full-tile';
-  assert.equal(item.name, 'Gate'); assert.equal(item.spatialFootprint, 'full-tile');
+  assert.equal(item.placement, source.placement); assert.equal(item.openCorners?.northEast, true);
+  source.entity.name = 'Gate'; source.component.openCorners = allCorners(false);
+  assert.equal(item.name, 'Gate'); assert.equal(item.openCorners?.northEast, false);
   source.placement = { kind: 'tile-edge', tileX: 2, tileY: 1, direction: 'east' };
-  assert.equal(item.placement, source.placement); assert.equal(item.spatialFootprint, 'edge-boundary');
+  assert.equal(item.placement, source.placement); assert.equal(item.openCorners, undefined);
   item.placement = { kind: 'tile', tileX: 3, tileY: 0 }; assert.equal(source.placement, item.placement);
   for (const key of ['entity', 'component', 'runtime', 'document']) assert.equal(key in item, false);
 });
@@ -38,7 +39,7 @@ test('narrow descriptors and layout parameters preserve tile, independent-edge a
   const tile = binding({ kind: 'tile', tileX: 1, tileY: 2 });
   const layout = resolveDungeonObstacleDebugLayout(createDungeonObstaclesData(1, 'a', [tile]).items[0], settings, 4, 4);
   assert.deepEqual(layout.center, [8, 3, 16]);
-  layout.size.forEach((value, i) => assert.ok(Math.abs(value - [3.9, 2, 3.9][i]) < 1e-9));
+  layout.size.forEach((value, i) => assert.ok(Math.abs(value - [6, 2, 6][i]) < 1e-9));
   const edge = binding({ kind: 'tile-edge', tileX: 1, tileY: 2, direction: 'east' });
   const shared = binding({ kind: 'shared-edge', sharedEdgeId: 'edge', side: { x: 1, y: 2, direction: 'east' } });
   for (const source of [edge, shared]) {
@@ -54,7 +55,7 @@ test('public point descriptors put the debug marker on the grid intersection', (
   const source = binding({ kind: 'shared-point', sharedPointId: 'point:2,3', gridX: 2, gridY: 3 });
   reader.replace(createDungeonObstaclesData(1, 'a', [source]));
   const item = reader.require().items[0];
-  assert.equal(item.spatialFootprint, 'point');
+  assert.equal(item.openCorners, undefined);
   assert.deepEqual(resolveDungeonObstacleDebugLayout(item, settings, 4, 4), {
     center: [12, 3, 20],
     size: [0.48, 2, 0.48],

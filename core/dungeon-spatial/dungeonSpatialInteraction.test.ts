@@ -104,7 +104,7 @@ test('diagonal swap still rejects four-way initiators, distant targets, corner b
   for (const tileIndex of [9, 16]) {
     const setup = diagonalFixture('south-east');
     setup.world.registerActor({ id: 'blocker', kind: 'agent', tileIndex, enabled: true,
-      blocksMovement: true, spatialFootprint: 'full-tile', movementProfileId: 'ground' });
+      blocksMovement: true, openCorners: {northWest:false,northEast:false,southEast:false,southWest:false}, movementProfileId: 'ground' });
     assert.equal(setup.engine.requestSwap('$dungeon-player', 'box').accepted, false);
     assert.equal(startDungeonPlayerMovement(setup.runtime, 'south-east', options).actionKind, undefined);
     assert.equal(setup.engine.storage.groups!.size, 0);
@@ -361,7 +361,7 @@ test('automatic push obeys the walking limit in world-speed and seconds-per-tile
     const result=startDungeonPlayerMovement(runtime,'east',{resolveWorldPosition:resolve,movementTimingMode:mode,movementSpeed:4,movementSecondsPerTile:.2});
     assert.equal(result.actionKind,'push');
     const tileSeconds=mode==='seconds-per-tile'?.2:2,limit=8/tileSeconds;
-    assert.ok(Math.abs(result.actionDurationSeconds!-tileSeconds*1.5)<1e-9);
+    assert.ok(Math.abs(result.actionDurationSeconds!-tileSeconds*1.45)<1e-9);
     const dt=result.actionDurationSeconds!/100;
     for(let i=0;i<101;i++) {
       const before=bodies.map(body=>[...body.worldPosition!]);engine.tick(dt);
@@ -388,7 +388,7 @@ test('guide directions survive V3 and delta storage, and require a blocking coll
     assert.ok(compileSpatialDefinitions(candidate).issues.length);
   }
   edited.components['spatial-collider'].find(row => row.entityId === 'box')!.response = 'trigger';
-  assert.ok(compileSpatialDefinitions(edited).issues.some(issue => issue.message.includes('阻挡型空间碰撞形状')));
+  assert.ok(compileSpatialDefinitions(edited).issues.some(issue => issue.message.includes('阻挡型格子碰撞组件')));
 });
 
 const guideRuntime = (guideDirections: PlayerGuideDirections, configure?: (doc: DungeonMapDocumentV2) => void) => {
@@ -396,7 +396,7 @@ const guideRuntime = (guideDirections: PlayerGuideDirections, configure?: (doc: 
   const body = doc.components['spatial-body'].find(row => row.entityId === 'box')!;
   body.mobility = 'fixed';
   body.pushable = false;
-  doc.components['spatial-collider'].find(row => row.entityId === 'box')!.footprint = 'full-tile';
+  doc.components['spatial-collider'].find(row => row.entityId === 'box')!.openCorners = {northWest:false,northEast:false,southEast:false,southWest:false};
   doc.components['spatial-interaction'] = [{ ...interaction.createDefault(), id: 'box:guide',
     entityId: 'box', onPlayerPush: 'guide', guideDirections }];
   configure?.(doc);
@@ -533,6 +533,63 @@ function stackedPush() {
   steps.subscribe('test', 0, event => { entered.push(event.to.tileX); });
   return { runtime, engine, world, player, box, peer, system, entered };
 }
+
+test('推动规则按参与者优先级决策，同分时上层先于底层和发起者，调试覆盖优先', () => {
+  for (const [rank, response, forced, all] of [
+    [11, 'top-only', undefined, true],
+    [10, 'top-only', undefined, false],
+    [0, 'inherit', undefined, true],
+    [11, 'top-only', 'top-only', false],
+    [0, 'top-only', 'all', true],
+  ] as const) {
+    const { system, engine, player, box, peer } = stackedPush();
+    player.pushStrategy = 'all';
+    player.pushPriority = rank;
+    box.receivedPushStrategy = response;
+    box.pushPriority = 10;
+    peer.receivedPushStrategy = 'all';
+    peer.pushPriority = 10;
+    const result = system.move('east', { ...options, pushStrategy: forced });
+    assert.equal(result.actionKind, 'push');
+    box.receivedPushStrategy = all ? 'top-only' : 'all';
+    box.pushPriority = 100;
+    engine.tick(2);
+    assert.deepEqual([player.tileIndex, box.tileIndex, peer.tileIndex], all ? [16, 17, 17] : [15, 17, 16]);
+  }
+});
+
+test('只推上层时未参与的底层不决定运动模式，持续推动无法跟进则退回分段', () => {
+  const { system, engine, player, box, peer } = stackedPush();
+  peer.pushPriority = 99;
+  peer.pushMotion = { receivedPushMode: 'inertia' };
+  box.pushMotion = { receivedPushMode: 'continuous' };
+  const result = system.move('east', options);
+  const group = engine.storage.groups!.get(result.actionId!)!;
+  assert.equal(group.motion?.mode, 'step');
+  engine.tick(3);
+  assert.deepEqual([player.tileIndex, box.tileIndex, peer.tileIndex], [15, 17, 16]);
+});
+
+test('推动策略与运动独立仲裁，慢接触中取消不提前提交、不留下持续接触', () => {
+  const { system, engine, player, box, peer } = stackedPush();
+  peer.pushPriority = 90;
+  peer.receivedPushStrategy = 'all';
+  box.pushPriority = 40;
+  box.pushMotion = { receivedPushMode: 'continuous', pushContactSpeed: .1, pushSpeed: 2 };
+  const result = system.move('east', options);
+  const group = engine.storage.groups!.get(result.actionId!)!;
+  assert.equal(group.motion?.mode, 'continuous');
+  assert.equal(group.motion?.speed, 2);
+  assert.equal(group.members.length, 3);
+  engine.tick(group.duration * .6);
+  assert.equal(group.contacted, undefined);
+  assert.equal(group.committed, false);
+  engine.cancelGroup(group.id);
+  engine.tick(10);
+  assert.deepEqual([player.tileIndex, box.tileIndex, peer.tileIndex], [15, 16, 16]);
+  assert.equal(player.presentationOffset, undefined);
+  assert.equal(engine.hasActiveRequests, false);
+});
 
 test('默认 A 根据实时堆叠优先级只推上层，原地推动不触发玩家走格', () => {
   for (const priority of [0, 20]) {
